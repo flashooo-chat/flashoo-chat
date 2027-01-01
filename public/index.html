@@ -988,6 +988,37 @@ body.dark #stickerSheet,body.dark .stkHead,body.dark .stkTools,body.dark #sticke
 body.dark .detectCard{background:#10233a;color:#eee}
 .detectCard .meta{font-size:13px;line-height:1.7}
 .talkPick{max-height:38dvh;overflow-y:auto;display:grid;gap:6px;margin:8px 0}
+
+/* ===== v3.10.6 لوحة المالك على الموبايل: كروت أعضاء من غير قص ===== */
+#adminModal{padding:6px}
+#adminBox{width:100%;max-width:760px;overflow-x:hidden;overflow-wrap:anywhere}
+#adminBox *{min-width:0}
+#adminBox img,#adminBox textarea,#adminBox input,#adminBox select{max-width:100%}
+#adminBox .setRow{flex-wrap:wrap}
+#adminBox .btn,#adminBox .btn2{white-space:normal;line-height:1.35}
+.adminMembers{display:grid;grid-template-columns:1fr;gap:12px;margin:10px 0 16px}
+.adminMemberCard{border:1px solid #e5d9ae;background:#fffdf4;border-radius:16px;padding:12px;box-shadow:0 2px 10px #00000012;overflow:hidden}
+body.dark .adminMemberCard{background:#24220f;border-color:#554a1d}
+.adminMemberHead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:17px}
+.adminMemberHead .adminMemberName{font-weight:900;overflow-wrap:anywhere}
+.adminMemberMeta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:10px 0}
+.adminMemberMeta>div{background:#f5f1df;border-radius:10px;padding:8px;font-size:13px;overflow-wrap:anywhere}
+body.dark .adminMemberMeta>div{background:#33301c}
+.adminMemberMeta b{display:block;color:#8a6d00;font-size:12px;margin-bottom:2px}
+.adminMemberActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.adminMemberActions button,.adminMemberActions select{width:100%;min-height:42px;border:1px solid #ddd2a4;background:#fff;border-radius:10px;padding:8px 6px;font-weight:800;white-space:normal;line-height:1.3;overflow-wrap:anywhere}
+body.dark .adminMemberActions button,body.dark .adminMemberActions select{background:#2a2a2a;color:#eee;border-color:#555}
+.adminMemberActions select{grid-column:1/-1}
+@media(min-width:641px){.adminMembers{grid-template-columns:repeat(2,minmax(0,1fr))}.adminMemberMeta{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){
+ #adminModal{align-items:flex-end;padding:0}
+ #adminBox{max-height:97dvh;border-radius:18px 18px 0 0;padding:12px}
+ #adminBox>h3{margin:-12px -12px 12px;border-radius:18px 18px 0 0}
+ .adminMemberMeta{grid-template-columns:1fr}
+ .adminMemberActions{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #adminBox input[type=text],#adminBox input[type=number],#adminBox select{flex:1 1 130px}
+}
+@media(max-width:380px){.adminMemberActions{grid-template-columns:1fr}.adminMemberCard{padding:10px}}
 </style>
 </head>
 <body>
@@ -2964,10 +2995,32 @@ async function deleteDetection(id){
   try{await api('/api/admin',{action:'deleteDetection',value:id});loadDetection()}
   catch(e){alert(e.message)}
 }
+
+function adminActionLabel(a){
+  a=String(a||'').replace(/^typed:/,'');
+  const m={setEntranceSettings:'حفظ تأثيرات الدخول الملكية',setDetectionSettings:'حفظ إعدادات الكشف',deleteDetection:'حذف سجل كشف',
+  setImageSettings:'حفظ إعدادات الصور',setMemberImage:'تغيير صورة عضو',removeMemberImage:'شيل صورة عضو',setSite:'حفظ اسم وشعار الموقع',
+  setMaintenance:'حفظ وضع الصيانة',emergencyClearAll:'مسح رسائل كل الغرف',emergencyClearBans:'فك كل الحظر',emergencyLockdown:'قفل طارئ للموقع',
+  emergencyUnlockAll:'فتح الموقع من القفل الطارئ',setPerksSettings:'حفظ مميزات VIP',setFunSettings:'حفظ إعدادات المرح والأسعار',
+  setNameStyleSettings:'حفظ تشكيل النيم والنيون',setWelcomeVideo:'حفظ فيديو الترحيب',setBoardGameSettings:'حفظ أسعار الألعاب',
+  setAiSettings:'حفظ إعدادات ميلو',setQuizSettings:'حفظ إعدادات المسابقات',setSettings:'حفظ إعدادات الموقع',restoreBackup:'استعادة نسخة احتياطية',
+  deleteMsg:'حذف رسالة',grantGold:'منح دهب',grantGems:'منح جواهر',grantVip:'منح VIP',revokeVip:'سحب VIP',grantPoints:'منح نقاط',
+  setRank:'تغيير رتبة',mute:'كتم',unmute:'فك كتم',kick:'طرد',ban:'حظر',unban:'فك حظر',muteGuest:'كتم زائر',kickGuest:'طرد زائر',
+  banGuest:'حظر زائر',unbanGuest:'فك حظر زائر',deleteMember:'حذف عضوية',renameMember:'تسمية عضو',renameHistory:'تغيير اسم',
+  forceLogout:'تسجيل خروج عضو',forcePassChange:'فرض تغيير باسورد',setLevel:'تغيير مستوى',grantNameStyle:'منح تشكيل نيم',
+  revokeNameStyle:'سحب تشكيل نيم',grantNeon:'منح لون نيون',revokeNeon:'سحب ألوان نيون',grantEntrance:'منح دخول ملكي',
+  revokeEntrance:'سحب دخول ملكي',clearRoom:'مسح رسائل غرفة',deleteRoom:'حذف غرفة',renameRoom:'تسمية غرفة',setRoomTopic:'تغيير موضوع غرفة',
+  setRoomPassword:'تغيير كلمة سر غرفة',toggleRoomClosed:'فتح أو قفل غرفة',setRoomTheme:'تغيير ثيم غرفة',setSlowMode:'تغيير الوضع البطيء',
+  setBannedWords:'حفظ الكلمات المحظورة',announce:'نشر إعلان',resolveReport:'معالجة بلاغ'};
+  if(a.startsWith('reviewImage:'))return a.endsWith('approve')?'الموافقة على صورة':'رفض صورة';
+  return m[a]||'إجراء إدارة';
+}
+function adminLogDetail(x){x=String(x||'').trim();return (!x||x.startsWith('{')||x.startsWith('['))?'':' · '+x}
 async function openAdmin(){
   try{
     const d=await api('/api/admin',{action:'list'});
-    const ranks=[['owner','اونر · رتبة 100'],['super','سوبر ادمن · رتبة 99'],['admin','ادمن · رتبة 90'],['mod','مشرف · رتبة 80'],['pro','عضو محترف · رتبة 65'],['vip','عضو ماسي · رتبة 50'],['member','عضو']];
+    const ranks=[['owner','اونر · رتبة 100',100],['super','سوبر ادمن · رتبة 99',99],['admin','ادمن · رتبة 90',90],['mod','مشرف · رتبة 80',80],['pro','عضو محترف · رتبة 65',65],['vip','عضو ماسي · رتبة 50',50],['member','عضو',10]];
+    const rankPower={malik:1000,owner:100,super:99,admin:90,mod:80,pro:65,vip:50,member:10,guest:1};const myRankPower=rankPower[me.rank]||10;
     const st=d.settings||{}, site=st.site||{}, maint=st.maintenance||{}, anti=st.antiSpam||{}, feat=st.features||{}, pk=d.perksSettings||st.perks||{}, pkItems=pk.items||{}, stats=d.stats||{};
     const perkNames={vipBadge:'شارة VIP 💎',nameGlow:'توهج الاسم ✨',exclusiveStickers:'ملصقات حصرية 👑',pinMessage:'تثبيت رسائل 📌',noSlowMode:'تجاوز البطء والإزعاج 🚀',songPriority:'أولوية الأغاني 🎵',quizBonus:'بونص مسابقات 🏆',dailyBoost:'مكافأة يومية أكبر 🎁',vipEntrance:'دخول ملكي VIP 👑'};
     $('adminBox').innerHTML=`<h3>👑 ${me.rank==='malik'?'لوحة المالك — كل الصلاحيات في إيدك':'لوحة الإدارة'}</h3>
@@ -3256,18 +3309,26 @@ async function openAdmin(){
          ${r.msgText?`<div class="meta">الرسالة: ${esc(r.msgText)}</div>`:''}
          ${r.resolved?'✅ اتعالج':`<button class="btn2" onclick="adminAct('resolveReport',null,'${r.id}')">تعليم كمعالج</button>`}</div>`).join(''):''}
       ${(d.modLog&&d.modLog.length)?`<h4>🧾 سجل نشاط الإدارة</h4><div style="max-height:220px;overflow-y:auto">`+d.modLog.slice(0,50).map(l=>
-        `<div class="notifItem"><b>${esc(l.actor)}</b> · ${esc(l.action)} ${esc(l.detail||'')} <span class="meta">${new Date(l.ts).toLocaleString('ar-EG')}</span></div>`).join('')+'</div>':''}
-      <table><tr><th>العضو</th><th>الرتبة</th><th>دهب</th>${me.rank==='malik'?'<th>الآي بي والدولة والجهاز</th>':''}<th>إجراءات</th></tr>
-      ${d.users.map(u=>`<tr><td><b>${esc(u.badge)} ${esc(u.nick)}</b>${u.vip?' <span class="vipBadge">💎VIP</span>':''}${u.banned?' 🚫':''}${u.muted?' 🔇':''}${u.vip&&u.vipUntil?'<br><small class="meta">VIP لحد '+new Date(u.vipUntil).toLocaleDateString('ar-EG')+'</small>':''}</td>
-        <td>${esc(u.badge||'')} ${esc(u.rankDisplay||u.rankLabel)}</td><td>🪙 ${goldTxt(u)}</td>
-        ${me.rank==='malik'?`<td style="font-size:12px">${esc(u.ip||'غير معروف')}<br>${esc(u.flag||'')} ${esc(u.countryName||'غير معروف')}<br>${esc(u.device||'غير معروف')}<br><span class="meta">آخر ظهور: ${u.lastSeen?new Date(u.lastSeen).toLocaleString('ar-EG'):'-'}</span></td>`:''}
-        <td>${d.detectionAccess?`<button data-nick="${esc(u.nick)}" data-id="${esc(u.id)}" onclick="openDetectionOne(this.dataset.nick,this.dataset.id)" style="background:#e3f2fd;font-weight:900">🔎 كشف</button>`:''}
-        <select onchange="adminAct('setRank','${u.id}',this.value)">
-          <option value="">تغيير رتبة..</option>${ranks.map(r=>`<option value="${r[0]}">${r[1]}</option>`).join('')}</select>
+        `<div class="notifItem"><b>${esc(l.actor)}</b> · ${esc(adminActionLabel(l.action))}${esc(adminLogDetail(l.detail))} <span class="meta">${new Date(l.ts).toLocaleString('ar-EG')}</span></div>`).join('')+'</div>':''}
+      <h4>👥 الأعضاء والإجراءات</h4><div class="adminMembers">
+      ${d.users.map(u=>`<article class="adminMemberCard">
+        <div class="adminMemberHead"><span class="adminMemberName">${esc(u.badge)} ${esc(u.nick)}</span>${u.vip?' <span class="vipBadge">💎VIP</span>':''}${u.banned?' <span>🚫 محظور</span>':''}${u.muted?' <span>🔇 مكتوم</span>':''}</div>
+        ${u.vip&&u.vipUntil?'<div class="meta">VIP لحد '+new Date(u.vipUntil).toLocaleDateString('ar-EG')+'</div>':''}
+        <div class="adminMemberMeta">
+          <div><b>الرتبة</b>${esc(u.badge||'')} ${esc(u.rankDisplay||u.rankLabel)}</div>
+          <div><b>الدهب</b>🪙 ${goldTxt(u)}</div>
+          ${me.rank==='malik'?`<div><b>الآي بي</b><span dir="ltr">${esc(u.ip||'غير معروف')}</span></div>
+          <div><b>الدولة</b>${esc(u.flag||'')} ${esc(u.countryName||'غير معروف')}</div>
+          <div><b>الجهاز</b>${esc(u.device||'غير معروف')}</div>
+          <div><b>آخر ظهور</b>${u.lastSeen?new Date(u.lastSeen).toLocaleString('ar-EG'):'-'}</div>`:''}
+        </div>
+        <div class="adminMemberActions">${d.detectionAccess?`<button data-nick="${esc(u.nick)}" data-id="${esc(u.id)}" onclick="openDetectionOne(this.dataset.nick,this.dataset.id)" style="background:#e3f2fd;font-weight:900">🔎 كشف</button>`:''}
+        ${(rankPower[u.rank]||10)<myRankPower?`<select aria-label="رفع رنك ${esc(u.nick)}" onchange="if(this.value)adminAct('setRank','${u.id}',this.value)">
+          <option value="">⬆️ رفع رنك العضو / تغيير رتبته..</option>${ranks.filter(r=>r[2]<myRankPower).map(r=>`<option value="${r[0]}" ${u.rank===r[0]?'selected':''}>${r[1]}</option>`).join('')}</select>
         <button onclick="adminAct('mute','${u.id}',10)">كتم</button>
         <button onclick="adminAct('unmute','${u.id}')">فك كتم</button>
         <button onclick="adminAct('kick','${u.id}')">طرد</button>
-        <button onclick="adminAct('${u.banned?'unban':'ban'}','${u.id}')">${u.banned?'فك حظر':'حظر'}</button>
+        <button onclick="adminAct('${u.banned?'unban':'ban'}','${u.id}')">${u.banned?'فك حظر':'حظر'}</button>`:'<button disabled>🔒 رتبة زيك أو أعلى منك</button>'}
         ${me.rank==='malik'?`<button onclick="adminAct('grantGold','${u.id}',prompt('كام دهب؟','100'))">منح دهب</button>
         <button onclick="adminAct('grantGems','${u.id}',prompt('كام جوهرة؟','10'))">منح جواهر</button>
         <button onclick="adminAct('grantVip','${u.id}',prompt('منح VIP كام يوم؟','30'))">💎 منح VIP</button>
@@ -3294,7 +3355,7 @@ async function openAdmin(){
         <button onclick="adminAct('renameMember','${u.id}',prompt('الاسم الجديد؟'))">تسمية</button>
         <button onclick="adminAct('forceLogout','${u.id}')">تسجيل خروجه</button>
         <button onclick="if(confirm('حذف عضوية ${esc(u.nick)} نهائيا؟'))adminAct('deleteMember','${u.id}')">حذف عضوية</button>`:''}
-        </td></tr>`).join('')}</table>
+        </div></article>`).join('')}</div>
       <button class="btn2" onclick="closeModal('adminModal')">قفل</button>`;
     $('adminModal').classList.add('open');
     if(d.detectionAccess)loadDetection();
