@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: flashoo-chat
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: OWNER_NICKNAME
+        value: فلاشوو
+      - key: NODE_VERSION
+        value: "20"
