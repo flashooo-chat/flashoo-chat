@@ -1217,6 +1217,7 @@ const POLICIES={
  privacy:{t:'سياسة الخصوصية',b:`<p>شات فلاشووو بيحترم خصوصيتك. بنحفظ بس اللي لازم لتشغيل حسابك: اسمك المستعار وكلمة سرك مشفرة ورسائلك داخل الشات وإعداداتك.</p>
  <h4>بياناتك ملكك</h4><p>ما بنبيعش بياناتك ولا بنشاركها مع أي طرف تالت. معلومات الاتصال (الجهاز والدولة) بتظهر للإدارة بس لأغراض الأمان ومنع الإساءة.</p>
  <h4>تنبيه مهم</h4><p>ما تشاركش بياناتك الشخصية (رقم موبايل، عنوان، صور خاصة، كلمة سر) مع أي عضو، والإدارة عمرها ما هتطلب كلمة سرك.</p>
+ <h4>رسالة الصراحة وسجل المالك</h4><p>رسالة الصراحة بتوصلك من غير اسم المرسل، والمالك بس هو اللي يقدر يشوف مين بعتها لو حصل اختلاف أو بلاغ. كلام الغرف العامة ظاهر في سجل المالك، والخاص والهمس بيظهر في السجل مين كلم مين وامتى بس من غير محتوى، إلا رسالة اتبلغ عنها فبتوصل للمالك بنصها.</p>
  <h4>حقوقك</h4><p>تقدر تحذف عضويتك من إعدادات حسابك في أي وقت، وتقدر تحظر أي عضو وتبلغ عنه من قائمته.</p>`},
  terms:{t:'شروط الاستخدام',b:`<p>باستخدامك شات فلاشووو انت موافق على الشروط دي:</p>
  <h4>السن</h4><p>الموقع للبالغين 18+ فقط، والدخول كضيف بيطلب اختيار عمرك من 18 إلى 99.</p>
@@ -1408,6 +1409,8 @@ function handle(m){
     if(el){const tmp=document.createElement('div');tmp.innerHTML=msgHtml(m.msg);
       el.replaceWith(tmp.firstElementChild)}}
   if(m.type==='mention'){mentionTone();addSys('🔔 '+m.from+' منشنك: '+m.text);scrollDown()}
+  if(m.type==='saraha'){beep();addSys('💌 وصلك رسالة صراحة جديدة من غير اسم، افتح حسابك تبويب الصراحة');scrollDown()}
+  if(m.type==='sarahaReply'){beep();addSys('💌 جالك رد على رسالة صراحتك، افتح حسابك تبويب الصراحة');scrollDown()}
   if(m.type==='notification'){notifUnread++;const b=$('notifBadge');b.style.display='';b.textContent=notifUnread;beep()}
   if(m.type==='songs'){songs=m.songs;if($('songsModal').classList.contains('open'))renderSongs()}
   if(m.type==='story'){stories.unshift(m.story);renderStoriesBar()}
@@ -1586,6 +1589,7 @@ function memberMenu(nick){
       <button class="syRow" onclick="document.getElementById('syCmds').scrollIntoView({behavior:'smooth'})"><span class="ic">✔️</span>الأوامر</button>
       <button class="syRow" onclick="setTarget('whisper','${esc(nick)}')"><span class="ic">↩️</span>همس</button>
       <button class="syRow" onclick="friendAct('block','${esc(nick)}')"><span class="ic">🚫</span>طلب تجاهل إجباري</button>
+      ${u.rank!=='guest'&&me.rank!=='guest'?`<button class="syRow" data-nick="${esc(nick)}" onclick="openSarahaSend(this.dataset.nick)"><span class="ic">💌</span>رسالة صراحة من غير اسم</button>`:''}
     </div>
     <div class="syExtra" id="syCmds">
       <button onclick="giftMenu('${esc(nick)}')">🎁 هدية دهب</button>
@@ -2271,6 +2275,7 @@ async function openAccount(tab){
       <option value="friends" ${me.privateMode==='friends'?'selected':''}>الأصدقاء فقط</option>
       <option value="closed" ${me.privateMode==='closed'?'selected':''}>مغلق</option></select>`)+
     row('🤫','قبول الهمس',chk('setAcceptWhisper',me.acceptWhisper!==false))+
+    row('💌','قبول رسايل الصراحة',chk('setAcceptSaraha',me.acceptSaraha!==false))+
     row('📞','قبول المكالمات',chk('setAcceptCalls',me.acceptCalls!==false))+
     row('🤝','قبول طلبات الصداقة',chk('setAcceptFriendReq',me.acceptFriendReq!==false))+
     row('✋','الترحيب الآلي',`<input type="text" id="setWelcome" value="${esc(me.autoWelcome||'')}" placeholder="سلام عليكم يا جماعة">`)+
@@ -2279,6 +2284,9 @@ async function openAccount(tab){
       <button class="btn2" onclick="testMentionTone()">تجربة الصوت 🔊</button>`)+
     row('🔔','الإشعارات',chk('setNotif',me.notifEnabled!==false))+
     `<button class="btn" style="width:100%;margin-top:14px" onclick="saveProfile()">حفظ الإعدادات ✅</button>`;
+  }else if(acctTab==='saraha'){
+    body='<div id="sarahaBox"><p style="color:#888">بنجهز رسايل الصراحة 💌</p></div>';
+    setTimeout(loadSaraha,50);
   }else if(acctTab==='gifts'){
     if(!acctData){try{acctData=await api('/api/profile-view',{nick:me.nick})}catch(e){acctData={gifts:[]}}}
     body=`<p style="font-size:18px">رصيد الدهب: 🪙 <b>${goldTxt(me)}</b> · الجواهر: 💎 <b>${gemsTxt(me)}</b> · النقاط: <b>${me.points}</b> · المستوى: <b>${me.level}</b></p>
@@ -2300,7 +2308,7 @@ async function openAccount(tab){
     <button class="btn2" onclick="logout()">خيارات الخروج 🚪</button>
     ${me.rank!=='malik'?`<button class="btn2" style="color:#c62828" onclick="deleteMyAccount()">حذف عضوية 🗑️</button>`:''}`;
   }
-  const tabs=[['account','حساب'],['about','نبذة'],['gifts','الهدايا'],['friends','الأصدقاء'],['badges','الأوسمة'],['ach','الإنجازات'],['log','السجل'],['more','المزيد']];
+  const tabs=[['account','حساب'],['about','نبذة'],['saraha','💌 الصراحة'],['gifts','الهدايا'],['friends','الأصدقاء'],['badges','الأوسمة'],['ach','الإنجازات'],['log','السجل'],['more','المزيد']];
   $('accountBox').innerHTML=profileHeadHtml(me,"closeModal('accountModal')")+
     `<div class="profTabs">${tabs.map(t=>`<button class="${acctTab===t[0]?'on':''}" onclick="openAccount('${t[0]}')">${t[1]}</button>`).join('')}</div>
     <div class="profBody">${body}</div>`;
@@ -2348,7 +2356,7 @@ async function saveProfile(){
       countryCode:$('setCountryCode').value.trim().toUpperCase(),age:Number($('setAge').value)||null,
       gender:$('setGender').value,statusText:$('setStatus').value,
       showLastSeen:$('setShowLastSeen').checked,showFriends:$('setShowFriends').checked,
-      showGifts:$('setShowGifts').checked,acceptWhisper:$('setAcceptWhisper').checked,
+      showGifts:$('setShowGifts').checked,acceptWhisper:$('setAcceptWhisper').checked,acceptSaraha:$('setAcceptSaraha').checked,
       acceptCalls:$('setAcceptCalls').checked,acceptFriendReq:$('setAcceptFriendReq').checked,
       notifEnabled:$('setNotif').checked,
       nameColor:$('setNameColor').value,nameStyle:readNameStyle(),fontColor:$('setFontColor').value,
@@ -2368,6 +2376,177 @@ async function deleteMyAccount(){
   if(!confirm('متأكد؟ عضويتك هتتحذف ومش هترجع'))return;
   try{await api('/api/delete-account',{password:pw});alert('اتحذفت عضويتك');location.reload()}
   catch(e){alert(e.message)}
+}
+
+
+/* ===== v3.9.0 رسالة الصراحة 💌 + سجل المالك 📜 ===== */
+let sarahaData=null;
+function sarahaWarnHtml(){
+  return `<p style="background:#fff8e1;border:1px solid #d4a017;border-radius:10px;padding:10px;color:#5d4037">
+    💌 رسالتك هتوصل <b>من غير اسمك</b> والعضو مش هيعرف انت مين أبدا.
+    <b>تنبيه مهم:</b> المالك بس هو اللي يقدر يشوف مين بعتها لو حصل اختلاف أو بلاغ، عشان يتصرف من غير ما يظلم حد.</p>`;
+}
+async function loadSaraha(){
+  const box=$('sarahaBox'); if(!box)return;
+  try{
+    sarahaData=await api('/api/saraha',{action:'list'});
+    const d=sarahaData;
+    box.innerHTML=sarahaWarnHtml()+
+    `<h4>✉️ ابعت رسالة صراحة لعضو</h4>
+     <div style="display:grid;gap:8px">
+       <select id="sarahaTo" style="padding:10px;border:1px solid #ccc;border-radius:8px">
+         <option value="">اختار العضو..</option>
+         ${d.members.map(m=>`<option value="${esc(m.nick)}">${esc(m.badge||'')} ${esc(m.nick)}</option>`).join('')}
+       </select>
+       <textarea id="sarahaText" rows="3" maxlength="500" placeholder="اكتب صراحتك هنا.. من غير اسمك" style="padding:10px;border:1px solid #ccc;border-radius:8px"></textarea>
+       <button class="btn" onclick="sendSaraha()">ابعت من غير اسم 💌</button>
+     </div>
+     <div class="setRow" style="margin-top:12px"><span class="ic">💌</span><label>استقبال رسايل الصراحة في حسابي</label>
+       <input type="checkbox" id="sarahaAccept" ${d.acceptSaraha?'checked':''} onchange="toggleSarahaAccept(this.checked)"></div>
+     ${d.blockedCount?`<p class="meta">حاظر ${d.blockedCount} مرسل صراحة <button class="btn2" onclick="sarahaAct('unblockAll')">فك حظر الكل</button></p>`:''}
+     <h4>📥 رسايل وصلتك ${d.unread?'('+d.unread+' جديدة)':''}</h4>
+     ${d.inbox.length?d.inbox.map(m=>`<div class="notifItem ${m.read?'':'unread'}">
+        <div>💌 <b>رسالة صراحة من غير اسم</b> <small class="meta">${new Date(m.ts).toLocaleString('ar-EG')}</small></div>
+        <p style="margin:6px 0">${esc(m.text)}</p>
+        ${m.reply?`<p style="background:#e8f5e9;border-radius:8px;padding:8px">↩️ ردك: ${esc(m.reply)}</p>`:`
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <input type="text" id="sarahaReply_${m.id}" placeholder="اكتب ردك على رسالة الصراحة.." style="flex:1;min-width:180px;padding:8px;border:1px solid #ccc;border-radius:8px">
+          <button class="btn2" onclick="replySaraha('${m.id}')">رد ↩️</button>
+        </div>`}
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
+          ${m.reported?'<span class="meta">🚩 اتبلغ عنها ووصلت للمالك</span>':`<button class="btn2" onclick="reportSaraha('${m.id}')">🚩 إبلاغ المالك</button>`}
+          <button class="btn2" onclick="if(confirm('حظر اللي بعتها من رسايل الصراحة ليك؟ مش هتعرف هو مين'))sarahaAct('block','${m.id}')">🚫 حظر المرسل</button>
+          <button class="btn2" style="color:#c62828" onclick="if(confirm('حذف الرسالة من عندك؟'))sarahaAct('delete','${m.id}')">🗑️ حذف</button>
+        </div></div>`).join(''):'<p style="color:#888">لسه ما وصلكش رسايل صراحة</p>'}
+     <h4>📤 رسايل بعتها انت</h4>
+     ${d.sent.length?d.sent.map(m=>`<div class="notifItem">
+        <div>💌 لـ <b>${esc(m.toNick)}</b> <small class="meta">${new Date(m.ts).toLocaleString('ar-EG')}${m.read?' · اتقرت ✓':''}</small></div>
+        <p style="margin:6px 0">${esc(m.text)}</p>
+        ${m.reply?`<p style="background:#e8f5e9;border-radius:8px;padding:8px">↩️ رد ${esc(m.toNick)}: ${esc(m.reply)}</p>`:'<p class="meta">لسه مافيش رد</p>'}
+        <button class="btn2" style="color:#c62828" onclick="if(confirm('حذفها من قائمتك؟'))sarahaAct('delete','${m.id}')">🗑️ حذف من عندي</button>
+      </div>`).join(''):'<p style="color:#888">لسه ما بعتش رسايل صراحة</p>'}`;
+    if(d.unread)api('/api/saraha',{action:'readAll'}).catch(()=>{});
+  }catch(e){box.innerHTML='<p style="color:#c62828">'+esc(e.message)+'</p>'}
+}
+async function sendSaraha(){
+  const to=$('sarahaTo').value, text=$('sarahaText').value.trim();
+  if(!to)return alert('اختار العضو الأول');
+  if(!text)return alert('اكتب رسالة الصراحة الأول');
+  try{const d=await api('/api/saraha',{action:'send',toNick:to,text});
+    alert('💌 '+d.note);loadSaraha();
+  }catch(e){alert(e.message)}
+}
+function openSarahaSend(nick){
+  closeModal('memberModal');
+  extra(`<h3>💌 رسالة صراحة لـ ${esc(nick)}</h3>${sarahaWarnHtml()}
+    <textarea id="sarahaText2" rows="4" maxlength="500" placeholder="اكتب صراحتك هنا.. من غير اسمك" style="width:100%;padding:10px;border:1px solid #ccc;border-radius:8px"></textarea>
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <button class="btn" data-nick="${esc(nick)}" onclick="sendSarahaTo(this.dataset.nick)">ابعت من غير اسم 💌</button>
+      <button class="btn2" onclick="extraClose()">إلغاء</button></div>`);
+}
+async function sendSarahaTo(nick){
+  const text=$('sarahaText2').value.trim();
+  if(!text)return alert('اكتب رسالة الصراحة الأول');
+  try{const d=await api('/api/saraha',{action:'send',toNick:nick,text});
+    extraClose();alert('💌 '+d.note);
+  }catch(e){alert(e.message)}
+}
+async function replySaraha(id){
+  const text=($('sarahaReply_'+id)||{}).value||'';
+  if(!text.trim())return alert('اكتب الرد الأول');
+  try{await api('/api/saraha',{action:'reply',id,text});alert('وصل ردك ↩️');loadSaraha()}
+  catch(e){alert(e.message)}
+}
+async function reportSaraha(id){
+  const reason=prompt('سبب الإبلاغ؟ هيوصل للمالك بنص الرسالة واسم اللي بعتها للمالك بس');
+  if(reason===null)return;
+  try{const d=await api('/api/saraha',{action:'report',id,reason});alert('🚩 '+d.note);loadSaraha()}
+  catch(e){alert(e.message)}
+}
+async function sarahaAct(action,id){
+  try{const d=await api('/api/saraha',{action,id:id||''});
+    if(d.note)alert(d.note);loadSaraha();
+  }catch(e){alert(e.message)}
+}
+async function toggleSarahaAccept(on){
+  try{const d=await api('/api/profile',{acceptSaraha:on});me=d.user;
+    alert(on?'💌 رسايل الصراحة مفتوحة في حسابك':'💌 قفلت رسايل الصراحة في حسابك');
+  }catch(e){alert(e.message);loadSaraha()}
+}
+
+/* سجل المالك: للمالك بس، بحث وفلترة وتصرف من نفس المكان */
+let ownerLogEntries=[];
+async function openOwnerLog(){
+  if(!me||me.rank!=='malik')return alert('سجل المالك للمالك بس 👑');
+  extra(`<h3>📜 سجل المالك — مين كلم مين ومين شتم مين</h3>
+    <p class="meta">العام بنصه · الخاص والهمس مين كلم مين وامتى بس من غير محتوى · البلاغات والصراحة بنصها ومين بعتها (ليك انت بس)</p>
+    <div style="display:grid;gap:8px">
+      <input type="text" id="olQ" placeholder="🔍 ابحث في الكلام أو الاسم.." style="padding:10px;border:1px solid #ccc;border-radius:8px">
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <input type="text" id="olUser" placeholder="اسم العضو (من أو إلى)" style="flex:1;min-width:140px;padding:10px;border:1px solid #ccc;border-radius:8px">
+        <select id="olKind" style="padding:10px;border:1px solid #ccc;border-radius:8px">
+          <option value="all">الكل</option><option value="public">💬 كلام العام</option>
+          <option value="private">🔒 خاص وهمس (مين كلم مين)</option>
+          <option value="reports">🚩 البلاغات</option><option value="saraha">💌 رسايل الصراحة</option>
+          <option value="mod">🧾 نشاط الإدارة</option></select>
+        <select id="olRoom" style="padding:10px;border:1px solid #ccc;border-radius:8px"><option value="">كل الغرف</option></select>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <label>من <input type="datetime-local" id="olFrom"></label>
+        <label>إلى <input type="datetime-local" id="olTo"></label>
+        <button class="btn" onclick="loadOwnerLog()">بحث في السجل 🔍</button>
+        <button class="btn2" onclick="extraClose()">قفل</button>
+      </div>
+    </div>
+    <div id="ownerLogBox" style="margin-top:12px;max-height:55vh;overflow-y:auto"><p style="color:#888">بنجهز السجل 📜</p></div>`);
+  loadOwnerLog();
+}
+async function loadOwnerLog(){
+  const box=$('ownerLogBox'); if(!box)return;
+  try{
+    const d=await api('/api/owner-log',{action:'list',
+      q:$('olQ').value,user:$('olUser').value,kind:$('olKind').value,room:$('olRoom').value,
+      fromTs:$('olFrom').value?new Date($('olFrom').value).getTime():0,
+      toTs:$('olTo').value?new Date($('olTo').value).getTime():0,limit:200});
+    ownerLogEntries=d.entries||[];
+    const roomSel=$('olRoom');
+    if(roomSel&&roomSel.options.length<=1&&d.rooms)
+      d.rooms.forEach(r=>{const o=document.createElement('option');o.value=r;o.textContent=r;roomSel.appendChild(o)});
+    const kindTxt={public:'💬 عام',private:'🔒 خاص',whisper:'🤫 همس',report:'🚩 بلاغ',saraha:'💌 صراحة',mod:'🧾 إدارة'};
+    box.innerHTML=`<p class="meta">عام ${d.counts.public} · خاص وهمس ${d.counts.private} · بلاغات ${d.counts.reports} (${d.counts.reportsOpen} مفتوح) · صراحة ${d.counts.saraha} (${d.counts.sarahaReported} مبلغ عنها) · النتائج ${d.total}</p>`+
+    (ownerLogEntries.length?ownerLogEntries.map((e,i)=>`<div class="notifItem ${e.kind==='report'&&!e.resolved?'unread':''}">
+      <div>${kindTxt[e.kind]||e.kind} <b>${esc(e.fromNick||'')}</b>${e.toNick?' ← <b>'+esc(e.toNick)+'</b>':''}
+        ${e.room?'· '+esc(e.room):''} <small class="meta">${e.ts?new Date(e.ts).toLocaleString('ar-EG'):''}</small></div>
+      ${e.metaOnly?'<div class="meta">🔒 محتوى الخاص مش بيظهر في السجل، مين كلم مين وامتى بس</div>':''}
+      ${e.text?`<p style="margin:6px 0">${esc(e.text)}</p>`:''}
+      ${e.reply?`<p style="background:#e8f5e9;border-radius:8px;padding:8px">↩️ الرد: ${esc(e.reply)}</p>`:''}
+      ${e.reason?`<div class="meta">السبب: ${esc(e.reason)}</div>`:''}
+      ${e.kind==='saraha'&&e.reported?'<div class="meta">🚩 مبلغ عنها</div>':''}
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
+        ${e.fromNick&&e.kind!=='mod'?`<button class="btn2" onclick="ownerLogPunish(${i},'mute')">🔇 كتم ${esc(e.fromNick)}</button>
+        <button class="btn2" onclick="ownerLogPunish(${i},'kick')">👢 طرد</button>
+        <button class="btn2" style="color:#c62828" onclick="if(confirm('حظر ${esc(e.fromNick)}؟'))ownerLogPunish(${i},'ban')">🚫 حظر</button>`:''}
+        ${e.kind==='public'?`<button class="btn2" style="color:#c62828" onclick="if(confirm('حذف الرسالة دي من الغرفة؟'))ownerLogDelete(${i})">🗑️ حذف الرسالة</button>`:''}
+        ${e.kind==='report'&&!e.resolved?`<button class="btn2" onclick="ownerLogResolve(${i})">✅ تعليم كمعالج</button>`:''}
+        ${e.kind==='report'&&e.resolved?'<span class="meta">✅ اتعالج</span>':''}
+      </div></div>`).join(''):'<p style="color:#888">مافيش نتائج بالفلترة دي</p>');
+  }catch(e){box.innerHTML='<p style="color:#c62828">'+esc(e.message)+'</p>'}
+}
+async function ownerLogPunish(i,action){
+  const e=ownerLogEntries[i]; if(!e)return;
+  try{await api('/api/admin',{action,targetId:e.fromId||undefined,targetNick:e.fromNick,value:action==='mute'?10:undefined});
+    alert('تم ✅ اتنفذ على '+e.fromNick);loadOwnerLog();
+  }catch(err){alert(err.message)}
+}
+async function ownerLogDelete(i){
+  const e=ownerLogEntries[i]; if(!e)return;
+  try{await api('/api/owner-log',{action:'deleteMsg',msgId:e.id});alert('اتحذفت الرسالة 🗑️');loadOwnerLog()}
+  catch(err){alert(err.message)}
+}
+async function ownerLogResolve(i){
+  const e=ownerLogEntries[i]; if(!e)return;
+  try{await api('/api/owner-log',{action:'resolveReport',id:e.id});loadOwnerLog()}
+  catch(err){alert(err.message)}
 }
 
 async function openAdmin(){
@@ -2394,6 +2573,11 @@ async function openAdmin(){
           <div class="ownerStat"><b>${stats.quizWins||0}</b>فوز مسابقات 🏆</div>
         </div>
         <p class="meta">أونر 100: ${(stats.byRank||{}).owner||0} · سوبر ادمن 99: ${(stats.byRank||{}).super||0} · ادمن 90: ${(stats.byRank||{}).admin||0} · مشرف 80: ${(stats.byRank||{}).mod||0} · قصص ${stats.stories||0} · ريلز ${stats.reels||0} · تيك توك ${stats.tiktoks||0} · أغاني ${stats.songs||0} · هدايا ${stats.gifts||0}${(stats.topRooms&&stats.topRooms.length)?' · أنشط غرف: '+stats.topRooms.map(r=>esc(r.name)+' ('+r.online+')').join('، '):''}</p>
+      </div>
+      <div class="welcomeAdmin" style="border-color:#b8860b">
+        <h4>📜 سجل المالك — مين كلم مين ومين شتم مين</h4>
+        <p style="color:#666">سجل كامل للمالك بس: كلام العام بنصه، والخاص والهمس مين كلم مين وامتى بس من غير محتوى، والبلاغات بنص الرسالة المبلَّغ عنها، ورسايل الصراحة بمين بعتها. ابحث وفلتر واتصرف من غير ما تظلم حد.</p>
+        <button class="btn" onclick="openOwnerLog()">افتح سجل المالك 📜</button>
       </div>
       <div class="welcomeAdmin">
         <h4>🎨 اسم وشعار ولون الموقع</h4>
@@ -3099,6 +3283,8 @@ function openMore(){
     <button onclick="extraClose();openShop()"><span>🛍️</span>المتجر</button>
     <button onclick="extraClose();openGifts()"><span>🎁</span>الهدايا</button>
     <button onclick="extraClose();openAccount()"><span>👤</span>حسابي</button>
+    ${me&&me.rank!=='guest'?`<button onclick="extraClose();openAccount('saraha')"><span>💌</span>رسالة الصراحة</button>`:''}
+    ${me&&me.rank==='malik'?`<button onclick="extraClose();openOwnerLog()"><span>📜</span>سجل المالك</button>`:''}
     ${me&&['malik','owner','super','admin','mod'].includes(me.rank)?`<button onclick="extraClose();openAdmin()"><span>👑</span>${me.rank==='malik'?'لوحة المالك':'لوحة الإدارة'}</button>`:''}
     <button onclick="extraClose();logout()"><span>🚪</span>خروج</button>
   </div>`);
@@ -4143,6 +4329,8 @@ function openSideMenu(){
     ${row('🔴','بث مباشر',"openLive('video')")}
     ${row('🎙️','بث صوتي',"openLive('voice')")}
     ${row('🎵','طلبات الأغاني','openSongs()')}
+    ${me&&me.rank!=='guest'?row('💌','رسالة الصراحة',"openAccount('saraha')"):''}
+    ${me&&me.rank==='malik'?row('📜','سجل المالك','openOwnerLog()'):''}
     ${row('👤','حسابي','openAccount()')}
     ${row('🚪','خروج','logout()')}
     </div>`;
