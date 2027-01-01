@@ -751,6 +751,10 @@ body.dark #msgCtx,body.dark #msgCtx button{background:#222}
 body.dark #msgCtx .ctxT{color:#eee}
 body.dark #privateList{background:#1b1b1b}
 .malikPrivChip{display:inline-block;background:linear-gradient(90deg,#b8860b,#ffd700);color:#231a00;font-weight:800;border-radius:999px;padding:1px 8px;font-size:11px;vertical-align:middle}
+/* v3.10.20 شريط القصص اتشال من شاشة الشات وبقى فوق القائمة — الرسائل خدت مكانه */
+#storiesBar{display:none!important}
+.storiesBadge{display:inline-block;background:#e53935;color:#fff;border-radius:999px;font-size:11px;font-weight:900;min-width:20px;height:20px;line-height:20px;text-align:center;padding:0 6px;margin-inline-start:auto}
+.plusList button .storiesBadge,.moreGrid button .storiesBadge{margin-inline-start:6px;vertical-align:middle}
 /* v3.6 قائمة الاستوري فوق: دوائر وحلقة ملونة */
 #storiesBar{display:flex!important;gap:12px;padding:8px 12px;overflow-x:auto;background:#fff;
   border-bottom:1px solid #eee;align-items:flex-start;scrollbar-width:none;flex:none}
@@ -1285,7 +1289,7 @@ body.dark .missedPrivateLock{color:#ffd54f}
   <div id="announce"></div>
   <div id="main">
     <div id="chatCol">
-      <div id="roomHead"></div><div id="battleBar"></div><div id="quizBar" style="display:none"></div><div id="welcomeWall"></div><div id="pinnedBar"></div><div id="storiesBar"></div><div id="radioBar"></div>
+      <div id="roomHead"></div><div id="battleBar"></div><div id="quizBar" style="display:none"></div><div id="welcomeWall"></div><div id="pinnedBar"></div><div id="radioBar"></div>
       <div id="msgs"></div>
       <div id="typing"></div><div id="mentionBox"></div>
       <div id="targetBar"></div><div id="quoteBar"></div>
@@ -2711,6 +2715,7 @@ function privPlus(){
   if($('extraModal').classList.contains('open')&&$('extraBox').dataset.tag==='privPlus'){extraClose();return}
   if(!privPartner){showToast('اختار عضو أو زائر من المتصلين واضغط رسالة 💬');return}
   extra(`<h3>＋ المزيد في الخاص مع ${esc(privPartner)}</h3><div style="display:grid;gap:8px">
+    <button class="btn2" onclick="extraClose();openStories()">📸 القصص · Room wall${storiesBadgeHtml()}</button>
     <button class="btn2" onclick="extraClose();privEmoji()">😊 إيموشنات وملصقات متحركة</button>
     <button class="btn2" onclick="extraClose();openEfehat(true)">🎭 إفيهات مصنفة</button>
     <button class="btn2" onclick="extraClose();document.getElementById('privImageFile').click()">🖼️ صورة (أقصى حجم ${imageLimitText()})</button>
@@ -4921,6 +4926,7 @@ function renderBattle(b){
 }
 function openMore(){
   extra(`<h3>⋯ المزيد</h3><div class="moreGrid">
+    <button onclick="extraClose();openStories()"><span>📸</span>القصص · Room wall${storiesBadgeHtml()}</button>
     <button onclick="extraClose();toggleDrawer('roomsDrawer',true)"><span>☰</span>الغرف</button>
     <button onclick="extraClose();openLive('video')"><span>🔴</span>بث مباشر</button>
     <button onclick="extraClose();openLive('voice')"><span>🎙️</span>بث صوتي</button>
@@ -4936,7 +4942,6 @@ function openMore(){
     <button onclick="extraClose();requestMissedSummary()"><span>⏰</span>ايه اللي فاتني</button>
     <button onclick="extraClose();artPrompt()"><span>🎨</span>ملصق فوري من ميلو</button>
     <button onclick="extraClose();openWall()"><span>🧱</span>حائط الأصدقاء</button>
-    <button onclick="extraClose();openStories()"><span>📸</span>القصص</button>
     <button onclick="extraClose();openShop()"><span>🛍️</span>المتجر</button>
     <button onclick="extraClose();openGifts()"><span>🎁</span>الهدايا</button>
     <button onclick="extraClose();openSoundboard()"><span>🎛️</span>مؤثرات صوتية</button>
@@ -4955,6 +4960,7 @@ function artPrompt(){
 function openPlus(){
   if($('extraModal').classList.contains('open')&&$('extraBox').dataset.tag==='plus'){extraClose();return}
   extra(`<h3>＋ إضافة</h3><div class="plusList">
+    <button onclick="extraClose();openStories()">📸 القصص · Room wall${storiesBadgeHtml()}</button>
     <button onclick="extraClose();document.getElementById('gifFile').click()">🖼️ رفع صورة / GIF (أقصى حجم ${imageLimitText()})</button>
     <button onclick="extraClose();openSongs(true)">📺 يوتيوب — ابحث باسم الأغنية</button>
     <button onclick="extraClose();toggleFormat()">T تنسيق النص (عريض / مائل / لون)</button>
@@ -5081,21 +5087,14 @@ function playWelcomeWall(){unmuteWelcome('welcomeWallFrame')}
 function seenStories(){try{return new Set(JSON.parse(localStorage.getItem('flashoo_seen_stories')||'[]'))}catch(e){return new Set()}}
 function markStorySeen(id){const seen=seenStories();seen.add(id);
   try{localStorage.setItem('flashoo_seen_stories',JSON.stringify([...seen].slice(-300)))}catch(e){}}
-function renderStoriesBar(){
-  const bar=$('storiesBar'); if(!bar)return;
-  const seen=seenStories(), byAuthor=new Map();
-  for(const st of stories){
-    const k=st.from.nick;
-    if(!byAuthor.has(k))byAuthor.set(k,{from:st.from,firstId:st.id,unseen:false,count:0});
-    const g=byAuthor.get(k);g.count++;if(!seen.has(st.id))g.unseen=true;
-  }
-  const groups=[...byAuthor.values()].sort((a,b)=>(b.unseen-a.unseen));
-  bar.innerHTML=`<button class="storyItem storyAdd" onclick="openStories()" title="انشر استوري">
-      <span class="storyRing seen">${me?avatarHtml(me):'<span class="avatar">＋</span>'}</span>
-      <span class="plus">＋</span><small>قصتك</small></button>`+
-    groups.map(g=>`<button class="storyItem" onclick="viewStory('${g.firstId}')" title="استوري ${esc(g.from.nick)}">
-      <span class="storyRing ${g.unseen?'':'seen'}">${avatarHtml(g.from)}</span>
-      <small>${esc(g.from.nick)}${g.count>1?' · '+g.count:''}</small></button>`).join('');
+function unseenStoriesCount(){const seen=seenStories();
+  return stories.filter(st=>!seen.has(st.id)&&(!me||st.from.nick!==me.nick)).length}
+function storiesBadgeHtml(){const n=unseenStoriesCount();
+  return `<span class="storiesBadge" data-stories-badge style="display:${n?'inline-block':'none'}">${n>99?'99+':n}</span>`}
+function renderStoriesBar(){ /* v3.10.20: مافيش شريط في الشات — بس عداد الجديد على القوائم */
+  const n=unseenStoriesCount();
+  document.querySelectorAll('[data-stories-badge]').forEach(el=>{
+    el.textContent=n>99?'99+':n;el.style.display=n?'inline-block':'none';});
 }
 function wallTime(ts){const d=new Date(ts);
   return d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')+' '+d.getDate()+'/'+String(d.getMonth()+1).padStart(2,'0')}
@@ -5127,7 +5126,7 @@ function toggleWallMenu(id){
   const m=$('wallMenu_'+id);if(m)m.classList.toggle('open');
 }
 async function openStories(){
-  try{const d=await api('/api/stories',{action:'list'});stories=d.stories;renderStoriesBar();
+  try{const d=await api('/api/stories',{action:'list'});stories=d.stories;stories.forEach(st=>markStorySeen(st.id));renderStoriesBar();
     extra(`<div class="roomWall">
     <div class="roomWallHead"><button onclick="extraClose()" aria-label="إغلاق">✕</button><b>Room wall</b></div>
     <div class="postStoryBar">📸 Post Story</div>
@@ -6138,6 +6137,7 @@ function openSideMenu(){
   $('sideMenu').innerHTML=`
     <div class="smHead">${roomThumbHtml(r)}<span><small>الغرفة الحالية</small><b>${esc(r.name)}</b></span>
       <button class="x" style="margin-inline-start:auto;font-size:22px" onclick="closeDrawers()">✕</button></div>
+    <button class="smRow" onclick="closeDrawers();openStories()"><span class="ic">📸</span>القصص · Room wall${storiesBadgeHtml()}</button>
     ${row('🛍️','المتجر','openShop()')}
     ${row('👥','الأعضاء والأصدقاء والرومات',"openPeople('members')")}
     ${row('🏠','قائمة الرومات',"openPeople('rooms')")}
@@ -6155,7 +6155,6 @@ function openSideMenu(){
     ${featureClient('tiktok')?row('🎵','تيك توك','openTikTok()'):''}
     ${featureClient('games')&&featureClient('ludo')?row('🎲','لودو',"openBoardGame('ludo')"):''}
     ${featureClient('games')&&featureClient('xo')?row('❌⭕','إكس أو',"openBoardGame('xo')"):''}
-    ${row('📸','القصص','openStories()')}
     ${row('🔴','بث مباشر',"openLive('video')")}
     ${row('🎙️','بث صوتي',"openLive('voice')")}
     ${row('🎵','طلبات الأغاني','openSongs()')}
