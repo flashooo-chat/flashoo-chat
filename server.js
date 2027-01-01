@@ -1,4 +1,4 @@
-// فلاشوو شات v3.10.36 — رفع الاستيكرات دفعة واحدة · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.10.37 — أيقونة تسجيل عضوية تحت للزائر · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -547,7 +547,7 @@ function cinemaStickerById(id){id=String(id||'');
 function cinemaStickersVersion(){return crypto.createHash('sha1')
   .update(JSON.stringify(cinemaStickersCatalog())).digest('hex').slice(0,16);}
 
-// 📱 v3.10.36 استيكرات المالك والأونر المرفوعة من الهاتف: قسم مستقل واضح في لوحة الإيموشنات.
+// 📱 v3.10.37 استيكرات المالك والأونر المرفوعة من الهاتف: قسم مستقل واضح في لوحة الإيموشنات.
 const UPLOADED_STICKER_CATS=['استيكراتي','ضحك','حب ودلع','قفشات','ترحيب','صدمة','احتفال','شخصيات'];
 const UPLOADED_STICKER_ICONS={'استيكراتي':'📱','ضحك':'😂','حب ودلع':'😍','قفشات':'🎬','ترحيب':'👋','صدمة':'😱','احتفال':'🥳','شخصيات':'👑'};
 function safeUploadedSticker(x){const y={...x};const uploaded=!!y.imageData;delete y.imageData;
@@ -1689,7 +1689,7 @@ function adminStats(){
   const now=Date.now(), day=86400000, byRank={};
   db.users.forEach(u=>byRank[u.rank]=(byRank[u.rank]||0)+1);
   const online=[...clients].filter(c=>c.user);
-  return {version:'v3.10.36',uptimeSec:Math.floor(process.uptime()),
+  return {version:'v3.10.37',uptimeSec:Math.floor(process.uptime()),
     users:db.users.length,byRank,online:online.length,
     onlineGuests:online.filter(c=>c.user.rank==='guest').length,
     rooms:db.rooms.length,messages:(db.messages||[]).length,privates:(db.privates||[]).length,
@@ -1842,11 +1842,11 @@ app.use(express.static(path.join(__dirname, 'public'),{maxAge:'1d',etag:true}));
 app.get('/api/bootstrap', (req, res) => {
   if(req.query.lite){ // تحديث خفيف لصفحة الدخول: غرف واسم الموقع بس
     const st=ownerSettings();
-    return res.json({lite:true,version:'v3.10.36',rooms:publicRooms(),
+    return res.json({lite:true,version:'v3.10.37',rooms:publicRooms(),
       site:st.site,maintenance:st.maintenance,allowRegistration:st.allowRegistration});
   }
   res.json({ ownerExists: db.users.some(u => u.rank === 'malik'), ownerNick: OWNER_NICK,
-    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.36',
+    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.37',
     ...publicSettings(), welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null, voiceRooms:voiceList() });
 });
 
@@ -2010,12 +2010,19 @@ app.post('/api/register', (req, res) => {
   const nick = cleanNick(req.body.nick);
   const pass = String(req.body.password || '');
   if (!nick || pass.length < 4) return res.status(400).json({ error: 'اكتب اسم وكلمة سر 4 حروف على الأقل' });
+  if (req.body.confirmPassword !== undefined && String(req.body.confirmPassword) !== pass)
+    return res.status(400).json({ error: 'تأكيد كلمة المرور مش زي كلمة المرور' });
+  const regAge = Number(req.body.age);
+  if (req.body.age !== undefined && req.body.age !== '' && !(regAge>=18&&regAge<=99))
+    return res.status(400).json({error:'العمر لازم يكون من 18 إلى 99، الموقع للبالغين 18+ فقط'});
+  if (req.body.gender !== undefined && req.body.gender !== '' && !['male','female'].includes(req.body.gender))
+    return res.status(400).json({error:'اختار النوع ذكر أو أنثى'});
   if (db.users.some(u => u.nick === nick)) return res.status(400).json({ error: 'الاسم ده مستخدم، اختار غيره' });
   const _vpnInfo=clientInfo(req);
   const _vpnMsg=vpnBlock({nick,rank:'member',id:''},_vpnInfo);
   if(_vpnMsg)return res.status(403).json({error:_vpnMsg});
   const u = newUser(nick, pass, 'member');
-  const age = Number(req.body.age); if (age) { if (!(age>=18&&age<=99)) return res.status(400).json({error:'العمر لازم يكون من 18 إلى 99، الموقع للبالغين 18+ فقط'}); u.age=age; }
+  if (regAge) u.age=regAge;
   if (['male','female'].includes(req.body.gender)) u.gender=req.body.gender;
   const _info=captureConn(u, req);
   db.users.push(u); const daily=dailyCheck(u); recordDetection(u,req,'register',_info); save();
@@ -6460,5 +6467,5 @@ function normalizeDb(){
 }
 loadDb().then(() => { normalizeDb(); pruneDb(); save();
   setInterval(()=>{ try{ pruneDb(); }catch(e){ console.error('prune',e.message); } }, 30*60*1000).unref();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.10.36 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.10.37 شغال على بورت ' + PORT));
 });
