@@ -1,4 +1,4 @@
-// فلاشوو شات v3.10.12 — حظر VPN فورا وعلم الدولة بتحكم المالك 🛡️🏳️ · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.10.13 — المالك يدخل خاص أي عضو أو يوزر مباشرة من غير طلب 👑💬 · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -914,7 +914,7 @@ function adminStats(){
   const now=Date.now(), day=86400000, byRank={};
   db.users.forEach(u=>byRank[u.rank]=(byRank[u.rank]||0)+1);
   const online=[...clients].filter(c=>c.user);
-  return {version:'v3.10.12',uptimeSec:Math.floor(process.uptime()),
+  return {version:'v3.10.13',uptimeSec:Math.floor(process.uptime()),
     users:db.users.length,byRank,online:online.length,
     onlineGuests:online.filter(c=>c.user.rank==='guest').length,
     rooms:db.rooms.length,messages:(db.messages||[]).length,privates:(db.privates||[]).length,
@@ -1067,11 +1067,11 @@ app.use(express.static(path.join(__dirname, 'public'),{maxAge:'1d',etag:true}));
 app.get('/api/bootstrap', (req, res) => {
   if(req.query.lite){ // تحديث خفيف لصفحة الدخول: غرف واسم الموقع بس
     const st=ownerSettings();
-    return res.json({lite:true,version:'v3.10.12',rooms:publicRooms(),
+    return res.json({lite:true,version:'v3.10.13',rooms:publicRooms(),
       site:st.site,maintenance:st.maintenance,allowRegistration:st.allowRegistration});
   }
   res.json({ ownerExists: db.users.some(u => u.rank === 'malik'), ownerNick: OWNER_NICK,
-    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.12',
+    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.13',
     ...publicSettings(), welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null, voiceRooms:voiceList() });
 });
 
@@ -4129,6 +4129,33 @@ function handleTalk(ws,me,m){
   db.talkRequests=db.talkRequests||[];
   const action=String(m.action||'list');
   if(action==='list'){send(ws,{type:'talk',action:'list',...talkListFor(me)});return;}
+  // v3.10.13: المالك بس يفتح خاص أي عضو/زائر مباشرة من غير طلب أو قبول.
+  // ده بيفتح محادثة المالك نفسه طرف فيها بس، ومش بيديه أي وصول لخاص بين غيره.
+  if(action==='direct'||(action==='request'&&isMalik(me))){
+    const target=findPerson(m.toId,m.to);
+    const targetNick=target?target.nick:cleanNick(m.to);
+    const fail=text=>send(ws,{type:'talk',action:'failed',to:targetNick,toId:target?target.id:'',reason:text});
+    if(!isMalik(me))return fail('الدخول المباشر للخاص للمالك بس 👑');
+    if(!target||target.id===me.id)return fail('اختار عضو أو يوزر تاني تفتح خاصه');
+    if(isBlocked(target.id,me.id))return fail(targetNick+' حاظرك');
+    if(isBlocked(me.id,target.id))return fail('انت حاظر '+targetNick+'، فك الحظر الأول');
+    let req=db.talkRequests.find(t=>t.state==='accepted'&&
+      ((t.fromId===me.id&&t.toId===target.id)||(t.fromId===target.id&&t.toId===me.id)||
+       (t.from===me.nick&&t.to===targetNick)||(t.from===targetNick&&t.to===me.nick)));
+    if(!req){
+      req={id:crypto.randomUUID(),from:me.nick,to:targetNick,fromId:me.id,toId:target.id,
+        state:'accepted',directByMalik:true,ts:Date.now()};
+      db.talkRequests.push(req);save();
+    }else if(!req.directByMalik){req.directByMalik=true;save();}
+    send(ws,{type:'talk',action:'accepted',id:req.id,from:me.nick,to:targetNick,
+      partner:targetNick,partnerId:target.id,direct:true,fromMalik:true});
+    // العضو/اليوزر يعرف بوضوح إن المالك فتح معاه خاص، من غير ما نفتح النافذة غصب عنه.
+    for(const c of clients)if(c.user&&c.user.id===target.id)
+      send(c,{type:'talk',action:'direct',id:req.id,from:me.nick,to:targetNick,
+        partner:me.nick,partnerId:me.id,direct:true,fromMalik:true});
+    if(target.rank!=='guest')notify(target.id,'talk','👑 المالك فتح معاك محادثة خاصة مباشرة، افتح الخاص ورد عليه');
+    return;
+  }
   if(action==='request'){
     const target=findPerson(m.toId,m.to);
     const targetNick=target?target.nick:cleanNick(m.to);
@@ -4137,9 +4164,9 @@ function handleTalk(ws,me,m){
     if(target.rank==='guest'&&!personOnline(target.id))return fail(targetNick+' مش متصل دلوقتي، جرب لما يدخل');
     if(isBlocked(target.id,me.id))return fail(targetNick+' حاظرك');
     if(isBlocked(me.id,target.id))return fail('انت حاظر '+targetNick+'، فك الحظر الأول');
-    if(target.rank!=='guest'&&target.privateMode==='closed'&&RANKS[me.rank].power<80)
+    if(target.rank!=='guest'&&target.privateMode==='closed'&&!isMalik(me))
       return fail(targetNick+' قافل طلبات التحدث');
-    if(target.rank!=='guest'&&target.privateMode==='friends'&&!areFriends(me.id,target.id)&&RANKS[me.rank].power<80)
+    if(target.rank!=='guest'&&target.privateMode==='friends'&&!areFriends(me.id,target.id)&&!isMalik(me))
       return fail(targetNick+' بيستقبل طلبات التحدث من الأصدقاء بس');
     if(talkAcceptedBetween(me.nick,targetNick,me.id,target.id)){
       send(ws,{type:'talk',action:'accepted',from:targetNick,to:me.nick,partner:targetNick,partnerId:target.id});
@@ -5103,15 +5130,17 @@ wss.on('connection', (ws, req) => {
       }
       if (m.type === 'private' && person) {
         const hadHistory=(db.privates||[]).some(x=>(x.fromId===me.id&&x.toId===person.id)||(x.fromId===person.id&&x.toId===me.id));
-        if (RANKS[me.rank].power < 80 && !areFriends(me.id,person.id) && !hadHistory &&
+        const malikConversation=isMalik(me)||(isMalik(person)&&
+          (hadHistory||talkAcceptedBetween(me.nick,targetNick,me.id,person.id)));
+        if (!isMalik(me) && !areFriends(me.id,person.id) && !hadHistory &&
             !talkAcceptedBetween(me.nick,targetNick,me.id,person.id)) {
           send(ws, { type: 'error', text: 'ابعت طلب تحدث الأول لـ '+targetNick+' واستنى يقبل، من قائمة العضو اختار رسالة' });
           return;
         }
-        if (tUser && tUser.privateMode === 'closed' && RANKS[me.rank].power < 80) {
+        if (tUser && tUser.privateMode === 'closed' && !malikConversation) {
           send(ws, { type: 'error', text: targetNick + ' قافل الرسائل الخاصة' }); return;
         }
-        if (tUser && tUser.privateMode === 'friends' && !areFriends(me.id, tUser.id) && RANKS[me.rank].power < 80) {
+        if (tUser && tUser.privateMode === 'friends' && !areFriends(me.id, tUser.id) && !malikConversation) {
           send(ws, { type: 'error', text: targetNick + ' بيستقبل خاص من الأصدقاء بس' }); return;
         }
       }
@@ -5176,14 +5205,14 @@ wss.on('connection', (ws, req) => {
         }}
       const payload = { type: m.type, id: crypto.randomUUID(), room: ws.room, from: publicUser(me),
         fromId: me.id, to: targetNick, toId: person ? person.id : '', text,
-        quote: quoteOf(m.quoteId, 'private', me), sticker: privSticker, stickerId: m.stickerId||'', image:privImage, audio: (m.audio&&/^data:audio\/(webm|ogg|mpeg|mp4|wav|x-m4a);base64,/.test(String(m.audio))&&String(m.audio).length<=2500000)?String(m.audio):'', ts: now };
+        quote: quoteOf(m.quoteId, 'private', me), sticker: privSticker, stickerId: m.stickerId||'', image:privImage, fromMalik:isMalik(me), audio: (m.audio&&/^data:audio\/(webm|ogg|mpeg|mp4|wav|x-m4a);base64,/.test(String(m.audio))&&String(m.audio).length<=2500000)?String(m.audio):'', ts: now };
       db.privates = db.privates || [];
       db.privates.push(payload);
       if (db.privates.length > 2000) db.privates = db.privates.slice(-2000);
       save();
       send(ws, payload);
       for (const t of targets) if (t !== ws) send(t, payload);
-      if (m.type === 'private' && tUser) notify(tUser.id, 'private', me.nick + ' بعتلك رسالة خاصة');
+      if (m.type === 'private' && tUser) notify(tUser.id, 'private', isMalik(me) ? '👑 المالك '+me.nick+' بعتلك رسالة خاصة مباشرة، افتح الخاص ورد عليه' : me.nick + ' بعتلك رسالة خاصة');
     }
   });
 
@@ -5229,5 +5258,5 @@ function normalizeDb(){
 }
 loadDb().then(() => { normalizeDb(); pruneDb(); save();
   setInterval(()=>{ try{ pruneDb(); }catch(e){ console.error('prune',e.message); } }, 30*60*1000).unref();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.10.12 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.10.13 شغال على بورت ' + PORT));
 });
