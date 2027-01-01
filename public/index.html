@@ -1197,6 +1197,33 @@ body.dark .missedPrivate{background:linear-gradient(135deg,#33270a,#4a3205);colo
 .missedPrivateLock{display:block;margin-top:12px;font-size:13px;font-weight:900;color:#8a6d00}
 body.dark .missedPrivateLock{color:#ffd54f}
 
+/* ===== v3.10.25 تكبير وتصغير العام والخط — ميزة لوحدها في القائمة ===== */
+#msgs{--public-zoom:1;--public-font-size:15px;--public-font:'Cairo';font-family:var(--public-font),'Cairo',sans-serif}
+#msgs .row{min-height:calc(56px*var(--public-zoom));padding:calc(7px*var(--public-zoom)) calc(10px*var(--public-zoom));gap:calc(9px*var(--public-zoom))}
+#msgs .row .avatar{width:calc(43px*var(--public-zoom));height:calc(43px*var(--public-zoom));font-size:calc(18px*var(--public-zoom))}
+#msgs .row .body{font-family:var(--public-font),'Cairo',sans-serif;font-size:calc(var(--public-font-size)*var(--public-zoom));line-height:1.55}
+#msgs .row .nick{font-size:calc(var(--public-font-size)*var(--public-zoom))}
+#msgs .medal{font-size:calc(14px*var(--public-zoom))}
+#msgs .sys{font-family:var(--public-font),'Cairo',sans-serif;font-size:calc(var(--public-font-size)*var(--public-zoom));min-height:calc(56px*var(--public-zoom));padding:calc(7px*var(--public-zoom)) calc(10px*var(--public-zoom))}
+#msgs .sys .avatar{width:calc(43px*var(--public-zoom));height:calc(43px*var(--public-zoom))}
+#msgs .quoteBox{font-size:calc(13px*var(--public-zoom))}
+#msgs .reactChips button{font-size:calc(13px*var(--public-zoom));padding:calc(2px*var(--public-zoom)) calc(9px*var(--public-zoom))}
+#msgs .msgImg{max-width:min(calc(320px*var(--public-zoom)),88vw)}
+#msgs .yt,#msgs .ytCard{width:min(calc(420px*var(--public-zoom)),90vw)}
+#msgs .sticker{font-size:calc(var(--stk-size,54px)*var(--public-zoom))}
+#msgs .bannerStk{font-size:calc(19px*var(--public-zoom))}
+#msgs .efehatBubble{font-size:calc(var(--public-font-size)*var(--public-zoom))}
+#msgs .giftRow{font-size:calc(15px*var(--public-zoom))}
+.zoomFontBox{display:grid;gap:14px;text-align:right}
+.zoomFontPreview{border:2px solid #ffd54f;background:#fff8e1;color:#111;border-radius:16px;padding:14px;line-height:1.6}
+body.dark .zoomFontPreview,body.neon .zoomFontPreview{background:#2a2205;color:#fff3d6}
+.zoomFontCtl{display:flex;align-items:center;gap:10px;font-weight:900}
+.zoomFontCtl input[type=range]{flex:1;min-width:0;accent-color:#b8860b;height:36px}
+.zoomFontCtl select{flex:1;min-width:0;padding:11px;border-radius:10px}
+.zoomStep{width:48px;height:48px;flex:none;border-radius:50%;background:#111;color:#ffd54f;font-size:25px;font-weight:900}
+.zoomVal{min-width:58px;text-align:center;background:#111;color:#ffd54f;border-radius:999px;padding:7px 8px}
+.zoomFontActions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
 </style>
 </head>
 <body>
@@ -1563,6 +1590,112 @@ async function api(path,body,method){
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},
   set(k,v){try{localStorage.setItem(k,v)}catch(e){}},
   del(k){try{localStorage.removeItem(k)}catch(e){}}};
+
+/* v3.10.25: تكبير/تصغير العام والخط — اختيار كل عضو أو زائر لوحده */
+const PUBLIC_FONT_LABELS={'Cairo':'القاهرة','Tajawal':'تجول','Amiri':'أميري','Aref Ruqaa':'رقعة','El Messiri':'المصري','Lemonada':'ليمونادة','Marhey':'مرحي','Reem Kufi':'كوفي','Scheherazade New':'شهرزاد','Changa':'شانجا'};
+let publicView={zoom:100,font:'Cairo',fontSize:15};
+let _publicViewSaveTimer=null;
+function cleanPublicView(v){
+  v=(v&&typeof v==='object')?v:{};
+  const zoom=Math.min(160,Math.max(70,Math.round((Number(v.zoom??v.publicZoom)||100)/5)*5));
+  const font=NAME_FONTS.includes(v.font||v.publicFont)?(v.font||v.publicFont):'Cairo';
+  const fontSize=Math.min(22,Math.max(12,Math.round(Number(v.fontSize??v.publicFontSize)||15)));
+  return {zoom,font,fontSize};
+}
+function storedPublicView(){
+  try{return cleanPublicView(JSON.parse(LS.get('flashoo_public_view')||'null'))}catch(e){return cleanPublicView(null)}
+}
+function applyPublicView(v,save){
+  publicView=cleanPublicView(v||publicView);
+  const msgs=$('msgs');
+  if(msgs){
+    msgs.style.setProperty('--public-zoom',String(publicView.zoom/100));
+    msgs.style.setProperty('--public-font-size',publicView.fontSize+'px');
+    msgs.style.setProperty('--public-font',"'"+publicView.font+"'");
+  }
+  if(publicView.font!=='Cairo')loadNameFonts(true);
+  if(save!==false){
+    LS.set('flashoo_public_view',JSON.stringify(publicView));
+    if(me&&me.rank!=='guest'&&token){
+      clearTimeout(_publicViewSaveTimer);
+      _publicViewSaveTimer=setTimeout(async()=>{
+        try{const d=await api('/api/profile',{publicZoom:publicView.zoom,publicFont:publicView.font,publicFontSize:publicView.fontSize});
+          if(d.user){const keep={...publicView};me=d.user;publicView=keep;applyPublicView(keep,false)}
+        }catch(e){}
+      },450);
+    }
+  }
+  const z=$('zoomVal'),zs=$('zoomSlider'),fs=$('publicFontSizeVal'),fss=$('publicFontSizeSlider'),ff=$('publicFontPick'),pv=$('zoomFontPreview');
+  if(z)z.textContent=publicView.zoom+'٪';
+  if(zs)zs.value=publicView.zoom;
+  if(fs)fs.textContent=publicView.fontSize+'px';
+  if(fss)fss.value=publicView.fontSize;
+  if(ff)ff.value=publicView.font;
+  if(pv){pv.style.fontFamily="'"+publicView.font+"','Cairo',sans-serif";
+    pv.style.fontSize=(publicView.fontSize*publicView.zoom/100)+'px'}
+  return publicView;
+}
+function syncPublicViewFromMe(){
+  if(_publicViewSaveTimer){applyPublicView(publicView,false);return}
+  const local=storedPublicView();
+  if(me&&me.rank!=='guest'&&(me.publicZoom!==undefined||me.publicFont||me.publicFontSize)){
+    applyPublicView({zoom:me.publicZoom,font:me.publicFont,fontSize:me.publicFontSize},false);
+    LS.set('flashoo_public_view',JSON.stringify(publicView));
+  }else applyPublicView(local,false);
+}
+function setPublicZoom(v){applyPublicView({...publicView,zoom:v})}
+function stepPublicZoom(d){setPublicZoom(publicView.zoom+d)}
+function setPublicFontSize(v){applyPublicView({...publicView,fontSize:v})}
+function stepPublicFontSize(d){setPublicFontSize(publicView.fontSize+d)}
+function setPublicFont(v){applyPublicView({...publicView,font:v})}
+function resetPublicView(){applyPublicView({zoom:100,font:'Cairo',fontSize:15});showToast('رجع حجم العام والخط للوضع الطبيعي 🔠')}
+function openZoomFont(){
+  extra(`<h3>🔎 تكبير وتصغير العام والخط</h3>
+  <div class="zoomFontBox">
+    <div class="zoomFontPreview" id="zoomFontPreview"><b>فلاشوو 👑 :</b> دي معاينة كلام العام بالحجم والخط اللي اخترتهم يا بطل ✨</div>
+    <div><b>حجم العام كله</b>
+      <div class="zoomFontCtl"><button class="zoomStep" onclick="stepPublicZoom(-10)" aria-label="تصغير العام">−</button>
+      <input type="range" id="zoomSlider" min="70" max="160" step="5" value="${publicView.zoom}" oninput="setPublicZoom(this.value)">
+      <button class="zoomStep" onclick="stepPublicZoom(10)" aria-label="تكبير العام">+</button>
+      <span class="zoomVal" id="zoomVal">${publicView.zoom}٪</span></div>
+      <small class="meta">بيكبر ويصغر الرسائل والصور والأسماء والأيقونات في العام. تقدر كمان تقرب صباعين أو تبعدهم على العام، أو Ctrl مع عجلة الماوس.</small></div>
+    <div><b>حجم الخط</b>
+      <div class="zoomFontCtl"><button class="zoomStep" onclick="stepPublicFontSize(-1)" aria-label="تصغير الخط">−</button>
+      <input type="range" id="publicFontSizeSlider" min="12" max="22" step="1" value="${publicView.fontSize}" oninput="setPublicFontSize(this.value)">
+      <button class="zoomStep" onclick="stepPublicFontSize(1)" aria-label="تكبير الخط">+</button>
+      <span class="zoomVal" id="publicFontSizeVal">${publicView.fontSize}px</span></div></div>
+    <div class="zoomFontCtl"><b>نوع الخط</b>
+      <select id="publicFontPick" onchange="setPublicFont(this.value)">
+      ${NAME_FONTS.map(f=>`<option value="${f}" ${publicView.font===f?'selected':''} style="font-family:'${f}'">${PUBLIC_FONT_LABELS[f]||f} · ${f}</option>`).join('')}
+      </select></div>
+    <div class="zoomFontActions">
+      <button class="btn2" onclick="resetPublicView()">↩️ رجوع للطبيعي</button>
+      <button class="btn" onclick="extraClose()">تمام ✅</button>
+    </div>
+    <small class="meta">${me&&me.rank!=='guest'?'اختيارك بيتحفظ في عضويتك ويرجع معاك على أي جهاز.':'اختيارك بيتحفظ على جهازك ويرجع لما تدخل زائر تاني.'}</small>
+  </div>`,'zoomFont');
+  applyPublicView(publicView,false);
+}
+/* قرصة صباعين على العام + Ctrl/عجلة الماوس */
+(function(){
+  let pinch=null;
+  const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+  document.addEventListener('touchstart',e=>{
+    const m=$('msgs'); if(!m||!m.contains(e.target)||e.touches.length!==2)return;
+    pinch={d:dist(e.touches),zoom:publicView.zoom};
+  },{passive:true});
+  document.addEventListener('touchmove',e=>{
+    const m=$('msgs'); if(!pinch||!m||!m.contains(e.target)||e.touches.length!==2)return;
+    e.preventDefault();
+    applyPublicView({...publicView,zoom:pinch.zoom*dist(e.touches)/Math.max(1,pinch.d)},false);
+  },{passive:false});
+  document.addEventListener('touchend',()=>{if(pinch){pinch=null;applyPublicView(publicView)}});
+  document.addEventListener('wheel',e=>{
+    const m=$('msgs'); if(!e.ctrlKey||!m||!m.contains(e.target))return;
+    e.preventDefault();stepPublicZoom(e.deltaY<0?5:-5);
+  },{passive:false});
+})();
+
 let pendingRoom='';
 function flagSettingsClient(){return (siteSettings&&siteSettings.flags)||{public:false,list:true}}
 
@@ -1810,8 +1943,8 @@ function toggleLightMode(){
 }
 applyLightMode();
 let _nameFontsLoaded=false;
-function loadNameFonts(){
-  if(_nameFontsLoaded||lightModeOn())return; _nameFontsLoaded=true;
+function loadNameFonts(force){
+  if(_nameFontsLoaded||(lightModeOn()&&!force))return; _nameFontsLoaded=true;
   const l=document.createElement('link');l.rel='stylesheet';
   l.href='https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;900&family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=El+Messiri:wght@400;700&family=Lemonada:wght@400;700&family=Marhey:wght@400;700&family=Reem+Kufi:wght@400;700&family=Scheherazade+New:wght@400;700&family=Changa:wght@400;800&display=swap';
   document.head.appendChild(l);
@@ -2077,7 +2210,7 @@ function updateMe(){ if(me&&Array.isArray(me.hiddenMsgs)){me.hiddenMsgs.forEach(
   $('meAvatar').outerHTML=avatarHtml(me).replace('class="avatar"','class="avatar" id="meAvatar"');
   document.body.classList.toggle('dark',me.theme?me.theme==='dark':!!me.dark);
   document.body.classList.toggle('neon',me.theme==='neon');
-  document.documentElement.style.setProperty('--chat-font',Math.min(20,Math.max(12,me.fontSize||16))+'px');
+  document.documentElement.style.setProperty('--chat-font',Math.min(20,Math.max(12,me.fontSize||16))+'px');syncPublicViewFromMe();
 }
 let reconnectDelay=2000;
 function connect(){
@@ -2653,7 +2786,7 @@ function msgHtml(m){
   const tools='';
   const fm=m.format||{};
   const fmtStyle=(fm.bold?'font-weight:900;':'')+(fm.italic?'font-style:italic;':'')+(fm.underline?'text-decoration:underline;':'')
-    +(fm.color?'color:'+esc(fm.color)+';':(f.fontColor?'color:'+esc(f.fontColor)+';':''))+'font-size:'+Math.min(17,Math.max(13,14+(((fm.size||f.fontSize||16)-16)*0.35))).toFixed(1)+'px';
+    +(fm.color?'color:'+esc(fm.color)+';':(f.fontColor?'color:'+esc(f.fontColor)+';':''))+'font-size:calc(var(--public-font-size,15px) * var(--public-zoom,1) + '+Math.min(3,Math.max(-2,(((fm.size||f.fontSize||16)-16)*0.35))).toFixed(1)+'px)';
   const isBanner=m.sticker&&String(m.sticker).length>4;
   const body=(m.quote?`<div class="quoteBox"><b>${esc(m.quote.nick)}</b> : ${esc(stripImageUrls(m.quote.text))}</div>`:'')+(m.deleted?'<i style="color:#999">تم حذف الرسالة</i>'
     :`${m.prefix?esc(m.prefix):''}${m.sticker?stickerHtml(m.sticker):''}
@@ -3277,7 +3410,8 @@ async function openAccount(tab){
        <button class="btn" onclick="buyNameStyle('gold')">فتح تشكيل النيم بالدهب 🪙</button>
        <button class="btn2" onclick="buyNameStyle('gems')">فتحه بالجواهر 💎</button></div>`}`+
     row('✏️','لون الخط',`<input type="color" id="setFontColor" value="${esc(me.fontColor||'#111111')}">`)+
-    row('🔠','حجم الخط',`<input type="range" id="setFontSize" min="12" max="20" value="${me.fontSize||16}">`)+
+    row('🔠','حجم خط رسايلي',`<input type="range" id="setFontSize" min="12" max="20" value="${me.fontSize||16}">`)+
+    row('🔎','تكبير وتصغير العام والخط',`<button class="btn2" onclick="closeModal('accountModal');openZoomFont()">افتح الميزة 🔎</button>`)+
     row('🎨','ثيم الشات',`<select id="setTheme">
       <option value="light" ${!me.theme||me.theme==='light'?'selected':''}>☀️ فاتح</option>
       <option value="dark" ${me.theme==='dark'?'selected':''}>🌙 داكن</option>
@@ -5000,6 +5134,7 @@ function renderBattle(b){
 function openMore(){
   extra(`<h3>⋯ المزيد</h3><div class="moreGrid">
     <button onclick="extraClose();openStories()"><span>📸</span>القصص · Room wall${storiesBadgeHtml()}</button>
+    <button onclick="extraClose();openZoomFont()"><span>🔎</span>تكبير وتصغير العام والخط</button>
     <button onclick="extraClose();toggleDrawer('roomsDrawer',true)"><span>☰</span>الغرف</button>
     <button onclick="extraClose();openLive('video')"><span>🔴</span>بث مباشر</button>
     <button onclick="extraClose();openLive('voice')"><span>🎙️</span>بث صوتي</button>
@@ -5034,6 +5169,7 @@ function openPlus(){
   if($('extraModal').classList.contains('open')&&$('extraBox').dataset.tag==='plus'){extraClose();return}
   extra(`<h3>＋ إضافة</h3><div class="plusList">
     <button onclick="extraClose();openStories()">📸 القصص · Room wall${storiesBadgeHtml()}</button>
+    <button onclick="extraClose();openZoomFont()">🔎 تكبير وتصغير العام والخط</button>
     <button onclick="extraClose();document.getElementById('gifFile').click()">🖼️ رفع صورة / GIF (أقصى حجم ${imageLimitText()})</button>
     <button onclick="extraClose();openSongs(true)">📺 يوتيوب — ابحث باسم الأغنية</button>
     <button onclick="extraClose();toggleFormat()">T تنسيق النص (عريض / مائل / لون)</button>
@@ -6211,6 +6347,7 @@ function openSideMenu(){
     <div class="smHead">${roomThumbHtml(r)}<span><small>الغرفة الحالية</small><b>${esc(r.name)}</b></span>
       <button class="x" style="margin-inline-start:auto;font-size:22px" onclick="closeDrawers()">✕</button></div>
     <button class="smRow" onclick="closeDrawers();openStories()"><span class="ic">📸</span>القصص · Room wall${storiesBadgeHtml()}</button>
+    ${row('🔎','تكبير وتصغير العام والخط','openZoomFont()')}
     ${row('🛍️','المتجر','openShop()')}
     ${row('👥','الأعضاء والأصدقاء والرومات',"openPeople('members')")}
     ${row('🏠','قائمة الرومات',"openPeople('rooms')")}
