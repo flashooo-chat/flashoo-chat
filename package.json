@@ -1,1 +1,17 @@
-{"dependencies":{"express":"^4.19.2","ws":"^8.17.1"},"description":"فلاشوو شات - تطبيق غرف دردشة عربي مستقل","engines":{"node":">=18"},"main":"server.js","name":"flashoo-chat","scripts":{"start":"node server.js"},"version":"1.0.0"}
+{
+  "dependencies": {
+    "express": "^4.19.2",
+    "ws": "^8.17.1",
+    "pg": "^8.12.0"
+  },
+  "description": "فلاشوو شات v3 - مشروع المجتمع الذكي، تطبيق غرف دردشة عربي مستقل",
+  "engines": {
+    "node": ">=18"
+  },
+  "main": "server.js",
+  "name": "flashoo-chat",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "version": "3.0.0"
+}
