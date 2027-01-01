@@ -1434,8 +1434,20 @@ const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},
   set(k,v){try{localStorage.setItem(k,v)}catch(e){}},
   del(k){try{localStorage.removeItem(k)}catch(e){}}};
 let pendingRoom='';
+function flagSettingsClient(){return (siteSettings&&siteSettings.flags)||{public:false,list:true}}
+function publicFlagHtml(u){return flagSettingsClient().public&&u&&u.flag?' <span class="countryFlag" title="علم الدولة">'+esc(u.flag)+'</span>':''}
+function listFlagHtml(u){return flagSettingsClient().list&&u&&u.flag?esc(u.flag):''}
 function applySite(st){
-  if(!st)return; siteSettings=st;
+  if(!st)return;
+  const _oldFlags=JSON.stringify(flagSettingsClient());
+  siteSettings=st;
+  if(JSON.stringify(flagSettingsClient())!==_oldFlags){
+    try{renderMembers()}catch(e){}
+    try{const box=$('msgs');if(box&&typeof msgStore!=='undefined'){
+      box.querySelectorAll('.row[data-mid]').forEach(el=>{const m=msgStore.get(el.dataset.mid);
+        if(m&&m.scope==='room'){const t=document.createElement('div');t.innerHTML=msgHtml(m);
+          if(t.firstElementChild)el.replaceWith(t.firstElementChild)}})}}catch(e){}
+  }
   const site=st.site||{};
   if(site.color)document.documentElement.style.setProperty('--site-color',site.color);
   if(site.name){document.title=site.name+' - دردشة عربية كتابية وصوتية';
@@ -1479,6 +1491,7 @@ const POLICIES={
  privacy:{t:'سياسة الخصوصية',b:`<p>شات فلاشووو بيحترم خصوصيتك. بنحفظ بس اللي لازم لتشغيل حسابك: اسمك المستعار وكلمة سرك مشفرة ورسائلك داخل الشات وإعداداتك.</p>
  <h4>بياناتك ملكك</h4><p>ما بنبيعش بياناتك ولا بنشاركها مع أي طرف تالت.</p>
  <h4>🔎 كشف الإدارة لأغراض الأمان</h4><p>عشان منع الإساءة والحظر المتكرر، الشات بيحفظ للإدارة المخولة بس سجل دخول: الأسماء اللي دخلت بيها (عضو أو زائر)، الجهاز والمتصفح، المنطقة الزمنية واللغة، أول وآخر دخول وآخر خروج، والآي بي اللي السيرفر استلمه فعلا. السجل بيفضل موجود بعد تسجيل الخروج. الدولة بتتحدد من ترويسة الاستضافة لو موجودة، أو من خدمة GeoIP مجانية (ip-api.com) بنبعت لها الآي بي العام بس عشان نعرف الدولة، ومصدر الدولة بيظهر جنبها في الكشف. لو الآي بي محلي أو مش واصل للسيرفر الدولة بتظهر «غير متاح». الكشف مش ظاهر للأعضاء العاديين، والمالك بيتحكم في أقل رتبة تشوفه وفي مدة الاحتفاظ بيه، ويقدر يحذف أي سجل.</p>
+ <h4>🛡️ حظر VPN والبروكسي</h4><p>لو المالك مفعّل حظر الـVPN، السيستم بيحظر فورا أي عضو أو زائر اتصاله ظهر إنه VPN أو بروكسي أو Tor من إشارات حقيقية وصلت للسيرفر (ترويسات الاستضافة أو خدمة GeoIP للآي بي العام). الكشف ده مش كامل وممكن يغلط أحيانا، فالحظر بيتم تسجيله والمالك يقدر يفكه من لوحته لو كان غلط.</p>
  <h4>تنبيه مهم</h4><p>ما تشاركش بياناتك الشخصية (رقم موبايل، عنوان، صور خاصة، كلمة سر) مع أي عضو، والإدارة عمرها ما هتطلب كلمة سرك.</p>
  <h4>رسالة الصراحة وسجل المالك</h4><p>رسالة الصراحة بتوصلك من غير اسم المرسل، والمالك بس هو اللي يقدر يشوف مين بعتها لو حصل اختلاف أو بلاغ. كلام الغرف العامة ظاهر في سجل المالك، والخاص والهمس بيظهر في السجل مين كلم مين وامتى بس من غير محتوى، إلا رسالة اتبلغ عنها فبتوصل للمالك بنصها.</p>
  <h4>حقوقك</h4><p>تقدر تحذف عضويتك من إعدادات حسابك في أي وقت، وتقدر تحظر أي عضو وتبلغ عنه من قائمته.</p>`},
@@ -1934,7 +1947,7 @@ function renderMembers(){
       ${avatarHtml(u)}
       <span class="mrBody"><b class="${nickClass(u)}" style="${nickStyleAttr(u)}">${decoratedNick(u)}</b>
       <small>${u.dailyTitle?esc(u.dailyTitle)+' · ':''}${esc(u.statusText||u.rankDisplay||u.rankLabel||'')}</small></span>
-      <span class="mrSide">${esc(u.flag||'')}<span title="${esc(u.rankDisplay||'')}">${esc(u.badge||'🎖️')}</span></span>
+      <span class="mrSide">${listFlagHtml(u)}<span title="${esc(u.rankDisplay||'')}">${esc(u.badge||'🎖️')}</span></span>
     </button>`).join('')||'<p style="padding:16px;color:#888">مافيش حد هنا</p>';
   renderRooms();
 }
@@ -2303,7 +2316,7 @@ function msgHtml(m){
       ${m.audio?`<audio class="voiceMsg" controls src="${m.audio}"></audio>`:''}
       ${m.edited?' <small class="meta">(تم التعديل)</small>':''}`);
   return `<div class="row ${m.cls||''}" data-mid="${m.id||''}"><button class="avatarBtn" title="الملف والقائمة" data-nick="${esc(f.nick||'')}" data-id="${esc(f.id||'')}" onclick="memberMenu(this.dataset.nick,this.dataset.id)">${avatarHtml(f)}</button>
-    <div class="body"><span class="medal">${esc(f.badge||'🎖️')}</span> <span class="nick ${nickClass(f)}" title="اضغط للمنشن" data-nick="${esc(f.nick||'')}" onclick="mentionNick(this.dataset.nick)" style="${nickStyleAttr(f)}">${decoratedNick(f)}</span>${f.vip?' <span class="vipBadge" title="عضو VIP">💎VIP</span>':''}${f.dailyTitle?' <span class="dailyTitle">'+esc(f.dailyTitle)+'</span>':''}<span class="colon">:</span> ${body}${reactChipsHtml(m)}</div>
+    <div class="body"><span class="medal">${esc(f.badge||'🎖️')}</span> <span class="nick ${nickClass(f)}" title="اضغط للمنشن" data-nick="${esc(f.nick||'')}" onclick="mentionNick(this.dataset.nick)" style="${nickStyleAttr(f)}">${decoratedNick(f)}</span>${publicFlagHtml(f)}${f.vip?' <span class="vipBadge" title="عضو VIP">💎VIP</span>':''}${f.dailyTitle?' <span class="dailyTitle">'+esc(f.dailyTitle)+'</span>':''}<span class="colon">:</span> ${body}${reactChipsHtml(m)}</div>
     ${tools}<button class="msgMenu" title="القائمة" data-mid="${m.id||''}" onclick="msgOptions(event,this.dataset.mid,'room')">···</button></div>`;
 }
 function reactChipsHtml(m){
@@ -3333,6 +3346,7 @@ async function loadDetection(){
         🌐 الآي بي: <b dir="ltr">${esc(dev.ip||'غير متاح')}</b> ·
         الدولة: <b>${esc(dev.flag||'')} ${esc(dev.countryName||'غير متاح')}</b>
         <span class="meta">(المصدر: ${esc(dev.countrySource||'غير متاح')})</span><br>
+        ${dev.vpnSource?'🛡️ إشارة VPN/بروكسي: <b>'+esc(dev.vpnSource)+'</b><br>':''}
         🕐 المنطقة الزمنية: ${esc(dev.timezone)} · اللغة: ${esc(dev.language)} ·
         <span class="meta">أول مرة بالجهاز ده: ${detectDate(dev.first)} · آخر مرة: ${detectDate(dev.last)} · ${dev.count||0} دخول</span>
       </div>`).join('')||'<div class="meta">الجهاز: غير متاح</div>'}
@@ -3349,6 +3363,17 @@ async function saveDetectionSettings(){
     enabled:$('detectOn').checked,geoIp:$('detectGeo').checked,
     minPower:Number($('detectMin').value),retentionDays:Number($('detectRet').value)});
     alert('اتحفظت إعدادات كشف الإدارة 🔎');openAdmin()}catch(e){alert(e.message)}
+}
+async function saveVpnSettings(){
+  try{await api('/api/admin',{action:'setVpnSettings',
+    enabled:$('vpnOn').checked,blockHosting:$('vpnHosting').checked});
+    alert('اتحفظت إعدادات حظر VPN 🛡️');openAdmin()}catch(e){alert(e.message)}
+}
+async function saveFlagSettings(){
+  try{const d=await api('/api/admin',{action:'setFlagSettings',
+    public:$('flagPublic').checked,list:$('flagList').checked});
+    if(siteSettings)siteSettings.flags=d.flagSettings;
+    alert('اتحفظت إعدادات علم الدولة 🏳️');openAdmin()}catch(e){alert(e.message)}
 }
 async function deleteDetection(id){
   try{await api('/api/admin',{action:'deleteDetection',value:id});loadDetection()}
@@ -3370,7 +3395,7 @@ function adminActionLabel(a){
   revokeNameStyle:'سحب تشكيل نيم',grantNeon:'منح لون نيون',revokeNeon:'سحب ألوان نيون',setProfileBgSettings:'حفظ خلفيات البروفايل',grantProfileBg:'منح خلفية بروفايل',revokeProfileBg:'سحب خلفيات بروفايل',grantEntrance:'منح دخول ملكي',
   revokeEntrance:'سحب دخول ملكي',clearRoom:'مسح رسائل غرفة',deleteRoom:'حذف غرفة',renameRoom:'تسمية غرفة',setRoomTopic:'تغيير موضوع غرفة',
   setRoomPassword:'تغيير كلمة سر غرفة',toggleRoomClosed:'فتح أو قفل غرفة',setRoomTheme:'تغيير ثيم غرفة',setSlowMode:'تغيير الوضع البطيء',
-  setBannedWords:'حفظ الكلمات المحظورة',announce:'نشر إعلان',resolveReport:'معالجة بلاغ'};
+  setBannedWords:'حفظ الكلمات المحظورة',announce:'نشر إعلان',resolveReport:'معالجة بلاغ',vpnBan:'حظر VPN تلقائي',vpnUnban:'فك حظر VPN',setVpnSettings:'حفظ إعدادات حظر VPN',setFlagSettings:'حفظ إعدادات علم الدولة'};
   if(a.startsWith('reviewImage:'))return a.endsWith('approve')?'الموافقة على صورة':'رفض صورة';
   return m[a]||'إجراء إدارة';
 }
@@ -3384,6 +3409,27 @@ async function openAdmin(){
     const perkNames={vipBadge:'شارة VIP 💎',nameGlow:'توهج الاسم ✨',exclusiveStickers:'ملصقات حصرية 👑',pinMessage:'تثبيت رسائل 📌',noSlowMode:'تجاوز البطء والإزعاج 🚀',songPriority:'أولوية الأغاني 🎵',quizBonus:'بونص مسابقات 🏆',dailyBoost:'مكافأة يومية أكبر 🎁',vipEntrance:'دخول ملكي VIP 👑'};
     $('adminBox').innerHTML=`<h3>👑 ${me.rank==='malik'?'لوحة المالك — كل الصلاحيات في إيدك':'لوحة الإدارة'}</h3>
       ${detectionSectionHtml(d)}
+      ${me.rank==='malik'?`<div class="welcomeAdmin" style="border-color:#c62828">
+        <h4>🛡️ حظر VPN والبروكسي فورا + 🏳️ علم الدولة</h4>
+        <p style="color:#666">أي عضو أو زائر اتصاله ظهر إنه VPN أو بروكسي أو Tor بيتحظر من السيستم فورا وبيتطرد، والحظر بيتم تسجيله هنا. الكشف من إشارات حقيقية بس (ترويسات الاستضافة وGeoIP للآي بي العام) ومش كامل أبدا وممكن يغلط أحيانا، فتقدر تفك أي حظر من هنا أو تقفل الميزة. المالك نفسه مستثنى عشان ما يقفلش على نفسه.</p>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+          <label><input type="checkbox" id="vpnOn" ${!d.vpnSettings||d.vpnSettings.enabled!==false?'checked':''}> حظر VPN/بروكسي شغال</label>
+          <label><input type="checkbox" id="vpnHosting" ${!d.vpnSettings||d.vpnSettings.blockHosting!==false?'checked':''}> احظر كمان آي بي الداتا سنتر (hosting)</label>
+          <button class="btn" onclick="saveVpnSettings()">حفظ حظر VPN 🛡️</button>
+        </div>
+        <h4 style="margin-top:14px">🚫 محظورين VPN دلوقتي (${(d.vpnBans||[]).length})</h4>
+        ${(d.vpnBans||[]).length?(d.vpnBans||[]).map(b=>`<div class="setRow"><span style="flex:1"><b>${esc(b.nick)}</b> (${b.kind==='guest'?'زائر':'عضو'}) · <span dir="ltr">${esc(b.ip||'غير متاح')}</span><br><small class="meta">${esc(b.source||'')} · ${esc(b.reason||'')} · ${new Date(b.ts).toLocaleString('ar-EG')}</small></span>
+          <button class="btn2" onclick="if(confirm('فك حظر VPN عن ${esc(b.nick)}؟'))adminAct('vpnUnban',null,'${b.id}')">فك حظر VPN ✅</button></div>`).join(''):'<p style="color:#888">مافيش حظر VPN شغال دلوقتي ✅</p>'}
+        ${(d.vpnLog&&d.vpnLog.length)?`<details style="margin-top:8px"><summary>🧾 سجل حظر VPN (${d.vpnLog.length})</summary>`+
+          d.vpnLog.map(l=>`<div class="meta">${esc(l.nick)} (${l.kind==='guest'?'زائر':'عضو'}) · <span dir="ltr">${esc(l.ip||'')}</span> · ${esc(l.source||'')} · ${esc(l.reason||'')} · ${new Date(l.ts).toLocaleString('ar-EG')}</div>`).join('')+'</details>':''}
+        <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:14px;border-top:1px dashed #bbb;padding-top:12px">
+          <b>🏳️ علم الدولة:</b>
+          <label><input type="checkbox" id="flagPublic" ${d.flagSettings&&d.flagSettings.public?'checked':''}> ظاهر في العام (جنب الاسم في الرسائل)</label>
+          <label><input type="checkbox" id="flagList" ${!d.flagSettings||d.flagSettings.list!==false?'checked':''}> ظاهر في قائمة المتواجدين</label>
+          <button class="btn" onclick="saveFlagSettings()">حفظ علم الدولة 🏳️</button>
+        </div>
+        <p class="meta">الافتراضي: العلم مخفي في العام وظاهر في قائمة المتواجدين، وانت تظهره أو تخفيه في كل مكان لوحده.</p>
+      </div>`:''}
       ${me.rank==='malik'?`<div class="welcomeAdmin" style="border-color:#26a69a">
         <h4>🖼️ إجراءات الصورة والبروفايل — حجم الصورة في إيدك</h4>
         <p style="color:#666">الحد ده بيطبق على الصورة الشخصية والغلاف وصور القصص والحائط والأخبار والغرفة والخاص. الصورة الكبيرة بتتضغط عند العضو قبل ما توصل، ولو لسه أكبر من حدك بتترفض برسالة واضحة. الافتراضي 650 كيلوبايت وتقدر تزوده لحد 10 ميجا.</p>
@@ -3673,9 +3719,9 @@ async function openAdmin(){
          <button class="btn2" data-nick="${esc(g.nick)}" data-id="${esc(g.id)}" onclick="modAct('kick',this.dataset.nick,undefined,this.dataset.id)">طرد</button>
          <button class="btn2" style="color:#c62828" data-nick="${esc(g.nick)}" data-id="${esc(g.id)}" onclick="if(confirm('حظر الزائر '+this.dataset.nick+'؟'))modAct('ban',this.dataset.nick,undefined,this.dataset.id)">حظر</button></div>`).join(''):''}
       ${((d.bannedUsers&&d.bannedUsers.length)||(d.guestBans&&d.guestBans.length))?`<h4>🚫 المحظورون</h4>`+
-        (d.bannedUsers||[]).map(u=>`<div class="setRow"><span style="flex:1"><b>${esc(u.nick)}</b> (عضو محظور)</span>
+        (d.bannedUsers||[]).map(u=>`<div class="setRow"><span style="flex:1"><b>${esc(u.nick)}</b> (عضو محظور${u.vpn?' VPN 🛡️':''})</span>
           <button class="btn2" onclick="adminAct('unban','${u.id}')">فك حظر ✅</button></div>`).join('')+
-        (d.guestBans||[]).map(b=>`<div class="setRow"><span style="flex:1"><b>${esc(b.nick)}</b> (زائر محظور${b.ip?' · '+esc(b.ip):''})</span>
+        (d.guestBans||[]).map(b=>`<div class="setRow"><span style="flex:1"><b>${esc(b.nick)}</b> (زائر محظور${b.reason==='vpn'?' VPN 🛡️':''}${b.ip?' · '+esc(b.ip):''})</span>
           <button class="btn2" onclick="adminAct('unbanGuest',null,'${b.id}')">فك حظر ✅</button></div>`).join(''):''}
       ${me.rank==='malik'?`<div style="margin-bottom:12px">
         <b>🚫 الكلمات المحظورة</b> (كل كلمة في سطر أو بينها فاصلة)
