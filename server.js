@@ -1,4 +1,4 @@
-// فلاشوو شات v3.10.17 — الصورة برابط تظهر صورة بس من غير الرابط 🖼️ · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.10.18 — إيموشنات كابلز وحب ووجوه وشخصيات متحركة كتير 💑 · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -1094,7 +1094,7 @@ function adminStats(){
   const now=Date.now(), day=86400000, byRank={};
   db.users.forEach(u=>byRank[u.rank]=(byRank[u.rank]||0)+1);
   const online=[...clients].filter(c=>c.user);
-  return {version:'v3.10.17',uptimeSec:Math.floor(process.uptime()),
+  return {version:'v3.10.18',uptimeSec:Math.floor(process.uptime()),
     users:db.users.length,byRank,online:online.length,
     onlineGuests:online.filter(c=>c.user.rank==='guest').length,
     rooms:db.rooms.length,messages:(db.messages||[]).length,privates:(db.privates||[]).length,
@@ -1247,11 +1247,11 @@ app.use(express.static(path.join(__dirname, 'public'),{maxAge:'1d',etag:true}));
 app.get('/api/bootstrap', (req, res) => {
   if(req.query.lite){ // تحديث خفيف لصفحة الدخول: غرف واسم الموقع بس
     const st=ownerSettings();
-    return res.json({lite:true,version:'v3.10.17',rooms:publicRooms(),
+    return res.json({lite:true,version:'v3.10.18',rooms:publicRooms(),
       site:st.site,maintenance:st.maintenance,allowRegistration:st.allowRegistration});
   }
   res.json({ ownerExists: db.users.some(u => u.rank === 'malik'), ownerNick: OWNER_NICK,
-    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.17',
+    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.18',
     ...publicSettings(), welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null, voiceRooms:voiceList() });
 });
 
@@ -1795,7 +1795,7 @@ function buildStickers(){
   const out=[]; const seen=new Set();
   const keyOf=c=>String(c).replace(/️/g,'').replace(/\s+/g,' ').trim();
   // v3.5.1: تبويبات اللوحة بنفس ترتيب اسكرينات احمد: وجوه 🙂 ثم عربية C ثم احتفال 🥉 ثم تيجان 👑 وبعدها حب ❤️ ورقص 💃
-  const CAT={'وجوه':'وجوه','ملصقات عربية':'عربية','لافتات ترحيب':'عربية','احتفال ولعب':'احتفال','تيجان':'تيجان','قلوب وورود':'حب','حب':'حب','رقص':'رقص'};
+  const CAT={'وجوه':'وجوه','ملصقات عربية':'عربية','لافتات ترحيب':'عربية','احتفال ولعب':'احتفال','تيجان':'تيجان','قلوب وورود':'حب','حب':'حب','رقص':'رقص','كابلز':'كابلز','شخصيات':'شخصيات'};
   const add=(tab,name,content,type,premium)=>{
     const k=keyOf(content); if(!k||seen.has(k))return; seen.add(k);
     let h=5381; for(const ch of tab+'|'+content)h=((h<<5)+h+ch.codePointAt(0))>>>0;
@@ -1843,6 +1843,17 @@ function buildStickers(){
   dancers.forEach((d,i)=>danceDeco.forEach((m,j)=>{ if((i+j)%2===0) add('رقص','رقص '+d+m,d+m+((i+j)%3===0?d:''),'emoji'); }));
   ['يلا نرقص','رقصة فلاشوو','سهرة ورقص','ارقص يا بطل','ارقصي يا قمر','دبكة وسهرة','طبلة وزفة','أحلى رقصة'].forEach((t,i)=>{
     add('رقص',t,'💃 '+t+' 🕺','banner'); });
+
+  // v3.10.18: مشاهد أصلية مرسومة SVG في الواجهة — كابلز وحب ووجوه وتيجان وشخصيات، من غير أي أصول منسوخة
+  const scene=(tab,name,kind,v,premium)=>add(tab,name,'scene|'+kind+'|'+v,'scene',premium);
+  const couplePoses=['حضن','شايلها','بوسة على الخد','ماسكين إيد بعض','رقصة حب','سيلفي قلوب','قعدة رومانسية','هدية ورد','مظلة مطر','نجوم الليل','تاج الملك والملكة','قلب كبير'];
+  for(let v=0;v<180;v++)scene('كابلز','كابلز حب '+couplePoses[v%couplePoses.length]+' '+(v+1),'couple',v,v>=150);
+  const loveNames=['قلب بيضحك','قلب بيرقص','قلب ورد','قلب تاج','قلب نجوم','قلب بوسة','قلب حضن','قلب فراشات','قلب قوس قزح','قلب ملكي','قلب كيوت','قلب بيطير'];
+  for(let v=0;v<96;v++)scene('حب','حب '+loveNames[v%loveNames.length]+' '+(v+1),'love',v,v>=80);
+  const faceNames=['وش بيضحك','وش خجلان','وش بيغمز','وش مندهش','وش نعسان','وش بيبوس','وش قلب','وش نجوم','وش تاج','وش قطة','وش أرنب','وش باندا'];
+  for(let v=0;v<96;v++)scene('وجوه','وجه '+faceNames[v%faceNames.length]+' '+(v+1),'face',v,v>=80);
+  const charNames=['ملك كيوت','ملكة كيوت','قطة بتاج','أرنب بتاج','باندا ملكي','دب حب','بطريق حب','ثعلب كيوت','بومة حكيمة','ضفدع بيضحك','وحيد قرن وردي','روبوت قلب'];
+  for(let v=0;v<96;v++)scene('شخصيات','شخصية تاج '+charNames[v%charNames.length]+' '+(v+1),'char',v,v>=72);
   many('تيجان','تاج وكنز',['👑','♛','♔','♚','♕','🏆','🥇','🥈','🥉','🏅','🎖️','💎','🔱','⚜️','🪙','💰','💵','💴','💶','💷','🤑','💸','💳','🧾','⚖️','🗝️','🔑','🪄','🔮','🧿','🪬','🏰','🕌','⛪','🛕','🕍','⛩️','🗽','🗼','🎡','🎢','🎠','⛲','🌉','🌃','🌆','🌇','🌁','💠','🔷','🔶','🔹','🔸','🔺','🔻','💍','👒','🎩','🧢','⛑️','🪖','🎓','👓','🕶️','🥽','🦺','👔','👕','👗','👘','🥻','🦸','🦹','🧙','🧚','🧛','🧜','🧝','🧞','🧟','👼','🎅','🤶','👸','🤴','👰','🤵'],40);
   return out;
 }
@@ -1862,8 +1873,8 @@ app.post('/api/stickers',(req,res)=>{
   if(tab==='المفضلة')list=(me.favStickers||[]).map(id=>stickerById(id)).filter(Boolean);
   else if(tab==='الأخيرة')list=(me.recentStickers||[]).map(id=>stickerById(id)).filter(Boolean);
   else if(tab)list=list.filter(x=>x.cat===tab||x.tab===tab);
-  if(q){const nq=normLoose(q);list=list.filter(x=>normLoose(x.name).includes(nq)||normLoose(x.content).includes(nq)||x.content.includes(q));}
-  const tabOrder=['وجوه','عربية','احتفال','تيجان','حب','رقص'];
+  if(q){const nq=normLoose(q),terms=nq.split(' ').filter(Boolean);list=list.filter(x=>{const hay=normLoose(x.name+' '+x.cat+' '+x.tab);return terms.every(t=>hay.includes(t))||normLoose(x.content).includes(nq)||x.content.includes(q)});}
+  const tabOrder=['وجوه','عربية','احتفال','تيجان','حب','كابلز','شخصيات','رقص'];
   res.json({total:allStickers().length,tabs:tabOrder,tabCounts:Object.fromEntries(tabOrder.map(t=>[t,allStickers().filter(x=>x.cat===t).length])),stickers:list.slice(Math.max(0,Math.floor(Number(req.body.offset)||0)),Math.max(0,Math.floor(Number(req.body.offset)||0))+Math.min(400,Math.max(24,Math.floor(Number(req.body.limit)||120)))),listTotal:list.length,
     favStickers:me.favStickers||[],recentStickers:me.recentStickers||[],premium:isPremium(me)});
 });
@@ -5556,5 +5567,5 @@ function normalizeDb(){
 }
 loadDb().then(() => { normalizeDb(); pruneDb(); save();
   setInterval(()=>{ try{ pruneDb(); }catch(e){ console.error('prune',e.message); } }, 30*60*1000).unref();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.10.17 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.10.18 شغال على بورت ' + PORT));
 });
