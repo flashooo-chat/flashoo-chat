@@ -1132,6 +1132,16 @@ body.dark .cropBox{background:#1c1c1c;color:#eee}
 .profBgPreview{border-radius:18px;overflow:hidden;color:#fff;text-align:center;padding:26px 14px 20px;margin:10px 0;background:#000;background-size:cover;background-repeat:no-repeat;box-shadow:inset 0 -70px 70px #000a}
 .profBgPreview .avatar{width:76px!important;height:76px!important;font-size:34px;margin:0 auto 8px;border:3px solid #ffd54f}
 
+/* ===== v3.10.15 الغلاف والخلفية صورة واحدة كاملة من غير قص (ثابتة أو GIF متحركة) ===== */
+.profCoverWrap{height:auto;min-height:0;background:#000}
+.profCoverWrap .profCover{position:static;width:100%;height:auto;max-height:72dvh;object-fit:contain;display:block;background:#000}
+@media(max-width:640px){.profCoverWrap{height:auto}}
+.profBgWrap{background-size:contain;background-position:center top;background-repeat:no-repeat}
+.profBgPreview{background-size:contain;background-position:center;background-repeat:no-repeat}
+.profBgPreview img.unifiedFull{width:100%;height:auto;max-height:52dvh;object-fit:contain;display:block;border-radius:14px;background:#000;margin-bottom:8px}
+.cropFrame.cover,.cropFrame.profileBgCustom{width:100%;aspect-ratio:4/3;max-height:56dvh;border-radius:14px}
+.cropFrame.cover img,.cropFrame.profileBgCustom img{object-fit:contain;background:#000}
+
 /* ===== v3.10.10 «إيه اللي فاتني» لوحة خاصة بالطالب بس ===== */
 .missedPrivate{background:linear-gradient(135deg,#fff8e1,#ffe0b2);border:1px dashed #ffb300;border-radius:18px;padding:16px;line-height:1.9;font-size:16px;overflow-wrap:anywhere;box-shadow:0 8px 24px #0002}
 body.dark .missedPrivate{background:linear-gradient(135deg,#33270a,#4a3205);color:#fff3d6;border-color:#d4a017}
@@ -1462,13 +1472,16 @@ function profileBgAvailableClient(x){const b=profileBgSettingsClient();
 function profileBgOwnedClient(x){return me&&(me.rank==='malik'||(me.profileBgOwned||[]).includes(x.id)||profileBgPriceClient(x)===0)}
 function profileBgStyle(u){
   if(!u||!u.profileBg)return '';
-  if(u.profileBg==='custom'&&u.profileBgCustom){
-    const p=cleanPosClient(u.profileBgPos,50);
-    return `background-image:linear-gradient(180deg,#0002,#0007),url('${String(u.profileBgCustom).replace(/'/g,'')}');background-position:${p.x}% ${p.y}%;background-size:${Math.round(p.zoom*100)}% auto;`;
+  const img=u.profileBgCustom||u.cover;
+  if(u.profileBg==='custom'&&img){
+    const p=cleanPosClient(u.profileBgPos||u.coverPos,50);
+    const size=p.zoom>1?Math.round(p.zoom*100)+'% auto':'contain';
+    return `background-image:linear-gradient(180deg,#0002,#0007),url('${String(img).replace(/'/g,'')}');background-position:${p.x}% ${p.y}%;background-size:${size};background-repeat:no-repeat;`;
   }
   const bg=PROFILE_BG_BY_ID[u.profileBg];
-  return bg?`background-image:${bg.css};`:'';
+  return bg?`background-image:${bg.css};background-size:cover;`:'';
 }
+function unifiedProfileImg(u){return (u&&(u.cover||u.profileBgCustom))||''}
 const NAME_DECOR={none:['',''],stars:['✦ ',' ✦'],crown:['👑 ',' 👑'],hearts:['❤️ ',' ❤️'],sparkles:['✨ ',' ✨'],brackets:['『 ',' 』'],wave:['~ ',' ~'],flowers:['🌸 ',' 🌸']};
 function nickStyleAttr(u){
   const st=(u&&u.nameStyle)||{};const c1=st.color||(u&&u.color)||'#111111';const c2=st.color2||'#e91e63';
@@ -2059,7 +2072,7 @@ function memberMenu(nick,id){
   $('memberBox').innerHTML=`
     <div class="syCard">
       <button class="profClose" onclick="closeModal('memberModal')" aria-label="إغلاق">✕</button>
-      ${u.cover?`<img loading="lazy" decoding="async" src="${u.cover}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.35;${imgPosStyle(u.coverPos,30)}">`:''}
+      ${unifiedProfileImg(u)?`<img loading="lazy" decoding="async" src="${unifiedProfileImg(u)}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:.35;background:#000">`:''}
       <div style="position:relative">${avatarHtml(u)}
       <div class="syName ${nickClass(u)}" style="${nickStyleAttr(u)}">${decoratedNick(u)}</div>
       <div class="sySub">${u.age?esc(u.age)+' سنوات · ':''}${gTxt}${esc(u.rankDisplay||'')}</div>
@@ -2831,7 +2844,10 @@ function handleTalk(m){
 let acctTab='account', acctData=null;
 function profileHeadHtml(u,closeFn,likeHtml){
   const nameColor=u.color&&u.color!=='#111111'?u.color:(u.gender==='female'?'#ff8fab':'#fff');
-  return `<div class="profBgWrap ${u.profileBg?'hasBg':''}" style="${profileBgStyle(u)}">${u.cover?`<div class="profCoverWrap"><img loading="lazy" decoding="async" class="profCover" src="${u.cover}" alt="" style="${imgPosStyle(u.coverPos,30)}"></div>`:`<div class="profCoverWrap"></div>`}
+  const readyBg=(u.profileBg&&u.profileBg!=='custom')?PROFILE_BG_BY_ID[u.profileBg]:null;
+  const coverHtml=readyBg?`<div class="profCoverWrap" style="min-height:150px;background-image:${readyBg.css};background-size:cover"></div>`
+    :unifiedProfileImg(u)?`<div class="profCoverWrap"><img loading="lazy" decoding="async" class="profCover" src="${unifiedProfileImg(u)}" alt="صورة الغلاف والخلفية"></div>`:`<div class="profCoverWrap" style="min-height:120px"></div>`;
+  return `<div class="profBgWrap ${u.profileBg?'hasBg':''}" style="${profileBgStyle(u)}">${coverHtml}
   <div class="profHead">
     <button class="profClose" onclick="${closeFn}" aria-label="إغلاق">✕</button>
     ${avatarHtml(u)}
@@ -2879,24 +2895,20 @@ async function openAccount(tab){
       ${me.avatar?'<button class="btn2" onclick="adjustMyImage(\'avatar\')">ظبط مكان الصورة 🎯</button><button class="btn2" style="color:#c62828" onclick="removeMyImage(\'avatar\')">شيل الصورة 🗑️</button>':''}
       <input type="file" id="avatarFile" accept="image/*,.heic,.heif" style="display:none" onchange="uploadAvatar(this)">
       <small class="meta">أقصى حجم ${imageLimitText()} — الصورة الكبيرة بتتضغط لوحدها${imageModerationText()}</small>`)+
-    row('🌄','صورة الغلاف',`<button class="btn2" onclick="document.getElementById('coverFile').click()">رفع غلاف</button>
-      ${me.cover?'<button class="btn2" onclick="adjustMyImage(\'cover\')">ظبط مكان الغلاف 🎯</button><button class="btn2" style="color:#c62828" onclick="removeMyImage(\'cover\')">شيل الغلاف 🗑️</button>':''}
-      <input type="file" id="coverFile" accept="image/*,.heic,.heif" style="display:none" onchange="uploadCover(this)">
-      <small class="meta">أقصى حجم ${imageLimitText()} — الغلاف الكبير بيتضغط لوحده${imageModerationText()}</small>`)+
-
-    '<div class="setGroup">🖼️ خلفية البروفايل</div>'+
-    `<div class="profBgPreview" id="profBgPreview" style="${profileBgStyle(me)}">${avatarHtml(me)}
+    '<div class="setGroup">🖼️ صورة الغلاف والخلفية واحدة — كاملة من غير قص</div>'+
+    `<div class="profBgPreview" id="profBgPreview" style="${me.profileBg&&me.profileBg!=='custom'?profileBgStyle(me):''}">
+      ${unifiedProfileImg(me)&&me.profileBg==='custom'?`<img class="unifiedFull" src="${unifiedProfileImg(me)}" alt="صورة الغلاف والخلفية كاملة">`:''}
+      ${avatarHtml(me)}
       <div style="font-size:22px;font-weight:900">${nickHtml(me)}</div>
-      <small>${me.profileBg==='custom'?'خلفية خاصة من صورتك 🖼️':me.profileBg?esc((PROFILE_BG_BY_ID[me.profileBg]||{}).name||'خلفية جاهزة'):'لسه من غير خلفية، اختار واحدة تحت 👇'}</small></div>
-     <p class="meta">اختار خلفية جاهزة أو ارفع صورتك الخاصة، وهتظهر ورا بروفايلك لأي حد يفتحه. دوس على الخلفية للمعاينة والحفظ على طول.</p>
-     <div class="profBgGrid" id="profBgGrid">${profileBgSwatchesHtml()}</div>
+      <small>${me.profileBg==='custom'?'نفس الصورة غلاف وخلفية للبروفايل كله، باينة كاملة من غير قص 🖼️':me.profileBg?esc((PROFILE_BG_BY_ID[me.profileBg]||{}).name||'خلفية جاهزة')+' — نفسها فوق وتحت':'ارفع صورة عادية أو GIF متحركة وهتبقى الغلاف والخلفية معا 👇'}</small></div>
+     <p class="meta">رفع واحد بس: الصورة العادية أو المتحركة GIF هتظهر كاملة بنفس أبعادها في الغلاف وخلفية البروفايل كله من غير ما تتقص. أو اختار خلفية جاهزة تحت وهتبقى هي الغلاف والخلفية.</p>
      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-       <button class="btn2" onclick="document.getElementById('profileBgFile').click()">رفع خلفية خاصة 🖼️${profileBgUploadLabel()}</button>
-       <input type="file" id="profileBgFile" accept="image/*,.heic,.heif" style="display:none" onchange="uploadProfileBg(this)">
-       ${me.profileBgCustom?'<button class="btn2" onclick="adjustMyImage(\'profileBgCustom\')">ظبط مكان الخلفية 🎯</button><button class="btn2" onclick="pickProfileBg(\'custom\')">استخدم خلفيتي ✅</button><button class="btn2" style="color:#c62828" onclick="removeMyImage(\'profileBgCustom\')">شيل الخلفية الخاصة 🗑️</button>':''}
-       ${me.profileBg?'<button class="btn2" onclick="pickProfileBg(\'\')">من غير خلفية ✖️</button>':''}
-       <small class="meta">أقصى حجم ${imageLimitText()} — الصورة الكبيرة بتتضغط لوحدها${imageModerationText()}</small>
-     </div>`+
+       <button class="btn2" onclick="document.getElementById('coverFile').click()">رفع صورة / GIF متحركة 🖼️</button>
+       <input type="file" id="coverFile" accept="image/*,image/gif,.heic,.heif" style="display:none" onchange="uploadCover(this)">
+       ${unifiedProfileImg(me)?'<button class="btn2" onclick="pickProfileBg(\'custom\')">استخدم صورتي غلاف وخلفية ✅</button><button class="btn2" onclick="adjustMyImage(\'cover\')">ظبط مكانها اختياري 🎯</button><button class="btn2" style="color:#c62828" onclick="removeMyImage(\'cover\')">شيل الغلاف والخلفية 🗑️</button>':''}
+       <small class="meta">أقصى حجم ${imageLimitText()} — الصورة الكبيرة بتتضغط لوحدها، والـ GIF المتحركة بتفضل متحركة لو في حدود الحجم${imageModerationText()}</small>
+     </div>
+     <div class="profBgGrid" id="profBgGrid">${profileBgSwatchesHtml()}</div>`+
     row('🎵','أغنية البروفايل',`<input type="text" id="setSongUrl" value="${esc(me.profileSong?me.profileSong.url:'')}" placeholder="اسم الأغنية أو رابط يوتيوب">
       <input type="hidden" id="setSongId" value="${esc(me.profileSong?me.profileSong.id:'')}">
       <input type="hidden" id="setSongTitle" value="${esc(me.profileSong?me.profileSong.title:'')}">
@@ -3017,10 +3029,10 @@ async function uploadAvatar(input){
   }catch(e){alert(e.message)}
 }
 async function removeMyImage(kind){
-  if(!confirm(kind==='avatar'?'شيل صورتك الشخصية؟':kind==='cover'?'شيل صورة الغلاف؟':'شيل خلفية بروفايلك الخاصة؟'))return;
+  if(!confirm(kind==='avatar'?'شيل صورتك الشخصية؟':'شيل صورة الغلاف والخلفية؟'))return;
   try{const body={};body[kind]='';
     const d=await api('/api/profile',body);me=d.user;updateMe();openAccount('account');
-    showToast(kind==='avatar'?'اتشالت صورتك الشخصية 🗑️':kind==='cover'?'اتشال الغلاف 🗑️':'اتشالت خلفية البروفايل 🗑️');
+    showToast(kind==='avatar'?'اتشالت صورتك الشخصية 🗑️':'اتشال الغلاف والخلفية 🗑️');
   }catch(e){alert(e.message)}
 }
 
@@ -3040,7 +3052,7 @@ function previewProfileBg(id){
   const u={...me,profileBg:id};
   el.style.cssText=profileBgStyle(u);
   const small=el.querySelector('small');
-  if(small)small.textContent=id==='custom'?'خلفية خاصة من صورتك 🖼️':id?((PROFILE_BG_BY_ID[id]||{}).name||'خلفية جاهزة'):'لسه من غير خلفية، اختار واحدة تحت 👇';
+  if(small)small.textContent=id==='custom'?'نفس الصورة غلاف وخلفية كاملة من غير قص 🖼️':id?(((PROFILE_BG_BY_ID[id]||{}).name||'خلفية جاهزة')+' — نفسها غلاف وخلفية'):'لسه من غير غلاف وخلفية، ارفع صورة أو اختار جاهزة 👇';
   document.querySelectorAll('.profBgSwatch').forEach(b=>b.classList.toggle('sel',b.dataset.bg===id));
 }
 async function pickProfileBg(id){
@@ -3055,26 +3067,10 @@ async function pickProfileBg(id){
     }
     const d=await api('/api/profile',{profileBg:id});
     me=d.user;updateMe();openAccount('account');
-    showToast(id?'اتحطت خلفية بروفايلك 🖼️✅':'اتشالت خلفية البروفايل ✖️');
+    showToast(id?'اتحطت غلاف وخلفية واحدة 🖼️✅':'اتشال الغلاف والخلفية ✖️');
   }catch(e){previewProfileBg(me.profileBg||'');alert(e.message)}
 }
-async function uploadProfileBg(input){
-  const f=input.files[0];input.value='';if(!f)return;
-  try{
-    const b=profileBgSettingsClient();
-    if(b.enabled===false&&me.rank!=='malik')throw new Error('🖼️ خلفيات البروفايل مقفولة من المالك دلوقتي');
-    if(b.uploadEnabled===false&&me.rank!=='malik')throw new Error('🖼️ رفع خلفية خاصة مقفول من المالك دلوقتي');
-    if(!(me.rank==='malik'||me.profileBgUploadUnlocked||(b.uploadFreeForVip!==false&&me.vip)||!(Number(b.uploadPriceGold??500)||0))){
-      const price=Number(b.uploadPriceGold??500)||0;
-      if(!confirm('فتح رفع خلفية بروفايل خاصة بـ '+price+' دهب؟ 🖼️'))return;
-      const d=await api('/api/profile-bg',{action:'buyUpload'});
-      if(d.user){me=d.user;updateMe()}
-    }
-    showToast('بنجهز خلفية بروفايلك ونضغطها لحد '+imageLimitText()+' ⏳');
-    const image=await compressStoryImage(f);
-    openCropEditor('profileBgCustom',image,cleanPosClient(me.profileBgPos,50),true);
-  }catch(e){alert(e.message)}
-}
+async function uploadProfileBg(input){return uploadCover(input)}
 function neonSettings(){return (siteSettings&&siteSettings.nameStyles)||{}}
 function neonPriceClient(x){const ns=neonSettings();
   if(Array.isArray(ns.neonFree)&&ns.neonFree.includes(x.id))return 0;
@@ -3993,9 +3989,6 @@ async function openAdmin(){
           <option value="upload">📤 فتح رفع خلفية خاصة</option>
           ${PROFILE_BGS.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select>
         ${((u.profileBgOwned||[]).length||u.profileBgUploadUnlocked||u.profileBg)?`<button style="color:#c62828" onclick="if(confirm('سحب خلفيات البروفايل من ${esc(u.nick)}؟'))adminAct('revokeProfileBg','${u.id}')">سحب خلفيات</button>`:''}
-        ${u.profileBgCustom?`<button onclick="viewMemberImage('${esc(u.nick)}','خلفية البروفايل','${u.profileBgCustom}')">👁️ خلفية</button>`:''}
-        <button onclick="replaceMemberImage('${u.id}','${esc(u.nick)}','profileBgCustom')">🖼️ تغيير خلفية</button>
-        ${u.profileBgCustom?`<button style="color:#c62828" onclick="if(confirm('شيل خلفية بروفايل ${esc(u.nick)}؟'))adminAct('setMemberImage','${u.id}',null,{kind:'profileBgCustom',image:''})">شيل خلفية</button>`:''}
         <select onchange="if(this.value)adminAct('grantEntrance','${u.id}',this.value)">
           <option value="">👑 منح دخول ملكي..</option><option value="royal">👑 ملكي دهبي</option>
           <option value="fire">🔥 ناري</option><option value="neon">💜 نيون</option><option value="diamond">💎 ماسي</option></select>
@@ -4004,9 +3997,9 @@ async function openAdmin(){
         ${u.avatar?`<button onclick="viewMemberImage('${esc(u.nick)}','الصورة الشخصية','${u.avatar}')">👁️ صورة</button>`:''}
         <button onclick="replaceMemberImage('${u.id}','${esc(u.nick)}','avatar')">🖼️ تغيير صورة</button>
         ${u.avatar?`<button style="color:#c62828" onclick="if(confirm('شيل صورة ${esc(u.nick)} الشخصية؟'))adminAct('setMemberImage','${u.id}',null,{kind:'avatar',image:''})">شيل صورة</button>`:''}
-        ${u.cover?`<button onclick="viewMemberImage('${esc(u.nick)}','صورة الغلاف','${u.cover}')">👁️ غلاف</button>`:''}
-        <button onclick="replaceMemberImage('${u.id}','${esc(u.nick)}','cover')">🌄 تغيير غلاف</button>
-        ${u.cover?`<button style="color:#c62828" onclick="if(confirm('شيل غلاف ${esc(u.nick)}؟'))adminAct('setMemberImage','${u.id}',null,{kind:'cover',image:''})">شيل غلاف</button>`:''}
+        ${u.cover?`<button onclick="viewMemberImage('${esc(u.nick)}','صورة الغلاف والخلفية','${u.cover}')">👁️ غلاف وخلفية</button>`:''}
+        <button onclick="replaceMemberImage('${u.id}','${esc(u.nick)}','cover')">🖼️ تغيير غلاف وخلفية</button>
+        ${u.cover?`<button style="color:#c62828" onclick="if(confirm('شيل غلاف وخلفية ${esc(u.nick)}؟'))adminAct('setMemberImage','${u.id}',null,{kind:'cover',image:''})">شيل غلاف وخلفية</button>`:''}
         <button onclick="adminAct('forcePassChange','${u.id}')">فرض تغيير باسورد</button>
         <button onclick="adminAct('setLevel','${u.id}',prompt('المستوى 1-100؟','10'))">مستوى</button>
         <button onclick="adminAct('grantPoints','${u.id}',prompt('كام نقطة؟','100'))">نقاط</button>
@@ -4141,7 +4134,7 @@ function replaceMemberImage(id,nick,kind){
     try{showToast('بنجهز الصورة ونضغطها لحد '+imageLimitText()+' ⏳');
       const image=await compressStoryImage(f);
       await api('/api/admin',{action:'setMemberImage',targetId:id,kind,image});
-      alert('اتغيرت '+(kind==='avatar'?'الصورة الشخصية':kind==='cover'?'صورة الغلاف':'خلفية البروفايل')+' لـ '+nick+' ✅');
+      alert('اتغيرت '+(kind==='avatar'?'الصورة الشخصية':'صورة الغلاف والخلفية')+' لـ '+nick+' ✅');
       openAdmin();
     }catch(e){alert(e.message)}
   };
@@ -5748,9 +5741,9 @@ async function openProfileView(nick,tab,action,id){
 
 let cropState=null;
 function adjustMyImage(kind){
-  const img=kind==='avatar'?me.avatar:kind==='cover'?me.cover:me.profileBgCustom;
-  if(!img){showToast(kind==='avatar'?'ارفع صورة شخصية الأول 🖼️':kind==='cover'?'ارفع غلاف الأول 🌄':'ارفع خلفية بروفايل الأول 🖼️');return}
-  openCropEditor(kind,img,cleanPosClient(kind==='avatar'?me.avatarPos:kind==='cover'?me.coverPos:me.profileBgPos,kind==='avatar'?35:kind==='cover'?30:50),false);
+  const img=kind==='avatar'?me.avatar:unifiedProfileImg(me);
+  if(!img){showToast(kind==='avatar'?'ارفع صورة شخصية الأول 🖼️':'ارفع صورة الغلاف والخلفية الأول 🖼️');return}
+  openCropEditor(kind==='avatar'?'avatar':'cover',img,cleanPosClient(kind==='avatar'?me.avatarPos:me.coverPos,kind==='avatar'?35:50),false);
 }
 function openCropEditor(kind,image,pos,isNew){
   cropState={kind,image,pos:{...pos},isNew:!!isNew};
@@ -5758,8 +5751,8 @@ function openCropEditor(kind,image,pos,isNew){
   if(!m){m=document.createElement('div');m.id='cropModal';document.body.appendChild(m)}
   const isCover=kind==='cover';const isBg=kind==='profileBgCustom';
   m.innerHTML=`<div class="cropBox" role="dialog" aria-label="ظبط مكان الصورة">
-    <h3 style="margin:0">${isCover?'🌄 ظبط مكان الغلاف':isBg?'🖼️ ظبط مكان خلفية البروفايل':'🖼️ ظبط مكان صورتك'}</h3>
-    <p class="meta">اسحب الصورة بصباعك لحد ما الجزء المهم يبان، وكبّر أو صغّر بالشريط. ده نفس شكلها في البروفايل بالظبط.</p>
+    <h3 style="margin:0">${isCover||isBg?'🖼️ ظبط مكان صورة الغلاف والخلفية':'🖼️ ظبط مكان صورتك'}</h3>
+    <p class="meta">${isCover||isBg?'الصورة باينة كاملة من غير قص. التظبيط اختياري، والتكبير بس هو اللي ممكن يقص منها.':'اسحب الصورة بصباعك لحد ما الجزء المهم يبان، وكبّر أو صغّر بالشريط.'}</p>
     <div class="cropFrame ${isCover?'cover':isBg?'profileBgCustom':'avatar'}" id="cropFrame"><img loading="lazy" decoding="async" id="cropImg" src="${image}" alt=""></div>
     <div class="cropRow"><span>↔️ يمين وشمال</span><input type="range" id="cropX" min="0" max="100" step="1" oninput="cropSet('x',this.value)"></div>
     <div class="cropRow"><span>↕️ فوق وتحت</span><input type="range" id="cropY" min="0" max="100" step="1" oninput="cropSet('y',this.value)"></div>
@@ -5782,26 +5775,28 @@ function openCropEditor(kind,image,pos,isNew){
   cropPaint();
 }
 function cropPaint(){if(!cropState)return;const p=cropState.pos,img=document.getElementById('cropImg');if(!img)return;
-  img.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:cover;'+imgPosStyle(p,cropState.kind==='avatar'?35:cropState.kind==='cover'?30:50);
+  img.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:'+(cropState.kind==='avatar'?'cover':'contain')+';background:#000;'+imgPosStyle(p,cropState.kind==='avatar'?35:50);
   const x=document.getElementById('cropX'),y=document.getElementById('cropY'),z=document.getElementById('cropZoom');
   if(x)x.value=Math.round(p.x);if(y)y.value=Math.round(p.y);if(z)z.value=Math.round(p.zoom*100);}
 function cropSet(k,v){if(!cropState)return;cropState.pos[k]=Number(v);cropPaint()}
-function cropReset(){if(!cropState)return;cropState.pos={x:50,y:cropState.kind==='avatar'?35:cropState.kind==='cover'?30:50,zoom:1};cropPaint()}
+function cropReset(){if(!cropState)return;cropState.pos={x:50,y:cropState.kind==='avatar'?35:50,zoom:1};cropPaint()}
 function closeCropEditor(){const m=document.getElementById('cropModal');if(m){m.classList.remove('open');m.innerHTML=''}cropState=null}
 async function saveCropEditor(){
   if(!cropState)return;const {kind,image,pos,isNew}=cropState;
   const btn=document.getElementById('cropSave');if(btn){btn.disabled=true;btn.textContent='بنحفظ ⏳'}
-  try{const body={};if(isNew)body[kind]=image;body[kind==='profileBgCustom'?'profileBgPos':kind+'Pos']={x:Math.round(pos.x),y:Math.round(pos.y),zoom:Math.round(pos.zoom*100)/100};
+  try{const body={};const k=kind==='avatar'?'avatar':'cover';if(isNew)body[k]=image;body[k+'Pos']={x:Math.round(pos.x),y:Math.round(pos.y),zoom:Math.round(pos.zoom*100)/100};
     const d=await api('/api/profile',body);me=d.user;updateMe();closeCropEditor();openAccount('account');
-    showToast(d.pendingMessage||(kind==='avatar'?'اتظبطت صورتك وبقت باينة في كل حتة ✅':kind==='cover'?'اتظبط الغلاف ✅':'اتحطت خلفية بروفايلك 🖼️✅'));
+    showToast(d.pendingMessage||(kind==='avatar'?'اتظبطت صورتك وبقت باينة في كل حتة ✅':'اتحطت صورة الغلاف والخلفية كاملة 🖼️✅'));
   }catch(e){if(btn){btn.disabled=false;btn.textContent='حفظ ✅'}alert(e.message)}
 }
 
 async function uploadCover(input){
   const f=input.files[0];input.value='';if(!f)return;
-  try{showToast('بنجهز الغلاف ونضغطه لحد '+imageLimitText()+' ⏳');
+  try{showToast('بنجهز صورة الغلاف والخلفية ونضغطها لحد '+imageLimitText()+' ⏳');
     const image=await compressStoryImage(f);
-    openCropEditor('cover',image,cleanPosClient(me.coverPos,30),true);
+    const d=await api('/api/profile',{cover:image,coverPos:{x:50,y:50,zoom:1}});
+    me=d.user;updateMe();openAccount('account');
+    showToast(d.pendingMessage||'اتحطت نفس الصورة غلاف وخلفية كاملة من غير قص 🖼️✅');
   }catch(e){alert(e.message)}
 }
 function playProfileSong(el){
