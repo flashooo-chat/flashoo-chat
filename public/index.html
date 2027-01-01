@@ -243,6 +243,10 @@ body.neon input,body.neon select{background:#2a0a5e;color:#fff;border-color:#7b1
 #efAudioFolder{padding:10px;border-bottom:1px solid #ddd;background:#fff8e1;display:none}
 #efAudioFolder.open{display:block}
 #efAudioFolder input,#efAudioFolder select{width:100%;box-sizing:border-box;margin:4px 0;padding:9px;border:1px solid #ccc;border-radius:8px}
+.efPhoneBtn{width:100%;padding:13px;margin:6px 0;border:0;border-radius:12px;background:#111;color:#ffd54f;font-size:16px;font-weight:900;cursor:pointer}
+.efPhoneBtn:active{transform:scale(.98)}
+.efUploadPreview{margin:6px 0;padding:8px;border:2px dashed #ffb300;border-radius:12px;background:#fff}
+.efUploadPreview audio{width:100%;margin-top:6px}
 .efItemWrap{display:flex;gap:4px}.efItemWrap>button:first-child{flex:1}.efMini{flex:0 0 auto!important}
 #efehatSheet.forPrivate{bottom:calc(68px + env(safe-area-inset-bottom));z-index:72;width:min(520px,94vw);inset-inline:auto;left:50%;transform:translateX(-50%)}
 .efTabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:8px;background:#111}
@@ -1891,6 +1895,7 @@ function sendSoundFx(sound){unlockAudio();ws.send(JSON.stringify({type:'soundFx'
 const EFEHAT_CATS_CLIENT=["قصف جبهة", "صدمة", "ترحيب", "ضحك", "انسحاب", "حب", "سلام"];
 let EFEHAT_CLIENT=[{"id": "ef0-1", "cat": "قصف جبهة", "icon": "💥", "tone": "drumroll", "name": "الكلام خلص والجبهة وقعت يا بطل", "text": "الكلام خلص والجبهة وقعت يا بطل"}, {"id": "ef0-2", "cat": "قصف جبهة", "icon": "💥", "tone": "drumroll", "name": "دي مش قفشة دي ضربة قاضية", "text": "دي مش قفشة دي ضربة قاضية"}, {"id": "ef0-3", "cat": "قصف جبهة", "icon": "💥", "tone": "drumroll", "name": "ردك وصل بس متأخر أوي", "text": "ردك وصل بس متأخر أوي"}, {"id": "ef0-4", "cat": "قصف جبهة", "icon": "💥", "tone": "drumroll", "name": "الجبهة بتستغيث حد يلحقها", "text": "الجبهة بتستغيث حد يلحقها"}, {"id": "ef0-5", "cat": "قصف جبهة", "icon": "💥", "tone": "drumroll", "name": "كلامك تقيل بس دماغك خفيفة", "text": "كلامك تقيل بس دماغك خفيفة"}, {"id": "ef0-6", "cat": "قصف جبهة", "icon": "💥", "tone": "drumroll", "name": "القصف اشتغل والهدوء انتهى", "text": "القصف اشتغل والهدوء انتهى"}, {"id": "ef0-7", "cat": "قصف جبهة", "icon": "💥", "tone": "drumroll", "name": "دي آخر محاولة قبل ما نسكتك", "text": "دي آخر محاولة قبل ما نسكتك"}, {"id": "ef0-8", "cat": "قصف جبهة", "icon": "💥", "tone": "drumroll", "name": "صوت الجبهة وصل لآخر الشارع", "text": "صوت الجبهة وصل لآخر الشارع"}, {"id": "ef1-1", "cat": "صدمة", "icon": "😱", "tone": "shock", "name": "إيه اللي حصل ده يا جدعان", "text": "إيه اللي حصل ده يا جدعان"}, {"id": "ef1-2", "cat": "صدمة", "icon": "😱", "tone": "shock", "name": "أنا مصدوم ومش مصدق عينيا", "text": "أنا مصدوم ومش مصدق عينيا"}, {"id": "ef1-3", "cat": "صدمة", "icon": "😱", "tone": "shock", "name": "الخبر نزل عليا زي الصاعقة", "text": "الخبر نزل عليا زي الصاعقة"}, {"id": "ef1-4", "cat": "صدمة", "icon": "😱", "tone": "shock", "name": "وقف كل حاجة وفهمني بالراحة", "text": "وقف كل حاجة وفهمني بالراحة"}, {"id": "ef1-5", "cat": "صدمة", "icon": "😱", "tone": "shock", "name": "دي مفاجأة ولا كاميرا خفية", "text": "دي مفاجأة ولا كاميرا خفية"}, {"id": "ef1-6", "cat": "صدمة", "icon": "😱", "tone": "shock", "name": "قلبي وقع في رجليا", "text": "قلبي وقع في رجليا"}, {"id": "ef1-7", "cat": "صدمة", "icon": "😱", "tone": "shock", "name": "مش معقول اللي سمعته ده", "text": "مش معقول اللي سمعته ده"}, {"id": "ef1-8", "cat": "صدمة", "icon": "😱", "tone": "shock", "name": "الصدمة خدت مني الكلام", "text": "الصدمة خدت مني الكلام"}, {"id": "ef2-1", "cat": "ترحيب", "icon": "👋", "tone": "fanfare", "name": "نورت الدنيا كلها يا غالي", "text": "نورت الدنيا كلها يا غالي"}, {"id": "ef2-2", "cat": "ترحيب", "icon": "👋", "tone": "fanfare", "name": "أهلا بيك في بيتك ومكانك", "text": "أهلا بيك في بيتك ومكانك"}, {"id": "ef2-3", "cat": "ترحيب", "icon": "👋", "tone": "fanfare", "name": "القعدة كملت بيك يا بطل", "text": "القعدة كملت بيك يا بطل"}, {"id": "ef2-4", "cat": "ترحيب", "icon": "👋", "tone": "fanfare", "name": "وحشتنا والله يا نجم السهرة", "text": "وحشتنا والله يا نجم السهرة"}, {"id": "ef2-5", "cat": "ترحيب", "icon": "👋", "tone": "fanfare", "name": "خطوة عزيزة ووشك منور", "text": "خطوة عزيزة ووشك منور"}, {"id": "ef2-6", "cat": "ترحيب", "icon": "👋", "tone": "fanfare", "name": "تعالى اقعد جنبنا الحكاية تبدأ", "text": "تعالى اقعد جنبنا الحكاية تبدأ"}, {"id": "ef2-7", "cat": "ترحيب", "icon": "👋", "tone": "fanfare", "name": "يا مرحب باللي جايب الفرحة معاه", "text": "يا مرحب باللي جايب الفرحة معاه"}, {"id": "ef2-8", "cat": "ترحيب", "icon": "👋", "tone": "fanfare", "name": "وجودك عامل بهجة في المكان", "text": "وجودك عامل بهجة في المكان"}, {"id": "ef3-1", "cat": "ضحك", "icon": "😂", "tone": "laugh", "name": "الضحك غلبني ومش قادر أبطل", "text": "الضحك غلبني ومش قادر أبطل"}, {"id": "ef3-2", "cat": "ضحك", "icon": "😂", "tone": "laugh", "name": "دي قفشة تدرس في الجامعات", "text": "دي قفشة تدرس في الجامعات"}, {"id": "ef3-3", "cat": "ضحك", "icon": "😂", "tone": "laugh", "name": "بطني وجعتني من كتر الضحك", "text": "بطني وجعتني من كتر الضحك"}, {"id": "ef3-4", "cat": "ضحك", "icon": "😂", "tone": "laugh", "name": "ارحمني شوية يا نجم الكوميديا", "text": "ارحمني شوية يا نجم الكوميديا"}, {"id": "ef3-5", "cat": "ضحك", "icon": "😂", "tone": "laugh", "name": "الكلمة دي قتلتني ضحك", "text": "الكلمة دي قتلتني ضحك"}, {"id": "ef3-6", "cat": "ضحك", "icon": "😂", "tone": "laugh", "name": "أنا واقع على الأرض من الضحك", "text": "أنا واقع على الأرض من الضحك"}, {"id": "ef3-7", "cat": "ضحك", "icon": "😂", "tone": "laugh", "name": "دي مش نكتة دي قنبلة ضحك", "text": "دي مش نكتة دي قنبلة ضحك"}, {"id": "ef3-8", "cat": "ضحك", "icon": "😂", "tone": "laugh", "name": "كفاية كده هعيط من الضحك", "text": "كفاية كده هعيط من الضحك"}, {"id": "ef4-1", "cat": "انسحاب", "icon": "🚪", "tone": "sad", "name": "أنا ماشي وسايبلكم الساحة", "text": "أنا ماشي وسايبلكم الساحة"}, {"id": "ef4-2", "cat": "انسحاب", "icon": "🚪", "tone": "sad", "name": "الانسحاب دلوقتي أشرف حل", "text": "الانسحاب دلوقتي أشرف حل"}, {"id": "ef4-3", "cat": "انسحاب", "icon": "🚪", "tone": "sad", "name": "خلاص أنا بره اللعبة دي", "text": "خلاص أنا بره اللعبة دي"}, {"id": "ef4-4", "cat": "انسحاب", "icon": "🚪", "tone": "sad", "name": "سلام مؤقت وهرجع أقوى", "text": "سلام مؤقت وهرجع أقوى"}, {"id": "ef4-5", "cat": "انسحاب", "icon": "🚪", "tone": "sad", "name": "كفاية كلام أنا انسحبت", "text": "كفاية كلام أنا انسحبت"}, {"id": "ef4-6", "cat": "انسحاب", "icon": "🚪", "tone": "sad", "name": "الباب ورايا والهدوء قدامي", "text": "الباب ورايا والهدوء قدامي"}, {"id": "ef4-7", "cat": "انسحاب", "icon": "🚪", "tone": "sad", "name": "أنا خلصت دوري هنا", "text": "أنا خلصت دوري هنا"}, {"id": "ef4-8", "cat": "انسحاب", "icon": "🚪", "tone": "sad", "name": "انسحاب تكتيكي يا جماعة", "text": "انسحاب تكتيكي يا جماعة"}, {"id": "ef5-1", "cat": "حب", "icon": "❤️", "tone": "heartbeat", "name": "قلبي اختارك من غير ما يستأذن", "text": "قلبي اختارك من غير ما يستأذن"}, {"id": "ef5-2", "cat": "حب", "icon": "❤️", "tone": "heartbeat", "name": "وجودك جنبي أحلى من الدنيا", "text": "وجودك جنبي أحلى من الدنيا"}, {"id": "ef5-3", "cat": "حب", "icon": "❤️", "tone": "heartbeat", "name": "عيني ما بتشوفش غيرك", "text": "عيني ما بتشوفش غيرك"}, {"id": "ef5-4", "cat": "حب", "icon": "❤️", "tone": "heartbeat", "name": "حبك ساكن قلبي ومتربع", "text": "حبك ساكن قلبي ومتربع"}, {"id": "ef5-5", "cat": "حب", "icon": "❤️", "tone": "heartbeat", "name": "انت الحكاية وكل الحكايات", "text": "انت الحكاية وكل الحكايات"}, {"id": "ef5-6", "cat": "حب", "icon": "❤️", "tone": "heartbeat", "name": "ضحكتك بتخطف قلبي كل مرة", "text": "ضحكتك بتخطف قلبي كل مرة"}, {"id": "ef5-7", "cat": "حب", "icon": "❤️", "tone": "heartbeat", "name": "معاك العمر ليه طعم تاني", "text": "معاك العمر ليه طعم تاني"}, {"id": "ef5-8", "cat": "حب", "icon": "❤️", "tone": "heartbeat", "name": "قلبي بينده عليك دايما", "text": "قلبي بينده عليك دايما"}, {"id": "ef6-1", "cat": "سلام", "icon": "🕊️", "tone": "yaSalam", "name": "سلام على الناس الحلوة كلها", "text": "سلام على الناس الحلوة كلها"}, {"id": "ef6-2", "cat": "سلام", "icon": "🕊️", "tone": "yaSalam", "name": "أشوفكم على خير يا حبايب", "text": "أشوفكم على خير يا حبايب"}, {"id": "ef6-3", "cat": "سلام", "icon": "🕊️", "tone": "yaSalam", "name": "تصبحوا على ألف خير", "text": "تصبحوا على ألف خير"}, {"id": "ef6-4", "cat": "سلام", "icon": "🕊️", "tone": "yaSalam", "name": "سلامي يوصل لكل الغاليين", "text": "سلامي يوصل لكل الغاليين"}, {"id": "ef6-5", "cat": "سلام", "icon": "🕊️", "tone": "yaSalam", "name": "خلاص أنا ماشي دعواتكم", "text": "خلاص أنا ماشي دعواتكم"}, {"id": "ef6-6", "cat": "سلام", "icon": "🕊️", "tone": "yaSalam", "name": "سلام ومحبة لآخر العمر", "text": "سلام ومحبة لآخر العمر"}, {"id": "ef6-7", "cat": "سلام", "icon": "🕊️", "tone": "yaSalam", "name": "نتقابل قريب على خير", "text": "نتقابل قريب على خير"}, {"id": "ef6-8", "cat": "سلام", "icon": "🕊️", "tone": "yaSalam", "name": "سلام يا أجمل صحبة", "text": "سلام يا أجمل صحبة"}];
 let efCat=EFEHAT_CATS_CLIENT[0],efPrivate=false;
+let efFolderUpload=null,efFolderDraft={name:'',cat:EFEHAT_CATS_CLIENT[0],url:''};
 function openEfehat(priv){
   const f=(siteSettings&&siteSettings.fun)||{};
   if(f.efehat===false&&!(me&&me.rank==='malik')){showToast('🎭 الإفيهات مقفولة من المالك دلوقتي');return}
@@ -1909,27 +1914,52 @@ function renderEfehat(){
   if(box){
     box.classList.toggle('open',isFolder);
     box.innerHTML=isFolder?(me&&me.rank==='malik'
-      ?`<b>📁 Audio Folder — ضيف رابط MP3 مباشر</b>
-        <input id="efFolderName" placeholder="اسم الصوت">
-        <input id="efFolderUrl" dir="ltr" placeholder="https://example.com/sound.mp3">
-        <select id="efFolderCat">${EFEHAT_CATS_CLIENT.map(c=>`<option>${c}</option>`).join('')}</select>
-        <button class="btn" onclick="addAudioFolder()">➕ إضافة للفولدر</button>
-        <small>رابط ملف .mp3 مباشر بس، روابط يوتيوب والصفحات مش بتتحول.</small>`
+      ?`<b>📁 Audio Folder — حمّل MP3 من هاتفك أو ضيف رابط مباشر</b>
+        <button class="efPhoneBtn" onclick="document.getElementById('efFolderFile').click()">📱 تحميل من الهاتف — اختار MP3</button>
+        <input type="file" id="efFolderFile" accept="audio/mpeg,.mp3" style="display:none" onchange="pickAudioFolderFile(this)">
+        ${efFolderUpload?`<div class="efUploadPreview"><b>🎵 ${esc(efFolderUpload.fileName)}</b> <small>(${Math.max(1,Math.round(efFolderUpload.size/1024))} كيلوبايت)</small><audio controls src="${efFolderUpload.data}"></audio><button class="btn2" onclick="clearAudioFolderFile()">✕ شيل الملف</button></div>`:''}
+        <input id="efFolderName" placeholder="اسم الصوت" value="${esc(efFolderDraft.name)}" oninput="efFolderDraft.name=this.value">
+        <select id="efFolderCat" onchange="efFolderDraft.cat=this.value">${EFEHAT_CATS_CLIENT.map(c=>`<option ${c===efFolderDraft.cat?'selected':''}>${c}</option>`).join('')}</select>
+        <input id="efFolderUrl" dir="ltr" placeholder="أو رابط MP3 مباشر https://example.com/sound.mp3" value="${esc(efFolderDraft.url)}" oninput="efFolderDraft.url=this.value">
+        <button class="btn" id="efFolderAddBtn" onclick="addAudioFolder()">${efFolderUpload?'⬆️ رفع الصوت للفولدر':'➕ إضافة للفولدر'}</button>
+        <small>من الهاتف: ملف MP3 لحد 512 كيلوبايت. أو رابط .mp3 مباشر بس، روابط يوتيوب والصفحات مش بتتحول.</small>`
       :'<b>📁 Audio Folder</b><br><small>اختار صوت وهيشتغل MP3 في الشات.</small>'):'';
   }
-  const list=isFolder?EFEHAT_CLIENT.filter(x=>x.audioUrl||x.folder):EFEHAT_CLIENT.filter(x=>x.cat===efCat);
+  const list=isFolder?EFEHAT_CLIENT.filter(x=>x.audioUrl||x.folder||String(x.audio||'').startsWith('/api/efehat/')):EFEHAT_CLIENT.filter(x=>x.cat===efCat);
   $('efGrid').innerHTML=list.length?list.map(x=>{
     const btn=`<button data-ef="${esc(x.id)}" onclick="sendEfehat(this.dataset.ef)">${esc(x.icon||'🎭')} ${esc(x.text||x.name)}${x.audio?' 🔊':''}${isFolder?' <small>('+esc(x.cat||'')+')</small>':''}</button>`;
     if(isFolder&&me&&me.rank==='malik')return `<span class="efItemWrap">${btn}<button class="efMini" title="تعطيل" data-ef="${esc(x.id)}" onclick="audioFolderToggle(this.dataset.ef)">⏸️</button><button class="efMini" title="حذف" data-ef="${esc(x.id)}" data-name="${esc(x.name||x.text||'')}" onclick="audioFolderDelete(this.dataset.ef,this.dataset.name)">🗑️</button></span>`;
     return btn;
   }).join(''):'<p style="color:#888">مافيش أصوات في Audio Folder دلوقتي</p>';
 }
+async function pickAudioFolderFile(input){
+  const file=input&&input.files&&input.files[0];if(!file)return;
+  if(!/\.mp3$/i.test(file.name)&&!['audio/mpeg','audio/mp3'].includes(file.type)){
+    alert('اختار ملف MP3 بس من هاتفك 📱');input.value='';return}
+  if(file.size>512*1024){
+    alert('الملف أكبر من 512 كيلوبايت، صغّره أو قصّه الأول 📱');input.value='';return}
+  try{
+    const data=await new Promise((resolve,reject)=>{const r=new FileReader();
+      r.onload=()=>resolve(String(r.result||''));r.onerror=reject;r.readAsDataURL(file)});
+    efFolderUpload={fileName:file.name,size:file.size,data};
+    if(!efFolderDraft.name.trim())efFolderDraft.name=file.name.replace(/\.mp3$/i,'').slice(0,80);
+    renderEfehat();
+  }catch(e){alert('ما قدرناش نقرا الملف من الهاتف، جرّب ملف MP3 تاني 📱')}
+}
+function clearAudioFolderFile(){efFolderUpload=null;renderEfehat()}
 async function addAudioFolder(){
-  const name=$('efFolderName').value.trim(),audioUrl=$('efFolderUrl').value.trim(),cat=$('efFolderCat').value;
+  const name=($('efFolderName').value||'').trim(),audioUrl=($('efFolderUrl').value||'').trim(),cat=$('efFolderCat').value;
+  efFolderDraft={name,cat,url:audioUrl};
   if(!name){alert('اكتب اسم الصوت الأول 📁');return}
-  if(!/^https:\/\/[^\s]+\.mp3(?:\?[^\s]*)?$/i.test(audioUrl)){alert('لازم رابط MP3 مباشر يبدأ بـ https وينتهي بـ .mp3، رابط يوتيوب أو صفحة مش هيتحول 📁');return}
-  try{await api('/api/admin',{action:'systemCatalogAdd',kind:'efehat',item:{name,cat,icon:'📁',audioUrl}});
-    showToast('اتضاف الصوت في Audio Folder 📁')}catch(e){alert(e.message)}
+  if(!efFolderUpload&&!/^https:\/\/[^\s]+\.mp3(?:\?[^\s]*)?$/i.test(audioUrl)){
+    alert('حمّل MP3 من هاتفك أو حط رابط MP3 مباشر يبدأ بـ https وينتهي بـ .mp3 📁');return}
+  const btn=$('efFolderAddBtn');if(btn){btn.disabled=true;btn.textContent='⏳ بنرفع الصوت...'}
+  try{
+    const item=efFolderUpload?{name,cat,icon:'📁',audio:efFolderUpload.data}:{name,cat,icon:'📁',audioUrl};
+    await api('/api/admin',{action:'systemCatalogAdd',kind:'efehat',item});
+    efFolderUpload=null;efFolderDraft={name:'',cat,url:''};
+    showToast('اتضاف الصوت في Audio Folder 📁');renderEfehat();
+  }catch(e){alert(e.message);renderEfehat()}
 }
 async function audioFolderToggle(id){
   try{await api('/api/admin',{action:'systemCatalogToggle',kind:'efehat',id,enabled:false});showToast('الصوت اتعطل ⏸️')}catch(e){alert(e.message)}
