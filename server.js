@@ -1,4 +1,4 @@
-// فلاشوو شات v3.4.1 — مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.4.2 — مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -101,7 +101,7 @@ function newUser(nick, pass, rank) {
     ip: '', countryCode: '', device: '', lastSeen: Date.now(),
     streak: 0, lastLoginDay: '', achievements: [], weeklyPoints: 0, weekKey: '',
     dailyChallenge: null, stats: { quizWins: 0, songs: 0, rpsWins: 0, logins: 0 },
-    gems: 5, cover: '', profileSong: null, likes: [], inventory: [], equipped: {}, premiumUntil: 0, title: '', favStickers: [], recentStickers: [],
+    gems: 5, cover: '', profileSong: null, likes: [], inventory: [], equipped: {}, premiumUntil: 0, title: '', favStickers: [], recentStickers: [], hiddenMsgs: [],
   };
 }
 const MALIK_GOLD_CAP = 1000000; // حد أقصى لمنحة دهب واحدة من المالك
@@ -156,7 +156,7 @@ function privateUser(u) {
     acceptWhisper: u.acceptWhisper!==false, acceptCalls: u.acceptCalls!==false,
     acceptFriendReq: u.acceptFriendReq!==false, notifEnabled: u.notifEnabled!==false,
     dailyChallenge: u.dailyChallenge || null, stats: u.stats || {}, weeklyPoints: u.weeklyPoints || 0,
-    inventory: u.inventory||[], favStickers:u.favStickers||[], recentStickers:u.recentStickers||[], premiumUntil:u.premiumUntil||0 };
+    inventory: u.inventory||[], favStickers:u.favStickers||[], recentStickers:u.recentStickers||[], premiumUntil:u.premiumUntil||0, hiddenMsgs:u.hiddenMsgs||[] };
 }
 function dayKey(d=new Date()){
   return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Riyadh',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
@@ -500,11 +500,51 @@ app.post('/api/notifications', (req, res) => {
   res.json({ notifications: list, unread: list.filter(n => !n.read).length });
 });
 
+// اقتباس رسالة: السيرفر بيجيب النص الأصلي بنفسه عشان محدش يزوّر اقتباس
+function quoteOf(id, scope, me) {
+  if (!id) return null;
+  let src = null;
+  if (scope === 'private') {
+    src = (db.privates||[]).find(x => x.id === id &&
+      (x.fromId === me.id || x.toId === me.id));
+  } else {
+    src = db.messages.find(x => x.id === id);
+  }
+  if (!src) return null;
+  return { id: src.id, nick: src.from?.nick || src.fromNick || '',
+    text: String(src.text || src.sticker || '📎 مرفق').slice(0, 300) };
+}
+function visibleHistory(user, roomId) {
+  const hidden = new Set(user.hiddenMsgs || []);
+  return db.messages.filter(m => m.room === roomId && !hidden.has(m.id)).slice(-50);
+}
+function visiblePrivates(user) {
+  const hidden = new Set(user.hiddenMsgs || []);
+  return (db.privates||[]).filter(p => (p.fromId === user.id || p.toId === user.id) && !hidden.has(p.id)).slice(-100);
+}
+
+// إخفاء رسالة عندي بس (ازالة) — بيتحفظ على حسابي ويفضل بعد تحديث الصفحة
+app.post('/api/msg-hide', (req, res) => {
+  const me = auth(req, res); if (!me) return;
+  const id = String(req.body.msgId || '');
+  if (!id) return res.status(400).json({ error: 'رسالة مش موجودة' });
+  me.hiddenMsgs = me.hiddenMsgs || [];
+  if (!me.hiddenMsgs.includes(id)) me.hiddenMsgs.push(id);
+  me.hiddenMsgs = me.hiddenMsgs.slice(-500);
+  save();
+  res.json({ ok: true, hiddenMsgs: me.hiddenMsgs });
+});
+
 // الإبلاغ
 app.post('/api/report', (req, res) => {
-  const me = memberOnly(req, res); if (!me) return;
+  const me = auth(req, res); if (!me) return;
   const target = db.users.find(u => u.nick === cleanNick(req.body.targetNick));
-  const msg = db.messages.find(m => m.id === req.body.msgId);
+  let msg = db.messages.find(m => m.id === req.body.msgId);
+  if (!msg && req.body.msgId) {
+    // رسالة خاصة: البلاغ بياخد نصها بس لو المبلِّغ طرف فيها
+    msg = (db.privates||[]).find(p => p.id === req.body.msgId &&
+      (p.fromId === me.id || p.toId === me.id)) || null;
+  }
   db.reports.push({ id: crypto.randomUUID(), from: me.nick, target: target ? target.nick : cleanNick(req.body.targetNick),
     reason: String(req.body.reason || '').slice(0, 300),
     msgText: msg ? String(msg.text || msg.sticker || '').slice(0, 300) : '',
@@ -1459,7 +1499,8 @@ wss.on('connection', (ws, req) => {
   clients.add(ws);
   send(ws, { type: 'welcome', user: user.rank === 'guest' ? publicUser(user) : privateUser(user),
     rooms: publicRooms(), announcement: db.announcement || '', songs: db.songs.slice(-30), stories:(pruneStories(),db.stories.slice().reverse().slice(0,50)), welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null, voiceRooms:voiceList() });
-  send(ws, { type: 'history', room: ws.room, messages: db.messages.filter(m => m.room === ws.room).slice(-50) });
+  send(ws, { type: 'history', room: ws.room, messages: visibleHistory(user, ws.room) });
+  send(ws, { type: 'privateHistory', messages: visiblePrivates(user) });
   sysMsg(ws.room, `${user.nick} : has joined the room [ ${rankDisplay(user)} ]`);
   db.recentJoiners=db.recentJoiners||[]; db.recentJoiners.push({nick:user.nick,rank:user.rank,room:ws.room,ts:Date.now()});
   db.recentJoiners=db.recentJoiners.slice(-100); save();
@@ -1491,7 +1532,7 @@ wss.on('connection', (ws, req) => {
         return;
       }
       ws.room = room.id;
-      send(ws, { type: 'history', room: room.id, messages: db.messages.filter(x => x.room === room.id).slice(-50) });
+      send(ws, { type: 'history', room: room.id, messages: visibleHistory(me, room.id) });
       sysMsg(room.id, `${me.nick} : has joined the room [ ${rankDisplay(me)} ]`);
       if (me.autoWelcome) sysMsg(room.id, '✋ ' + me.nick + ': ' + me.autoWelcome);
       broadcastPresence();
@@ -1616,6 +1657,16 @@ wss.on('connection', (ws, req) => {
       broadcastRoom(msg.room, { type: 'msgUpdate', msg });
       return;
     }
+    if (m.type === 'privateDelete') {
+      const p = (db.privates||[]).find(x => x.id === m.msgId);
+      if (!p) { send(ws, { type: 'error', text: 'الرسالة مش موجودة' }); return; }
+      if (p.fromId !== me.id) { send(ws, { type: 'error', text: 'في الخاص تقدر تحذف رسالتك انت بس' }); return; }
+      db.privates = db.privates.filter(x => x.id !== p.id);
+      save();
+      for (const c of clients) if (c.user && (c.user.id === p.fromId || c.user.id === p.toId))
+        send(c, { type: 'privateDelete', msgId: p.id });
+      return;
+    }
     if (m.type === 'call') {
       const targetNick=cleanNick(m.to);
       const _ct=db.users.find(u=>u.nick===targetNick);
@@ -1685,7 +1736,7 @@ wss.on('connection', (ws, req) => {
         const hit = bannedHit(text);
         if (hit) { send(ws, { type: 'error', text: 'رسالتك فيها كلمة محظورة من الإدارة وما اتبعتتش' }); return; }
         const msg = { id: crypto.randomUUID(), room: ws.room, from: publicUser(me), text,
-          sticker: stickerContent, stickerId:m.stickerId||'', image: m.image || '', audio:m.audio||'', format:sanitizeFormat(m.format), reactions: {}, ts: now };
+          sticker: stickerContent, stickerId:m.stickerId||'', image: m.image || '', audio:m.audio||'', format:sanitizeFormat(m.format), reactions: {}, quote: quoteOf(m.quoteId, 'room', me), ts: now };
         db.messages.push(msg);
         if (db.messages.length > 2000) db.messages = db.messages.slice(-2000);
         if (me.rank !== 'guest' && now - (me.lastMsgAt || 0) > 5000) { addPoints(me,2); me.lastMsgAt = now; }
@@ -1762,7 +1813,13 @@ wss.on('connection', (ws, req) => {
         send(ws, { type: 'me', user: privateUser(me) });
         return;
       }
-      const payload = { type: m.type, room: ws.room, from: publicUser(me), to: targetNick, text, ts: now };
+      const payload = { type: m.type, id: crypto.randomUUID(), room: ws.room, from: publicUser(me),
+        fromId: me.id, to: targetNick, toId: tUser ? tUser.id : '', text,
+        quote: quoteOf(m.quoteId, 'private', me), sticker: String(m.sticker||'').slice(0,200), audio: (m.audio&&/^data:audio\/(webm|ogg|mpeg|mp4|wav|x-m4a);base64,/.test(String(m.audio))&&String(m.audio).length<=2500000)?String(m.audio):'', ts: now };
+      db.privates = db.privates || [];
+      db.privates.push(payload);
+      if (db.privates.length > 2000) db.privates = db.privates.slice(-2000);
+      save();
       send(ws, payload);
       for (const t of targets) if (t !== ws) send(t, payload);
       if (m.type === 'private' && tUser) notify(tUser.id, 'private', me.nick + ' بعتلك رسالة خاصة');
@@ -1775,16 +1832,16 @@ wss.on('connection', (ws, req) => {
 function normalizeDb(){
   db.settings = Object.assign({allowGuests:true,miloEnabled:true}, db.settings||{});
   db.sessions = db.sessions||[]; db.guestBans = db.guestBans||[]; db.stories=db.stories||[]; db.giftLog=db.giftLog||[]; db.recentJoiners=db.recentJoiners||[]; db.pinned=db.pinned||{}; pruneStories();
-  db.rooms.forEach(r=>{ if(r.closed===undefined) r.closed=false; if(!r.desc) r.desc=ROOM_DESCS[r.name]||''; });
+  db.privates=db.privates||[]; db.rooms.forEach(r=>{ if(r.closed===undefined) r.closed=false; if(!r.desc) r.desc=ROOM_DESCS[r.name]||''; });
   for (const dr of DEFAULT_ROOMS) if (!db.rooms.some(r=>r.name===dr.name))
     db.rooms.push({...dr, id:'r'+Date.now().toString(36)+Math.floor(Math.random()*999), closed:false});
   const now=Date.now();
   db.sessions = db.sessions.filter(x=>x.expires>now);
   db.users.forEach(u=>{ if(!RANKS[u.rank])u.rank='member'; u.achievements=u.achievements||[]; u.streak=u.streak||0;
     u.weeklyPoints=u.weeklyPoints||0; u.weekKey=u.weekKey||'';
-    u.stats=u.stats||{quizWins:0,songs:0,rpsWins:0,logins:0}; u.gems=u.gems??5; u.cover=u.cover||''; u.profileSong=u.profileSong||null; u.likes=u.likes||[]; u.inventory=u.inventory||[]; u.equipped=u.equipped||{}; u.premiumUntil=u.premiumUntil||0; u.title=u.title||''; u.favStickers=u.favStickers||[]; u.recentStickers=u.recentStickers||[]; u.city=u.city||'';
+    u.stats=u.stats||{quizWins:0,songs:0,rpsWins:0,logins:0}; u.gems=u.gems??5; u.cover=u.cover||''; u.profileSong=u.profileSong||null; u.likes=u.likes||[]; u.inventory=u.inventory||[]; u.equipped=u.equipped||{}; u.premiumUntil=u.premiumUntil||0; u.title=u.title||''; u.favStickers=u.favStickers||[]; u.recentStickers=u.recentStickers||[]; u.city=u.city||''; u.hiddenMsgs=u.hiddenMsgs||[];
     for(const k of ['showLastSeen','showFriends','showGifts','acceptWhisper','acceptCalls','acceptFriendReq','notifEnabled']) if(u[k]===undefined)u[k]=true; });
 }
 loadDb().then(() => { normalizeDb();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.4.1 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.4.2 شغال على بورت ' + PORT));
 });
