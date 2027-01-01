@@ -1,4 +1,4 @@
-// فلاشوو شات v3.10.21 — شيلنا سطر إشعار المنشن من الغرفة · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.10.22 — Audio Folder روابط MP3 مباشرة في الإفيهات · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -422,7 +422,7 @@ function efehatCatalog(){const out={};
     if(!catalogRemoved('efehat',g.id)&&!catalogDisabled('efehat',g.id))out[g.id]={...g};
   for(const g of customCatalog('efehat'))
     if(!catalogRemoved('efehat',g.id)&&!catalogDisabled('efehat',g.id))
-      out[g.id]={...g,audio:g.audio?'/api/efehat/'+g.id+'/audio':''};
+      out[g.id]={...g,audio:g.audioUrl||(g.audio?'/api/efehat/'+g.id+'/audio':'')};
   return out;}
 function efehatById(id){return efehatCatalog()[String(id||'')]||null;}
 const efehatLast=new Map(); // userId -> ts (تهدئة ضد الإزعاج)
@@ -483,7 +483,7 @@ function setSystemFeature(id,enabled){
 }
 function publicCatalogs(){const y=systemSettings();
   const catalogs={...y.catalogs,efehat:(y.catalogs.efehat||[]).map(g=>({...g,
-    audio:g.audio?'/api/efehat/'+g.id+'/audio':''}))};
+    audio:g.audioUrl||(g.audio?'/api/efehat/'+g.id+'/audio':'')}))};
   return {features:systemFeatureView(),catalogs,removed:y.removed,disabled:y.disabled};}
 function systemAdminView(){const y=systemSettings();return {
   features:systemFeatureView(),
@@ -524,7 +524,16 @@ function cleanCatalogItem(kind,raw){
   if(kind==='efehat'){
     const cat=EFEHAT_CATS.includes(raw.cat)?raw.cat:'ضحك';
     const tone=SOUNDBOARD[raw.tone]?String(raw.tone):'laugh';
-    let audio='';
+    let audio='',audioUrl='';
+    if(raw.audioUrl){
+      let u;try{u=new URL(String(raw.audioUrl).trim())}catch(e){return{error:'الرابط مش صحيح، الصق رابط MP3 مباشر يبدأ بـ https وينتهي بـ .mp3 📁'}}
+      const host=u.hostname.toLowerCase();
+      if(host==='youtube.com'||host.endsWith('.youtube.com')||host==='youtu.be'||host.endsWith('.youtu.be'))
+        return{error:'رابط يوتيوب مش MP3 مباشر ومش بنحوّله، الصق رابط ملف .mp3 مباشر بس 📁'};
+      if(u.protocol!=='https:'||u.username||u.password||!/\.mp3$/i.test(u.pathname)||String(raw.audioUrl).length>1000)
+        return{error:'لازم رابط MP3 مباشر: يبدأ بـ https وينتهي بـ .mp3، من غير صفحة وسيطة 📁'};
+      audioUrl=u.href;
+    }
     if(raw.audio){
       const m=String(raw.audio).match(/^data:audio\/(mpeg|mp3);base64,([A-Za-z0-9+/=\s]+)$/);
       if(!m)return{error:'الإفيه الصوتي لازم يكون ملف MP3 بس 🎭'};
@@ -534,7 +543,7 @@ function cleanCatalogItem(kind,raw){
       if(!isMp3)return{error:'الملف ده مش MP3 حقيقي 🎭'};
       audio='data:audio/mpeg;base64,'+buf.toString('base64');
     }
-    return{item:{id,name,icon,cat,text:name,tone,audio,custom:true}};
+    return{item:{id,name,icon:audioUrl?'📁':icon,cat,text:name,tone,audio,audioUrl,folder:!!audioUrl,custom:true}};
   }
   if(kind==='backgrounds'){
     const c1=hex(raw.color,'#120d00'),c2=hex(raw.color2,'#ffd54f');
@@ -1128,7 +1137,7 @@ function adminStats(){
   const now=Date.now(), day=86400000, byRank={};
   db.users.forEach(u=>byRank[u.rank]=(byRank[u.rank]||0)+1);
   const online=[...clients].filter(c=>c.user);
-  return {version:'v3.10.21',uptimeSec:Math.floor(process.uptime()),
+  return {version:'v3.10.22',uptimeSec:Math.floor(process.uptime()),
     users:db.users.length,byRank,online:online.length,
     onlineGuests:online.filter(c=>c.user.rank==='guest').length,
     rooms:db.rooms.length,messages:(db.messages||[]).length,privates:(db.privates||[]).length,
@@ -1281,11 +1290,11 @@ app.use(express.static(path.join(__dirname, 'public'),{maxAge:'1d',etag:true}));
 app.get('/api/bootstrap', (req, res) => {
   if(req.query.lite){ // تحديث خفيف لصفحة الدخول: غرف واسم الموقع بس
     const st=ownerSettings();
-    return res.json({lite:true,version:'v3.10.21',rooms:publicRooms(),
+    return res.json({lite:true,version:'v3.10.22',rooms:publicRooms(),
       site:st.site,maintenance:st.maintenance,allowRegistration:st.allowRegistration});
   }
   res.json({ ownerExists: db.users.some(u => u.rank === 'malik'), ownerNick: OWNER_NICK,
-    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.21',
+    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.22',
     ...publicSettings(), welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null, voiceRooms:voiceList() });
 });
 
@@ -2895,7 +2904,7 @@ app.post('/api/admin', (req, res) => {
     systemSettings().catalogs[kind].push(made.item);
     modLog(me,'systemCatalogAdd',kind+' · '+made.item.name);save();
     broadcastAll({type:'settings',settings:publicSettings()});broadcastPresence();
-    return res.json({ok:true,item:made.item,system:systemAdminView()});
+    const safeItem={...made.item};if(safeItem.audio)safeItem.audio='/api/efehat/'+safeItem.id+'/audio';return res.json({ok:true,item:safeItem,system:systemAdminView()});
   }
   if (action === 'systemCatalogDelete') {
     if (me.rank!=='malik') return res.status(403).json({error:'أوامر النظام للمالك بس 👑'});
@@ -5375,7 +5384,7 @@ wss.on('connection', (ws, req) => {
         if(!canAfford(me,efPrice)){send(ws,{type:'error',text:'دهبك مش كفاية، الإفيه بـ '+efPrice+' دهب'});return;}
       }
       const efData={efehatId:ef.id,cat:ef.cat,icon:ef.icon,text:ef.text,tone:ef.tone,
-        audio:ef.audio&&String(ef.audio).startsWith('/api/')?ef.audio:''};
+        audio:ef.audio&&(String(ef.audio).startsWith('/api/')||/^https:\/\/[^\s]+\.mp3(?:\?[^\s]*)?$/i.test(String(ef.audio)))?ef.audio:'',folder:!!ef.folder};
       if(m.scope==='private'){
         if(!systemFeatureOn('privateChat',me)){send(ws,{type:'error',text:'💬 الرسائل الخاصة مقفولة من المالك دلوقتي'});return;}
         const person=findPerson(m.toId,m.to);
@@ -5675,5 +5684,5 @@ function normalizeDb(){
 }
 loadDb().then(() => { normalizeDb(); pruneDb(); save();
   setInterval(()=>{ try{ pruneDb(); }catch(e){ console.error('prune',e.message); } }, 30*60*1000).unref();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.10.21 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.10.22 شغال على بورت ' + PORT));
 });
