@@ -1,4 +1,4 @@
-// فلاشوو شات v3.3 — مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.3.5 — مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -41,7 +41,7 @@ const DEFAULT_ROOMS = Object.keys(ROOM_DESCS)
 function freshDb() {
   return { users: [], rooms: DEFAULT_ROOMS.map(r=>({...r,closed:false})), messages: [], privates: [], announcement: '',
     friends: [], blocks: [], reports: [], bannedWords: [], notifications: [], songs: [], modLog: [],
-    sessions: [], guestBans: [], stories: [], giftLog: [], recentJoiners: [], pinned: {}, settings: { allowGuests: true, miloEnabled: true, welcomeVideo: {enabled:false,id:'',title:'',text:'أهلا بيكم في فلاشوو شات',everyEntry:false} } };
+    sessions: [], guestBans: [], stories: [], reels: [], wallPosts: [], giftLog: [], recentJoiners: [], pinned: {}, settings: { allowGuests: true, miloEnabled: true, welcomeVideo: {enabled:false,id:'',title:'',text:'أهلا بيكم في فلاشوو شات',everyEntry:false} } };
 }
 let db = freshDb();
 let pgPool = null;
@@ -294,13 +294,34 @@ function modLog(actor, action, detail) {
   if (db.modLog.length > 1000) db.modLog = db.modLog.slice(-1000);
 }
 
+
+// صور القصص: تحقق حقيقي من النوع والحجم (الواجهة بتضغط صور الموبايل قبل الإرسال)
+const STORY_IMAGE_MAX_BYTES = 1600000; // ~1.6MB بعد الضغط
+function storyImageError(image) {
+  const m = String(image || '').match(/^data:image\/(jpeg|png|webp|gif);base64,([A-Za-z0-9+/=\s]+)$/);
+  if (!m) return 'صيغة الصورة مش مدعومة، اختار JPG أو PNG أو WebP أو GIF';
+  let buf;
+  try { buf = Buffer.from(m[2], 'base64'); } catch (e) { return 'الصورة تالفة، جرب صورة تانية'; }
+  if (!buf.length) return 'الصورة فاضية، جرب صورة تانية';
+  if (buf.length > STORY_IMAGE_MAX_BYTES)
+    return 'الصورة لسه كبيرة بعد الضغط (' + (buf.length/1048576).toFixed(1) + ' ميجا)، اختار صورة أصغر';
+  const kind = m[1];
+  const magicOk =
+    (kind === 'jpeg' && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) ||
+    (kind === 'png' && buf.length > 8 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) ||
+    (kind === 'gif' && buf.toString('ascii', 0, 4) === 'GIF8') ||
+    (kind === 'webp' && buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP');
+  if (!magicOk) return 'الملف ده مش صورة سليمة، جرب صورة تانية';
+  return '';
+}
+
 const app = express();
 app.use(express.json({ limit: '4mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.get('/api/bootstrap', (req, res) => {
   res.json({ ownerExists: db.users.some(u => u.rank === 'malik'), ownerNick: OWNER_NICK,
-    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.3.4',
+    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.3.5',
     allowGuests: !db.settings || db.settings.allowGuests!==false, welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null, voiceRooms:voiceList() });
 });
 
@@ -741,15 +762,37 @@ app.post('/api/stories',(req,res)=>{
     const text=String(req.body.text||'').slice(0,300); const image=String(req.body.image||'');
     if(!text&&!image)return res.status(400).json({error:'اكتب قصة أو ارفع صورة'});
     if(bannedHit(text))return res.status(400).json({error:'في كلمة محظورة'});
-    if(image&&(!/^data:image\/(jpeg|png|webp|gif);base64,/.test(image)||image.length>1500000))
-      return res.status(400).json({error:'صورة القصة مش صالحة أو كبيرة'});
-    const st={id:crypto.randomUUID(),from:publicUser(me),text,image,reactions:{},ts:Date.now(),expires:Date.now()+24*3600*1000};
+    if(image){const imgErr=storyImageError(image);
+      if(imgErr)return res.status(400).json({error:imgErr});}
+    const st={id:crypto.randomUUID(),from:publicUser(me),text,image,reactions:{},comments:[],ts:Date.now(),expires:Date.now()+24*3600*1000};
     db.stories.push(st); grantAchievement(me,'story_star'); save();
     broadcastAll({type:'story',story:st});
     return res.json({ok:true,story:st,stories:db.stories.slice().reverse().slice(0,100)});
   }
   const st=db.stories.find(x=>x.id===req.body.id);
   if(!st)return res.status(404).json({error:'القصة خلصت أو مش موجودة'});
+  st.comments=st.comments||[];
+  if(action==='comment'){
+    if(isBlocked(st.from.id,me.id)||isBlocked(me.id,st.from.id))
+      return res.status(403).json({error:'ما تقدرش تعلق على قصة العضو ده'});
+    const text=String(req.body.text||'').trim().slice(0,300);
+    if(!text)return res.status(400).json({error:'اكتب تعليق الأول'});
+    if(bannedHit(text))return res.status(400).json({error:'في كلمة محظورة في التعليق'});
+    const c={id:crypto.randomUUID(),from:publicUser(me),text,ts:Date.now()};
+    st.comments.push(c); if(st.comments.length>200)st.comments=st.comments.slice(-200);
+    save(); broadcastAll({type:'storyUpdate',story:st});
+    if(st.from.id!==me.id)notify(st.from.id,'story',me.nick+' علق على قصتك 💬 '+text.slice(0,60));
+    return res.json({ok:true,story:st,comment:c});
+  }
+  if(action==='deleteComment'){
+    const c=st.comments.find(x=>x.id===req.body.commentId);
+    if(!c)return res.status(404).json({error:'التعليق مش موجود'});
+    if(c.from.id!==me.id&&st.from.id!==me.id&&RANKS[me.rank].power<80)
+      return res.status(403).json({error:'ما تقدرش تحذف تعليق غيرك'});
+    st.comments=st.comments.filter(x=>x.id!==c.id); save();
+    broadcastAll({type:'storyUpdate',story:st});
+    return res.json({ok:true,story:st});
+  }
   if(action==='react'){const e=String(req.body.emoji||'❤️');if(!REACTIONS.includes(e))return res.status(400).json({error:'تفاعل غلط'});
     st.reactions=st.reactions||{};const l=st.reactions[e]=st.reactions[e]||[];
     const i=l.indexOf(me.nick); if(i>=0)l.splice(i,1);else l.push(me.nick); save();
@@ -759,6 +802,150 @@ app.post('/api/stories',(req,res)=>{
     return res.json({ok:true});}
   res.status(400).json({error:'إجراء مش معروف'});
 });
+
+// ===== ريلز + حائط الأصدقاء =====
+function cleanCommentText(req,res){
+  const text=String(req.body.text||'').trim().slice(0,300);
+  if(!text){res.status(400).json({error:'اكتب تعليق الأول'});return null}
+  if(bannedHit(text)){res.status(400).json({error:'في كلمة محظورة في التعليق'});return null}
+  return text;
+}
+function addComment(item,me,text){
+  item.comments=item.comments||[];
+  const c={id:crypto.randomUUID(),from:publicUser(me),text,ts:Date.now()};
+  item.comments.push(c); if(item.comments.length>200)item.comments=item.comments.slice(-200);
+  return c;
+}
+function deleteCommentFrom(item,me,commentId,res){
+  item.comments=item.comments||[];
+  const c=item.comments.find(x=>x.id===commentId);
+  if(!c){res.status(404).json({error:'التعليق مش موجود'});return false}
+  if(c.from.id!==me.id&&item.from.id!==me.id&&RANKS[me.rank].power<80){
+    res.status(403).json({error:'ما تقدرش تحذف تعليق غيرك'});return false}
+  item.comments=item.comments.filter(x=>x.id!==c.id); return true;
+}
+// ريلز: فيديو قصير عمودي من يوتيوب (شورتس/بحث/رابط) أو رفع صغير
+app.post('/api/reels',(req,res)=>{
+  const me=auth(req,res); if(!me)return;
+  db.reels=db.reels||[];
+  const {action}=req.body||{};
+  if(action==='list')return res.json({reels:db.reels.slice().reverse().slice(0,50)});
+  if(me.rank==='guest')return res.status(403).json({error:'الريلز للعضو المسجل بس'});
+  if(action==='post'){
+    const caption=String(req.body.caption||'').trim().slice(0,200);
+    if(bannedHit(caption))return res.status(400).json({error:'في كلمة محظورة في وصف الريلز'});
+    const ytId=ytIdOf(req.body.ytId)||ytIdOf(req.body.url);
+    const video=String(req.body.video||'');
+    if(!ytId&&!video)return res.status(400).json({error:'حط رابط يوتيوب شورتس أو ارفع فيديو صغير'});
+    if(video){
+      const m=video.match(/^data:video\/(mp4|webm);base64,([A-Za-z0-9+/=\s]+)$/);
+      if(!m)return res.status(400).json({error:'الفيديو لازم يكون MP4 أو WebM'});
+      const bytes=Buffer.from(m[2],'base64').length;
+      if(bytes>2500000)return res.status(400).json({error:'الفيديو كبير، خليه أقل من 2.5 ميجا أو حطه يوتيوب شورتس'});
+    }
+    const reel={id:crypto.randomUUID(),from:publicUser(me),caption,
+      ytId:video?'':ytId,video,likes:[],comments:[],shares:0,ts:Date.now()};
+    db.reels.push(reel); if(db.reels.length>200)db.reels=db.reels.slice(-200);
+    save(); broadcastAll({type:'reel',reel});
+    return res.json({ok:true,reel,reels:db.reels.slice().reverse().slice(0,50)});
+  }
+  const reel=db.reels.find(x=>x.id===req.body.id);
+  if(!reel)return res.status(404).json({error:'الريلز مش موجود'});
+  reel.likes=reel.likes||[]; reel.comments=reel.comments||[];
+  if(action==='like'){
+    const i=reel.likes.indexOf(me.id);
+    if(i>=0)reel.likes.splice(i,1);
+    else{reel.likes.push(me.id);
+      if(reel.from.id!==me.id)notify(reel.from.id,'reel',me.nick+' أعجب بالريلز بتاعك ❤️');}
+    save(); broadcastAll({type:'reelUpdate',reel}); return res.json({ok:true,reel});
+  }
+  if(action==='comment'){
+    if(isBlocked(reel.from.id,me.id)||isBlocked(me.id,reel.from.id))
+      return res.status(403).json({error:'ما تقدرش تعلق على ريلز العضو ده'});
+    const text=cleanCommentText(req,res); if(!text)return;
+    const c=addComment(reel,me,text); save(); broadcastAll({type:'reelUpdate',reel});
+    if(reel.from.id!==me.id)notify(reel.from.id,'reel',me.nick+' علق على الريلز بتاعك 💬 '+text.slice(0,60));
+    return res.json({ok:true,reel,comment:c});
+  }
+  if(action==='deleteComment'){
+    if(!deleteCommentFrom(reel,me,req.body.commentId,res))return;
+    save(); broadcastAll({type:'reelUpdate',reel}); return res.json({ok:true,reel});
+  }
+  if(action==='share'){
+    reel.shares=(reel.shares||0)+1; save();
+    return res.json({ok:true,reel,shareText:'🎬 ريلز من '+reel.from.nick+(reel.caption?': '+reel.caption:'')+
+      (reel.ytId?' https://www.youtube.com/shorts/'+reel.ytId:'')});
+  }
+  if(action==='delete'){
+    if(reel.from.id!==me.id&&RANKS[me.rank].power<80)
+      return res.status(403).json({error:'ما تقدرش تحذف ريلز غيرك'});
+    db.reels=db.reels.filter(x=>x.id!==reel.id); save();
+    broadcastAll({type:'reelDelete',id:reel.id}); return res.json({ok:true});
+  }
+  res.status(400).json({error:'إجراء مش معروف'});
+});
+// حائط الأصدقاء: منشورات الأصدقاء بس (والمالك للإشراف)
+function canSeeWallPost(me,post){
+  if(post.from.id!==me.id&&(isBlocked(me.id,post.from.id)||isBlocked(post.from.id,me.id)))return false;
+  if(post.from.id===me.id||me.rank==='malik')return true;
+  return areFriends(me.id,post.from.id);
+}
+app.post('/api/wall',(req,res)=>{
+  const me=memberOnly(req,res); if(!me)return;
+  db.wallPosts=db.wallPosts||[];
+  const {action}=req.body||{};
+  const visible=()=>db.wallPosts.filter(p=>canSeeWallPost(me,p)).slice().reverse().slice(0,50);
+  if(action==='list')return res.json({posts:visible()});
+  if(action==='post'){
+    const text=String(req.body.text||'').trim().slice(0,500);
+    const image=String(req.body.image||'');
+    if(!text&&!image)return res.status(400).json({error:'اكتب منشور أو ارفع صورة'});
+    if(bannedHit(text))return res.status(400).json({error:'في كلمة محظورة في المنشور'});
+    if(image){const e=storyImageError(image); if(e)return res.status(400).json({error:e});}
+    const post={id:crypto.randomUUID(),from:publicUser(me),text,image,likes:[],comments:[],ts:Date.now()};
+    db.wallPosts.push(post); if(db.wallPosts.length>500)db.wallPosts=db.wallPosts.slice(-500);
+    save();
+    // إشعار للأصدقاء بس
+    db.friends.filter(f=>f.status==='accepted'&&(f.a===me.id||f.b===me.id))
+      .forEach(f=>notify(f.a===me.id?f.b:f.a,'wall',me.nick+' نشر على حائط الأصدقاء 🧱'));
+    return res.json({ok:true,post,posts:visible()});
+  }
+  const post=db.wallPosts.find(x=>x.id===req.body.id);
+  if(!post)return res.status(404).json({error:'المنشور مش موجود'});
+  if(!canSeeWallPost(me,post))return res.status(403).json({error:'المنشور ده للأصدقاء بس'});
+  post.likes=post.likes||[]; post.comments=post.comments||[];
+  if(action==='like'){
+    const i=post.likes.indexOf(me.id);
+    if(i>=0)post.likes.splice(i,1);
+    else{post.likes.push(me.id);
+      if(post.from.id!==me.id)notify(post.from.id,'wall',me.nick+' أعجب بمنشورك على الحائط ❤️');}
+    save(); return res.json({ok:true,post});
+  }
+  if(action==='comment'){
+    const text=cleanCommentText(req,res); if(!text)return;
+    const c=addComment(post,me,text); save();
+    if(post.from.id!==me.id)notify(post.from.id,'wall',me.nick+' علق على منشورك 💬 '+text.slice(0,60));
+    return res.json({ok:true,post,comment:c});
+  }
+  if(action==='deleteComment'){
+    if(!deleteCommentFrom(post,me,req.body.commentId,res))return;
+    save(); return res.json({ok:true,post});
+  }
+  if(action==='report'){
+    db.reports.push({id:crypto.randomUUID(),from:me.nick,target:post.from.nick,
+      reason:'منشور حائط: '+String(req.body.reason||'').slice(0,200),
+      msgText:String(post.text||'').slice(0,300),resolved:false,ts:Date.now()});
+    save(); return res.json({ok:true});
+  }
+  if(action==='delete'){
+    if(post.from.id!==me.id&&RANKS[me.rank].power<80)
+      return res.status(403).json({error:'ما تقدرش تحذف منشور غيرك'});
+    db.wallPosts=db.wallPosts.filter(x=>x.id!==post.id); save();
+    return res.json({ok:true,posts:visible()});
+  }
+  res.status(400).json({error:'إجراء مش معروف'});
+});
+
 // بروفايل كامل + إعجاب
 app.post('/api/profile-view',(req,res)=>{
   const me=auth(req,res); if(!me)return;
@@ -1564,5 +1751,5 @@ function normalizeDb(){
     for(const k of ['showLastSeen','showFriends','showGifts','acceptWhisper','acceptCalls','acceptFriendReq','notifEnabled']) if(u[k]===undefined)u[k]=true; });
 }
 loadDb().then(() => { normalizeDb();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.3.4 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.3.5 شغال على بورت ' + PORT));
 });
