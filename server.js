@@ -1,4 +1,4 @@
-// فلاشوو شات v3.10.28 — بحث الكومكس على النت من مصادر مرخصة وحفظها وتعديلها وحذفها · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.10.29 — حذف الكومكس جنب الإرسال وبحث النت مباشرة · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -472,7 +472,7 @@ function comicsVersion(){return crypto.createHash('sha1')
   .update(JSON.stringify(Object.values(comicsCatalog()))).digest('hex').slice(0,16);}
 const comicsLast=new Map(); // userId -> ts (تهدئة ضد الإزعاج)
 
-// 🌐 v3.10.28 بحث صور/كومكس على النت من مصادر مرخصة بس:
+// 🌐 v3.10.29 بحث صور/كومكس على النت من مصادر مرخصة بس:
 // Wikimedia Commons + Openverse (CC BY / CC BY-SA / CC0 / Public domain).
 // مافيش سحب لقطات أفلام أو حزم فنانين من مواقع غير مرخصة، وكل نتيجة شايلة مصدرها وترخيصها وصاحبها.
 const externalComicCache=new Map(); // resultId -> {item,expires}
@@ -515,7 +515,7 @@ function comicSearchVariants(q){
   q=String(q||'').replace(/\s+/g,' ').trim().slice(0,80);
   const out=[];const add=v=>{v=String(v||'').replace(/\s+/g,' ').trim();if(v&&!out.includes(v))out.push(v);};
   const norm=q.replace(/[إأآ]/g,'ا').replace(/ة/g,'ه');
-  const aliases={'عادل امام':'Adel Emam','عادل إمام':'Adel Emam','محمد هنيدي':'Mohamed Henedy',
+  const aliases={'عادل امام':'Adel Imam','عادل إمام':'Adel Imam','محمد هنيدي':'Mohamed Henedy',
     'احمد حلمي':'Ahmed Helmy','أحمد حلمي':'Ahmed Helmy','كريم عبد العزيز':'Karim Abdel Aziz'};
   // الاسم الإنجليزي المعروف أدق في ويكيميديا من «امام» اللي ممكن تجيب صور «أمام» حاجة
   if(aliases[q])add(aliases[q]);if(aliases[norm])add(aliases[norm]);
@@ -523,67 +523,116 @@ function comicSearchVariants(q){
   // بحث ويكيميديا حساس للهمزة أحيانا: «عادل امام» لازم توصل لـ«عادل إمام»
   add(q.replace(/امام/g,'إمام').replace(/احمد/g,'أحمد').replace(/ابراهيم/g,'إبراهيم')
     .replace(/اسماعيل/g,'إسماعيل').replace(/ايهاب/g,'إيهاب'));
-  return out.slice(0,3);
+  add(q.replace(/Emam/gi,'Imam'));
+  return out.slice(0,4);
 }
 async function fetchJsonWithTimeout(url,ms){
   const ctrl=new AbortController();const to=setTimeout(()=>ctrl.abort(),ms||7000);
   try{
-    const r=await fetch(url,{headers:{'User-Agent':'FlashooChat/3.10.28 (standalone Arabic chat; licensed image search)',
+    const r=await fetch(url,{headers:{'User-Agent':'FlashooChat/3.10.29 (standalone Arabic chat; licensed image search)',
       'Accept':'application/json'},signal:ctrl.signal});
     if(!r.ok){const e=new Error('http '+r.status);e.status=r.status;throw e;}
     return await r.json();
   }finally{clearTimeout(to);}
 }
-async function searchWikimediaComics(variants,offset,limit){
+function parseWikimediaComicPages(data,variant){
+  const pages=Object.values((data&&data.query&&data.query.pages)||{})
+    .sort((a,b)=>(a.index||0)-(b.index||0));
+  const items=[];
+  for(const page of pages){
+    const ii=(page.imageinfo||[])[0]||{};const md=ii.extmetadata||{};
+    const license=stripHtmlText(md.LicenseShortName&&md.LicenseShortName.value);
+    if(!allowedFreeLicense(license))continue;
+    if(!['image/jpeg','image/png','image/gif','image/webp'].includes(ii.mime))continue;
+    if((ii.width||0)<100||(ii.height||0)<80||(ii.size||0)>12*1024*1024)continue;
+    const imageUrl=cleanExternalUrl(ii.thumburl||ii.url,['wikimedia.org']);
+    const sourcePage=cleanExternalUrl(ii.descriptionurl,['wikimedia.org']);
+    if(!imageUrl||!sourcePage)continue;
+    const title=String(page.title||'').replace(/^File:/,'').replace(/\.[a-z0-9]{2,5}$/i,'')
+      .replace(/_/g,' ').trim().slice(0,100)||variant;
+    const artist=stripHtmlText((md.Attribution&&md.Attribution.value)||(md.Artist&&md.Artist.value)).slice(0,120);
+    const item=rememberExternalComic({id:externalComicId('wikimedia',page.pageid,imageUrl),
+      title,caption:title,cat:COMICS_SAVED_CAT,icon:'🌐',imageUrl,thumbUrl:imageUrl,
+      source:'Wikimedia Commons',sourceId:String(page.pageid||''),sourcePage,
+      license,licenseUrl:cleanExternalUrl(md.LicenseUrl&&md.LicenseUrl.value),
+      artist,width:ii.width||0,height:ii.height||0,external:true,query:variant});
+    if(!items.some(x=>x.id===item.id||x.sourcePage===item.sourcePage))items.push(item);
+  }
+  return {items,rawCount:pages.length};
+}
+async function fetchWikimediaComics(params){
   let lastError=null;
+  for(let attempt=0;attempt<4;attempt++){
+    try{
+      const data=await fetchJsonWithTimeout('https://commons.wikimedia.org/w/api.php?'+params.toString(),8000);
+      if(data&&data.error){
+        const e=new Error(data.error.info||data.error.code||'wikimedia error');e.code=data.error.code;throw e;
+      }
+      return {data,error:null};
+    }catch(e){
+      lastError=e;
+      if(attempt<3&&(e.code==='cirrussearch-too-busy-error'||e.status===429||e.name==='AbortError'))
+        await new Promise(r=>setTimeout(r,450*(attempt+1)*(attempt+1)));
+      else break;
+    }
+  }
+  return {data:null,error:lastError};
+}
+async function searchWikimediaCategoryComics(variants,category,continueToken,limit){
+  const candidates=[];
+  const add=v=>{v=String(v||'').replace(/\s+/g,' ').trim();if(v&&v.length>=2&&!candidates.includes(v))candidates.push(v);};
+  if(category)add(category);
+  else for(const v of variants){
+    add(v);add(v.replace(/Emam/gi,'Imam'));
+    add(v.replace(/\b\w/g,c=>c.toUpperCase()));
+  }
+  let lastError=null;
+  for(const candidate of candidates.slice(0,6)){
+    const params=new URLSearchParams({action:'query',format:'json',generator:'categorymembers',
+      gcmtitle:'Category:'+candidate,gcmtype:'file',
+      gcmlimit:String(Math.min(50,Math.max(20,limit*3))),
+      prop:'imageinfo',iiprop:'url|size|mime|extmetadata',iiurlwidth:'480'});
+    if(continueToken)params.set('gcmcontinue',continueToken);
+    const got=await fetchWikimediaComics(params);
+    if(!got.data){lastError=got.error;continue;}
+    const parsed=parseWikimediaComicPages(got.data,candidate);
+    const nextContinue=got.data.continue&&got.data.continue.gcmcontinue
+      ?String(got.data.continue.gcmcontinue):'';
+    if(parsed.items.length||nextContinue)
+      return {items:parsed.items,nextOffset:null,nextContinue,category:candidate,
+        mode:'category',rawCount:parsed.rawCount,variant:candidate,error:null};
+  }
+  return {items:[],nextOffset:null,nextContinue:'',category:'',mode:'category',
+    rawCount:0,variant:variants[0]||'',error:lastError};
+}
+async function searchWikimediaComics(variants,cursor,limit){
+  cursor=cursor||{};
+  if(cursor.wikiMode==='category'&&cursor.wikiCategory)
+    return searchWikimediaCategoryComics(variants,cursor.wikiCategory,cursor.wikiContinue||'',limit);
+  // تصنيف Commons المضبوط أسرع وأثبت من بحث Cirrus لما يكون الاسم معروفا،
+  // زي Category:Adel Imam، وبيفضل مرخص وبالمصدر زي البحث العادي.
+  const category=await searchWikimediaCategoryComics(variants,'','',limit);
+  if(category.items.length>=limit||category.nextContinue)return category;
+  let lastError=category.error||null;
   for(const variant of variants){
     const params=new URLSearchParams({action:'query',format:'json',generator:'search',
       gsrsearch:variant+' filetype:bitmap',gsrnamespace:'6',gsrlimit:String(Math.min(50,Math.max(20,limit*3))),
-      gsroffset:String(offset||0),prop:'imageinfo',iiprop:'url|size|mime|extmetadata',iiurlwidth:'480'});
-    let data=null;
-    for(let attempt=0;attempt<3;attempt++){
-      try{
-        data=await fetchJsonWithTimeout('https://commons.wikimedia.org/w/api.php?'+params.toString(),8000);
-        if(data&&data.error){
-          const e=new Error(data.error.info||data.error.code||'wikimedia error');e.code=data.error.code;throw e;
-        }
-        break;
-      }catch(e){
-        lastError=e;
-        if(attempt<2&&(e.code==='cirrussearch-too-busy-error'||e.status===429||e.name==='AbortError'))
-          await new Promise(r=>setTimeout(r,700*(attempt+1)));
-        else break;
-      }
-    }
-    if(!data)continue;
-    const pages=Object.values((data.query&&data.query.pages)||{})
-      .sort((a,b)=>(a.index||0)-(b.index||0));
-    const items=[];
-    for(const page of pages){
-      const ii=(page.imageinfo||[])[0]||{};const md=ii.extmetadata||{};
-      const license=stripHtmlText(md.LicenseShortName&&md.LicenseShortName.value);
-      if(!allowedFreeLicense(license))continue;
-      if(!['image/jpeg','image/png','image/gif','image/webp'].includes(ii.mime))continue;
-      if((ii.width||0)<100||(ii.height||0)<80||(ii.size||0)>12*1024*1024)continue;
-      const imageUrl=cleanExternalUrl(ii.thumburl||ii.url,['wikimedia.org']);
-      const sourcePage=cleanExternalUrl(ii.descriptionurl,['wikimedia.org']);
-      if(!imageUrl||!sourcePage)continue;
-      const title=String(page.title||'').replace(/^File:/,'').replace(/\.[a-z0-9]{2,5}$/i,'')
-        .replace(/_/g,' ').trim().slice(0,100)||variants[0];
-      const artist=stripHtmlText((md.Attribution&&md.Attribution.value)||(md.Artist&&md.Artist.value)).slice(0,120);
-      const item=rememberExternalComic({id:externalComicId('wikimedia',page.pageid,imageUrl),
-        title,caption:title,cat:COMICS_SAVED_CAT,icon:'🌐',imageUrl,thumbUrl:imageUrl,
-        source:'Wikimedia Commons',sourceId:String(page.pageid||''),sourcePage,
-        license,licenseUrl:cleanExternalUrl(md.LicenseUrl&&md.LicenseUrl.value),
-        artist,width:ii.width||0,height:ii.height||0,external:true,query:variants[0]});
-      if(!items.some(x=>x.id===item.id))items.push(item);
-    }
-    const nextOffset=data.continue&&Number.isFinite(Number(data.continue.gsroffset))
-      ?Number(data.continue.gsroffset):null;
-    if(items.length||nextOffset!==null||offset>0)
-      return {items,nextOffset,rawCount:pages.length,variant,error:null};
+      gsroffset:String(cursor.wikiOffset||0),prop:'imageinfo',iiprop:'url|size|mime|extmetadata',iiurlwidth:'480'});
+    const got=await fetchWikimediaComics(params);
+    if(!got.data){lastError=got.error;continue;}
+    const parsed=parseWikimediaComicPages(got.data,variant);
+    const items=[...category.items];
+    for(const item of parsed.items)
+      if(!items.some(x=>x.id===item.id||x.sourcePage===item.sourcePage))items.push(item);
+    const nextOffset=got.data.continue&&Number.isFinite(Number(got.data.continue.gsroffset))
+      ?Number(got.data.continue.gsroffset):null;
+    if(items.length||nextOffset!==null||(cursor.wikiOffset||0)>0)
+      return {items,nextOffset,nextContinue:'',category:'',mode:'search',
+        rawCount:parsed.rawCount,variant,error:null};
   }
-  return {items:[],nextOffset:null,rawCount:0,variant:variants[0]||'',error:lastError};
+  if(category.items.length)return category;
+  return {items:[],nextOffset:null,nextContinue:'',category:'',mode:'search',
+    rawCount:0,variant:variants[0]||'',error:lastError};
 }
 async function searchOpenverseComics(q,page,limit){
   const params=new URLSearchParams({q,page:String(page||1),page_size:String(Math.min(20,limit)),
@@ -614,8 +663,10 @@ function decodeComicCursor(v){
   try{const x=JSON.parse(Buffer.from(String(v||''),'base64url').toString('utf8'));
     return {wikiOffset:Math.max(0,Math.floor(Number(x.wikiOffset)||0)),
       wikiDone:!!x.wikiDone,openPage:Math.max(1,Math.floor(Number(x.openPage)||1)),
-      openDone:!!x.openDone,buffer:Array.isArray(x.buffer)?x.buffer.filter(v=>typeof v==='string').slice(0,50):[]};}
-  catch(e){return {wikiOffset:0,wikiDone:false,openPage:1,openDone:false,buffer:[]};}
+      openDone:!!x.openDone,wikiMode:x.wikiMode==='category'?'category':'search',
+      wikiCategory:String(x.wikiCategory||'').slice(0,120),wikiContinue:String(x.wikiContinue||'').slice(0,500),
+      buffer:Array.isArray(x.buffer)?x.buffer.filter(v=>typeof v==='string').slice(0,50):[]};}
+  catch(e){return {wikiOffset:0,wikiDone:false,openPage:1,openDone:false,wikiMode:'search',wikiCategory:'',wikiContinue:'',buffer:[]};}
 }
 async function searchExternalComics(q,cursorText,limit){
   const variants=comicSearchVariants(q);
@@ -633,14 +684,20 @@ async function searchExternalComics(q,cursorText,limit){
   }
   if(items.length)sources.push(items[0].source.split(' · ')[0]);
   if(items.length<limit&&!cursor.wikiDone){
-    const wiki=await searchWikimediaComics(variants,cursor.wikiOffset,limit);
+    const wiki=await searchWikimediaComics(variants,cursor,limit);
     wikiError=wiki.error;
     for(const item of wiki.items){
       if(items.length<limit){if(!items.some(x=>x.sourcePage===item.sourcePage))items.push(item);}
       else if(!cursor.buffer.includes(item.id))cursor.buffer.push(item.id);
     }
     if(wiki.items.length&&!sources.includes('Wikimedia Commons'))sources.push('Wikimedia Commons');
-    if(wiki.nextOffset===null)cursor.wikiDone=true;else cursor.wikiOffset=wiki.nextOffset;
+    if(wiki.mode==='category'){
+      cursor.wikiMode='category';cursor.wikiCategory=wiki.category||'';
+      cursor.wikiContinue=wiki.nextContinue||'';cursor.wikiDone=!wiki.nextContinue;
+    }else{
+      cursor.wikiMode='search';cursor.wikiCategory='';cursor.wikiContinue='';
+      if(wiki.nextOffset===null)cursor.wikiDone=true;else cursor.wikiOffset=wiki.nextOffset;
+    }
   }
   // Openverse تكملة مرخصة لو ويكيميديا جابت أقل من صفحة، وفشله ما يبوظش نتائج ويكيميديا
   if(items.length<limit&&!cursor.openDone){
@@ -1442,7 +1499,7 @@ function adminStats(){
   const now=Date.now(), day=86400000, byRank={};
   db.users.forEach(u=>byRank[u.rank]=(byRank[u.rank]||0)+1);
   const online=[...clients].filter(c=>c.user);
-  return {version:'v3.10.28',uptimeSec:Math.floor(process.uptime()),
+  return {version:'v3.10.29',uptimeSec:Math.floor(process.uptime()),
     users:db.users.length,byRank,online:online.length,
     onlineGuests:online.filter(c=>c.user.rank==='guest').length,
     rooms:db.rooms.length,messages:(db.messages||[]).length,privates:(db.privates||[]).length,
@@ -1595,11 +1652,11 @@ app.use(express.static(path.join(__dirname, 'public'),{maxAge:'1d',etag:true}));
 app.get('/api/bootstrap', (req, res) => {
   if(req.query.lite){ // تحديث خفيف لصفحة الدخول: غرف واسم الموقع بس
     const st=ownerSettings();
-    return res.json({lite:true,version:'v3.10.28',rooms:publicRooms(),
+    return res.json({lite:true,version:'v3.10.29',rooms:publicRooms(),
       site:st.site,maintenance:st.maintenance,allowRegistration:st.allowRegistration});
   }
   res.json({ ownerExists: db.users.some(u => u.rank === 'malik'), ownerNick: OWNER_NICK,
-    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.28',
+    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.29',
     ...publicSettings(), welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null, voiceRooms:voiceList() });
 });
 
@@ -6137,5 +6194,5 @@ function normalizeDb(){
 }
 loadDb().then(() => { normalizeDb(); pruneDb(); save();
   setInterval(()=>{ try{ pruneDb(); }catch(e){ console.error('prune',e.message); } }, 30*60*1000).unref();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.10.28 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.10.29 شغال على بورت ' + PORT));
 });
