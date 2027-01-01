@@ -588,6 +588,43 @@ body.dark .syRow,body.dark .roomRow,body.dark .memberRow{border-color:#333}
  .bottomBar .playBtn{width:42px;height:42px}
  .row{padding:6px 7px}.row .avatar{width:39px;height:39px}
 }
+
+/* ===== v3.4.2 قائمة الثلاث نقط والخاص زي اسكرينات شات سوريا ===== */
+#msgCtx{position:fixed;z-index:90;background:#fff;border-radius:10px;box-shadow:0 6px 28px #0006;width:min(300px,86vw);overflow:hidden;display:none}
+#msgCtx.open{display:block}
+#msgCtx button{display:flex;align-items:center;gap:14px;width:100%;padding:13px 18px;background:#fff;text-align:right;border-bottom:1px solid #f0f0f0}
+#msgCtx button:last-child{border-bottom:0}
+#msgCtx button:active{background:#f5f5f5}
+#msgCtx .ctxIc{color:#039be5;font-size:24px;width:30px;text-align:center;flex:none}
+#msgCtx .ctxT{font-size:18px;font-weight:700;color:#111;display:block;line-height:1.35}
+#msgCtx .ctxS{font-size:13.5px;color:#9e9e9e;display:block;line-height:1.35}
+.quoteBox{background:#0000000d;border-inline-start:4px solid #039be5;border-radius:8px;padding:5px 9px;margin:3px 0 5px;font-size:13px;color:#444;max-width:100%}
+.quoteBox b{color:#0277bd}
+#quoteBar{display:none;align-items:center;gap:8px;background:#fff;border-top:1px solid #eee;padding:6px 12px}
+#quoteBar .quoteBox{flex:1;margin:0}
+#quoteBar button{font-size:18px;color:#888;flex:none}
+#privQuoteBar{display:none;align-items:center;gap:8px;background:#fff;border-top:1px solid #eee;padding:6px 12px}
+#privQuoteBar .quoteBox{flex:1;margin:0}
+#privQuoteBar button{font-size:18px;color:#888;flex:none}
+/* الخاص: نافذة في النص التحتاني فوق الغرفة زي الاسكرين */
+#privateSheet{height:52dvh;max-height:52dvh;padding:0;border-top:0;border-radius:0;display:none;flex-direction:column;overflow:hidden;box-shadow:0 -4px 24px #0005}
+#privateSheet.open{display:flex}
+#privateSheet.full{height:100dvh;max-height:100dvh}
+.privHead{background:#111;color:#fff;min-height:56px;padding:6px 10px;flex:none}
+.privHead .avatar{width:44px;height:44px}
+.privHead b{font-size:18px}
+.privHead .phBtns{margin-inline-start:auto;display:flex;gap:0}
+.privHead button{color:#fff;font-size:22px;padding:7px 9px}
+#privateList{flex:1;overflow-y:auto;padding:0;background:#fff}
+#privateList .row{min-height:52px}
+#privateList .privEmpty{color:#999;text-align:center;padding:34px 16px}
+#privComposer{display:flex;align-items:center;gap:7px;background:#fff;padding:8px 8px calc(8px + env(safe-area-inset-bottom));border-top:1px solid #eee;flex:none}
+#privComposer .pill{flex:1;display:flex;align-items:center;background:#f1f1f1;border:1px solid #e3e3e3;border-radius:999px;height:48px;padding:0 6px;min-width:0}
+#privText{flex:1;border:0;background:none;padding:10px;outline:none;min-width:0;font-size:15px;text-align:right}
+#privSend{background:#000;color:#fff;width:50px;height:50px;border-radius:50%;font-size:21px;flex:none;transform:scaleX(-1)}
+body.dark #msgCtx,body.dark #msgCtx button{background:#222}
+body.dark #msgCtx .ctxT{color:#eee}
+body.dark #privateList{background:#1b1b1b}
 </style>
 </head>
 <body>
@@ -694,7 +731,7 @@ body.dark .syRow,body.dark .roomRow,body.dark .memberRow{border-color:#333}
       <div id="roomHead"></div><div id="welcomeWall"></div><div id="pinnedBar"></div><div id="storiesBar"></div><div id="radioBar"></div>
       <div id="msgs"></div>
       <div id="typing"></div><div id="mentionBox"></div>
-      <div id="targetBar"></div>
+      <div id="targetBar"></div><div id="quoteBar"></div>
       <div id="formatBar">
         <button id="fmtBold" onclick="toggleFmt('bold')"><b>B عريض</b></button>
         <button id="fmtItalic" onclick="toggleFmt('italic')"><i>I مائل</i></button>
@@ -772,8 +809,19 @@ body.dark .syRow,body.dark .roomRow,body.dark .memberRow{border-color:#333}
       <button onclick="toggleSheet('privateSheet',false)" title="إغلاق">✕</button>
     </span>
   </div>
-  <div id="privateList"><p style="color:#888">لسه مافيش رسائل خاصة. افتح قائمة المتصلين واضغط على عضو واختار خاص.</p></div>
+  <div id="privateList"><p class="privEmpty">لسه مافيش رسائل خاصة. افتح قائمة المتصلين واضغط على عضو واختار خاص.</p></div>
+  <div id="privQuoteBar"></div>
+  <div id="privComposer">
+    <button id="privSend" onclick="sendPrivate()" title="إرسال">➤</button>
+    <div class="pill">
+      <button class="iconBtn" onclick="privEmoji()" title="إيموشنات">😊</button>
+      <input id="privText" placeholder="اكتب هنا..." onkeydown="if(event.key==='Enter')sendPrivate()">
+    </div>
+    <button class="iconBtn" onclick="privMic()" title="مقطع صوتي">🎤</button>
+    <button class="iconBtn" onclick="privPlus()" title="المزيد">＋</button>
+  </div>
 </div>
+<div id="msgCtx" role="menu" aria-label="قائمة الرسالة"></div>
 
 <div class="modal" id="memberModal"><div class="box" id="memberBox"></div></div>
 <div class="modal" id="adminModal"><div class="box" id="adminBox"></div></div>
@@ -789,6 +837,8 @@ body.dark .syRow,body.dark .roomRow,body.dark .memberRow{border-color:#333}
 
 <script>
 let token='', me=null, ws=null, rooms=[], curRoom='', members=[], target=null, privCount=0;
+let quoteCtx=null; const msgStore=new Map();
+let hiddenMsgs=new Set(); try{hiddenMsgs=new Set(JSON.parse(localStorage.getItem('flashoo_hidden_msgs')||'[]'))}catch(e){}
 let songs=[], notifUnread=0, stories=[], welcomeVideo=null, fmt={bold:false,italic:false,underline:false};
 let liveState={mode:'video',roomId:'',host:'',isHost:false,score:{},hands:[],speakers:[]};
 const $=id=>document.getElementById(id);
@@ -944,7 +994,7 @@ function beep(){if(me&&me.sounds===false)return;try{const ctx=window._ac||(windo
   const o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);
   o.frequency.value=880;g.gain.value=.06;o.start();o.stop(ctx.currentTime+.15)}catch(e){}}
 function goldTxt(u){return (u&&(u.goldInfinite||u.rank==='malik'))?'∞ كنز لا ينتهي':(u?u.gold:0)}
-function updateMe(){
+function updateMe(){ if(me&&Array.isArray(me.hiddenMsgs)){me.hiddenMsgs.forEach(id=>hiddenMsgs.add(id));saveHidden()}
   const staff=me&&['malik','owner','super','admin','mod'].includes(me.rank);
   const lbl=me&&me.rank==='malik'?'لوحة المالك':'لوحة الإدارة';
   ['adminBtnTop','adminBtnBottom'].forEach(id=>{const b=$(id);if(b){b.classList.toggle('show',!!staff);b.title=lbl}});
@@ -973,6 +1023,8 @@ function handle(m){
   if(m.type==='msg'&&m.room===curRoom){addMsg(m);scrollDown()}
   if(m.type==='system'&&m.room===curRoom){addSys(m.text);scrollDown()}
   if(m.type==='whisper'){addMsg({...m,cls:'whisper',prefix:'🤫 همس '});scrollDown()}
+  if(m.type==='privateHistory'){(m.messages||[]).forEach(p=>addPrivate(p,true))}
+  if(m.type==='privateDelete'){const el=document.querySelector(`#privateList [data-mid="${m.msgId}"]`);if(el)el.remove();msgStore.delete(m.msgId)}
   if(m.type==='private'){addPrivate(m);privCount++;const b=$('privBadge');b.style.display='';b.textContent=privCount}
   if(m.type==='gift'&&m.room===curRoom){addGift(m);if(m.big)showGiftFx(m);scrollDown();
     if(liveState.roomId){liveState.score[m.to]=(liveState.score[m.to]||0)+m.price;renderScores()}}
@@ -987,7 +1039,7 @@ function handle(m){
   if(m.type==='voiceState')handleVoiceState(m.room);
   if(m.type==='voiceSignal')handleVoiceSignal(m);
   if(m.type==='voiceEnded')handleVoiceEnded(m);
-  if(m.type==='msgDelete'){const el=document.querySelector(`[data-mid="${m.msgId}"]`);if(el)el.remove()}
+  if(m.type==='msgDelete'){const el=document.querySelector(`#msgs [data-mid="${m.msgId}"]`);if(el)el.remove();msgStore.delete(m.msgId)}
   if(m.type==='clearRoom'&&m.room===curRoom){$('msgs').innerHTML='';addSys('الإدارة مسحت رسائل الغرفة')}
   if(m.type==='settings'){/* إعدادات الإدارة اتحدثت */}
   if(m.type==='msgUpdate'){const el=document.querySelector(`[data-mid="${m.msg.id}"]`);
@@ -1360,26 +1412,24 @@ function msgHtml(m){
   // v3.3.6: مافيش إيموشنات تحت كلام العام زي شات سوريا
   const own=f.id&&me&&f.id===me.id;
   const staff=me&&['malik','owner','super','admin','mod'].includes(me.rank);
-  const tools=m.id?`<span class="msgTools">
-    ${own&&!m.deleted?`<button title="تعديل" onclick="editMsg('${m.id}')">✏️</button>`:''}
-    ${(own||staff)&&!m.deleted?`<button style="color:#c62828;font-weight:800" onclick="if(confirm('حذف الرسالة دي من العام؟'))ws.send(JSON.stringify({type:'delete',msgId:'${m.id}'}))" title="حذف">🗑️</button>`:''}
-    ${!own?`<button onclick="reportMember('${esc(f.nick||'')}','${m.id}')">🚩</button>`:''}
-    <button title="تثبيت" onclick="ws.send(JSON.stringify({type:'pin',msgId:'${m.id}'}))">📌</button></span>`:'';
+  const tools='';
   const fm=m.format||{};
   const fmtStyle=(fm.bold?'font-weight:900;':'')+(fm.italic?'font-style:italic;':'')+(fm.underline?'text-decoration:underline;':'')
     +(fm.color?'color:'+esc(fm.color)+';':(f.fontColor?'color:'+esc(f.fontColor)+';':''))+'font-size:'+Math.min(17,Math.max(13,14+(((fm.size||f.fontSize||16)-16)*0.35))).toFixed(1)+'px';
   const isBanner=m.sticker&&String(m.sticker).length>4;
-  const body=m.deleted?'<i style="color:#999">تم حذف الرسالة</i>'
+  const body=(m.quote?`<div class="quoteBox"><b>${esc(m.quote.nick)}</b> : ${esc(m.quote.text)}</div>`:'')+(m.deleted?'<i style="color:#999">تم حذف الرسالة</i>'
     :`${m.prefix?esc(m.prefix):''}${m.sticker?(isBanner?`<span class="bannerStk">${esc(m.sticker)}</span>`:`<span class="sticker">${esc(m.sticker)}</span>`):''}
       <span style="${fmtStyle}">${richText(m.text||'')}</span>
       ${m.image?`<img class="msgImg" src="${m.image}">`:''}
       ${m.audio?`<audio class="voiceMsg" controls src="${m.audio}"></audio>`:''}
-      ${m.edited?' <small class="meta">(تم التعديل)</small>':''}`;
+      ${m.edited?' <small class="meta">(تم التعديل)</small>':''}`);
   return `<div class="row ${m.cls||''}" data-mid="${m.id||''}"><button class="avatarBtn" title="الملف والقائمة" data-nick="${esc(f.nick||'')}" onclick="memberMenu(this.dataset.nick)">${avatarHtml(f)}</button>
     <div class="body"><span class="medal">${esc(f.badge||'🎖️')}</span> <span class="nick ${(f.equipped&&f.equipped.glow)?'glowName':''}" title="اضغط للمنشن" data-nick="${esc(f.nick||'')}" onclick="mentionNick(this.dataset.nick)" style="color:${esc(f.gender==='female'&&!f.nameColor?'#e91e63':(f.color||'#111'))}">${esc(f.nick||'')}</span><span class="colon">:</span> ${body}</div>
-    ${tools}<button class="msgMenu" title="القائمة" data-nick="${esc(f.nick||'')}" data-mid="${m.id||''}" onclick="msgOptions(this.dataset.nick,this.dataset.mid)">···</button></div>`;
+    ${tools}<button class="msgMenu" title="القائمة" data-mid="${m.id||''}" onclick="msgOptions(event,this.dataset.mid,'room')">···</button></div>`;
 }
+function saveHidden(){try{localStorage.setItem('flashoo_hidden_msgs',JSON.stringify([...hiddenMsgs].slice(-500)))}catch(e){}}
 function addMsg(m){
+  if(m.id){msgStore.set(m.id,{...m,scope:'room'});if(hiddenMsgs.has(m.id))return}
   const tmp=document.createElement('div');
   tmp.innerHTML=msgHtml(m);
   $('msgs').appendChild(tmp.firstElementChild);
@@ -1406,15 +1456,50 @@ function addGift(m){const d=document.createElement('div');d.className='row giftR
 let privPartner='';
 function setPrivHead(nick){privPartner=nick;const u=members.find(x=>x.nick===nick);$('privName').textContent=nick;$('privAvatar').innerHTML=avatarHtml(u||{nick})}
 function privCall(){if(privPartner)startCall(privPartner,false);else alert('اختار عضو الأول من المتصلين')}
-function addPrivate(m){
-  setPrivHead(m.from.nick===me.nick?m.to:m.from.nick);
+function addPrivate(m,history){
+  if(m.id){msgStore.set(m.id,{...m,scope:'private'});if(hiddenMsgs.has(m.id))return}
+  const partner=m.from.nick===me.nick?m.to:m.from.nick;
+  if(!history||!privPartner)setPrivHead(partner);
   const list=$('privateList');
-  if(list.querySelector('p'))list.innerHTML='';
-  const d=document.createElement('div');d.className='row private';
-  d.innerHTML=`<div class="body"><b>${esc(m.from.nick)}</b> ← ${esc(m.to)}<div>${richText(m.text)}</div>
-    <button class="btn2" onclick="setTarget('private','${esc(m.from.nick===me.nick?m.to:m.from.nick)}');toggleSheet('privateSheet',false)">رد</button></div>`;
+  const empty=list.querySelector('.privEmpty');if(empty)empty.remove();
+  if(m.id&&list.querySelector(`[data-mid="${m.id}"]`))return;
+  const f=m.from||{};
+  const d=document.createElement('div');d.className='row';d.dataset.mid=m.id||'';
+  d.innerHTML=`<button class="avatarBtn" data-nick="${esc(f.nick||'')}" onclick="memberMenu(this.dataset.nick)">${avatarHtml(f)}</button>
+    <div class="body"><span class="medal">${esc(f.badge||'🎖️')}</span> <span class="nick" data-nick="${esc(f.nick||'')}" onclick="mentionNick(this.dataset.nick)" style="color:${esc(f.gender==='female'&&!f.nameColor?'#e91e63':(f.color||'#111'))}">${esc(f.nick||'')}</span><span class="colon">:</span> ${m.quote?`<div class="quoteBox"><b>${esc(m.quote.nick)}</b> : ${esc(m.quote.text)}</div>`:''}${m.sticker?`<span class="sticker">${esc(m.sticker)}</span>`:''}${richText(m.text||'')}${m.audio?`<audio class="voiceMsg" controls src="${m.audio}"></audio>`:''}</div>
+    <button class="msgMenu" title="القائمة" data-mid="${m.id||''}" onclick="msgOptions(event,this.dataset.mid,'private')">···</button>`;
   list.appendChild(d);
+  list.scrollTop=list.scrollHeight;
 }
+function sendPrivate(){
+  const text=$('privText').value.trim();if(!text)return;
+  if(!privPartner){alert('اختار عضو الأول من المتصلين واضغط رسالة');return}
+  const q=(quoteCtx&&quoteCtx.scope==='private')?quoteCtx.id:'';
+  ws.send(JSON.stringify({type:'private',to:privPartner,text,quoteId:q}));
+  $('privText').value='';clearQuote();
+}
+function privEmoji(){window._stkPrivate=true;toggleSheet('stickerSheet',true);renderStickers()}
+let _privRec=null,_privChunks=[];
+async function privMic(){
+  if(_privRec){_privRec.stop();return}
+  if(!privPartner){alert('اختار عضو الأول من المتصلين واضغط رسالة');return}
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    _privRec=new MediaRecorder(stream);_privChunks=[];
+    _privRec.ondataavailable=e=>_privChunks.push(e.data);
+    _privRec.onstop=()=>{
+      stream.getTracks().forEach(t=>t.stop());
+      const blob=new Blob(_privChunks,{type:_privRec.mimeType||'audio/webm'});_privRec=null;
+      if(blob.size>1800000){alert('المقطع طويل، خليه أقصر');return}
+      const r=new FileReader();
+      r.onload=()=>ws.send(JSON.stringify({type:'private',to:privPartner,text:'🎤 مقطع صوتي',audio:r.result,quoteId:(quoteCtx&&quoteCtx.scope==='private')?quoteCtx.id:''}));
+      r.readAsDataURL(blob);clearQuote();
+    };
+    _privRec.start();alert('🎤 بنسجل.. دوس مايك تاني عشان تبعت');
+    setTimeout(()=>{if(_privRec)_privRec.stop()},60000);
+  }catch(e){alert('المايك مش متاح: '+(e.message||e))}
+}
+function privPlus(){toggleSheet('privateSheet',false);openPlus()}
 function scrollDown(){$('msgs').scrollTop=$('msgs').scrollHeight}
 let typingAt=0;
 function onTyping(){const n=Date.now();if(n-typingAt>1500&&ws){typingAt=n;ws.send(JSON.stringify({type:'typing'}))}}
@@ -1452,13 +1537,14 @@ function mentionNick(nick){
 }
 function sendMsg(){
   const text=$('text').value.trim();if(!text)return;
-  if(target)ws.send(JSON.stringify({type:target.kind,to:target.nick,text}));
-  else ws.send(JSON.stringify({type:'msg',text,format:currentFormat()}));
-  $('text').value='';$('mentionBox').style.display='none';
+  const q=quoteCtx?quoteCtx.id:'';
+  if(target)ws.send(JSON.stringify({type:target.kind,to:target.nick,text,quoteId:q}));
+  else ws.send(JSON.stringify({type:'msg',text,format:currentFormat(),quoteId:q}));
+  $('text').value='';$('mentionBox').style.display='none';clearQuote();
 }
-function sendSticker(s){ws.send(JSON.stringify({type:'msg',sticker:s,text:''}));toggleSheet('stickerSheet',false)}
+function sendSticker(s){if(window._stkPrivate&&privPartner){ws.send(JSON.stringify({type:'private',to:privPartner,text:'',sticker:s,quoteId:(quoteCtx&&quoteCtx.scope==='private')?quoteCtx.id:''}));window._stkPrivate=false}else ws.send(JSON.stringify({type:'msg',sticker:s,text:'',quoteId:quoteCtx?quoteCtx.id:''}));clearQuote();toggleSheet('stickerSheet',false)}
 function sendGifUrl(){const u=$('gifUrl').value.trim();if(!u)return;
-  ws.send(JSON.stringify({type:'msg',text:u}));$('gifUrl').value='';toggleSheet('stickerSheet',false)}
+  ws.send(JSON.stringify({type:'msg',text:u,quoteId:quoteCtx?quoteCtx.id:''}));clearQuote();$('gifUrl').value='';toggleSheet('stickerSheet',false)}
 function uploadGif(input){
   const f=input.files[0];if(!f)return;
   if(f.size>1400000){alert('الـ GIF كبير، خليه أقل من 1.4 ميجا');return}
@@ -1521,13 +1607,17 @@ async function renderStickers(){
     const fav=(r.favStickers||[]).includes(st.id);
     const inner=st.type==='banner'?`<span class="bannerStk" style="font-size:17px">${esc(st.content)}</span>`
       :`<span class="stk ${locked?'locked':''}" style="display:inline-block;animation:bounce 1s infinite">${esc(st.content)}${locked?'🔒':''}</span>`;
-    return `<span class="stkWrap"><button title="${esc(st.name)}${locked?' — مميز: محتاج عضوية مميزة':''}" onclick="sendStickerId('${st.id}',${locked})">${inner}</button>
+    return `<span class="stkWrap"><button title="${esc(st.name)}${locked?' — مميز: محتاج عضوية مميزة':''}" data-content="${esc(st.content)}" onclick="sendStickerId('${st.id}',${locked},this.dataset.content)">${inner}</button>
       <button class="favBtn" title="مفضلة" onclick="favSticker('${st.id}')">${fav?'⭐':'☆'}</button></span>`;
   }).join('')||'<p style="color:#888">مافيش ملصقات هنا لسه، جرب تبويب تاني أو ابحث</p>';
 }
-function sendStickerId(id,locked){
+function sendStickerId(id,locked,content){
   if(locked){alert('👑 الملصق ده مميز: اشتري عضوية مميزة من المتجر 🛍️ عشان تفتحه');return}
-  ws.send(JSON.stringify({type:'msg',stickerId:id,text:''}));toggleSheet('stickerSheet',false);
+  if(window._stkPrivate&&privPartner){
+    ws.send(JSON.stringify({type:'private',to:privPartner,text:'',sticker:content||'😊',quoteId:(quoteCtx&&quoteCtx.scope==='private')?quoteCtx.id:''}));clearQuote();
+    window._stkPrivate=false;
+  } else ws.sendws.send(JSON.stringify({type:'msg',stickerId:id,text:'',quoteId:quoteCtx?quoteCtx.id:''}));
+  toggleSheet('stickerSheet',false);
 }
 async function favSticker(id){await api('/api/stickers',{action:'fav',id});renderStickers()}
 const _oldToggleSheet=toggleSheet;
@@ -2846,19 +2936,60 @@ async function openRequests(){
       <button class="btn2" onclick="extraClose()">قفل</button>
     </div>`);
 }
-function msgOptions(nick,mid){
-  memberMenu(nick);
-  if(!mid)return;
-  const own=me&&nick===me.nick, staff=me&&['malik','owner','super','admin','mod'].includes(me.rank);
-  const box=$('memberBox');
-  const div=document.createElement('div');
-  div.className='syExtra';
-  div.innerHTML=`
-    ${own?`<button onclick="closeModal('memberModal');editMsg('${mid}')">✏️ تعديل الرسالة</button>`:''}
-    ${(own||staff)?`<button style="color:#c62828" onclick="if(confirm('حذف الرسالة دي من العام؟')){ws.send(JSON.stringify({type:'delete',msgId:'${mid}'}));closeModal('memberModal')}">🗑️ حذف الرسالة</button>`:''}
-    <button onclick="ws.send(JSON.stringify({type:'pin',msgId:'${mid}'}));closeModal('memberModal')">📌 تثبيت</button>
-    ${!own?`<button onclick="reportMember('${esc(nick)}','${mid}')">🚩 إبلاغ عن الرسالة</button>`:''}`;
-  box.appendChild(div);
+function closeMsgCtx(){$('msgCtx').classList.remove('open')}
+document.addEventListener('click',e=>{if(!$('msgCtx').contains(e.target))closeMsgCtx()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMsgCtx()});
+function msgOptions(ev,mid,scope){
+  ev.stopPropagation();
+  const m=msgStore.get(mid);if(!m)return;
+  const nick=(m.from&&m.from.nick)||'';
+  const own=!!(me&&m.from&&m.from.id===me.id);
+  const staff=!!(me&&['malik','owner','super','admin','mod'].includes(me.rank));
+  const canDelete=scope==='private'?own:(own||staff);
+  const row=(ic,t,s,fn)=>`<button onclick="${fn}"><span class="ctxIc">${ic}</span><span><span class="ctxT">${t}</span><span class="ctxS">${s}</span></span></button>`;
+  $('msgCtx').innerHTML=
+    row('↩️','إقتباس','الرد على هذا المنشور',`quoteMsg('${mid}','${scope}')`)+
+    row('👁️‍🗨️','ازالة','إخفاء المحتوى',`hideMsg('${mid}')`)+
+    row('❗','إبلاغ','الإبلاغ عن هذا المحتوى',`reportMsg('${mid}')`)+
+    (canDelete?row('🗑️','حذف','مسح المحتوى',`deleteMsgCtx('${mid}','${scope}')`):'')+
+    (scope==='room'&&own?row('✏️','تعديل','تعديل رسالتك',`closeMsgCtx();editMsg('${mid}')`):'')+
+    (scope==='room'&&staff?row('📌','تثبيت','تثبيت في الغرفة',`closeMsgCtx();ws.send(JSON.stringify({type:'pin',msgId:'${mid}'}))`):'');
+  const box=$('msgCtx');box.classList.add('open');
+  const r=ev.currentTarget.getBoundingClientRect();
+  box.style.left=Math.max(6,Math.min(r.left,innerWidth-box.offsetWidth-6))+'px';
+  const below=r.bottom+6;
+  box.style.top=(below+box.offsetHeight>innerHeight?Math.max(6,r.top-box.offsetHeight-6):below)+'px';
+}
+function quoteMsg(mid,scope){
+  closeMsgCtx();
+  const m=msgStore.get(mid);if(!m)return;
+  quoteCtx={id:mid,scope,nick:(m.from&&m.from.nick)||'',text:String(m.text||m.sticker||'📎 مرفق').slice(0,300)};
+  const bar=$(scope==='private'?'privQuoteBar':'quoteBar');
+  const other=$(scope==='private'?'quoteBar':'privQuoteBar');other.style.display='none';
+  bar.innerHTML=`<div class="quoteBox"><b>${esc(quoteCtx.nick)}</b> : ${esc(quoteCtx.text)}</div><button onclick="clearQuote()" title="إلغاء الاقتباس">✕</button>`;
+  bar.style.display='flex';
+  if(scope==='private'){toggleSheet('privateSheet',true);$('privText').focus()}
+  else $('text').focus();
+}
+function clearQuote(){quoteCtx=null;$('quoteBar').style.display='none';$('privQuoteBar').style.display='none'}
+async function hideMsg(mid){
+  closeMsgCtx();
+  hiddenMsgs.add(mid);saveHidden();
+  document.querySelectorAll(`[data-mid="${mid}"]`).forEach(el=>el.remove());
+  try{await api('/api/msg-hide',{msgId:mid})}catch(e){}
+}
+async function reportMsg(mid){
+  closeMsgCtx();
+  const m=msgStore.get(mid);const nick=(m&&m.from&&m.from.nick)||'';
+  const reason=prompt('سبب الإبلاغ عن '+nick+'؟');if(reason===null)return;
+  try{await api('/api/report',{targetNick:nick,reason,msgId:mid});
+    alert('وصل بلاغك للإدارة 🚩');
+  }catch(e){alert(e.message)}
+}
+function deleteMsgCtx(mid,scope){
+  closeMsgCtx();
+  if(!confirm(scope==='private'?'حذف الرسالة دي من الخاص؟':'حذف الرسالة دي من العام؟'))return;
+  ws.send(JSON.stringify(scope==='private'?{type:'privateDelete',msgId:mid}:{type:'delete',msgId:mid}));
 }
 async function openGameLog(){
   try{const d=await api('/api/games',{action:'log'});
