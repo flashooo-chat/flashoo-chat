@@ -294,7 +294,7 @@ body.neon input,body.neon select{background:#2a0a5e;color:#fff;border-color:#7b1
 .comicMsg b{display:block;color:#111;line-height:1.4;padding:2px}
 @media(max-width:640px){#comicsSheet{max-height:calc(100dvh - 118px - env(safe-area-inset-bottom))}#comicsSheet.forPrivate{max-height:calc(100dvh - 82px - env(safe-area-inset-bottom))}.cmGrid{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}}
 @media(prefers-reduced-motion:reduce){.cmCard:active{transform:none}}
-/* v3.10.28 بحث النت المرخص + المحفوظ وتعديله وحذفه */
+/* v3.10.29 بحث النت المرخص + المحفوظ وتعديله وحذفه */
 .cmCard img{display:block;width:100%;height:118px;object-fit:cover;border-radius:9px;background:#eee}
 .cmCard small{display:block;color:#666;font-size:11px;line-height:1.35;padding:2px}
 .cmCard .cmCredit{color:#6d4c00;font-weight:700}
@@ -307,6 +307,10 @@ body.neon input,body.neon select{background:#2a0a5e;color:#fff;border-color:#7b1
  padding:8px;border:1px solid #bbb;border-radius:8px;font:inherit}
 .cmWebNote{grid-column:1/-1;background:#e8f5e9;border:1px solid #a5d6a7;border-radius:12px;
  padding:9px;color:#1b5e20;font-weight:800;line-height:1.5}
+.cmWebTitle{grid-column:1/-1;background:#111;color:#ffd54f;border-radius:12px;padding:10px;font-weight:900;text-align:center}
+.cmWebError{grid-column:1/-1;background:#ffebee;border:1px solid #ef9a9a;border-radius:12px;padding:12px;color:#b71c1c;font-weight:900;text-align:center;line-height:1.6}
+.cmWebLoading{grid-column:1/-1;text-align:center;color:#6d4c00;font-weight:900;padding:24px 8px}
+.cmActions .cmDelete{box-shadow:0 0 0 2px #ffcdd2 inset}
 .comicMsg img{display:block;width:100%;max-height:300px;object-fit:contain;border-radius:9px;background:#eee}
 .comicMsg .cmCredit{color:#555;font-weight:700}.comicMsg .cmCredit a{color:#1565c0}
 
@@ -1471,7 +1475,7 @@ body.dark .zoomFontPreview,body.neon .zoomFontPreview{background:#2a2205;color:#
   <div class="cmHead"><span>🗯️ كومكس مصري</span><small>كومكس أصلي وبحث نت مرخص ومحفوظ</small>
   <button class="x" onclick="toggleSheet('comicsSheet',false)" aria-label="إغلاق الكومكس">✕</button></div>
   <div class="cmTabs" id="cmTabs" role="tablist" aria-label="تصنيفات الكومكس"></div>
-  <div class="cmTools panelSearch"><input id="cmSearch" type="search" placeholder="🔎 ابحث في الكومكس: كلمة أو تصنيف، زي ضحك أو جبهة" oninput="cmSearchInput()" onkeydown="if(event.key==='Enter'){event.preventDefault();cmSearchAction()}" aria-label="بحث الكومكس"><span class="panelSearchCount" id="cmSearchCount"></span><button type="button" id="cmSearchBtn" onclick="cmSearchAction()">🔎 بحث</button><button type="button" onclick="clearPanelSearch('cmSearch')" aria-label="مسح بحث الكومكس">✕ مسح</button></div>
+  <div class="cmTools panelSearch"><input id="cmSearch" type="search" placeholder="🌐 اكتب عادل امام واضغط بحث النت" oninput="cmSearchInput()" onkeydown="if(event.key==='Enter'){event.preventDefault();cmSearchAction()}" aria-label="بحث الكومكس"><span class="panelSearchCount" id="cmSearchCount"></span><button type="button" id="cmSearchBtn" onclick="cmSearchAction()">🌐 بحث النت</button><button type="button" onclick="clearPanelSearch('cmSearch')" aria-label="مسح بحث الكومكس">✕ مسح</button></div>
   <div class="cmGrid" id="cmGrid"><p class="cmEmpty">🗯️ دوس على أيقونة الكومكس عشان تحمل الصور</p></div>
   <button class="cmMore" id="cmMore" style="display:none" onclick="cmMoreAction()">عرض المزيد 🗯️</button>
 </div>
@@ -2303,8 +2307,8 @@ function cmSearchInput(){
   renderComics();
 }
 function cmSearchAction(){
-  if(cmCat==='🌐 بحث النت')searchComicsWeb(false);
-  else{cmShown=12;renderComics()}
+  // بحث الكومكس من أي تبويب يروح للنت مباشرة، مش يفلتر المحفوظ بس
+  cmCat='🌐 بحث النت';searchComicsWeb(false);
 }
 function cmMoreAction(){
   if(cmCat==='🌐 بحث النت')searchComicsWeb(true);
@@ -2315,20 +2319,21 @@ async function searchComicsWeb(more){
   if(q.length<2){showToast('اكتب اسم أو كلمة للبحث على النت 🌐');return}
   if(cmWebLoading)return;
   if(!more||q!==cmWebQuery){cmWebResults=[];cmWebCursor='';cmWebSources=[]}
-  cmWebQuery=q;cmWebLoading=true;cmWebError='';renderComics();
+  cmCat='🌐 بحث النت';cmWebQuery=q;cmWebLoading=true;cmWebError='';renderComics();
   try{
     const d=await api('/api/comics/search',{q,cursor:more?cmWebCursor:''});
     const incoming=Array.isArray(d.items)?d.items:[];
     for(const item of incoming)if(!cmWebResults.some(x=>x.id===item.id))cmWebResults.push(item);
     cmWebCursor=d.nextCursor||'';cmWebSources=d.sources||[];
     if(!incoming.length&&!more)cmWebError='مافيش نتائج مرخصة مطابقة لبحثك 🌐 جرّب الاسم بالعربي أو الإنجليزي. مش كل صور النت متاحة قانونيا هنا.';
-  }catch(e){cmWebError=e.message||'بحث النت مش متاح دلوقتي 🌐'}
+    else if(!incoming.length&&more)cmWebError='مافيش نتائج مرخصة تانية لبحثك 🌐';
+  }catch(e){cmWebError=(e.message||'بحث النت مش متاح دلوقتي 🌐')+' اضغط بحث النت تاني للمحاولة.'}
   finally{cmWebLoading=false;renderComics()}
 }
 function cmCardHtml(x,opts){
   opts=opts||{};
-  const manage=cmCanManage()&&x.custom&&!opts.web;
-  const editing=manage&&cmEditingId===x.id;
+  const manage=cmCanManage()&&!opts.web;
+  const editing=manage&&x.custom&&cmEditingId===x.id;
   const cats=[...new Set([...(COMICS_CATS_CLIENT||[]),'من النت'])];
   return '<div class="cmCard" data-cm="'+esc(x.id)+'">'
     +'<button type="button" style="all:unset;display:block;width:100%;cursor:pointer" data-cm="'+esc(x.id)+'" '
@@ -2343,8 +2348,8 @@ function cmCardHtml(x,opts){
       +'<button data-cm="'+esc(x.id)+'" '+(opts.web?'data-ext="1" ':'')+'onclick="sendComic(this.dataset.cm,!!this.dataset.ext)">📤 إرسال</button>'
       +(opts.web&&cmCanManage()?'<button class="cmSave" data-cm="'+esc(x.id)+'" onclick="saveWebComic(this.dataset.cm,this)">💾 حفظ</button>':'')
       +(opts.web&&!cmCanManage()?'<button disabled title="الحفظ للمالك والأونر 100 بس">💾 حفظ 👑</button>':'')
-      +(manage?'<button class="cmEdit" data-cm="'+esc(x.id)+'" onclick="cmEditingId=this.dataset.cm;renderComics()">✏️ تعديل</button>'
-        +'<button class="cmDelete" data-cm="'+esc(x.id)+'" data-name="'+esc(x.caption||x.name||'الكومكس')+'" onclick="deleteSavedComic(this.dataset.cm,this.dataset.name)">🗑️ حذف</button>':'')
+      +(manage?'<button class="cmDelete" data-cm="'+esc(x.id)+'" data-name="'+esc(x.caption||x.name||'الكومكس')+'" onclick="deleteSavedComic(this.dataset.cm,this.dataset.name)">🗑️ حذف</button>':'')
+      +(manage&&x.custom?'<button class="cmEdit" data-cm="'+esc(x.id)+'" onclick="cmEditingId=this.dataset.cm;renderComics()">✏️ تعديل</button>':'')
       +(x.sourcePage?'<a class="cmSource" href="'+esc(x.sourcePage)+'" target="_blank" rel="noopener noreferrer nofollow">المصدر</a>':'')
       +'</div>')
     +'</div>';
@@ -2369,11 +2374,11 @@ async function saveComicEdit(id){
   }catch(e){alert(e.message)}
 }
 async function deleteSavedComic(id,name){
-  if(!confirm('حذف «'+name+'» من الكومكس المحفوظ؟ تقدر تسترجعه من أوامر النظام.'))return;
+  if(!confirm('حذف «'+name+'» من الكومكس؟ تقدر تسترجعه من أوامر النظام.'))return;
   try{
     await api('/api/admin',{action:'systemCatalogDelete',kind:'comics',id,confirm:true});
     if(cmEditingId===id)cmEditingId='';
-    showToast('اتحذف الكومكس المحفوظ 🗑️');await loadComics(true);
+    showToast('اتحذف الكومكس 🗑️');await loadComics(true);
   }catch(e){alert(e.message)}
 }
 function renderComics(){
@@ -2389,15 +2394,18 @@ function renderComics(){
   const searchBtn=$('cmSearchBtn'),count=$('cmSearchCount');
   if(input)input.placeholder=cmCat==='🌐 بحث النت'
     ?'🌐 ابحث على النت: عادل امام، قطة بتضحك، كومكس...'
-    :'🔎 ابحث في الكومكس: كلمة أو تصنيف، زي ضحك أو جبهة';
-  if(searchBtn)searchBtn.textContent=cmCat==='🌐 بحث النت'?'🌐 بحث النت':'🔎 بحث';
+    :'🌐 اكتب عادل امام واضغط بحث النت';
+  if(searchBtn){searchBtn.textContent=cmWebLoading?'⏳ بندور على النت...':'🌐 بحث النت';searchBtn.disabled=cmWebLoading}
   if(cmCat==='🌐 بحث النت'){
     if(count)count.textContent=cmWebResults.length?cmWebResults.length+' نتيجة':'';
-    const note='<div class="cmWebNote">🌐 اكتب اسم واضغط بحث النت. النتائج من Wikimedia Commons وOpenverse بتراخيص حرة بس، وكل صورة معاها مصدرها وترخيصها. مش كل صور النت أو لقطات الأفلام متاحة قانونيا هنا.'
+    const title='<div class="cmWebTitle">🌐 نتائج النت'+(cmWebQuery?' عن «'+esc(cmWebQuery)+'»':'')+(cmWebResults.length?' · '+cmWebResults.length+' نتيجة':'')+'</div>';
+    const note='<div class="cmWebNote">النتائج دي من النت مباشرة من Wikimedia Commons وOpenverse بتراخيص حرة بس، وكل صورة معاها مصدرها وترخيصها. مش كل صور النت أو لقطات الأفلام متاحة قانونيا هنا.'
       +(cmWebSources.length?'<br>المصادر اللي جابت نتائج: '+esc(cmWebSources.join(' + ')):'')+'</div>';
-    grid.innerHTML=note+(cmWebLoading&&!cmWebResults.length?'<p class="cmEmpty">⏳ بندور على النت في المصادر المرخصة...</p>'
-      :cmWebResults.length?cmWebResults.map(x=>cmCardHtml(x,{web:true})).join('')
-      :'<p class="cmEmpty">'+esc(cmWebError||'اكتب مثلا: عادل امام واضغط 🌐 بحث النت')+'</p>');
+    grid.innerHTML=title+note
+      +(cmWebLoading?'<p class="cmWebLoading">⏳ بندور على النت في المصادر المرخصة...</p>':'')
+      +(cmWebResults.length?cmWebResults.map(x=>cmCardHtml(x,{web:true})).join(''):'')
+      +(!cmWebLoading&&cmWebError?'<p class="cmWebError">⚠️ '+esc(cmWebError)+'</p>':'')
+      +(!cmWebLoading&&!cmWebResults.length&&!cmWebError?'<p class="cmEmpty">اكتب مثلا: عادل امام واضغط 🌐 بحث النت</p>':'');
     if(more){more.style.display=cmWebCursor?'':'none';more.textContent=cmWebLoading?'⏳ بيحمل...':'عرض المزيد من النت 🌐';more.disabled=cmWebLoading}
     return;
   }
