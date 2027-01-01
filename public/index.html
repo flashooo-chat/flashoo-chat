@@ -3,9 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>فلاشوو شات</title>
+<title>شات فلاشووو - دردشة عربية كتابية وصوتية</title>
+<meta name="description" content="شات فلاشووو دردشة عربية كتابية وصوتية، دخول سريع من الجوال والكمبيوتر بدون تحميل برامج">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&family=Tajawal:wght@400;700;900&display=swap" rel="stylesheet">
 <style>
-*{box-sizing:border-box;font-family:system-ui,'Segoe UI',Tahoma,Arial,sans-serif}
+*{box-sizing:border-box;font-family:'Cairo','Tajawal',system-ui,'Segoe UI',Tahoma,Arial,sans-serif}
 body{margin:0;background:#111;color:#111;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
 button{cursor:pointer;border:0;background:none;font-size:inherit}
 input,select{font-size:16px}
@@ -34,7 +37,10 @@ input,select{font-size:16px}
 .row{display:flex;gap:8px;padding:8px 12px;align-items:flex-start}
 .row:nth-child(even){background:#f5f5f5}
 .row .body{flex:1;min-width:0;word-break:break-word}
-.nick{font-weight:800}
+.nick{font-weight:800;cursor:pointer}.nick:hover{text-decoration:underline}
+.avatarBtn{padding:0;background:none;border:none;cursor:pointer;flex:none}
+.memberName{flex:1;text-align:start;background:none;border:none;cursor:pointer;padding:0;font:inherit}
+.mention{cursor:pointer}
 .meta{color:#999;font-size:11px}
 .sys{text-align:center;font-weight:800;padding:8px;background:#fafafa}
 .whisper{background:#fff3e0!important}.private{background:#e3f2fd!important}
@@ -151,29 +157,134 @@ body.dark input,body.dark select{background:#2a2a2a;color:#eee;border-color:#444
 audio.voiceMsg{display:block;margin-top:6px;max-width:280px}
 .welcomeBox{background:linear-gradient(160deg,#0d2818,#14532d);color:#fff;border-radius:18px;padding:20px;text-align:center}
 
+
+/* ===== الصفحة الرئيسية ===== */
+#login{flex:1;overflow-y:auto;display:block;background:linear-gradient(180deg,#0b1220,#16233c 45%,#0b1220);color:#f5f7fb;padding:0}
+.lpHeader{position:sticky;top:0;z-index:5;background:#0b1220ee;backdrop-filter:blur(6px);display:flex;align-items:center;gap:14px;padding:12px 18px;border-bottom:1px solid #ffffff22;flex-wrap:wrap}
+.lpLogo{font-size:24px;font-weight:900;color:#ffd54f}
+.lpNav{margin-inline-start:auto;display:flex;gap:16px;flex-wrap:wrap}
+.lpNav button{color:#e8edf7;font-weight:700;padding:4px 2px}
+.lpNav button:hover{color:#ffd54f}
+.lpHero{text-align:center;padding:38px 16px 8px;max-width:860px;margin:auto}
+.lpHero h1{font-size:clamp(28px,5vw,44px);margin:0 0 10px;color:#fff}
+.lpHero p{color:#c7d2e8;font-size:clamp(15px,2.4vw,19px);line-height:1.9;margin:0}
+.lpCardWrap{display:flex;justify-content:center;padding:22px 14px 8px}
+.lpCard{background:#fff;color:#16233c;border-radius:20px;padding:20px;width:100%;max-width:440px;box-shadow:0 18px 50px #000a;text-align:center}
+.lpTabs{display:flex;background:#eef2f9;border-radius:14px;padding:5px;margin-bottom:16px}
+.lpTabs button{flex:1;padding:12px;border-radius:10px;font-weight:900;font-size:17px;color:#445}
+.lpTabs button.on{background:#16233c;color:#ffd54f}
+.lpCard input,.lpCard select{width:100%;padding:13px;border:1px solid #c9d4e8;border-radius:12px;margin-bottom:11px;text-align:center;background:#fff;color:#16233c}
+.lpAgeNote{color:#c62828;font-weight:800;font-size:14px;margin:-4px 0 11px}
+.lpGender{display:flex;gap:10px;margin-bottom:13px}
+.lpGender label{flex:1;border:2px solid #c9d4e8;border-radius:12px;padding:12px;font-weight:900;cursor:pointer}
+.lpGender input{display:none}
+.lpGender label:has(input:checked){border-color:#16233c;background:#fff8e1}
+.lpBig{width:100%;padding:15px;border-radius:13px;background:linear-gradient(90deg,#b8860b,#ffd54f);color:#231a00;font-weight:900;font-size:19px;margin-bottom:8px}
+.lpSmallLinks{display:flex;justify-content:center;gap:18px;margin-top:8px;flex-wrap:wrap}
+.lpSmallLinks button{color:#1565c0;font-weight:800;text-decoration:underline}
+.lpSection{max-width:1100px;margin:auto;padding:34px 16px 6px}
+.lpSection h2{text-align:center;font-size:clamp(22px,4vw,32px);color:#fff;margin:0 0 20px}
+.lpRooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.lpRoom{background:#ffffff12;border:1px solid #ffffff2a;border-radius:18px;padding:18px;color:#eef2fb}
+.lpRoom h3{margin:0 0 7px;color:#ffd54f;font-size:20px}
+.lpRoom p{margin:0 0 12px;color:#c7d2e8;line-height:1.8;min-height:52px}
+.lpRoom .row2{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.lpOnline{font-weight:800;color:#8be89a}
+.lpEnter{background:#ffd54f;color:#231a00;font-weight:900;border-radius:10px;padding:9px 18px}
+.lpFeatures{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.lpFeat{background:#fff;color:#16233c;border-radius:18px;padding:20px;text-align:center}
+.lpFeat .ic{font-size:42px}.lpFeat h3{margin:8px 0}.lpFeat p{color:#556;line-height:1.9;margin:0}
+.lpFooter{text-align:center;padding:30px 16px 36px;color:#aebbd6}
+.lpFooter button{color:#e8edf7;font-weight:700;margin:0 8px}
+.lpModalText{line-height:2;text-align:start}
+.lpModalText h4{margin:14px 0 4px}
 </style>
 </head>
 <body>
 
 <div id="login">
-  <div class="card">
-    <h1>👑 فلاشوو شات</h1>
-    <p>غرفتك.. ناسك.. حكايتك</p>
-    <div id="claimBox" style="display:none">
-      <p><b>أول تشغيل:</b> أنشئ حساب المالك وحط كلمة سرك</p>
-      <input id="claimNick" placeholder="اسم المالك">
-      <input id="claimPass" type="password" placeholder="كلمة السر">
-      <button class="big" onclick="claimOwner()">إنشاء حساب المالك 👑</button>
-      <hr>
+  <header class="lpHeader">
+    <div class="lpLogo">💬 شات فلاشووو</div>
+    <nav class="lpNav">
+      <button onclick="window.scrollTo(0,0);document.getElementById('login').scrollTo({top:0,behavior:'smooth'})">الرئيسية</button>
+      <button onclick="openPolicy('privacy')">الخصوصية</button>
+      <button onclick="openPolicy('terms')">الشروط</button>
+      <button onclick="openPolicy('sitemap')">خريطة الموقع</button>
+    </nav>
+  </header>
+
+  <section class="lpHero">
+    <h1>شات فلاشووو - دردشة عربية كتابية وصوتية</h1>
+    <p>ادخل بسرعة من الجوال أو الكمبيوتر بدون تحميل أي برامج، واتكلم كتابة وصوت مع ناسك في غرف لكل الدول والاهتمامات.<br>غرفتك.. ناسك.. حكايتك 👑</p>
+  </section>
+
+  <div class="lpCardWrap"><div class="lpCard" id="loginCard">
+    <div class="lpTabs">
+      <button id="tabGuest" class="on" onclick="lpTab('guest')">دخول كضيف</button>
+      <button id="tabMember" onclick="lpTab('member')">دخول الأعضاء</button>
     </div>
-    <input id="nick" placeholder="النيك نيم">
-    <input id="pass" type="password" placeholder="كلمة السر">
-    <button class="big" onclick="doLogin()">تسجيل دخول</button>
-    <button class="alt" onclick="doRegister()">عضوية جديدة</button>
-    <button class="alt" onclick="doGuest()">دخول كزائر بالاسم بس</button>
+
+    <div id="guestPane">
+      <input id="guestNick" placeholder="الاسم المستعار" autocomplete="nickname">
+      <select id="guestAge" aria-label="العمر"><option value="">اختر عمرك</option></select>
+      <div class="lpAgeNote">🔞 الموقع للبالغين 18+ فقط</div>
+      <div class="lpGender">
+        <label><input type="radio" name="guestGender" value="male">♂ ذكر</label>
+        <label><input type="radio" name="guestGender" value="female">♀ أنثى</label>
+      </div>
+      <button class="lpBig" onclick="doGuest()">دخول الشات الآن</button>
+    </div>
+
+    <div id="memberPane" style="display:none">
+      <input id="nick" placeholder="اسم المستخدم أو البريد" autocomplete="username">
+      <input id="pass" type="password" placeholder="كلمة المرور" autocomplete="current-password">
+      <button class="lpBig" onclick="doLogin()">تسجيل الدخول</button>
+      <div class="lpSmallLinks">
+        <button onclick="doRegister()">عضوية جديدة</button>
+        <button id="claimLink" style="display:none" onclick="document.getElementById('claimBox').style.display='block'">إنشاء حساب المالك 👑</button>
+      </div>
+      <div id="claimBox" style="display:none;margin-top:14px">
+        <p><b>أول تشغيل:</b> أنشئ حساب المالك وحط كلمة سرك</p>
+        <input id="claimNick" placeholder="اسم المالك">
+        <input id="claimPass" type="password" placeholder="كلمة السر">
+        <button class="lpBig" onclick="claimOwner()">إنشاء حساب المالك 👑</button>
+      </div>
+    </div>
     <div class="err" id="loginErr"></div>
-  </div>
+  </div></div>
+
+  <section class="lpSection">
+    <h2>غرف دردشة لكل الدول والاهتمامات</h2>
+    <div class="lpRooms" id="lpRooms"><p style="text-align:center;color:#c7d2e8">جاري تحميل الغرف...</p></div>
+  </section>
+
+  <section class="lpSection">
+    <h2>ليه شات فلاشووو؟</h2>
+    <div class="lpFeatures">
+      <div class="lpFeat"><div class="ic">🎙️</div><h3>دردشة كتابية وصوتية</h3>
+        <p>غرف عامة وخاص وهمس، وبث صوتي ومرئي، ومكالمات صوت وفيديو بموافقة الطرفين.</p></div>
+      <div class="lpFeat"><div class="ic">🤖</div><h3>عقل فلاشووو الذكي</h3>
+        <p>ميلو عضو ذكي داخل الغرف يرد على المنشن، يفتح ألعاب ومسابقات وتحديات، ويولّد أفكار فيديوهات لما تطلب منه «فكرة فيديو».</p></div>
+      <div class="lpFeat"><div class="ic">🛡️</div><h3>الخصوصية والسلامة</h3>
+        <p>إبلاغ وحظر ومتابعة إدارية على مدار الساعة، وتنبيه دائم: ما تشاركش بياناتك الشخصية مع أي حد.</p></div>
+    </div>
+  </section>
+
+  <footer class="lpFooter">
+    <div>
+      <button onclick="openPolicy('privacy')">الخصوصية</button>|
+      <button onclick="openPolicy('terms')">الشروط</button>|
+      <button onclick="openPolicy('sitemap')">خريطة الموقع</button>
+    </div>
+    <p>© 2027 شات فلاشووو - جميع الحقوق محفوظة</p>
+  </footer>
 </div>
+
+<div class="modal" id="policyModal"><div class="box">
+  <h3 id="policyTitle"></h3>
+  <div class="lpModalText" id="policyBody"></div>
+  <p style="text-align:center"><button class="btn" onclick="closeModal('policyModal')">إغلاق</button></p>
+</div></div>
 
 <div id="app">
   <div class="bar">
@@ -294,13 +405,66 @@ async function api(path,body,method){
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},
   set(k,v){try{localStorage.setItem(k,v)}catch(e){}},
   del(k){try{localStorage.removeItem(k)}catch(e){}}};
+let pendingRoom='';
+function lpTab(t){
+  $('tabGuest').classList.toggle('on',t==='guest');
+  $('tabMember').classList.toggle('on',t==='member');
+  $('guestPane').style.display=t==='guest'?'':'none';
+  $('memberPane').style.display=t==='member'?'':'none';
+  $('loginErr').textContent='';
+}
+function renderLandingRooms(){
+  const el=$('lpRooms'); if(!el)return;
+  el.innerHTML=rooms.map(r=>`<div class="lpRoom">
+    <h3>${r.locked?'🔒 ':''}${esc(r.name)}</h3>
+    <p>${esc(r.desc||r.topic||'غرفة دردشة عربية، نورتنا بوجودك')}</p>
+    <div class="row2"><span class="lpOnline">● ${r.online||0} متواجد</span>
+    <button class="lpEnter" data-room="${esc(r.id)}" onclick="enterRoomDirect(this.dataset.room)">دخول مباشر</button></div>
+  </div>`).join('')||'<p style="text-align:center">لا توجد غرف بعد</p>';
+}
+function enterRoomDirect(id){
+  pendingRoom=id;
+  if(me&&token){joinRoom(id);return}
+  $('loginCard').scrollIntoView({behavior:'smooth',block:'center'});
+  const r=rooms.find(x=>x.id===id);
+  $('loginErr').textContent='سجل دخولك أو ادخل كضيف وهتروح لغرفة '+(r?r.name:'')+' على طول';
+  setTimeout(()=>{const g=$('guestNick');if(g&&!g.value)g.focus()},400);
+}
+const POLICIES={
+ privacy:{t:'سياسة الخصوصية',b:`<p>شات فلاشووو بيحترم خصوصيتك. بنحفظ بس اللي لازم لتشغيل حسابك: اسمك المستعار وكلمة سرك مشفرة ورسائلك داخل الشات وإعداداتك.</p>
+ <h4>بياناتك ملكك</h4><p>ما بنبيعش بياناتك ولا بنشاركها مع أي طرف تالت. معلومات الاتصال (الجهاز والدولة) بتظهر للإدارة بس لأغراض الأمان ومنع الإساءة.</p>
+ <h4>تنبيه مهم</h4><p>ما تشاركش بياناتك الشخصية (رقم موبايل، عنوان، صور خاصة، كلمة سر) مع أي عضو، والإدارة عمرها ما هتطلب كلمة سرك.</p>
+ <h4>حقوقك</h4><p>تقدر تحذف عضويتك من إعدادات حسابك في أي وقت، وتقدر تحظر أي عضو وتبلغ عنه من قائمته.</p>`},
+ terms:{t:'شروط الاستخدام',b:`<p>باستخدامك شات فلاشووو انت موافق على الشروط دي:</p>
+ <h4>السن</h4><p>الموقع للبالغين 18+ فقط، والدخول كضيف بيطلب اختيار عمرك من 18 إلى 99.</p>
+ <h4>السلوك</h4><p>احترام الأعضاء واجب: ممنوع السب والتحرش والتهديد ونشر روابط ضارة أو محتوى مخالف. الإدارة تقدر تكتم أو تطرد أو تحظر أي مخالف.</p>
+ <h4>السلامة</h4><p>استخدم زر الإبلاغ والحظر عند أي إساءة، وما تشاركش بياناتك الشخصية مع الغرباء. المكالمات الصوت والفيديو بموافقة الطرفين بس.</p>
+ <h4>الحساب</h4><p>انت مسؤول عن كلمة سرك وعن كل اللي بيحصل من عضويتك.</p>`},
+ sitemap:{t:'خريطة الموقع',b:`<p>أقسام شات فلاشووو:</p>
+ <h4>الرئيسية</h4><p>بطاقة الدخول كضيف أو عضو، وبطاقات الغرف بعدد المتواجدين.</p>
+ <h4>الغرف</h4><p id="sitemapRooms"></p>
+ <h4>داخل الشات</h4><p>الغرف العامة، الخاص والهمس، البث الصوتي والمرئي، طلبات الأغاني ويوتيوب، مسابقة ميلو، المتجر، حائط القصص، الشريك العشوائي، لوحة الصدارة.</p>
+ <h4>الصفحات</h4><p>الخصوصية · الشروط · خريطة الموقع</p>`},
+};
+function openPolicy(k){
+  const p=POLICIES[k]; if(!p)return;
+  $('policyTitle').textContent=p.t; $('policyBody').innerHTML=p.b;
+  const sr=$('sitemapRooms'); if(sr)sr.textContent=rooms.map(r=>r.name).join(' · ');
+  $('policyModal').classList.add('open');
+}
 async function boot(){
+  const ageSel=$('guestAge');
+  for(let a=18;a<=99;a++){const o=document.createElement('option');o.value=a;o.textContent=a+' سنة';ageSel.appendChild(o)}
+  const savedAge=LS.get('flashoo_guest_age'); if(savedAge)ageSel.value=savedAge;
+  const savedGender=LS.get('flashoo_guest_gender');
+  if(savedGender){const r=document.querySelector('input[name=guestGender][value='+savedGender+']');if(r)r.checked=true}
   const b=await api('/api/bootstrap',null,'GET');
-  rooms=b.rooms;
-  if(!b.ownerExists){$('claimBox').style.display='block';$('claimNick').value=b.ownerNick;}
+  rooms=b.rooms; renderLandingRooms();
+  setInterval(async()=>{ if(me)return; try{const bb=await api('/api/bootstrap',null,'GET');rooms=bb.rooms;renderLandingRooms()}catch(e){} },15000);
+  if(!b.ownerExists){$('claimLink').style.display='';$('claimNick').value=b.ownerNick;}
   if(b.announcement) showAnnounce(b.announcement);
   const savedNick=LS.get('flashoo_nick')||LS.get('flashoo_guest_nick');
-  if(savedNick)$('nick').value=savedNick;
+  if(savedNick){$('nick').value=savedNick;$('guestNick').value=LS.get('flashoo_guest_nick')||'';}
   const saved=LS.get('flashoo_token');
   if(saved){
     token=saved;
@@ -313,7 +477,7 @@ async function boot(){
       // جلسة زائر انتهت (إعادة تشغيل السيرفر): ارجع بنفس الاسم تلقائيا
       const gn=LS.get('flashoo_guest_nick');
       if(gn && LS.get('flashoo_kind')==='guest'){
-        try{enter(await api('/api/guest',{nick:gn}));return}catch(e2){$('loginErr').textContent=e2.message}
+        try{enter(await api('/api/guest',{nick:gn,age:Number(LS.get('flashoo_guest_age')||25),gender:LS.get('flashoo_guest_gender')||'male'}));return}catch(e2){$('loginErr').textContent=e2.message}
       }
     }
   }
@@ -326,7 +490,15 @@ async function claimOwner(){try{
 }catch(e){$('loginErr').textContent=e.message}}
 async function doLogin(){try{enter(await api('/api/login',{nick:$('nick').value,password:$('pass').value}))}catch(e){$('loginErr').textContent=e.message}}
 async function doRegister(){try{enter(await api('/api/register',{nick:$('nick').value,password:$('pass').value}))}catch(e){$('loginErr').textContent=e.message}}
-async function doGuest(){try{enter(await api('/api/guest',{nick:$('nick').value}))}catch(e){$('loginErr').textContent=e.message}}
+async function doGuest(){
+  const nick=$('guestNick').value.trim(), age=Number($('guestAge').value);
+  const g=document.querySelector('input[name=guestGender]:checked');
+  if(!nick){$('loginErr').textContent='اكتب الاسم المستعار';return}
+  if(!(age>=18&&age<=99)){$('loginErr').textContent='اختار عمرك من 18 إلى 99، الموقع للبالغين 18+ فقط';return}
+  if(!g){$('loginErr').textContent='اختار النوع ذكر أو أنثى';return}
+  LS.set('flashoo_guest_age',age); LS.set('flashoo_guest_gender',g.value);
+  try{enter(await api('/api/guest',{nick,age,gender:g.value}))}catch(e){$('loginErr').textContent=e.message}
+}
 async function logout(){
   try{await api('/api/logout',{})}catch(e){}
   LS.del('flashoo_token');LS.del('flashoo_kind');LS.del('flashoo_guest_nick');
@@ -392,7 +564,7 @@ function connect(){
   };
 }
 function handle(m){
-  if(m.type==='welcome'){rooms=m.rooms;curRoom=rooms[0]?.id;renderRooms();renderRoomHead();
+  if(m.type==='welcome'){rooms=m.rooms;curRoom=rooms[0]?.id;renderRooms();renderRoomHead();renderLandingRooms();if(pendingRoom&&rooms.some(r=>r.id===pendingRoom)){const pr=pendingRoom;pendingRoom='';setTimeout(()=>joinRoom(pr),300)}
     if(m.announcement)showAnnounce(m.announcement); if(m.songs)songs=m.songs; if(m.stories){stories=m.stories;renderStoriesBar()} if(m.welcomeVideo!==undefined){welcomeVideo=m.welcomeVideo;maybeShowWelcomeVideo()} loadNotifBadge();}
   if(m.type==='rooms'){rooms=m.rooms;renderRooms();renderRoomHead()}
   if(m.type==='history'&&m.room===curRoom){$('msgs').innerHTML='';m.messages.forEach(addMsg);scrollDown()}
@@ -402,7 +574,7 @@ function handle(m){
   if(m.type==='private'){addPrivate(m);privCount++;const b=$('privBadge');b.style.display='';b.textContent=privCount}
   if(m.type==='gift'&&m.room===curRoom){addGift(m);if(m.big)showGiftFx(m);scrollDown();
     if(liveState.roomId){liveState.score[m.to]=(liveState.score[m.to]||0)+m.price;renderScores()}}
-  if(m.type==='presence'){members=m.members;renderMembers();renderRooms()}
+  if(m.type==='presence'){members=m.members;renderMembers();renderRooms();rooms.forEach(r=>r.online=members.filter(x=>x.room===r.id).length);renderLandingRooms()}
   if(m.type==='typing'&&m.nick!==me.nick){$('typing').textContent=m.nick+' يكتب الآن...';
     clearTimeout(window._tt);window._tt=setTimeout(()=>$('typing').textContent='',1800)}
   if(m.type==='announcement')showAnnounce(m.text);
@@ -455,10 +627,12 @@ function joinRoom(id){
 function renderMembers(){
   const list=[{nick:'ميلو 🤖',rankLabel:'بوت',rankDisplay:'بوت',badge:'🤖',level:50,room:curRoom},...members];
   $('membersList').innerHTML=list.map(u=>`
-    <button class="memberItem" onclick="memberMenu('${esc(u.nick)}')">
-      <span class="onlineDot"></span>${avatarHtml(u)}
-      <span style="flex:1"><b style="color:${esc(u.color||'#111')}">${esc(u.badge||'')} ${esc(u.nick)} ${esc(u.flag||'')}</b>
-      <small>${esc(u.rankDisplay||u.rankLabel||'')}${u.statusText?' · '+esc(u.statusText):''}</small></span></button>`).join('');
+    <div class="memberItem">
+      <span class="onlineDot"></span>
+      <button class="avatarBtn" title="الملف والقائمة" data-nick="${esc(u.nick)}" onclick="memberMenu(this.dataset.nick)">${avatarHtml(u)}</button>
+      <button class="memberName" title="اضغط للمنشن في خانة الكتابة" data-nick="${esc(u.nick)}" onclick="mentionNick(this.dataset.nick)"><b style="color:${esc(u.color||'#111')}">${esc(u.badge||'')} ${esc(u.nick)} ${esc(u.flag||'')}</b>
+      <small>${esc(u.rankDisplay||u.rankLabel||'')}${u.statusText?' · '+esc(u.statusText):''}</small></button>
+      <button title="القائمة" data-nick="${esc(u.nick)}" onclick="memberMenu(this.dataset.nick)">···</button></div>`).join('');
 }
 function memberMenu(nick){
   if(nick===me.nick){openAccount();return}
@@ -699,7 +873,7 @@ function richText(text){
   for(const n of names){
     const en=esc(n).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
     const cls=(me&&n===me.nick)?'mention mentionMe':'mention';
-    h=h.replace(new RegExp('@'+en,'g'),'<span class="'+cls+'">@'+esc(n)+'</span>');
+    h=h.replace(new RegExp('@'+en,'g'),'<span class="'+cls+'" title="اضغط للمنشن" data-nick="'+esc(n)+'" onclick="mentionNick(this.dataset.nick)">@'+esc(n)+'</span>');
   }
   const img=String(text).match(/https?:\/\/[^\s]+\.(?:gif|png|jpg|jpeg|webp)(?:\?[^\s]*)?/i);
   if(img)h+=`<img class="msgImg" src="${esc(img[0])}" loading="lazy">`;
@@ -730,12 +904,12 @@ function msgHtml(m){
       ${m.image?`<img class="msgImg" src="${m.image}">`:''}
       ${m.audio?`<audio class="voiceMsg" controls src="${m.audio}"></audio>`:''}
       ${m.edited?' <small class="meta">(تم التعديل)</small>':''}`;
-  return `<div class="row ${m.cls||''}" data-mid="${m.id||''}">${avatarHtml(f)}
-    <div class="body"><span class="nick ${(f.equipped&&f.equipped.glow)?'glowName':''}" style="color:${esc(f.color||'#111')}">${esc(f.badge||'')} ${esc(f.nick||'')} ${esc(f.flag||'')} ${f.title?esc(f.title):''} ${f.premium?'💎':''}</span>
+  return `<div class="row ${m.cls||''}" data-mid="${m.id||''}"><button class="avatarBtn" title="الملف والقائمة" data-nick="${esc(f.nick||'')}" onclick="memberMenu(this.dataset.nick)">${avatarHtml(f)}</button>
+    <div class="body"><span class="nick ${(f.equipped&&f.equipped.glow)?'glowName':''}" title="اضغط للمنشن في خانة الكتابة" data-nick="${esc(f.nick||'')}" onclick="mentionNick(this.dataset.nick)" style="color:${esc(f.color||'#111')}">${esc(f.badge||'')} ${esc(f.nick||'')} ${esc(f.flag||'')} ${f.title?esc(f.title):''} ${f.premium?'💎':''}</span>
     <span class="meta">${esc(f.rankDisplay||f.rankLabel||'')} · ${new Date(m.ts||Date.now()).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})}</span>
     <div>${body}</div>
     ${m.id&&!m.deleted?`<div class="reacts">${reactBtns}</div>`:''}</div>
-    ${tools}<button onclick="memberMenu('${esc(f.nick||'')}')">···</button></div>`;
+    ${tools}<button title="القائمة" data-nick="${esc(f.nick||'')}" onclick="memberMenu(this.dataset.nick)">···</button></div>`;
 }
 function addMsg(m){
   const tmp=document.createElement('div');
@@ -777,6 +951,23 @@ function pickMention(nick){
   const el=$('text');
   el.value=el.value.slice(0,el.selectionStart).replace(/@[^\s@]*$/,'@'+nick+' ')+el.value.slice(el.selectionStart);
   $('mentionBox').style.display='none';el.focus();
+}
+/* v3.2.1: الضغط على اسم العضو يحط @اسمه في خانة الكتابة */
+function mentionNick(nick){
+  nick=String(nick||'').trim(); if(!nick)return;
+  if(me&&nick===me.nick)return;
+  const el=$('text'); const tag='@'+nick+' ';
+  const pos=(el.selectionStart==null?el.value.length:el.selectionStart);
+  const before=el.value.slice(0,pos), after=el.value.slice(pos);
+  if(!before.endsWith(tag)){
+    const sep=(before&&!/\s$/.test(before))?' ':'';
+    el.value=before+sep+tag+after;
+    const caret=(before+sep+tag).length;
+    try{el.setSelectionRange(caret,caret)}catch(e){}
+  }
+  $('mentionBox').style.display='none';
+  toggleDrawer('membersDrawer',false);
+  el.focus();
 }
 function sendMsg(){
   const text=$('text').value.trim();if(!text)return;
@@ -844,7 +1035,7 @@ async function renderStickers(){
   const q=$('stkSearch').value.trim();
   const r=await api('/api/stickers',{tab:q?'':stkTab,q});
   stkCatalog.favStickers=r.favStickers;
-  $('stickerGrid').innerHTML=r.stickers.slice(0,240).map(st=>{
+  $('stickerGrid').innerHTML=r.stickers.slice(0,400).map(st=>{
     const locked=st.premium&&!r.premium&&!['malik','owner','super','admin','mod'].includes(me.rank);
     const fav=(r.favStickers||[]).includes(st.id);
     const inner=st.type==='banner'?`<span class="bannerStk" style="font-size:17px">${esc(st.content)}</span>`
