@@ -1,4 +1,4 @@
-// فلاشوو شات v3.3.5 — مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.3.6 — مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -321,7 +321,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 app.get('/api/bootstrap', (req, res) => {
   res.json({ ownerExists: db.users.some(u => u.rank === 'malik'), ownerNick: OWNER_NICK,
-    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.3.5',
+    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.3.6',
     allowGuests: !db.settings || db.settings.allowGuests!==false, welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null, voiceRooms:voiceList() });
 });
 
@@ -414,7 +414,7 @@ app.post('/api/profile', (req, res) => {
   if (b.email !== undefined) me.email = String(b.email).slice(0, 120);
   if (b.nameColor !== undefined) me.nameColor = /^#[0-9a-f]{6}$/i.test(b.nameColor) ? b.nameColor : '';
   if (b.fontColor !== undefined) me.fontColor = /^#[0-9a-f]{6}$/i.test(b.fontColor) ? b.fontColor : '';
-  if (b.fontSize !== undefined) me.fontSize = Math.min(24, Math.max(12, Number(b.fontSize) || 16));
+  if (b.fontSize !== undefined) me.fontSize = Math.min(20, Math.max(12, Number(b.fontSize) || 16));
   if (b.hidden !== undefined) me.hidden = !!b.hidden;
   if (b.privateMode !== undefined) me.privateMode = ['all','friends','closed'].includes(b.privateMode) ? b.privateMode : 'all';
   if (b.autoWelcome !== undefined) me.autoWelcome = String(b.autoWelcome).slice(0, 200);
@@ -1029,7 +1029,7 @@ app.post('/api/welcome',(req,res)=>{
 function sanitizeFormat(f){
   if(!f||typeof f!=='object')return null;
   const out={bold:!!f.bold,italic:!!f.italic,underline:!!f.underline,
-    size:Math.min(28,Math.max(12,Number(f.size)||16)),
+    size:Math.min(20,Math.max(12,Number(f.size)||16)),
     color:/^#[0-9a-f]{6}$/i.test(f.color||'')?f.color:''};
   return (out.bold||out.italic||out.underline||out.color||out.size!==16)?out:null;
 }
@@ -1751,5 +1751,5 @@ function normalizeDb(){
     for(const k of ['showLastSeen','showFriends','showGifts','acceptWhisper','acceptCalls','acceptFriendReq','notifEnabled']) if(u[k]===undefined)u[k]=true; });
 }
 loadDb().then(() => { normalizeDb();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.3.5 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.3.6 شغال على بورت ' + PORT));
 });
