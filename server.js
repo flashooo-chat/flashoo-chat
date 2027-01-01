@@ -1,4 +1,4 @@
-// فلاشوو شات v3.10.4 — إجراءات الصورة والبروفايل وحجمها في إيد المالك 🖼️ · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.10.5 — ألوان نيون كتير لاسم المستخدم 🌈 · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -42,7 +42,7 @@ const DEFAULT_ROOMS = Object.keys(ROOM_DESCS)
 function freshDb() {
   return { users: [], rooms: DEFAULT_ROOMS.map(r=>({...r,closed:false})), messages: [], privates: [], announcement: '',
     friends: [], blocks: [], talkRequests: [], reports: [], saraha: [], sarahaBlocks: [], bannedWords: [], notifications: [], songs: [], modLog: [],
-    sessions: [], guestBans: [], detection: [], geoCache: {}, imageQueue: [], gameLog: [], stories: [], newsPosts: [], reels: [], tiktoks: [], wallPosts: [], giftLog: [], recentJoiners: [], pinned: {}, quizBoard: {}, miloMemory: {}, settings: { allowGuests: true, allowRegistration: true, miloEnabled: true, site:{name:'شات فلاشووو',logo:'💬',color:'#d4a017',tagline:'غرفتك.. ناسك.. حكايتك 👑'}, maintenance:{enabled:false,message:'الشات في صيانة قصيرة دلوقتي، ارجع بعد شوية يا بطل 🛠️'}, antiSpam:{enabled:true,maxPer5s:6,slowSec:0,blockDuplicates:true,blockLinks:false}, features:{live:true,calls:true,games:true,shop:true,tiktok:true,ludo:true,xo:true}, boardGames:{xoGold:20,ludoGold:100,xoComputerGold:5,ludoComputerGold:25}, nameStyles:{enabled:true,priceGold:300,priceGems:25,freeForVip:true,allowFonts:true,allowGradient:true,allowGlow:true,allowBold:true,allowDecorations:true}, perks:{enabled:true,priceGold:500,priceGems:40,durationDays:30,quizBonusPct:50,dailyBoostGold:25,items:{vipBadge:true,nameGlow:true,exclusiveStickers:true,pinMessage:true,noSlowMode:true,songPriority:true,quizBonus:true,dailyBoost:true,vipEntrance:true}}, entrance:{enabled:true,sound:true,cooldownSec:90,prices:{royal:800,fire:600,neon:500,diamond:1000}}, fun:{battles:true,reactions:true,voiceCard:true,dailyTitles:true,radioPoints:true,roast:true,art:true,summary:true,exchange:true,invisiblePriceGold:400,battlePoints:50,radioRequestPoints:10,radioListenPoints:2,exchangePointsPerGold:10,exchangePointsPerGem:100,exchangeDailyCap:500}, ai: {enabled:true,instructions:''}, quiz: {enabled:true,auto:true,intervalSec:45,questionSec:30,gold:50,gems:2,points:20,category:'الكل',difficulty:'الكل'}, welcomeVideo: {enabled:false,id:'',title:'',text:'أهلا بيكم في فلاشوو شات',everyEntry:false}, detection:{enabled:true,minPower:90,geoIp:true,retentionDays:180}, images:{maxKb:650,moderation:false} } };
+    sessions: [], guestBans: [], detection: [], geoCache: {}, imageQueue: [], gameLog: [], stories: [], newsPosts: [], reels: [], tiktoks: [], wallPosts: [], giftLog: [], recentJoiners: [], pinned: {}, quizBoard: {}, miloMemory: {}, settings: { allowGuests: true, allowRegistration: true, miloEnabled: true, site:{name:'شات فلاشووو',logo:'💬',color:'#d4a017',tagline:'غرفتك.. ناسك.. حكايتك 👑'}, maintenance:{enabled:false,message:'الشات في صيانة قصيرة دلوقتي، ارجع بعد شوية يا بطل 🛠️'}, antiSpam:{enabled:true,maxPer5s:6,slowSec:0,blockDuplicates:true,blockLinks:false}, features:{live:true,calls:true,games:true,shop:true,tiktok:true,ludo:true,xo:true}, boardGames:{xoGold:20,ludoGold:100,xoComputerGold:5,ludoComputerGold:25}, nameStyles:{enabled:true,priceGold:300,priceGems:25,freeForVip:true,allowFonts:true,allowGradient:true,allowGlow:true,allowBold:true,allowDecorations:true,neonEnabled:true,neonAllowAnimated:true,neonFree:["neon-pink", "neon-cyan", "neon-lime", "neon-yellow", "neon-purple", "neon-orange", "neon-red", "neon-blue"],neonPrices:{"neon-mint": 120, "neon-magenta": 120, "neon-violet": 150, "neon-teal": 150, "neon-gold": 200, "neon-rose": 200, "neon-sky": 200, "neon-green": 200, "neon-sunset": 350, "neon-ocean": 350, "neon-candy": 400, "neon-fire": 400, "neon-galaxy": 450, "neon-rainbow": 500, "neon-royal": 600, "neon-ice": 450, "neon-lava": 500, "neon-aurora": 550, "neon-diamond": 700, "neon-flashoo": 1000}}, perks:{enabled:true,priceGold:500,priceGems:40,durationDays:30,quizBonusPct:50,dailyBoostGold:25,items:{vipBadge:true,nameGlow:true,exclusiveStickers:true,pinMessage:true,noSlowMode:true,songPriority:true,quizBonus:true,dailyBoost:true,vipEntrance:true}}, entrance:{enabled:true,sound:true,cooldownSec:90,prices:{royal:800,fire:600,neon:500,diamond:1000}}, fun:{battles:true,reactions:true,voiceCard:true,dailyTitles:true,radioPoints:true,roast:true,art:true,summary:true,exchange:true,invisiblePriceGold:400,battlePoints:50,radioRequestPoints:10,radioListenPoints:2,exchangePointsPerGold:10,exchangePointsPerGem:100,exchangeDailyCap:500}, ai: {enabled:true,instructions:''}, quiz: {enabled:true,auto:true,intervalSec:45,questionSec:30,gold:50,gems:2,points:20,category:'الكل',difficulty:'الكل'}, welcomeVideo: {enabled:false,id:'',title:'',text:'أهلا بيكم في فلاشوو شات',everyEntry:false}, detection:{enabled:true,minPower:90,geoIp:true,retentionDays:180}, images:{maxKb:650,moderation:false} } };
 }
 let db = freshDb();
 let pgPool = null;
@@ -102,7 +102,7 @@ function newUser(nick, pass, rank) {
     ip: '', countryCode: '', device: '', lastSeen: Date.now(),
     streak: 0, lastLoginDay: '', achievements: [], weeklyPoints: 0, weekKey: '',
     dailyChallenge: null, stats: { quizWins: 0, songs: 0, rpsWins: 0, logins: 0 },
-    gems: 5, cover: '', profileSong: null, likes: [], inventory: [], equipped: {}, premiumUntil: 0, vipUntil: 0, vipSource: '', nameStyle:{font:'Cairo',color:'',color2:'',gradient:false,glow:false,bold:true,decoration:'none'}, nameStyleUnlocked:false, title: '', favStickers: [], recentStickers: [], hiddenMsgs: [],
+    gems: 5, cover: '', profileSong: null, likes: [], inventory: [], equipped: {}, premiumUntil: 0, vipUntil: 0, vipSource: '', nameStyle:{font:'Cairo',color:'',color2:'',gradient:false,glow:false,bold:true,decoration:'none'}, nameStyleUnlocked:false, neonOwned:[], title: '', favStickers: [], recentStickers: [], hiddenMsgs: [],
   };
 }
 const MALIK_GOLD_CAP = 1000000; // حد أقصى لمنحة دهب واحدة من المالك
@@ -116,7 +116,7 @@ function canAffordGems(u,price){return isMalik(u)||(u.gems||0)>=price}
 function spendGems(u,price){if(!isMalik(u))u.gems=(u.gems||0)-price}
 function perksSettings(){const st=ownerSettings();
   st.perks=Object.assign({enabled:true,priceGold:500,priceGems:40,durationDays:30,quizBonusPct:50,dailyBoostGold:25},st.perks||{});
-  st.nameStyles=Object.assign({enabled:true,priceGold:300,priceGems:25,freeForVip:true,allowFonts:true,allowGradient:true,allowGlow:true,allowBold:true,allowDecorations:true},st.nameStyles||{});
+  st.nameStyles=Object.assign({enabled:true,priceGold:300,priceGems:25,freeForVip:true,allowFonts:true,allowGradient:true,allowGlow:true,allowBold:true,allowDecorations:true,neonEnabled:true,neonAllowAnimated:true,neonFree:["neon-pink", "neon-cyan", "neon-lime", "neon-yellow", "neon-purple", "neon-orange", "neon-red", "neon-blue"],neonPrices:{"neon-mint": 120, "neon-magenta": 120, "neon-violet": 150, "neon-teal": 150, "neon-gold": 200, "neon-rose": 200, "neon-sky": 200, "neon-green": 200, "neon-sunset": 350, "neon-ocean": 350, "neon-candy": 400, "neon-fire": 400, "neon-galaxy": 450, "neon-rainbow": 500, "neon-royal": 600, "neon-ice": 450, "neon-lava": 500, "neon-aurora": 550, "neon-diamond": 700, "neon-flashoo": 1000}},st.nameStyles||{});
   st.perks.items=Object.assign({vipBadge:true,nameGlow:true,exclusiveStickers:true,pinMessage:true,noSlowMode:true,songPriority:true,quizBonus:true,dailyBoost:true,vipEntrance:true},st.perks.items||{});
   return st.perks;}
 function isVip(u){return !!u&&(isMalik(u)||(perksSettings().enabled&&Math.max(u.premiumUntil||0,u.vipUntil||0)>Date.now()))}
@@ -172,15 +172,57 @@ function dailyTitle(u){
   return '';
 }
 const NAME_FONTS=['Cairo','Tajawal','Amiri','Aref Ruqaa','El Messiri','Lemonada','Marhey','Reem Kufi','Scheherazade New','Changa'];
+const NEON_COLORS=[
+ {id:'neon-pink',name:'وردي نيون',color:'#ff2fb3',color2:'#ff8ae2',animated:false,price:0},
+ {id:'neon-cyan',name:'سماوي نيون',color:'#00e5ff',color2:'#7df9ff',animated:false,price:0},
+ {id:'neon-lime',name:'ليموني نيون',color:'#76ff03',color2:'#ccff90',animated:false,price:0},
+ {id:'neon-yellow',name:'أصفر نيون',color:'#ffee00',color2:'#fff59d',animated:false,price:0},
+ {id:'neon-purple',name:'بنفسجي نيون',color:'#d500f9',color2:'#7c4dff',animated:false,price:0},
+ {id:'neon-orange',name:'برتقالي نيون',color:'#ff6d00',color2:'#ffab40',animated:false,price:0},
+ {id:'neon-red',name:'أحمر نيون',color:'#ff1744',color2:'#ff8a80',animated:false,price:0},
+ {id:'neon-blue',name:'أزرق نيون',color:'#2979ff',color2:'#40c4ff',animated:false,price:0},
+ {id:'neon-mint',name:'نعناعي نيون',color:'#00e676',color2:'#64ffda',animated:false,price:120},
+ {id:'neon-magenta',name:'ماجنتا نيون',color:'#f500a5',color2:'#ea80fc',animated:false,price:120},
+ {id:'neon-violet',name:'فيوليت نيون',color:'#651fff',color2:'#b388ff',animated:false,price:150},
+ {id:'neon-teal',name:'فيروزي نيون',color:'#00bfa5',color2:'#18ffff',animated:false,price:150},
+ {id:'neon-gold',name:'دهبي نيون',color:'#ffc400',color2:'#ffff00',animated:false,price:200},
+ {id:'neon-rose',name:'روز نيون',color:'#ff4081',color2:'#ff80ab',animated:false,price:200},
+ {id:'neon-sky',name:'سماء نيون',color:'#00b0ff',color2:'#84ffff',animated:false,price:200},
+ {id:'neon-green',name:'أخضر نيون',color:'#00c853',color2:'#69f0ae',animated:false,price:200},
+ {id:'neon-sunset',name:'غروب متحرك',color:'#ff6d00',color2:'#d500f9',animated:true,price:350},
+ {id:'neon-ocean',name:'محيط متحرك',color:'#00e5ff',color2:'#2979ff',animated:true,price:350},
+ {id:'neon-candy',name:'حلوى متحركة',color:'#ff2fb3',color2:'#00e5ff',animated:true,price:400},
+ {id:'neon-fire',name:'نار متحركة',color:'#ff1744',color2:'#ffee00',animated:true,price:400},
+ {id:'neon-galaxy',name:'مجرة متحركة',color:'#651fff',color2:'#00e5ff',animated:true,price:450},
+ {id:'neon-rainbow',name:'قوس قزح متحرك',color:'#ff1744',color2:'#00e676',animated:true,price:500},
+ {id:'neon-royal',name:'ملكي متحرك',color:'#ffc400',color2:'#d500f9',animated:true,price:600},
+ {id:'neon-ice',name:'جليد متحرك',color:'#84ffff',color2:'#2979ff',animated:true,price:450},
+ {id:'neon-lava',name:'لافا متحركة',color:'#ff3d00',color2:'#ffee00',animated:true,price:500},
+ {id:'neon-aurora',name:'شفق متحرك',color:'#00e676',color2:'#d500f9',animated:true,price:550},
+ {id:'neon-diamond',name:'ماسي متحرك',color:'#e1f5fe',color2:'#00b0ff',animated:true,price:700},
+ {id:'neon-flashoo',name:'فلاشوو الأسطوري',color:'#ffd54f',color2:'#ff2fb3',animated:true,price:1000}
+];
+const NEON_BY_ID=Object.fromEntries(NEON_COLORS.map(x=>[x.id,x]));
 const NAME_DECORATIONS=['none','stars','crown','hearts','sparkles','brackets','wave','flowers'];
 function nameStyleSettings(){const st=ownerSettings();
-  st.nameStyles=Object.assign({enabled:true,priceGold:300,priceGems:25,freeForVip:true,allowFonts:true,allowGradient:true,allowGlow:true,allowBold:true,allowDecorations:true},st.nameStyles||{});
-  return st.nameStyles;}
+  st.nameStyles=Object.assign({enabled:true,priceGold:300,priceGems:25,freeForVip:true,allowFonts:true,allowGradient:true,allowGlow:true,allowBold:true,allowDecorations:true,neonEnabled:true,neonAllowAnimated:true,neonFree:["neon-pink", "neon-cyan", "neon-lime", "neon-yellow", "neon-purple", "neon-orange", "neon-red", "neon-blue"],neonPrices:{"neon-mint": 120, "neon-magenta": 120, "neon-violet": 150, "neon-teal": 150, "neon-gold": 200, "neon-rose": 200, "neon-sky": 200, "neon-green": 200, "neon-sunset": 350, "neon-ocean": 350, "neon-candy": 400, "neon-fire": 400, "neon-galaxy": 450, "neon-rainbow": 500, "neon-royal": 600, "neon-ice": 450, "neon-lava": 500, "neon-aurora": 550, "neon-diamond": 700, "neon-flashoo": 1000}},st.nameStyles||{});
+  const ns=st.nameStyles;
+  ns.neonFree=Array.isArray(ns.neonFree)?[...new Set(ns.neonFree.filter(id=>NEON_BY_ID[id]))]:["neon-pink", "neon-cyan", "neon-lime", "neon-yellow", "neon-purple", "neon-orange", "neon-red", "neon-blue"];
+  ns.neonPrices=Object.assign({},{"neon-mint": 120, "neon-magenta": 120, "neon-violet": 150, "neon-teal": 150, "neon-gold": 200, "neon-rose": 200, "neon-sky": 200, "neon-green": 200, "neon-sunset": 350, "neon-ocean": 350, "neon-candy": 400, "neon-fire": 400, "neon-galaxy": 450, "neon-rainbow": 500, "neon-royal": 600, "neon-ice": 450, "neon-lava": 500, "neon-aurora": 550, "neon-diamond": 700, "neon-flashoo": 1000},ns.neonPrices||{});
+  for(const id of Object.keys(ns.neonPrices)){if(!NEON_BY_ID[id])delete ns.neonPrices[id];
+    else ns.neonPrices[id]=Math.min(1000000,Math.max(0,Math.floor(Number(ns.neonPrices[id])||0)));}
+  return ns;}
+function neonPrice(id){const ns=nameStyleSettings();return ns.neonFree.includes(id)?0:(ns.neonPrices[id]??NEON_BY_ID[id].price);}
+function neonEntitled(u,id){return !!NEON_BY_ID[id]&&(isMalik(u)||(u.neonOwned||[]).includes(id)||neonPrice(id)===0);}
+function neonCatalogView(u){const ns=nameStyleSettings();
+  return NEON_COLORS.map(x=>({...x,price:neonPrice(x.id),free:neonPrice(x.id)===0,
+    owned:neonEntitled(u,x.id),enabled:ns.neonEnabled!==false}));}
 function cleanNameStyle(v){
   v=v||{};const hex=x=>/^#[0-9a-f]{6}$/i.test(String(x||''))?String(x):'';
   return {font:NAME_FONTS.includes(v.font)?v.font:'Cairo',color:hex(v.color),color2:hex(v.color2),
     gradient:!!v.gradient,glow:!!v.glow,bold:v.bold!==false,
-    decoration:NAME_DECORATIONS.includes(v.decoration)?v.decoration:'none'};}
+    decoration:NAME_DECORATIONS.includes(v.decoration)?v.decoration:'none',
+    neonId:NEON_BY_ID[v.neonId]?v.neonId:'',neonAnimated:false};}
 function nameStyleUnlocked(u){const ns=nameStyleSettings();
   return isMalik(u)||!!u.nameStyleUnlocked||(ns.freeForVip&&isVip(u));}
 function effectiveNameStyle(u){
@@ -191,6 +233,12 @@ function effectiveNameStyle(u){
   if(!ns.allowGlow)st.glow=false;
   if(!ns.allowBold)st.bold=true;
   if(!ns.allowDecorations)st.decoration='none';
+  if(st.neonId){
+    if(ns.neonEnabled===false&&!isMalik(u))st.neonId='';
+    else if(!neonEntitled(u,st.neonId))st.neonId='';
+    else{const nc=NEON_BY_ID[st.neonId];st.color=nc.color;st.color2=nc.color2;
+      st.gradient=true;st.glow=true;st.neonAnimated=!!nc.animated&&ns.neonAllowAnimated!==false;}
+  }
   return st;}
 function level(u) { return Math.min(100, Math.floor(Math.sqrt((u.points || 0) / 10)) + 1); }
 function rankDisplay(u) {
@@ -224,7 +272,7 @@ function publicUser(u) {
     achievements: u.achievements || [], streak: u.streak || 0,
     gems: gemsOf(u), gemsInfinite: isMalik(u), gemsLabel: isMalik(u)?'∞ كنز لا ينتهي':String(u.gems||0),
     cover: u.cover||'', profileSong: u.profileSong||null, likesCount:(u.likes||[]).length,
-    equipped: u.equipped||{}, entranceStyle: entranceStyleFor(u), dailyTitle: dailyTitle(u), invisible: (u.invisibleUntil||0)>Date.now(), inventory: u.inventory||[], title: u.title||'', premium: isPremium(u), vip:isVip(u), vipUntil:Math.max(u.premiumUntil||0,u.vipUntil||0), nameStyle:effectiveNameStyle(u), nameStyleUnlocked:nameStyleUnlocked(u), age: u.age||null, gender: u.gender||'' };
+    equipped: u.equipped||{}, entranceStyle: entranceStyleFor(u), dailyTitle: dailyTitle(u), invisible: (u.invisibleUntil||0)>Date.now(), inventory: u.inventory||[], title: u.title||'', premium: isPremium(u), vip:isVip(u), vipUntil:Math.max(u.premiumUntil||0,u.vipUntil||0), nameStyle:effectiveNameStyle(u), nameStyleUnlocked:nameStyleUnlocked(u), neonOwned:u.neonOwned||[], age: u.age||null, gender: u.gender||'' };
 }
 function privateUser(u) {
   return { ...publicUser(u), email: u.email || '', nameColor: u.nameColor || '',
@@ -234,7 +282,7 @@ function privateUser(u) {
     acceptWhisper: u.acceptWhisper!==false, acceptCalls: u.acceptCalls!==false,
     acceptFriendReq: u.acceptFriendReq!==false, notifEnabled: u.notifEnabled!==false, acceptSaraha: u.acceptSaraha!==false,
     dailyChallenge: u.dailyChallenge || null, stats: u.stats || {}, weeklyPoints: u.weeklyPoints || 0,
-    theme: u.theme||'light', whisperMode: u.whisperMode||'all', invisibleUntil: u.invisibleUntil||0, voiceCard: u.voiceCard||'', voiceCardDur: u.voiceCardDur||0, dailyTitle: dailyTitle(u), entranceFx: u.entranceFx!==false, entranceSound: u.entranceSound!==false, entranceOn: u.entranceOn!==false, inventory: u.inventory||[], favStickers:u.favStickers||[], recentStickers:u.recentStickers||[], premiumUntil:u.premiumUntil||0, vipUntil:u.vipUntil||0, vipSource:u.vipSource||'', hiddenMsgs:u.hiddenMsgs||[], detectionAccess:canDetection(u) };
+    theme: u.theme||'light', whisperMode: u.whisperMode||'all', invisibleUntil: u.invisibleUntil||0, voiceCard: u.voiceCard||'', voiceCardDur: u.voiceCardDur||0, dailyTitle: dailyTitle(u), entranceFx: u.entranceFx!==false, entranceSound: u.entranceSound!==false, entranceOn: u.entranceOn!==false, inventory: u.inventory||[], favStickers:u.favStickers||[], recentStickers:u.recentStickers||[], premiumUntil:u.premiumUntil||0, vipUntil:u.vipUntil||0, vipSource:u.vipSource||'', hiddenMsgs:u.hiddenMsgs||[], detectionAccess:canDetection(u), neonOwned:u.neonOwned||[] };
 }
 function dayKey(d=new Date()){
   return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Riyadh',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
@@ -627,7 +675,7 @@ function adminStats(){
   const now=Date.now(), day=86400000, byRank={};
   db.users.forEach(u=>byRank[u.rank]=(byRank[u.rank]||0)+1);
   const online=[...clients].filter(c=>c.user);
-  return {version:'v3.10.4',uptimeSec:Math.floor(process.uptime()),
+  return {version:'v3.10.5',uptimeSec:Math.floor(process.uptime()),
     users:db.users.length,byRank,online:online.length,
     onlineGuests:online.filter(c=>c.user.rank==='guest').length,
     rooms:db.rooms.length,messages:(db.messages||[]).length,privates:(db.privates||[]).length,
@@ -735,7 +783,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 app.get('/api/bootstrap', (req, res) => {
   res.json({ ownerExists: db.users.some(u => u.rank === 'malik'), ownerNick: OWNER_NICK,
-    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.4',
+    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.5',
     ...publicSettings(), welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null, settings:publicSettings(), voiceRooms:voiceList() });
 });
 
@@ -882,9 +930,17 @@ app.post('/api/profile', (req, res) => {
   if (b.nameStyle !== undefined) {
     const ns=nameStyleSettings();
     const wanted=cleanNameStyle(b.nameStyle);
-    const isDefault=wanted.font==='Cairo'&&!wanted.color&&!wanted.gradient&&!wanted.glow&&wanted.decoration==='none';
+    if(wanted.neonId){
+      if(ns.neonEnabled===false&&!isMalik(me))return res.status(403).json({error:'🌈 ألوان النيون مقفولة من المالك دلوقتي'});
+      if(!neonEntitled(me,wanted.neonId))
+        return res.status(403).json({error:'🌈 لون النيون ده بـ '+neonPrice(wanted.neonId)+' دهب، اشتريه من ألوان النيون في حسابك أو استنى منحة المالك'});
+      me.neonOwned=[...new Set([...(me.neonOwned||[]),wanted.neonId])];
+      const nc=NEON_BY_ID[wanted.neonId];wanted.color=nc.color;wanted.color2=nc.color2;wanted.gradient=true;wanted.glow=true;
+    }
+    const isDefault=wanted.font==='Cairo'&&!wanted.neonId&&!wanted.color&&!wanted.gradient&&!wanted.glow&&wanted.decoration==='none';
+    const onlyNeon=!!wanted.neonId&&wanted.font==='Cairo'&&wanted.decoration==='none';
     if(!isDefault&&!ns.enabled&&!isMalik(me))return res.status(403).json({error:'🎨 تشكيل النيم مقفول من المالك دلوقتي'});
-    if(!isDefault&&!nameStyleUnlocked(me))
+    if(!isDefault&&!onlyNeon&&!nameStyleUnlocked(me))
       return res.status(403).json({error:'🎨 تشكيل النيم محتاج فتحه الأول من حسابك بالدهب أو الجواهر، أو منحة من المالك'});
     me.nameStyle=wanted;
     if(wanted.color)me.nameColor=wanted.color;
@@ -1316,7 +1372,7 @@ app.post('/api/name-style',(req,res)=>{
   const me=memberOnly(req,res); if(!me)return;
   const ns=nameStyleSettings();
   const view=()=>({nameStyles:ns,fonts:NAME_FONTS,decorations:NAME_DECORATIONS,
-    unlocked:nameStyleUnlocked(me),style:effectiveNameStyle(me),gold:goldOf(me),gems:gemsOf(me),user:privateUser(me)});
+    unlocked:nameStyleUnlocked(me),neonColors:neonCatalogView(me),style:effectiveNameStyle(me),gold:goldOf(me),gems:gemsOf(me),user:privateUser(me)});
   if(req.body.action==='list')return res.json(view());
   if(req.body.action==='buy'){
     if(!ns.enabled)return res.status(403).json({error:'🎨 تشكيل النيم مقفول من المالك دلوقتي'});
@@ -1329,6 +1385,20 @@ app.post('/api/name-style',(req,res)=>{
     if(pay==='gems')spendGems(me,price);else spendGold(me,price);
     me.nameStyleUnlocked=true;
     notify(me.id,'nameStyle','🎨 اتفتح تشكيل النيم في عضويتك، ظبط خطك ولونك وزخرفتك');
+    save();broadcastPresence();return res.json({ok:true,...view()});
+  }
+  if(req.body.action==='buyNeon'){
+    if(ns.neonEnabled===false&&!isMalik(me))return res.status(403).json({error:'🌈 ألوان النيون مقفولة من المالك دلوقتي'});
+    const id=String(req.body.neonId||'');const nc=NEON_BY_ID[id];
+    if(!nc)return res.status(404).json({error:'لون النيون مش موجود'});
+    if(neonEntitled(me,id)){me.neonOwned=[...new Set([...(me.neonOwned||[]),id])];save();
+      return res.json({ok:true,already:true,...view()});}
+    if(!featureOn('shop',me))return res.status(403).json({error:'🛍️ المتجر مقفول من المالك دلوقتي'});
+    const price=neonPrice(id);
+    if(!canAfford(me,price))return res.status(400).json({error:'دهبك مش كفاية، '+nc.name+' بـ '+price+' دهب 🪙'});
+    spendGold(me,price);
+    me.neonOwned=[...new Set([...(me.neonOwned||[]),id])];
+    notify(me.id,'neon','🌈 اشتريت لون نيون: '+nc.name+'، اختاره من حسابك واحفظ');
     save();broadcastPresence();return res.json({ok:true,...view()});
   }
   return res.status(400).json({error:'إجراء مش معروف'});
@@ -2359,8 +2429,12 @@ app.post('/api/admin', (req, res) => {
   if (action === 'setNameStyleSettings') {
     if (me.rank!=='malik') return res.status(403).json({error:'تشكيل النيم للمالك بس 👑'});
     const ns=nameStyleSettings();
-    for(const k of ['enabled','freeForVip','allowFonts','allowGradient','allowGlow','allowBold','allowDecorations'])
+    for(const k of ['enabled','freeForVip','allowFonts','allowGradient','allowGlow','allowBold','allowDecorations','neonEnabled','neonAllowAnimated'])
       if(req.body[k]!==undefined)ns[k]=!!req.body[k];
+    if(Array.isArray(req.body.neonFree))ns.neonFree=[...new Set(req.body.neonFree.filter(id=>NEON_BY_ID[id]))];
+    if(req.body.neonPrices&&typeof req.body.neonPrices==='object')
+      for(const id of Object.keys(req.body.neonPrices))if(NEON_BY_ID[id])
+        ns.neonPrices[id]=Math.min(1000000,Math.max(0,Math.floor(Number(req.body.neonPrices[id])||0)));
     if(req.body.priceGold!==undefined)ns.priceGold=Math.min(1000000,Math.max(0,Math.floor(Number(req.body.priceGold)||0)));
     if(req.body.priceGems!==undefined)ns.priceGems=Math.min(100000,Math.max(0,Math.floor(Number(req.body.priceGems)||0)));
     modLog(me,'setNameStyleSettings',JSON.stringify(ns));save();
@@ -2607,6 +2681,20 @@ app.post('/api/admin', (req, res) => {
     if (me.rank !== 'malik') return res.status(403).json({ error: 'سحب تشكيل النيم للمالك بس 👑' });
     target.nameStyleUnlocked=false;
     notify(target.id,'nameStyle','👑 المالك سحب فتح تشكيل النيم من عضويتك');
+  } else if (action === 'grantNeon') {
+    if (me.rank !== 'malik') return res.status(403).json({ error: 'منح ألوان النيون للمالك بس 👑' });
+    const id=String(value||'');
+    target.neonOwned=target.neonOwned||[];
+    if(id==='all'){target.neonOwned=NEON_COLORS.map(x=>x.id);
+      notify(target.id,'neon','👑 المالك منحك كل ألوان النيون 🌈 اختار لونك من حسابك');}
+    else if(NEON_BY_ID[id]){if(!target.neonOwned.includes(id))target.neonOwned.push(id);
+      notify(target.id,'neon','👑 المالك منحك لون نيون خاص: '+NEON_BY_ID[id].name+' 🌈');}
+    else return res.status(400).json({error:'لون نيون غلط'});
+  } else if (action === 'revokeNeon') {
+    if (me.rank !== 'malik') return res.status(403).json({ error: 'سحب ألوان النيون للمالك بس 👑' });
+    target.neonOwned=[];
+    if(target.nameStyle)target.nameStyle={...cleanNameStyle(target.nameStyle),neonId:''};
+    notify(target.id,'neon','👑 المالك سحب ألوان النيون الممنوحة من عضويتك');
   } else if (action === 'grantEntrance') {
     if (me.rank !== 'malik') return res.status(403).json({ error: 'منح تأثير الدخول للمالك بس 👑' });
     const style=String(value||'royal');
@@ -4578,9 +4666,9 @@ function normalizeDb(){
   db.sessions = db.sessions.filter(x=>x.expires>now);
   db.users.forEach(u=>{ if(!RANKS[u.rank])u.rank='member'; u.achievements=u.achievements||[]; u.streak=u.streak||0;
     u.weeklyPoints=u.weeklyPoints||0; u.weekKey=u.weekKey||'';
-    u.stats=u.stats||{quizWins:0,songs:0,rpsWins:0,logins:0}; u.gems=u.gems??5; u.cover=u.cover||''; u.profileSong=u.profileSong||null; u.likes=u.likes||[]; u.inventory=u.inventory||[]; u.equipped=u.equipped||{}; u.premiumUntil=u.premiumUntil||0; u.vipUntil=u.vipUntil||0; u.vipSource=u.vipSource||''; u.nameStyle=cleanNameStyle(u.nameStyle); u.nameStyleUnlocked=!!u.nameStyleUnlocked; u.title=u.title||''; u.favStickers=u.favStickers||[]; u.recentStickers=u.recentStickers||[]; u.city=u.city||''; u.hiddenMsgs=u.hiddenMsgs||[]; if(u.entranceFx===undefined)u.entranceFx=true; if(u.entranceSound===undefined)u.entranceSound=true; if(u.entranceOn===undefined)u.entranceOn=true; u.voiceCard=u.voiceCard||''; u.theme=u.theme||(u.dark?'dark':'light'); u.whisperMode=u.whisperMode||(u.acceptWhisper===false?'closed':'all'); u.invisibleUntil=u.invisibleUntil||0;
+    u.stats=u.stats||{quizWins:0,songs:0,rpsWins:0,logins:0}; u.gems=u.gems??5; u.cover=u.cover||''; u.profileSong=u.profileSong||null; u.likes=u.likes||[]; u.inventory=u.inventory||[]; u.equipped=u.equipped||{}; u.premiumUntil=u.premiumUntil||0; u.vipUntil=u.vipUntil||0; u.vipSource=u.vipSource||''; u.nameStyle=cleanNameStyle(u.nameStyle); u.nameStyleUnlocked=!!u.nameStyleUnlocked; u.neonOwned=Array.isArray(u.neonOwned)?u.neonOwned.filter(id=>NEON_BY_ID[id]):[]; u.title=u.title||''; u.favStickers=u.favStickers||[]; u.recentStickers=u.recentStickers||[]; u.city=u.city||''; u.hiddenMsgs=u.hiddenMsgs||[]; if(u.entranceFx===undefined)u.entranceFx=true; if(u.entranceSound===undefined)u.entranceSound=true; if(u.entranceOn===undefined)u.entranceOn=true; u.voiceCard=u.voiceCard||''; u.theme=u.theme||(u.dark?'dark':'light'); u.whisperMode=u.whisperMode||(u.acceptWhisper===false?'closed':'all'); u.invisibleUntil=u.invisibleUntil||0;
     for(const k of ['showLastSeen','showFriends','showGifts','acceptWhisper','acceptCalls','acceptFriendReq','notifEnabled']) if(u[k]===undefined)u[k]=true; });
 }
 loadDb().then(() => { normalizeDb();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.10.4 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.10.5 شغال على بورت ' + PORT));
 });
