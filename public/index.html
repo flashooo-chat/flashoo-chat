@@ -6,7 +6,7 @@
 <title>شات فلاشووو - دردشة عربية كتابية وصوتية</title>
 <meta name="description" content="شات فلاشووو دردشة عربية كتابية وصوتية، دخول سريع من الجوال والكمبيوتر بدون تحميل برامج">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&family=Tajawal:wght@400;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&family=Tajawal:wght@400;700;900&family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=El+Messiri:wght@400;700&family=Lemonada:wght@400;700&family=Marhey:wght@400;700&family=Reem+Kufi:wght@400;700&family=Scheherazade+New:wght@400;700&family=Changa:wght@400;800&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;font-family:'Cairo','Tajawal',system-ui,'Segoe UI',Tahoma,Arial,sans-serif}
 body{margin:0;background:#111;color:#111;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
@@ -765,13 +765,23 @@ body.dark #privateList .row:nth-child(even){background:#242424}
 .msgBanner{font-size:clamp(20px,6vw,28px)}
 @media(max-width:380px){#stickerGrid{grid-template-columns:repeat(8,minmax(0,1fr))}#stkTabs button{width:47px;height:46px}#stkTabs svg{width:37px;height:37px}}
 body.dark #stickerSheet,body.dark .stkHead,body.dark .stkTools,body.dark #stickerGrid{background:#fff;color:#111}
+:root{--site-color:#d4a017}
+.lpLogo{color:var(--site-color)}
+.ownerGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:10px 0}
+.ownerStat{background:#111;color:#fff;border:2px solid var(--site-color);border-radius:12px;padding:10px;text-align:center}
+.ownerStat b{display:block;font-size:22px;color:var(--site-color)}
+.vipBadge{color:#b8860b;font-weight:900}
+#maintBanner{display:none;background:#c62828;color:#fff;text-align:center;padding:12px;font-weight:900;font-size:17px}
+.gradName{background:linear-gradient(90deg,var(--nc1,#d4a017),var(--nc2,#e91e63));-webkit-background-clip:text;background-clip:text;color:transparent!important}
+.nameGlow{text-shadow:0 0 8px var(--nc1,#d4a017),0 0 16px var(--nc1,#d4a017)}
+#namePreview{font-size:26px;text-align:center;padding:14px;background:#111;border-radius:12px;margin:8px 0}
 </style>
 </head>
 <body>
 
 <div id="login">
   <header class="lpHeader">
-    <div class="lpLogo">💬 شات فلاشووو</div>
+    <div class="lpLogo" id="siteLogo">💬 شات فلاشووو</div>
     <nav class="lpNav">
       <button onclick="window.scrollTo(0,0);document.getElementById('login').scrollTo({top:0,behavior:'smooth'})">الرئيسية</button>
       <button onclick="openPolicy('privacy')">الخصوصية</button>
@@ -780,9 +790,10 @@ body.dark #stickerSheet,body.dark .stkHead,body.dark .stkTools,body.dark #sticke
     </nav>
   </header>
 
+  <div id="maintBanner"></div>
   <section class="lpHero">
-    <h1>شات فلاشووو - دردشة عربية كتابية وصوتية</h1>
-    <p>ادخل بسرعة من الجوال أو الكمبيوتر بدون تحميل أي برامج، واتكلم كتابة وصوت مع ناسك في غرف لكل الدول والاهتمامات.<br>غرفتك.. ناسك.. حكايتك 👑</p>
+    <h1 id="siteTitle">شات فلاشووو - دردشة عربية كتابية وصوتية</h1>
+    <p>ادخل بسرعة من الجوال أو الكمبيوتر بدون تحميل أي برامج، واتكلم كتابة وصوت مع ناسك في غرف لكل الدول والاهتمامات.<br><span id="siteTagline">غرفتك.. ناسك.. حكايتك 👑</span></p>
   </section>
 
   <div class="lpCardWrap"><div class="lpCard" id="loginCard">
@@ -807,7 +818,7 @@ body.dark #stickerSheet,body.dark .stkHead,body.dark .stkTools,body.dark #sticke
       <input id="pass" type="password" placeholder="كلمة المرور" autocomplete="current-password">
       <button class="lpBig" onclick="doLogin()">تسجيل الدخول</button>
       <div class="lpSmallLinks">
-        <button onclick="doRegister()">عضوية جديدة</button>
+        <button id="registerBtn" onclick="doRegister()">عضوية جديدة</button>
         <button id="claimLink" style="display:none" onclick="document.getElementById('claimBox').style.display='block'">إنشاء حساب المالك 👑</button>
       </div>
       <div id="claimBox" style="display:none;margin-top:14px">
@@ -826,7 +837,7 @@ body.dark #stickerSheet,body.dark .stkHead,body.dark .stkTools,body.dark #sticke
   </section>
 
   <section class="lpSection">
-    <h2>ليه شات فلاشووو؟</h2>
+    <h2 id="siteWhy">ليه شات فلاشووو؟</h2>
     <div class="lpFeatures">
       <div class="lpFeat"><div class="ic">🎙️</div><h3>دردشة كتابية وصوتية</h3>
         <p>غرف عامة وخاص وهمس، وبث صوتي ومرئي، ومكالمات صوت وفيديو بموافقة الطرفين.</p></div>
@@ -843,7 +854,7 @@ body.dark #stickerSheet,body.dark .stkHead,body.dark .stkTools,body.dark #sticke
       <button onclick="openPolicy('terms')">الشروط</button>|
       <button onclick="openPolicy('sitemap')">خريطة الموقع</button>
     </div>
-    <p>© 2027 شات فلاشووو - جميع الحقوق محفوظة</p>
+    <p id="siteFooter">© 2027 شات فلاشووو - جميع الحقوق محفوظة</p>
   </footer>
 </div>
 
@@ -1004,10 +1015,21 @@ body.dark #stickerSheet,body.dark .stkHead,body.dark .stkTools,body.dark #sticke
 let token='', me=null, ws=null, rooms=[], curRoom='', members=[], target=null, privCount=0;
 let quoteCtx=null; const msgStore=new Map();
 let hiddenMsgs=new Set(); try{hiddenMsgs=new Set(JSON.parse(localStorage.getItem('flashoo_hidden_msgs')||'[]'))}catch(e){}
-let songs=[], notifUnread=0, stories=[], welcomeVideo=null, fmt={bold:false,italic:false,underline:false};
+let songs=[], notifUnread=0, stories=[], welcomeVideo=null, siteSettings=null, fmt={bold:false,italic:false,underline:false};
 let liveState={mode:'video',roomId:'',host:'',isHost:false,score:{},hands:[],speakers:[]};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const NAME_FONTS=['Cairo','Tajawal','Amiri','Aref Ruqaa','El Messiri','Lemonada','Marhey','Reem Kufi','Scheherazade New','Changa'];
+const NAME_DECOR={none:['',''],stars:['✦ ',' ✦'],crown:['👑 ',' 👑'],hearts:['❤️ ',' ❤️'],sparkles:['✨ ',' ✨'],brackets:['『 ',' 』'],wave:['~ ',' ~'],flowers:['🌸 ',' 🌸']};
+function nickStyleAttr(u){
+  const st=(u&&u.nameStyle)||{};const c1=st.color||(u&&u.color)||'#111111';const c2=st.color2||'#e91e63';
+  return `font-family:'${NAME_FONTS.includes(st.font)?st.font:'Cairo'}',sans-serif;font-weight:${st.bold===false?400:900};--nc1:${esc(c1)};--nc2:${esc(c2)};${st.gradient?'':`color:${esc(c1)};`}`;
+}
+function nickClass(u){const st=(u&&u.nameStyle)||{};
+  return ((st.gradient?'gradName ':'')+(st.glow?'nameGlow ':'')+(((u&&u.equipped&&u.equipped.glow)||(u&&u.vip))?'glowName':''));}
+function decoratedNick(u){const st=(u&&u.nameStyle)||{};const d=NAME_DECOR[st.decoration]||NAME_DECOR.none;
+  return d[0]+esc((u&&u.nick)||'')+d[1];}
+function nickHtml(u,cls){return `<span class="${cls||''} ${nickClass(u)}" style="${nickStyleAttr(u)}">${decoratedNick(u)}</span>`;}
 
 async function api(path,body,method){
   const r=await fetch(path,{method:method||'POST',headers:{'Content-Type':'application/json','x-token':token},
@@ -1020,6 +1042,23 @@ const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},
   set(k,v){try{localStorage.setItem(k,v)}catch(e){}},
   del(k){try{localStorage.removeItem(k)}catch(e){}}};
 let pendingRoom='';
+function applySite(st){
+  if(!st)return; siteSettings=st;
+  const site=st.site||{};
+  if(site.color)document.documentElement.style.setProperty('--site-color',site.color);
+  if(site.name){document.title=site.name+' - دردشة عربية كتابية وصوتية';
+    const lg=$('siteLogo');if(lg)lg.textContent=(site.logo||'💬')+' '+site.name;
+    const t=$('siteTitle');if(t)t.textContent=site.name+' - دردشة عربية كتابية وصوتية';
+    const w=$('siteWhy');if(w)w.textContent='ليه '+site.name+'؟';
+    const f=$('siteFooter');if(f)f.textContent='© 2027 '+site.name+' - جميع الحقوق محفوظة';}
+  if(site.tagline){const g=$('siteTagline');if(g)g.textContent=site.tagline}
+  const mb=$('maintBanner');
+  if(mb){const on=st.maintenance&&st.maintenance.enabled;
+    mb.style.display=on?'block':'none';
+    mb.textContent=on?'🛠️ '+(st.maintenance.message||'الشات في صيانة دلوقتي')+' (المالك بس يقدر يدخل)':'';}
+  const rb=$('registerBtn');
+  if(rb){rb.style.display=st.allowRegistration===false?'none':''}
+}
 function lpTab(t){
   $('tabGuest').classList.toggle('on',t==='guest');
   $('tabMember').classList.toggle('on',t==='member');
@@ -1073,8 +1112,8 @@ async function boot(){
   const savedGender=LS.get('flashoo_guest_gender');
   if(savedGender){const r=document.querySelector('input[name=guestGender][value='+savedGender+']');if(r)r.checked=true}
   const b=await api('/api/bootstrap',null,'GET');
-  rooms=b.rooms; renderLandingRooms();
-  setInterval(async()=>{ if(me)return; try{const bb=await api('/api/bootstrap',null,'GET');rooms=bb.rooms;renderLandingRooms()}catch(e){} },15000);
+  rooms=b.rooms; applySite(b); renderLandingRooms();
+  setInterval(async()=>{ if(me)return; try{const bb=await api('/api/bootstrap',null,'GET');rooms=bb.rooms;applySite(bb);renderLandingRooms()}catch(e){} },15000);
   if(!b.ownerExists){$('claimLink').style.display='';$('claimNick').value=b.ownerNick;}
   if(b.announcement) showAnnounce(b.announcement);
   const savedNick=LS.get('flashoo_nick')||LS.get('flashoo_guest_nick');
@@ -1210,7 +1249,7 @@ function connect(){
 }
 function handle(m){
   if(m.type==='welcome'){rooms=m.rooms;curRoom=rooms[0]?.id;renderRooms();renderRoomHead();renderLandingRooms();if(pendingRoom&&rooms.some(r=>r.id===pendingRoom)){const pr=pendingRoom;pendingRoom='';setTimeout(()=>joinRoom(pr),300)}
-    if(m.announcement)showAnnounce(m.announcement); if(m.songs)songs=m.songs; if(m.stories){stories=m.stories;renderStoriesBar()} if(m.welcomeVideo!==undefined){welcomeVideo=m.welcomeVideo;renderWelcomeWall();maybeShowWelcomeVideo()} if(m.voiceRooms)voiceRooms=m.voiceRooms; if(m.talk)talkState=m.talk,renderTalkBadge(); loadNotifBadge();}
+    if(m.announcement)showAnnounce(m.announcement); if(m.songs)songs=m.songs; if(m.stories){stories=m.stories;renderStoriesBar()} if(m.welcomeVideo!==undefined){welcomeVideo=m.welcomeVideo;renderWelcomeWall();maybeShowWelcomeVideo()} if(m.voiceRooms)voiceRooms=m.voiceRooms; if(m.settings)applySite(m.settings); if(m.talk)talkState=m.talk,renderTalkBadge(); loadNotifBadge();}
   if(m.type==='rooms'){rooms=m.rooms;renderRooms();renderRoomHead()}
   if(m.type==='history'&&m.room===curRoom){$('msgs').innerHTML='';m.messages.forEach(addMsg);scrollDown()}
   if(m.type==='msg'&&m.room===curRoom){addMsg(m);scrollDown()}
@@ -1234,7 +1273,7 @@ function handle(m){
   if(m.type==='voiceEnded')handleVoiceEnded(m);
   if(m.type==='msgDelete'){const el=document.querySelector(`#msgs [data-mid="${m.msgId}"]`);if(el)el.remove();msgStore.delete(m.msgId)}
   if(m.type==='clearRoom'&&m.room===curRoom){$('msgs').innerHTML='';msgStore.clear();addSys(m.text||'الإدارة مسحت رسائل الغرفة')}
-  if(m.type==='settings'){/* إعدادات الإدارة اتحدثت */}
+  if(m.type==='settings'){applySite(m.settings)}
   if(m.type==='msgUpdate'){const el=document.querySelector(`[data-mid="${m.msg.id}"]`);
     if(el){const tmp=document.createElement('div');tmp.innerHTML=msgHtml(m.msg);
       el.replaceWith(tmp.firstElementChild)}}
@@ -1362,7 +1401,7 @@ function renderMembers(){
   $('membersList').innerHTML=list.map(u=>`
     <button class="memberRow" data-nick="${esc(u.nick)}" onclick="memberMenu(this.dataset.nick)">
       ${avatarHtml(u)}
-      <span class="mrBody"><b style="color:${esc(u.gender==='female'&&!u.nameColor?'#e91e63':(u.color||'#111'))}">${esc(u.nick)}</b>
+      <span class="mrBody"><b class="${nickClass(u)}" style="${nickStyleAttr(u)}">${decoratedNick(u)}</b>
       <small>${esc(u.statusText||u.rankDisplay||u.rankLabel||'')}</small></span>
       <span class="mrSide">${esc(u.flag||'')}<span title="${esc(u.rankDisplay||'')}">${esc(u.badge||'🎖️')}</span></span>
     </button>`).join('')||'<p style="padding:16px;color:#888">مافيش حد هنا</p>';
@@ -1399,7 +1438,7 @@ function memberMenu(nick){
       <button class="profClose" onclick="closeModal('memberModal')" aria-label="إغلاق">✕</button>
       ${u.cover?`<img src="${u.cover}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.35">`:''}
       <div style="position:relative">${avatarHtml(u)}
-      <div class="syName" style="color:${esc(u.gender==='female'&&!u.nameColor?'#e91e63':(u.color||'#222'))}">${esc(u.nick)}</div>
+      <div class="syName ${nickClass(u)}" style="${nickStyleAttr(u)}">${decoratedNick(u)}</div>
       <div class="sySub">${u.age?esc(u.age)+' سنوات · ':''}${gTxt}${esc(u.rankDisplay||'')}</div>
       <div class="syFlag">${esc(u.flag||'🌐')}</div></div>
     </div>
@@ -1647,7 +1686,7 @@ function msgHtml(m){
       ${m.audio?`<audio class="voiceMsg" controls src="${m.audio}"></audio>`:''}
       ${m.edited?' <small class="meta">(تم التعديل)</small>':''}`);
   return `<div class="row ${m.cls||''}" data-mid="${m.id||''}"><button class="avatarBtn" title="الملف والقائمة" data-nick="${esc(f.nick||'')}" onclick="memberMenu(this.dataset.nick)">${avatarHtml(f)}</button>
-    <div class="body"><span class="medal">${esc(f.badge||'🎖️')}</span> <span class="nick ${(f.equipped&&f.equipped.glow)?'glowName':''}" title="اضغط للمنشن" data-nick="${esc(f.nick||'')}" onclick="mentionNick(this.dataset.nick)" style="color:${esc(f.gender==='female'&&!f.nameColor?'#e91e63':(f.color||'#111'))}">${esc(f.nick||'')}</span><span class="colon">:</span> ${body}</div>
+    <div class="body"><span class="medal">${esc(f.badge||'🎖️')}</span> <span class="nick ${nickClass(f)}" title="اضغط للمنشن" data-nick="${esc(f.nick||'')}" onclick="mentionNick(this.dataset.nick)" style="${nickStyleAttr(f)}">${decoratedNick(f)}</span>${f.vip?' <span class="vipBadge" title="عضو VIP">💎VIP</span>':''}<span class="colon">:</span> ${body}</div>
     ${tools}<button class="msgMenu" title="القائمة" data-mid="${m.id||''}" onclick="msgOptions(event,this.dataset.mid,'room')">···</button></div>`;
 }
 function saveHidden(){try{localStorage.setItem('flashoo_hidden_msgs',JSON.stringify([...hiddenMsgs].slice(-500)))}catch(e){}}
@@ -1677,7 +1716,7 @@ function addGift(m){const d=document.createElement('div');d.className='row giftR
   d.innerHTML=`<span class="sticker">${esc(m.icon)}</span> ${esc(m.from.nick)} أهدى ${esc(m.to)} ${esc(m.name)} بـ ${m.price} دهب`;
   $('msgs').appendChild(d)}
 let privPartner='';
-function setPrivHead(nick){privPartner=nick;const u=members.find(x=>x.nick===nick);$('privName').textContent=nick;$('privAvatar').innerHTML=avatarHtml(u||{nick})}
+function setPrivHead(nick){privPartner=nick;const u=members.find(x=>x.nick===nick);$('privName').innerHTML=u?nickHtml(u):esc(nick);$('privAvatar').innerHTML=avatarHtml(u||{nick})}
 function privCall(){if(privPartner)startCall(privPartner,false);else alert('اختار عضو الأول من المتصلين')}
 function addPrivate(m,history){
   if(m.id){msgStore.set(m.id,{...m,scope:'private'});if(hiddenMsgs.has(m.id))return}
@@ -1689,7 +1728,7 @@ function addPrivate(m,history){
   const f=m.from||{};
   const d=document.createElement('div');d.className='row';d.dataset.mid=m.id||'';
   d.innerHTML=`<button class="avatarBtn" data-nick="${esc(f.nick||'')}" onclick="memberMenu(this.dataset.nick)">${avatarHtml(f)}</button>
-    <div class="body"><span class="medal">${esc(f.badge||'🎖️')}</span> <span class="nick" data-nick="${esc(f.nick||'')}" onclick="mentionNick(this.dataset.nick)" style="color:${esc(f.gender==='female'&&!f.nameColor?'#e91e63':(f.color||'#111'))}">${esc(f.nick||'')}</span><span class="colon">:</span> ${m.quote?`<div class="quoteBox"><b>${esc(m.quote.nick)}</b> : ${esc(m.quote.text)}</div>`:''}${m.sticker?stickerHtml(m.sticker):''}${richText(m.text||'')}${m.audio?`<audio class="voiceMsg" controls src="${m.audio}"></audio>`:''}</div>
+    <div class="body"><span class="medal">${esc(f.badge||'🎖️')}</span> <span class="nick ${nickClass(f)}" data-nick="${esc(f.nick||'')}" onclick="mentionNick(this.dataset.nick)" style="${nickStyleAttr(f)}">${decoratedNick(f)}</span><span class="colon">:</span> ${m.quote?`<div class="quoteBox"><b>${esc(m.quote.nick)}</b> : ${esc(m.quote.text)}</div>`:''}${m.sticker?stickerHtml(m.sticker):''}${richText(m.text||'')}${m.audio?`<audio class="voiceMsg" controls src="${m.audio}"></audio>`:''}</div>
     <button class="msgMenu" title="القائمة" data-mid="${m.id||''}" onclick="msgOptions(event,this.dataset.mid,'private')">···</button>`;
   list.appendChild(d);
   list.scrollTop=list.scrollHeight;
@@ -2005,7 +2044,7 @@ function profileHeadHtml(u,closeFn,likeHtml){
   <div class="profHead">
     <button class="profClose" onclick="${closeFn}" aria-label="إغلاق">✕</button>
     ${avatarHtml(u)}
-    <div class="profName" style="color:${esc(nameColor)}">${esc(u.badge||'')} ${esc(u.nick)} ${esc(u.flag||'')} ${u.title?esc(u.title):''} ${u.premium?'💎':''}</div>
+    <div class="profName ${nickClass(u)}" style="${nickStyleAttr({...u,color:(u.nameStyle&&u.nameStyle.color)||nameColor})}">${esc(u.badge||'')} ${decoratedNick(u)} ${esc(u.flag||'')} ${u.title?esc(u.title):''} ${u.premium?'💎':''}</div>
     <div class="profRank">${esc(u.rankDisplay||u.rankLabel||'')}${['member','vip','pro'].includes(u.rank)?' · مستوى نشاط '+(u.level||1):''}</div>
     ${u.statusText?`<div class="profStatus">💬 ${esc(u.statusText)}</div>`:''}
     ${(u.country||u.city)?`<div class="profStatus">📍 ${esc(u.flag||'')} ${esc(u.country||'')}${u.city?' · '+esc(u.city):''}</div>`:''}
@@ -2063,6 +2102,23 @@ async function openAccount(tab){
     row('📧','البريد الإلكتروني',`<input type="email" id="setEmail" value="${esc(me.email||'')}" placeholder="اختياري">`)+
     '<div class="setGroup">🎨 الشكل</div>'+
     row('🎨','لون اسم المستخدم',`<input type="color" id="setNameColor" value="${esc(me.nameColor||'#263238')}">`)+
+    `<div class="setGroup">✨ تشكيل النيم: خطوط وألوان وزخارف</div>
+     <div id="namePreview">${nickHtml(me)}</div>
+     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+       <label>الخط <select id="nsFont" onchange="previewNameStyle()">${NAME_FONTS.map(f=>`<option ${me.nameStyle&&me.nameStyle.font===f?'selected':''} style="font-family:'${f}'">${f}</option>`).join('')}</select></label>
+       <label>لون 1 <input type="color" id="nsColor" value="${esc((me.nameStyle&&me.nameStyle.color)||me.nameColor||'#d4a017')}" oninput="previewNameStyle()"></label>
+       <label>لون 2 <input type="color" id="nsColor2" value="${esc((me.nameStyle&&me.nameStyle.color2)||'#e91e63')}" oninput="previewNameStyle()"></label>
+       <label>الزخرفة <select id="nsDecor" onchange="previewNameStyle()">
+         ${[['none','بدون'],['stars','✦ نجوم'],['crown','👑 تاج'],['hearts','❤️ قلوب'],['sparkles','✨ بريق'],['brackets','『 أقواس』'],['wave','~ موجة ~'],['flowers','🌸 ورد']].map(d=>`<option value="${d[0]}" ${me.nameStyle&&me.nameStyle.decoration===d[0]?'selected':''}>${d[1]}</option>`).join('')}
+       </select></label>
+       <label><input type="checkbox" id="nsGradient" ${me.nameStyle&&me.nameStyle.gradient?'checked':''} onchange="previewNameStyle()"> تدرج ألوان 🌈</label>
+       <label><input type="checkbox" id="nsGlow" ${me.nameStyle&&me.nameStyle.glow?'checked':''} onchange="previewNameStyle()"> توهج ✨</label>
+       <label><input type="checkbox" id="nsBold" ${!me.nameStyle||me.nameStyle.bold!==false?'checked':''} onchange="previewNameStyle()"> عريض</label>
+     </div>
+     <p class="meta" id="nsStatus">${me.nameStyleUnlocked?'✅ تشكيل النيم مفتوح في عضويتك، احفظ من زرار حفظ الإعدادات تحت':'🎨 تشكيل النيم لسه مقفول: افتحه بالدهب أو الجواهر أو استنى منحة المالك (مجاني لأعضاء VIP لو المالك مفعلها)'}</p>
+     ${me.nameStyleUnlocked?'':`<div style="display:flex;gap:8px;flex-wrap:wrap">
+       <button class="btn" onclick="buyNameStyle('gold')">فتح تشكيل النيم بالدهب 🪙</button>
+       <button class="btn2" onclick="buyNameStyle('gems')">فتحه بالجواهر 💎</button></div>`}`+
     row('✏️','لون الخط',`<input type="color" id="setFontColor" value="${esc(me.fontColor||'#111111')}">`)+
     row('🔠','حجم الخط',`<input type="range" id="setFontSize" min="12" max="20" value="${me.fontSize||16}">`)+
     row('🌙','الستايل الداكن',chk('setDark',me.dark))+
@@ -2121,6 +2177,23 @@ function uploadAvatar(input){
   }catch(e){alert(e.message)}};
   r.readAsDataURL(f);input.value='';
 }
+function readNameStyle(){
+  if(!$('nsFont'))return me.nameStyle||{};
+  return {font:$('nsFont').value,color:$('nsColor').value,color2:$('nsColor2').value,
+    gradient:$('nsGradient').checked,glow:$('nsGlow').checked,bold:$('nsBold').checked,
+    decoration:$('nsDecor').value};
+}
+function previewNameStyle(){
+  const el=$('namePreview');if(!el)return;
+  el.innerHTML=nickHtml({...me,nameStyle:readNameStyle()});
+}
+async function buyNameStyle(pay){
+  try{const d=await api('/api/name-style',{action:'buy',pay});
+    if(d.user){me=d.user;updateMe()}
+    alert('اتفتح تشكيل النيم 🎨 ظبط خطك ولونك واحفظ');
+    openAccount('account');
+  }catch(e){alert(e.message)}
+}
 async function saveProfile(){
   try{
     let songUrl=$('setSongUrl').value.trim(), songId=$('setSongId').value, songTitle=$('setSongTitle').value;
@@ -2139,7 +2212,7 @@ async function saveProfile(){
       showGifts:$('setShowGifts').checked,acceptWhisper:$('setAcceptWhisper').checked,
       acceptCalls:$('setAcceptCalls').checked,acceptFriendReq:$('setAcceptFriendReq').checked,
       notifEnabled:$('setNotif').checked,
-      nameColor:$('setNameColor').value,fontColor:$('setFontColor').value,
+      nameColor:$('setNameColor').value,nameStyle:readNameStyle(),fontColor:$('setFontColor').value,
       fontSize:Number($('setFontSize').value),hidden:$('setHidden').checked,
       privateMode:$('setPrivateMode').value,autoWelcome:$('setWelcome').value,
       sounds:$('setSounds').checked,dark:$('setDark').checked,email:$('setEmail').value,
@@ -2162,7 +2235,110 @@ async function openAdmin(){
   try{
     const d=await api('/api/admin',{action:'list'});
     const ranks=[['owner','اونر · رتبة 100'],['super','سوبر ادمن · رتبة 99'],['admin','ادمن · رتبة 90'],['mod','مشرف · رتبة 80'],['pro','عضو محترف · رتبة 65'],['vip','عضو ماسي · رتبة 50'],['member','عضو']];
-    $('adminBox').innerHTML=`<h3>👑 ${me.rank==='malik'?'لوحة المالك':'لوحة الإدارة'}</h3>
+    const st=d.settings||{}, site=st.site||{}, maint=st.maintenance||{}, anti=st.antiSpam||{}, feat=st.features||{}, pk=d.perksSettings||st.perks||{}, pkItems=pk.items||{}, stats=d.stats||{};
+    const perkNames={vipBadge:'شارة VIP 💎',nameGlow:'توهج الاسم ✨',exclusiveStickers:'ملصقات حصرية 👑',pinMessage:'تثبيت رسائل 📌',noSlowMode:'تجاوز البطء والإزعاج 🚀',songPriority:'أولوية الأغاني 🎵',quizBonus:'بونص مسابقات 🏆',dailyBoost:'مكافأة يومية أكبر 🎁'};
+    $('adminBox').innerHTML=`<h3>👑 ${me.rank==='malik'?'لوحة المالك — كل الصلاحيات في إيدك':'لوحة الإدارة'}</h3>
+      ${me.rank==='malik'?`<div class="welcomeAdmin">
+        <h4>📊 إحصائيات الموقع</h4>
+        <div class="ownerGrid">
+          <div class="ownerStat"><b>${stats.users||0}</b>عضو مسجل</div>
+          <div class="ownerStat"><b>${stats.online||0}</b>متصل دلوقتي</div>
+          <div class="ownerStat"><b>${stats.onlineGuests||0}</b>زائر متصل</div>
+          <div class="ownerStat"><b>${stats.vipMembers||0}</b>عضو VIP 💎</div>
+          <div class="ownerStat"><b>${stats.rooms||0}</b>غرفة</div>
+          <div class="ownerStat"><b>${stats.messages||0}</b>رسالة عامة</div>
+          <div class="ownerStat"><b>${stats.reportsOpen||0}</b>بلاغ مفتوح 🚩</div>
+          <div class="ownerStat"><b>${(stats.bannedUsers||0)+(stats.guestBans||0)}</b>محظور 🚫</div>
+          <div class="ownerStat"><b>${stats.newToday||0}</b>عضو جديد النهارده</div>
+          <div class="ownerStat"><b>${stats.newWeek||0}</b>عضو جديد الأسبوع</div>
+          <div class="ownerStat"><b>${stats.totalGold||0}</b>دهب الأعضاء 🪙</div>
+          <div class="ownerStat"><b>${stats.quizWins||0}</b>فوز مسابقات 🏆</div>
+        </div>
+        <p class="meta">أونر 100: ${(stats.byRank||{}).owner||0} · سوبر ادمن 99: ${(stats.byRank||{}).super||0} · ادمن 90: ${(stats.byRank||{}).admin||0} · مشرف 80: ${(stats.byRank||{}).mod||0} · قصص ${stats.stories||0} · ريلز ${stats.reels||0} · أغاني ${stats.songs||0} · هدايا ${stats.gifts||0}${(stats.topRooms&&stats.topRooms.length)?' · أنشط غرف: '+stats.topRooms.map(r=>esc(r.name)+' ('+r.online+')').join('، '):''}</p>
+      </div>
+      <div class="welcomeAdmin">
+        <h4>🎨 اسم وشعار ولون الموقع</h4>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <input type="text" id="siteName" value="${esc(site.name||'شات فلاشووو')}" placeholder="اسم الموقع" style="flex:1;min-width:150px">
+          <input type="text" id="siteLogoIn" value="${esc(site.logo||'💬')}" placeholder="الشعار 💬" style="width:80px">
+          <input type="color" id="siteColor" value="${esc(site.color||'#d4a017')}" title="لون الشعار">
+          <input type="text" id="siteTaglineIn" value="${esc(site.tagline||'')}" placeholder="سطر تحت العنوان" style="flex:1;min-width:150px">
+          <button class="btn" onclick="saveSite()">حفظ الاسم والشعار 🎨</button>
+        </div>
+      </div>
+      <div class="welcomeAdmin">
+        <h4>🛠️ الصيانة والتسجيل والزوار</h4>
+        <label><input type="checkbox" id="maintOn" ${maint.enabled?'checked':''}> وضع الصيانة (انت بس تدخل، وكل اللي جوه يخرجوا)</label>
+        <input type="text" id="maintMsg" value="${esc(maint.message||'')}" placeholder="رسالة الصيانة اللي الأعضاء يشوفوها" style="width:100%;margin:8px 0;padding:10px;border:1px solid #ccc;border-radius:8px">
+        <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center">
+          <label><input type="checkbox" id="regOn" ${st.allowRegistration!==false?'checked':''}> التسجيل مفتوح</label>
+          <label><input type="checkbox" id="guestOn2" ${st.allowGuests!==false?'checked':''}> دخول الزوار</label>
+          <button class="btn" onclick="saveMaintenance()">حفظ الصيانة والتسجيل 🛠️</button>
+        </div>
+      </div>
+      <div class="welcomeAdmin">
+        <h4>🔘 مفاتيح الميزات (قفلها على الأعضاء، وانت دايما شغال)</h4>
+        <div style="display:flex;gap:14px;flex-wrap:wrap">
+          <label><input type="checkbox" id="featLive" ${feat.live!==false?'checked':''}> 🔴 البث صوت وفيديو</label>
+          <label><input type="checkbox" id="featCalls" ${feat.calls!==false?'checked':''}> 📞 المكالمات</label>
+          <label><input type="checkbox" id="featGames" ${feat.games!==false?'checked':''}> 🎮 الألعاب والمسابقات</label>
+          <label><input type="checkbox" id="featShop" ${feat.shop!==false?'checked':''}> 🛍️ المتجر وشراء VIP</label>
+        </div>
+        <button class="btn" style="margin-top:8px" onclick="saveFeatures()">حفظ مفاتيح الميزات 🔘</button>
+      </div>
+      <div class="welcomeAdmin">
+        <h4>🚫 مكافحة الإزعاج والوضع البطيء العام</h4>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+          <label><input type="checkbox" id="antiOn" ${anti.enabled!==false?'checked':''}> الحماية شغالة</label>
+          <label>أقصى رسائل في 5 ثواني <input type="number" id="antiMax" value="${anti.maxPer5s||6}" style="width:70px"></label>
+          <label>بطء عام بالثانية <input type="number" id="antiSlow" value="${anti.slowSec||0}" style="width:70px"></label>
+          <label><input type="checkbox" id="antiDup" ${anti.blockDuplicates!==false?'checked':''}> منع تكرار نفس الرسالة</label>
+          <label><input type="checkbox" id="antiLinks" ${anti.blockLinks?'checked':''}> منع الروابط</label>
+          <button class="btn" onclick="saveAntiSpam()">حفظ مكافحة الإزعاج 🚫</button>
+        </div>
+        <p class="meta">الكلمات المحظورة تحت، والوضع البطيء لكل غرفة لوحدها من قسم الثيم تحت.</p>
+      </div>
+      <div class="welcomeAdmin">
+        <h4>💎 مميزات العضوية VIP — انت المتحكم</h4>
+        <p style="color:#666">العضو يشتريها من المتجر بالسعر اللي تحدده، أو تمنحها وتسحبها من أي عضو من جدول الأعضاء تحت. المميزات شغالة بجد: شارة وتوهج، ملصقات حصرية، تثبيت، تجاوز بطء، أولوية أغاني، بونص مسابقات ومكافأة يومية.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+          <label><input type="checkbox" id="pkOn" ${pk.enabled!==false?'checked':''}> VIP شغالة</label>
+          <label>السعر دهب <input type="number" id="pkGold" value="${pk.priceGold??500}" style="width:90px"></label>
+          <label>أو جواهر <input type="number" id="pkGems" value="${pk.priceGems??40}" style="width:80px"></label>
+          <label>المدة يوم <input type="number" id="pkDays" value="${pk.durationDays||30}" style="width:70px"></label>
+          <label>بونص مسابقة ٪ <input type="number" id="pkQuiz" value="${pk.quizBonusPct??50}" style="width:70px"></label>
+          <label>زيادة يومية دهب <input type="number" id="pkDaily" value="${pk.dailyBoostGold??25}" style="width:80px"></label>
+        </div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;margin:8px 0">
+          ${Object.keys(perkNames).map(k=>`<label><input type="checkbox" id="pk_${k}" ${pkItems[k]!==false?'checked':''}> ${perkNames[k]}</label>`).join('')}
+        </div>
+        <button class="btn" onclick="savePerks()">حفظ مميزات وأسعار VIP 💎</button>
+      </div>
+      <div class="welcomeAdmin">
+        <h4>🎨 تشكيل النيم: خطوط وألوان وزخارف — انت المتحكم</h4>
+        <p style="color:#666">العضو يفتحه من حسابه بالسعر اللي تحدده، أو تمنحه وتسحبه من جدول الأعضاء تحت. بيظهر في العام والخاص وقائمة الأعضاء والبروفايل.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+          <label><input type="checkbox" id="nsOn" ${!d.nameStyleSettings||d.nameStyleSettings.enabled!==false?'checked':''}> تشكيل النيم شغال</label>
+          <label>السعر دهب <input type="number" id="nsGold" value="${d.nameStyleSettings?d.nameStyleSettings.priceGold:300}" style="width:90px"></label>
+          <label>أو جواهر <input type="number" id="nsGems" value="${d.nameStyleSettings?d.nameStyleSettings.priceGems:25}" style="width:80px"></label>
+          <label><input type="checkbox" id="nsVipFree" ${!d.nameStyleSettings||d.nameStyleSettings.freeForVip!==false?'checked':''}> مجاني لأعضاء VIP 💎</label>
+          <label><input type="checkbox" id="nsFonts" ${!d.nameStyleSettings||d.nameStyleSettings.allowFonts!==false?'checked':''}> الخطوط</label>
+          <label><input type="checkbox" id="nsGrad" ${!d.nameStyleSettings||d.nameStyleSettings.allowGradient!==false?'checked':''}> التدرج 🌈</label>
+          <label><input type="checkbox" id="nsGlowT" ${!d.nameStyleSettings||d.nameStyleSettings.allowGlow!==false?'checked':''}> التوهج ✨</label>
+          <label><input type="checkbox" id="nsBoldT" ${!d.nameStyleSettings||d.nameStyleSettings.allowBold!==false?'checked':''}> العريض</label>
+          <label><input type="checkbox" id="nsDecorT" ${!d.nameStyleSettings||d.nameStyleSettings.allowDecorations!==false?'checked':''}> الزخارف</label>
+          <button class="btn" onclick="saveNameStyles()">حفظ تشكيل النيم وأسعاره 🎨</button>
+        </div>
+      </div>
+      <div class="welcomeAdmin" style="border-color:#c62828">
+        <h4>🚨 طوارئ المالك</h4>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn2" style="color:#c62828" onclick="if(confirm('مسح رسائل كل الغرف؟'))adminAct('emergency',null,'clearAllMessages')">🧹 مسح كل الغرف</button>
+          <button class="btn2" onclick="if(confirm('فك حظر كل المحظورين أعضاء وزوار؟'))adminAct('emergency',null,'clearBans')">✅ فك كل الحظر</button>
+          <button class="btn2" style="color:#c62828" onclick="if(confirm('قفل طوارئ: صيانة وقفل زوار وتسجيل واخراج الكل؟'))adminAct('emergency',null,'lockdown')">🔒 قفل طوارئ</button>
+          <button class="btn2" onclick="adminAct('emergency',null,'unlockAll')">🔓 فتح الكل</button>
+        </div>
+      </div>`:''}
       ${me.rank==='malik'?`<div class="welcomeAdmin">
         <h4>🕌 فيديو الترحيب (قرآن أو دعاء)</h4>
         <p style="color:#666">أي حد يدخل يلاقي الفيديو اللي انت مختاره. ابحث بالاسم أو الصق رابط يوتيوب.</p>
@@ -2263,8 +2439,10 @@ async function openAdmin(){
         `<div class="notifItem ${r.resolved?'':'unread'}"><b>${esc(r.from)}</b> بلغ عن <b>${esc(r.target)}</b>: ${esc(r.reason)}
          ${r.msgText?`<div class="meta">الرسالة: ${esc(r.msgText)}</div>`:''}
          ${r.resolved?'✅ اتعالج':`<button class="btn2" onclick="adminAct('resolveReport',null,'${r.id}')">تعليم كمعالج</button>`}</div>`).join(''):''}
+      ${(d.modLog&&d.modLog.length)?`<h4>🧾 سجل نشاط الإدارة</h4><div style="max-height:220px;overflow-y:auto">`+d.modLog.slice(0,50).map(l=>
+        `<div class="notifItem"><b>${esc(l.actor)}</b> · ${esc(l.action)} ${esc(l.detail||'')} <span class="meta">${new Date(l.ts).toLocaleString('ar-EG')}</span></div>`).join('')+'</div>':''}
       <table><tr><th>العضو</th><th>الرتبة</th><th>دهب</th>${me.rank==='malik'?'<th>الآي بي والدولة والجهاز</th>':''}<th>إجراءات</th></tr>
-      ${d.users.map(u=>`<tr><td><b>${esc(u.badge)} ${esc(u.nick)}</b>${u.banned?' 🚫':''}${u.muted?' 🔇':''}</td>
+      ${d.users.map(u=>`<tr><td><b>${esc(u.badge)} ${esc(u.nick)}</b>${u.vip?' <span class="vipBadge">💎VIP</span>':''}${u.banned?' 🚫':''}${u.muted?' 🔇':''}${u.vip&&u.vipUntil?'<br><small class="meta">VIP لحد '+new Date(u.vipUntil).toLocaleDateString('ar-EG')+'</small>':''}</td>
         <td>${esc(u.badge||'')} ${esc(u.rankDisplay||u.rankLabel)}</td><td>🪙 ${goldTxt(u)}</td>
         ${me.rank==='malik'?`<td style="font-size:12px">${esc(u.ip||'غير معروف')}<br>${esc(u.flag||'')} ${esc(u.countryName||'غير معروف')}<br>${esc(u.device||'غير معروف')}<br><span class="meta">آخر ظهور: ${u.lastSeen?new Date(u.lastSeen).toLocaleString('ar-EG'):'-'}</span></td>`:''}
         <td><select onchange="adminAct('setRank','${u.id}',this.value)">
@@ -2274,6 +2452,11 @@ async function openAdmin(){
         <button onclick="adminAct('kick','${u.id}')">طرد</button>
         <button onclick="adminAct('${u.banned?'unban':'ban'}','${u.id}')">${u.banned?'فك حظر':'حظر'}</button>
         ${me.rank==='malik'?`<button onclick="adminAct('grantGold','${u.id}',prompt('كام دهب؟','100'))">منح دهب</button>
+        <button onclick="adminAct('grantGems','${u.id}',prompt('كام جوهرة؟','10'))">منح جواهر</button>
+        <button onclick="adminAct('grantVip','${u.id}',prompt('منح VIP كام يوم؟','30'))">💎 منح VIP</button>
+        ${u.vip?`<button style="color:#c62828" onclick="if(confirm('سحب VIP من ${esc(u.nick)}؟'))adminAct('revokeVip','${u.id}')">سحب VIP</button>`:''}
+        <button onclick="adminAct('grantNameStyle','${u.id}')">🎨 منح تشكيل نيم</button>
+        ${u.nameStyleUnlocked?`<button style="color:#c62828" onclick="if(confirm('سحب تشكيل النيم من ${esc(u.nick)}؟'))adminAct('revokeNameStyle','${u.id}')">سحب تشكيل</button>`:''}
         <button onclick="adminAct('forcePassChange','${u.id}')">فرض تغيير باسورد</button>
         <button onclick="adminAct('setLevel','${u.id}',prompt('المستوى 1-100؟','10'))">مستوى</button>
         <button onclick="adminAct('grantPoints','${u.id}',prompt('كام نقطة؟','100'))">نقاط</button>
@@ -2285,6 +2468,32 @@ async function openAdmin(){
     $('adminModal').classList.add('open');
   }catch(e){alert(e.message)}
 }
+async function saveSite(){try{
+  const d=await api('/api/admin',{action:'setSite',name:$('siteName').value,logo:$('siteLogoIn').value,color:$('siteColor').value,tagline:$('siteTaglineIn').value});
+  applySite({...(siteSettings||{}),site:d.site});alert('اتحفظ اسم وشعار الموقع 🎨');openAdmin()}catch(e){alert(e.message)}}
+async function saveMaintenance(){try{
+  await api('/api/admin',{action:'setSettings',allowGuests:$('guestOn2').checked,allowRegistration:$('regOn').checked});
+  await api('/api/admin',{action:'setMaintenance',enabled:$('maintOn').checked,message:$('maintMsg').value});
+  alert('اتحفظت الصيانة والتسجيل 🛠️');openAdmin()}catch(e){alert(e.message)}}
+async function saveFeatures(){try{
+  await api('/api/admin',{action:'setSettings',features:{live:$('featLive').checked,calls:$('featCalls').checked,games:$('featGames').checked,shop:$('featShop').checked}});
+  alert('اتحفظت مفاتيح الميزات 🔘');openAdmin()}catch(e){alert(e.message)}}
+async function saveAntiSpam(){try{
+  await api('/api/admin',{action:'setSettings',antiSpam:{enabled:$('antiOn').checked,maxPer5s:Number($('antiMax').value),slowSec:Number($('antiSlow').value),blockDuplicates:$('antiDup').checked,blockLinks:$('antiLinks').checked}});
+  alert('اتحفظت مكافحة الإزعاج 🚫');openAdmin()}catch(e){alert(e.message)}}
+async function savePerks(){try{
+  const items={};['vipBadge','nameGlow','exclusiveStickers','pinMessage','noSlowMode','songPriority','quizBonus','dailyBoost']
+    .forEach(k=>items[k]=$('pk_'+k).checked);
+  await api('/api/admin',{action:'setPerksSettings',enabled:$('pkOn').checked,priceGold:Number($('pkGold').value),
+    priceGems:Number($('pkGems').value),durationDays:Number($('pkDays').value),quizBonusPct:Number($('pkQuiz').value),
+    dailyBoostGold:Number($('pkDaily').value),items});
+  alert('اتحفظت مميزات وأسعار VIP 💎');openAdmin()}catch(e){alert(e.message)}}
+async function saveNameStyles(){try{
+  await api('/api/admin',{action:'setNameStyleSettings',enabled:$('nsOn').checked,
+    priceGold:Number($('nsGold').value),priceGems:Number($('nsGems').value),freeForVip:$('nsVipFree').checked,
+    allowFonts:$('nsFonts').checked,allowGradient:$('nsGrad').checked,allowGlow:$('nsGlowT').checked,
+    allowBold:$('nsBoldT').checked,allowDecorations:$('nsDecorT').checked});
+  alert('اتحفظ تشكيل النيم وأسعاره 🎨');openAdmin()}catch(e){alert(e.message)}}
 async function saveAiSettings(){
   try{await api('/api/admin',{action:'setAiSettings',enabled:$('aiEnabled').checked,instructions:$('aiInstructions').value});
     alert('اتحفظت إعدادات ميلو 🤖');openAdmin()}catch(e){alert(e.message)}
@@ -3160,6 +3369,7 @@ async function openShop(giftTo){
     <p style="font-size:18px">دهبك 🪙 <b>${d.goldInfinite?'∞ كنز لا ينتهي':d.gold}</b> · جواهرك 💎 <b>${d.gemsInfinite?'∞ كنز لا ينتهي':d.gems}</b>
     ${d.premium?'· 💎 عضوية مميزة شغالة':''}</p>
     <p style="color:#666">الجواهر بتكسبها من دخولك اليومي وكسب المسابقات. الإطارات والتيجان والتوهج بتظهر على اسمك وصورتك في الرسايل.</p>
+    <div id="vipCard" style="border:2px solid var(--site-color);border-radius:14px;padding:14px;margin:10px 0;background:#fffbe6">جاري تحميل مميزات VIP 💎..</div>
     <div class="shopGrid">${d.items.map(it=>{
       const owned=d.inventory.includes(it.id);
       const equipped=Object.values(d.equipped||{}).includes(it.id);
@@ -3171,6 +3381,28 @@ async function openShop(giftTo){
         :`<button class="btn" onclick="shopAct('buy','${it.id}')">شراء</button>`}
       </div>`}).join('')}</div>
     <button class="btn2" style="margin-top:12px" onclick="extraClose()">قفل</button>`);
+    loadVipCard();
+  }catch(e){alert(e.message)}
+}
+async function loadVipCard(){
+  const el=$('vipCard');if(!el)return;
+  try{const d=await api('/api/perks',{action:'list'});const p=d.perks||{},it=p.items||{};
+    const names={vipBadge:'شارة VIP 💎',nameGlow:'توهج الاسم ✨',exclusiveStickers:'ملصقات حصرية 👑',pinMessage:'تثبيت رسائل 📌',noSlowMode:'تجاوز البطء 🚀',songPriority:'أولوية أغاني 🎵',quizBonus:'بونص مسابقات +'+(p.quizBonusPct||0)+'٪ 🏆',dailyBoost:'مكافأة يومية +'+(p.dailyBoostGold||0)+' دهب 🎁'};
+    el.innerHTML=`<h3 style="margin:4px 0">💎 مميزات العضوية VIP ${d.vip?'— شغالة عندك لحد '+new Date(d.vipUntil).toLocaleDateString('ar-EG')+' ✅':''}</h3>
+      <p>${Object.keys(names).filter(k=>it[k]!==false).map(k=>names[k]).join(' · ')||'المميزات مقفولة من المالك دلوقتي'}</p>
+      ${p.enabled===false?'<p style="color:#c62828;font-weight:800">VIP مقفولة من المالك دلوقتي</p>'
+        :`<p>المدة <b>${p.durationDays} يوم</b> · السعر <b>${p.priceGold} دهب 🪙</b> أو <b>${p.priceGems} جوهرة 💎</b></p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn" onclick="buyVip('gold')">${d.vip?'تجديد':'شراء'} VIP بالدهب 🪙</button>
+            <button class="btn2" onclick="buyVip('gems')">${d.vip?'تجديد':'شراء'} VIP بالجواهر 💎</button>
+          </div>`}`;
+  }catch(e){el.textContent=e.message}
+}
+async function buyVip(pay){
+  try{const d=await api('/api/perks',{action:'buy',pay});
+    if(d.user){me=d.user;updateMe()}
+    alert('مبروك 💎 مميزات VIP شغالة لحد '+new Date(d.vipUntil).toLocaleDateString('ar-EG'));
+    openShop(shopGiftTo);
   }catch(e){alert(e.message)}
 }
 async function shopAct(action,itemId){
