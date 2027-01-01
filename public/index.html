@@ -524,6 +524,7 @@ body.dark .welcomeAdmin{background:#2a2410}
 
 /* ===== v3.3.3 ملف شخصي زي شات سوريا + توحيد الشاشات الداخلية ===== */
 #accountModal,#extraModal,#memberModal{align-items:flex-end;padding:0}
+#extraModal{z-index:95}
 #accountBox,#extraBox,#memberBox{width:100%;max-width:560px;max-height:96dvh;border-radius:20px 20px 0 0;padding:16px;overflow-x:hidden}
 #accountBox:has(.profHead),#extraBox:has(.profHead),#memberBox:has(.profHead){padding:0 0 18px}
 @media(min-width:641px){#accountModal,#extraModal,#memberModal{align-items:center;padding:12px}#accountBox,#extraBox,#memberBox{border-radius:18px}}
@@ -1591,6 +1592,20 @@ let _toastTimer=null;
 function showToast(text,ms){const t=document.getElementById('toast');if(!t)return;
   t.textContent=text;t.classList.add('show');clearTimeout(_toastTimer);
   _toastTimer=setTimeout(()=>t.classList.remove('show'),ms||4200)}
+let _deleteConfirmYes=null;
+function askDeleteConfirm(title,body,onYes){
+  _deleteConfirmYes=onYes;
+  extra('<h3 style="margin:4px 0 8px">🗑️ '+esc(title)+'</h3><p style="font-size:16px;line-height:1.7">'+esc(body)+'</p>'
+    +'<div style="display:flex;gap:10px;margin-top:14px">'
+    +'<button class="btn" id="deleteConfirmYes" style="flex:1;background:#c62828;color:#fff;font-size:17px;padding:13px" onclick="runDeleteConfirm()">أيوه احذف 🗑️</button>'
+    +'<button class="btn2" style="flex:1;font-size:17px;padding:13px" onclick="extraClose()">لا، خليه</button></div>','deleteConfirm');
+}
+async function runDeleteConfirm(){
+  const fn=_deleteConfirmYes;_deleteConfirmYes=null;
+  const btn=document.getElementById('deleteConfirmYes');
+  if(btn){btn.disabled=true;btn.textContent='⏳ بيتحذف...'}
+  try{if(fn)await fn()}finally{if($('extraBox').dataset.tag==='deleteConfirm')extraClose()}
+}
 function canDetectClient(){if(!me)return false;if(me.rank==='malik')return true;
   if(me.detectionAccess!==undefined)return !!me.detectionAccess;
   return ['owner','super','admin'].includes(me.rank)}
@@ -1691,8 +1706,8 @@ function decoratedNick(u){const st=(u&&u.nameStyle)||{};const d=NAME_DECOR[st.de
   return d[0]+esc((u&&u.nick)||'')+d[1];}
 function nickHtml(u,cls){return `<span class="${cls||''} ${nickClass(u)}" style="${nickStyleAttr(u)}">${decoratedNick(u)}</span>`;}
 
-async function api(path,body,method){
-  const r=await fetch(path,{method:method||'POST',headers:{'Content-Type':'application/json','x-token':token,
+async function api(path,body,method,opts){
+  const r=await fetch(path,{method:method||'POST',cache:(opts&&opts.cache)||'default',headers:{'Content-Type':'application/json','x-token':token,
     'x-client-timezone':(Intl.DateTimeFormat().resolvedOptions().timeZone||''),
     'x-client-language':(navigator.language||'')},
     body:body?JSON.stringify(body):undefined});
@@ -2338,7 +2353,7 @@ async function loadComics(force){
   if(COMICS_CLIENT.length&&!force){renderComics();return}
   cmLoading=true;renderComics();
   try{
-    const d=await api('/api/comics',null,'GET');
+    const d=await api(force?'/api/comics?fresh='+Date.now():'/api/comics',null,'GET',{cache:force?'no-store':'no-cache'});
     COMICS_CLIENT=Array.isArray(d.items)?d.items:[];
     COMICS_CATS_CLIENT=Array.isArray(d.categories)?d.categories:[...new Set(COMICS_CLIENT.map(x=>x.cat))];
     if(d.version)window._comicsVersion=d.version;
@@ -2430,13 +2445,24 @@ async function saveComicEdit(id){
     cmEditingId='';showToast('اتعدل الكومكس المحفوظ ✅');await loadComics(true);
   }catch(e){alert(e.message)}
 }
-async function deleteSavedComic(id,name){
-  if(!confirm('حذف «'+name+'» من الكومكس؟ تقدر تسترجعه من أوامر النظام.'))return;
-  try{
-    await api('/api/admin',{action:'systemCatalogDelete',kind:'comics',id,confirm:true});
+function deleteSavedComic(id,name){
+  askDeleteConfirm('حذف الكومكس؟','حذف «'+name+'» من الكومكس؟ هيختفي من اللوحة والبحث على طول، وتقدر تسترجعه من أوامر النظام.',async()=>{
+    try{
+      const d=await api('/api/admin',{action:'systemCatalogDelete',kind:'comics',id,confirm:true});
+      if(d&&d.comicsVersion)window._comicsVersion=d.comicsVersion;
+    }catch(e){
+      if(!/مش موجود/.test(e.message||''))throw e;
+    }
+    COMICS_CLIENT=COMICS_CLIENT.filter(x=>x.id!==id);
+    COMICS_CATS_CLIENT=[...new Set(COMICS_CLIENT.map(x=>x.cat).filter(Boolean))];
     if(cmEditingId===id)cmEditingId='';
-    showToast('اتحذف الكومكس 🗑️');await loadComics(true);
-  }catch(e){alert(e.message)}
+    renderComics();
+    showToast('اتحذف الكومكس واختفى من اللوحة 🗑️✅',5200);
+    await loadComics(true);
+    if(COMICS_CLIENT.some(x=>x.id===id)){
+      COMICS_CLIENT=COMICS_CLIENT.filter(x=>x.id!==id);renderComics();
+    }
+  });
 }
 function renderComics(){
   const tabs=$('cmTabs'),grid=$('cmGrid'),more=$('cmMore');if(!tabs||!grid)return;
@@ -4556,8 +4582,10 @@ async function sysCall(body,msg){
 function sysFeature(id,on){sysCall({action:'systemFeature',feature:id,enabled:!!on},
   on?'الميزة اشتغلت ✅':'الميزة اتقفلت على الأعضاء 🔒')}
 function sysDelete(kind,id,name){
-  if(!confirm('حذف «'+name+'» نهائيا من الكتالوج؟ تقدر تسترجعه بعد كده من قسم المحذوفات في أوامر النظام.'))return;
-  sysCall({action:'systemCatalogDelete',kind,id,confirm:true},'اتحذف العنصر 🗑️');
+  askDeleteConfirm('حذف العنصر؟','حذف «'+name+'» من الكتالوج؟ تقدر تسترجعه بعد كده من قسم المحذوفات في أوامر النظام.',async()=>{
+    await sysCall({action:'systemCatalogDelete',kind,id,confirm:true},'اتحذف العنصر واختفى 🗑️✅');
+    if(kind==='comics')await loadComics(true);
+  });
 }
 function sysToggle(kind,id,on){sysCall({action:'systemCatalogToggle',kind,id,enabled:!!on},
   on?'العنصر اشتغل ✅':'العنصر اتعطل ⏸️')}
