@@ -294,6 +294,22 @@ body.neon input,body.neon select{background:#2a0a5e;color:#fff;border-color:#7b1
 .comicMsg b{display:block;color:#111;line-height:1.4;padding:2px}
 @media(max-width:640px){#comicsSheet{max-height:calc(100dvh - 118px - env(safe-area-inset-bottom))}#comicsSheet.forPrivate{max-height:calc(100dvh - 82px - env(safe-area-inset-bottom))}.cmGrid{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}}
 @media(prefers-reduced-motion:reduce){.cmCard:active{transform:none}}
+/* v3.10.28 بحث النت المرخص + المحفوظ وتعديله وحذفه */
+.cmCard img{display:block;width:100%;height:118px;object-fit:cover;border-radius:9px;background:#eee}
+.cmCard small{display:block;color:#666;font-size:11px;line-height:1.35;padding:2px}
+.cmCard .cmCredit{color:#6d4c00;font-weight:700}
+.cmActions{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;padding:6px 2px 2px}
+.cmActions button,.cmActions a{border:0;border-radius:999px;background:#111;color:#ffd54f;font-weight:900;
+ padding:7px 9px;cursor:pointer;text-decoration:none;font-size:12px}
+.cmActions .cmSave{background:#2e7d32;color:#fff}.cmActions .cmDelete{background:#c62828;color:#fff}
+.cmActions .cmEdit{background:#1565c0;color:#fff}.cmActions .cmSource{background:#eee;color:#333}
+.cmEditBox{display:grid;gap:6px;padding:6px}.cmEditBox input,.cmEditBox select{width:100%;box-sizing:border-box;
+ padding:8px;border:1px solid #bbb;border-radius:8px;font:inherit}
+.cmWebNote{grid-column:1/-1;background:#e8f5e9;border:1px solid #a5d6a7;border-radius:12px;
+ padding:9px;color:#1b5e20;font-weight:800;line-height:1.5}
+.comicMsg img{display:block;width:100%;max-height:300px;object-fit:contain;border-radius:9px;background:#eee}
+.comicMsg .cmCredit{color:#555;font-weight:700}.comicMsg .cmCredit a{color:#1565c0}
+
 .extraCloseX{position:sticky;top:0;float:left;z-index:5;width:40px;height:40px;border-radius:50%;
  border:0;background:#c62828;color:#fff;font-size:19px;font-weight:900;cursor:pointer;
  box-shadow:0 3px 10px #0005;display:flex;align-items:center;justify-content:center}
@@ -1452,12 +1468,12 @@ body.dark .zoomFontPreview,body.neon .zoomFontPreview{background:#2a2205;color:#
 </div>
 
 <div class="sheet" id="comicsSheet" aria-label="كومكس مصري مضحك">
-  <div class="cmHead"><span>🗯️ كومكس مصري</span><small>صور كوميدية أصلية، اختار تصنيف ودوس على الصورة تبعتها</small>
+  <div class="cmHead"><span>🗯️ كومكس مصري</span><small>كومكس أصلي وبحث نت مرخص ومحفوظ</small>
   <button class="x" onclick="toggleSheet('comicsSheet',false)" aria-label="إغلاق الكومكس">✕</button></div>
   <div class="cmTabs" id="cmTabs" role="tablist" aria-label="تصنيفات الكومكس"></div>
-  <div class="cmTools panelSearch"><input id="cmSearch" type="search" placeholder="🔎 ابحث في الكومكس: كلمة أو تصنيف، زي ضحك أو جبهة" oninput="cmShown=12;renderComics()" aria-label="بحث الكومكس"><span class="panelSearchCount" id="cmSearchCount"></span><button type="button" onclick="clearPanelSearch('cmSearch')" aria-label="مسح بحث الكومكس">✕ مسح</button></div>
+  <div class="cmTools panelSearch"><input id="cmSearch" type="search" placeholder="🔎 ابحث في الكومكس: كلمة أو تصنيف، زي ضحك أو جبهة" oninput="cmSearchInput()" onkeydown="if(event.key==='Enter'){event.preventDefault();cmSearchAction()}" aria-label="بحث الكومكس"><span class="panelSearchCount" id="cmSearchCount"></span><button type="button" id="cmSearchBtn" onclick="cmSearchAction()">🔎 بحث</button><button type="button" onclick="clearPanelSearch('cmSearch')" aria-label="مسح بحث الكومكس">✕ مسح</button></div>
   <div class="cmGrid" id="cmGrid"><p class="cmEmpty">🗯️ دوس على أيقونة الكومكس عشان تحمل الصور</p></div>
-  <button class="cmMore" id="cmMore" style="display:none" onclick="cmShown+=12;renderComics()">عرض المزيد 🗯️</button>
+  <button class="cmMore" id="cmMore" style="display:none" onclick="cmMoreAction()">عرض المزيد 🗯️</button>
 </div>
 <div class="sheet" id="privateSheet">
   <div class="privHead">
@@ -2089,7 +2105,7 @@ function panelSearchMatch(query,parts){const q=normSearchText(query);if(!q)retur
   const hay=' '+normSearchText((parts||[]).join(' '))+' ';
   return q.split(' ').filter(Boolean).every(w=>hay.includes(w))}
 function clearPanelSearch(id){const e=$(id);if(!e)return;e.value='';
-  if(id==='efSearch')renderEfehat();else{cmShown=12;renderComics()}e.focus()}
+  if(id==='efSearch')renderEfehat();else{cmShown=12;if(cmCat==='🌐 بحث النت'){cmWebResults=[];cmWebCursor='';cmWebQuery='';cmWebError=''}renderComics()}e.focus()}
 
 /* 🎭 إفيهات مصنفة: عبارات أصلية مولّدة هنا + صوت شبه صوتي مولّد بـ WebAudio،
    مافيش أي مقطع فيلم أو صوت فنان. المالك يقدر يرفع MP3 بتاعه من أوامر النظام. */
@@ -2191,6 +2207,7 @@ function efehatBubbleHtml(ef){
 /* 🗯️ كومكس مصري مضحك: مشاهد أصلية SVG/CSS بتترسم هنا، مافيش صور فنانين أو لقطات أفلام.
    الكتالوج بيتحمل مرة عند أول فتح بس، واللوحة بتعرض 12 كل مرة عشان النت الضعيف. */
 let COMICS_CLIENT=[],COMICS_CATS_CLIENT=[],cmCat='',cmPrivate=false,cmShown=12,cmLoading=false;
+let cmWebResults=[],cmWebCursor='',cmWebQuery='',cmWebLoading=false,cmWebError='',cmWebSources=[],cmEditingId='';
 const COMICS_PALETTE_CLIENT={sunny:['#fff3c4','#ffb300','#ef6c00'],candy:['#ffe4f3','#ff5da2','#7b1fa2'],
   mint:['#dcfff2','#00bfa5','#00695c'],sky:['#dff4ff','#29b6f6','#1565c0'],
   royal:['#fff8e1','#ffd54f','#6a1b9a'],fire:['#ffe0d6','#ff7043','#b71c1c']};
@@ -2241,9 +2258,19 @@ function comicSvg(cm){
     +'<circle cx="72" cy="78" r="7" fill="#ff8a80" opacity=".65"/><circle cx="128" cy="78" r="7" fill="#ff8a80" opacity=".65"/>'
     +'<text x="158" y="176" font-size="34">'+prop+'</text></svg>';
 }
+function comicCreditHtml(cm){
+  if(!cm||!cm.external)return '';
+  const src=cm.sourcePage?'<a href="'+esc(cm.sourcePage)+'" target="_blank" rel="noopener noreferrer nofollow">'+esc(cm.source||'المصدر')+'</a>':esc(cm.source||'');
+  return '<small class="cmCredit">🌐 '+src+(cm.license?' · '+esc(cm.license):'')+(cm.artist?' · '+esc(cm.artist):'')+'</small>';
+}
+function comicVisualHtml(cm){
+  if(cm&&cm.external&&cm.imageUrl)
+    return '<img src="'+esc(cm.thumbUrl||cm.imageUrl)+'" alt="'+esc(cm.title||cm.caption||'كومكس من النت')+'" loading="lazy" referrerpolicy="no-referrer">';
+  return comicSvg(cm);
+}
 function comicHtml(cm){
   if(!cm)return '';
-  return '<span class="comicMsg">'+comicSvg(cm)+'<small>🗯️ '+esc(cm.cat||'كومكس مصري')+'</small><b>'+esc(cm.caption||cm.text||'')+'</b></span>';
+  return '<span class="comicMsg">'+comicVisualHtml(cm)+'<small>🗯️ '+esc(cm.cat||'كومكس مصري')+'</small><b>'+esc(cm.caption||cm.text||'')+'</b>'+comicCreditHtml(cm)+'</span>';
 }
 async function loadComics(force){
   if(cmLoading)return;
@@ -2254,7 +2281,7 @@ async function loadComics(force){
     COMICS_CLIENT=Array.isArray(d.items)?d.items:[];
     COMICS_CATS_CLIENT=Array.isArray(d.categories)?d.categories:[...new Set(COMICS_CLIENT.map(x=>x.cat))];
     if(d.version)window._comicsVersion=d.version;
-    if(!COMICS_CATS_CLIENT.includes(cmCat))cmCat=COMICS_CATS_CLIENT[0]||'';
+    if(!COMICS_CATS_CLIENT.includes(cmCat)&&cmCat!=='🌐 بحث النت'&&cmCat!=='💾 المحفوظ')cmCat=COMICS_CATS_CLIENT[0]||'';
   }catch(e){
     $('cmGrid').innerHTML='<p class="cmEmpty">الكومكس ما اتحملش، النت ضعيف شوية. دوس 🗯️ تاني وحاول.</p>';
   }finally{cmLoading=false;if($('comicsSheet').classList.contains('open'))renderComics()}
@@ -2269,26 +2296,126 @@ function openComics(priv){
   toggleSheet('stickerSheet',false);toggleSheet('efehatSheet',false);toggleSheet('comicsSheet',true);
   loadComics(false);
 }
+function cmCanManage(){return !!me&&(me.rank==='malik'||me.rank==='owner')}
+function cmSearchInput(){
+  cmShown=12;
+  if(cmCat==='🌐 بحث النت'){renderComics();return}
+  renderComics();
+}
+function cmSearchAction(){
+  if(cmCat==='🌐 بحث النت')searchComicsWeb(false);
+  else{cmShown=12;renderComics()}
+}
+function cmMoreAction(){
+  if(cmCat==='🌐 بحث النت')searchComicsWeb(true);
+  else{cmShown+=12;renderComics()}
+}
+async function searchComicsWeb(more){
+  const q=String(($('cmSearch')||{}).value||'').replace(/\s+/g,' ').trim();
+  if(q.length<2){showToast('اكتب اسم أو كلمة للبحث على النت 🌐');return}
+  if(cmWebLoading)return;
+  if(!more||q!==cmWebQuery){cmWebResults=[];cmWebCursor='';cmWebSources=[]}
+  cmWebQuery=q;cmWebLoading=true;cmWebError='';renderComics();
+  try{
+    const d=await api('/api/comics/search',{q,cursor:more?cmWebCursor:''});
+    const incoming=Array.isArray(d.items)?d.items:[];
+    for(const item of incoming)if(!cmWebResults.some(x=>x.id===item.id))cmWebResults.push(item);
+    cmWebCursor=d.nextCursor||'';cmWebSources=d.sources||[];
+    if(!incoming.length&&!more)cmWebError='مافيش نتائج مرخصة مطابقة لبحثك 🌐 جرّب الاسم بالعربي أو الإنجليزي. مش كل صور النت متاحة قانونيا هنا.';
+  }catch(e){cmWebError=e.message||'بحث النت مش متاح دلوقتي 🌐'}
+  finally{cmWebLoading=false;renderComics()}
+}
+function cmCardHtml(x,opts){
+  opts=opts||{};
+  const manage=cmCanManage()&&x.custom&&!opts.web;
+  const editing=manage&&cmEditingId===x.id;
+  const cats=[...new Set([...(COMICS_CATS_CLIENT||[]),'من النت'])];
+  return '<div class="cmCard" data-cm="'+esc(x.id)+'">'
+    +'<button type="button" style="all:unset;display:block;width:100%;cursor:pointer" data-cm="'+esc(x.id)+'" '
+    +(opts.web?'data-ext="1" ':'')+'onclick="sendComic(this.dataset.cm,!!this.dataset.ext)" title="ابعت الكومكس">'
+    +comicVisualHtml(x)+'<b>'+esc(x.caption||x.name||x.title||'')+'</b></button>'
+    +(x.external?comicCreditHtml(x):(opts.showCat?'<small>'+esc(x.cat||'')+'</small>':''))
+    +(editing?'<div class="cmEditBox"><input id="cmEditCaption" value="'+esc(x.caption||x.name||'')+'" placeholder="كلام الكومكس">'
+      +'<select id="cmEditCat">'+cats.map(c=>'<option '+(c===x.cat?'selected':'')+'>'+esc(c)+'</option>').join('')+'</select>'
+      +'<div class="cmActions"><button class="cmSave" data-cm="'+esc(x.id)+'" onclick="saveComicEdit(this.dataset.cm)">💾 حفظ</button>'
+      +'<button onclick="cmEditingId=\'\';renderComics()">إلغاء</button></div></div>'
+      :'<div class="cmActions">'
+      +'<button data-cm="'+esc(x.id)+'" '+(opts.web?'data-ext="1" ':'')+'onclick="sendComic(this.dataset.cm,!!this.dataset.ext)">📤 إرسال</button>'
+      +(opts.web&&cmCanManage()?'<button class="cmSave" data-cm="'+esc(x.id)+'" onclick="saveWebComic(this.dataset.cm,this)">💾 حفظ</button>':'')
+      +(opts.web&&!cmCanManage()?'<button disabled title="الحفظ للمالك والأونر 100 بس">💾 حفظ 👑</button>':'')
+      +(manage?'<button class="cmEdit" data-cm="'+esc(x.id)+'" onclick="cmEditingId=this.dataset.cm;renderComics()">✏️ تعديل</button>'
+        +'<button class="cmDelete" data-cm="'+esc(x.id)+'" data-name="'+esc(x.caption||x.name||'الكومكس')+'" onclick="deleteSavedComic(this.dataset.cm,this.dataset.name)">🗑️ حذف</button>':'')
+      +(x.sourcePage?'<a class="cmSource" href="'+esc(x.sourcePage)+'" target="_blank" rel="noopener noreferrer nofollow">المصدر</a>':'')
+      +'</div>')
+    +'</div>';
+}
+async function saveWebComic(id,btn){
+  if(btn){btn.disabled=true;btn.textContent='⏳ بيتحفظ'}
+  try{
+    const d=await api('/api/comics/save-external',{resultId:id});
+    showToast(d.already?'الكومكس محفوظ قبل كده 💾':'اتحفظ في الكومكس 💾');
+    await loadComics(true);
+  }catch(e){alert(e.message);if(btn){btn.disabled=false;btn.textContent='💾 حفظ'}}
+}
+async function saveComicEdit(id){
+  const item=COMICS_CLIENT.find(x=>x.id===id);if(!item)return;
+  const caption=String(($('cmEditCaption')||{}).value||'').trim();
+  const cat=String(($('cmEditCat')||{}).value||item.cat||'من النت');
+  if(!caption){alert('اكتب كلام الكومكس الأول');return}
+  try{
+    await api('/api/admin',{action:'systemCatalogEdit',kind:'comics',id,
+      item:{name:caption,caption,cat,scene:item.scene,character:item.character,prop:item.prop,palette:item.palette,icon:item.icon}});
+    cmEditingId='';showToast('اتعدل الكومكس المحفوظ ✅');await loadComics(true);
+  }catch(e){alert(e.message)}
+}
+async function deleteSavedComic(id,name){
+  if(!confirm('حذف «'+name+'» من الكومكس المحفوظ؟ تقدر تسترجعه من أوامر النظام.'))return;
+  try{
+    await api('/api/admin',{action:'systemCatalogDelete',kind:'comics',id,confirm:true});
+    if(cmEditingId===id)cmEditingId='';
+    showToast('اتحذف الكومكس المحفوظ 🗑️');await loadComics(true);
+  }catch(e){alert(e.message)}
+}
 function renderComics(){
   const tabs=$('cmTabs'),grid=$('cmGrid'),more=$('cmMore');if(!tabs||!grid)return;
   if(cmLoading&&!COMICS_CLIENT.length){
     tabs.innerHTML='';grid.innerHTML='<p class="cmEmpty">⏳ بنحمل الكومكس الخفيف...</p>';
     if(more)more.style.display='none';return;
   }
-  const cats=COMICS_CATS_CLIENT.filter(c=>COMICS_CLIENT.some(x=>x.cat===c));
+  const cats=[...COMICS_CATS_CLIENT.filter(c=>COMICS_CLIENT.some(x=>x.cat===c)),'🌐 بحث النت','💾 المحفوظ'];
   if(!cats.includes(cmCat))cmCat=cats[0]||'';
   tabs.innerHTML=cats.map(c=>'<button role="tab" class="'+(c===cmCat?'on':'')+'" data-cat="'+esc(c)+'" onclick="cmCat=this.dataset.cat;cmShown=12;renderComics()">'+esc(c)+'</button>').join('');
-  const q=String(($('cmSearch')||{}).value||'').trim();
-  const list=COMICS_CLIENT.filter(x=>(q?panelSearchMatch(q,[x.caption,x.name,x.text,x.cat,x.icon,x.scene,x.character,x.prop,x.palette]):x.cat===cmCat));
-  const cmCount=$('cmSearchCount');if(cmCount)cmCount.textContent=q?list.length+' نتيجة':'';
+  const input=$('cmSearch'),q=String((input||{}).value||'').trim();
+  const searchBtn=$('cmSearchBtn'),count=$('cmSearchCount');
+  if(input)input.placeholder=cmCat==='🌐 بحث النت'
+    ?'🌐 ابحث على النت: عادل امام، قطة بتضحك، كومكس...'
+    :'🔎 ابحث في الكومكس: كلمة أو تصنيف، زي ضحك أو جبهة';
+  if(searchBtn)searchBtn.textContent=cmCat==='🌐 بحث النت'?'🌐 بحث النت':'🔎 بحث';
+  if(cmCat==='🌐 بحث النت'){
+    if(count)count.textContent=cmWebResults.length?cmWebResults.length+' نتيجة':'';
+    const note='<div class="cmWebNote">🌐 اكتب اسم واضغط بحث النت. النتائج من Wikimedia Commons وOpenverse بتراخيص حرة بس، وكل صورة معاها مصدرها وترخيصها. مش كل صور النت أو لقطات الأفلام متاحة قانونيا هنا.'
+      +(cmWebSources.length?'<br>المصادر اللي جابت نتائج: '+esc(cmWebSources.join(' + ')):'')+'</div>';
+    grid.innerHTML=note+(cmWebLoading&&!cmWebResults.length?'<p class="cmEmpty">⏳ بندور على النت في المصادر المرخصة...</p>'
+      :cmWebResults.length?cmWebResults.map(x=>cmCardHtml(x,{web:true})).join('')
+      :'<p class="cmEmpty">'+esc(cmWebError||'اكتب مثلا: عادل امام واضغط 🌐 بحث النت')+'</p>');
+    if(more){more.style.display=cmWebCursor?'':'none';more.textContent=cmWebLoading?'⏳ بيحمل...':'عرض المزيد من النت 🌐';more.disabled=cmWebLoading}
+    return;
+  }
+  const base=cmCat==='💾 المحفوظ'?COMICS_CLIENT.filter(x=>x.custom):COMICS_CLIENT;
+  const list=base.filter(x=>(q?panelSearchMatch(q,[x.caption,x.name,x.text,x.title,x.cat,x.icon,x.scene,x.character,x.prop,x.palette,x.source,x.license,x.artist])
+    :(cmCat==='💾 المحفوظ'||x.cat===cmCat)));
+  if(count)count.textContent=q?list.length+' نتيجة':(cmCat==='💾 المحفوظ'?list.length+' محفوظ':'');
   const shown=list.slice(0,cmShown);
-  grid.innerHTML=shown.length?shown.map(x=>'<button class="cmCard" data-cm="'+esc(x.id)+'" onclick="sendComic(this.dataset.cm)" title="ابعت الكومكس">'+comicSvg(x)+'<b>'+esc(x.caption||x.name||'')+'</b>'+(q?'<small>'+esc(x.cat||'')+'</small>':'')+'</button>').join('')
-    :(q?'<p class="cmEmpty">مافيش كومكس مطابق لبحثك 🗯️ جرّب كلمة تانية أو امسح البحث</p>':'<p class="cmEmpty">مافيش كومكس هنا دلوقتي 🗯️</p>');
-  if(more)more.style.display=list.length>shown.length?'':'none';
+  grid.innerHTML=shown.length?shown.map(x=>cmCardHtml(x,{showCat:!!q||cmCat==='💾 المحفوظ'})).join('')
+    :(q?'<p class="cmEmpty">مافيش كومكس مطابق لبحثك 🗯️ جرّب كلمة تانية أو امسح البحث</p>'
+      :cmCat==='💾 المحفوظ'?'<p class="cmEmpty">لسه مافيش كومكس محفوظ 💾 ابحث في 🌐 بحث النت واحفظ اللي يعجبك</p>'
+      :'<p class="cmEmpty">مافيش كومكس هنا دلوقتي 🗯️</p>');
+  if(more){more.style.display=list.length>shown.length?'':'none';more.textContent='عرض المزيد 🗯️';more.disabled=false}
 }
-function sendComic(id){
-  if(cmPrivate)ws.send(JSON.stringify({type:'comics',comicId:id,scope:'private',to:privPartner,toId:privPartnerId}));
-  else ws.send(JSON.stringify({type:'comics',comicId:id,scope:'room'}));
+function sendComic(id,external){
+  const payload=external?{type:'comics',externalId:id}:{type:'comics',comicId:id};
+  if(cmPrivate)ws.send(JSON.stringify({...payload,scope:'private',to:privPartner,toId:privPartnerId}));
+  else ws.send(JSON.stringify({...payload,scope:'room'}));
   toggleSheet('comicsSheet',false);
 }
 function playEfehat(ef){
@@ -4162,7 +4289,7 @@ function sysEdit(kind,id){
       <label>استبدل الصوت بملف MP3 من جهازك (اختياري، لحد 512 كيلوبايت)<input type="file" id="sysEdit_${kind}_file" accept="audio/mpeg,.mp3"></label>
       ${(item.audio||item.audioUrl)?`<label><input type="checkbox" id="sysEdit_${kind}_removeAudio"> شيل الصوت الحالي وخليه إفيه مولّد</label>`:''}`
     :`<input id="sysEdit_${kind}_name" value="${esc(item.caption||item.name||'')}" placeholder="كلام الكومكس بالمصري">
-      <select id="sysEdit_${kind}_cat">${sysEditOptions(['قصف وردح خفيف','صدمة ودهشة','ضحك وقفشات','ترحيب وسلام','حب ودلع','انسحاب وهروب'],item.cat)}</select>
+      <select id="sysEdit_${kind}_cat">${sysEditOptions(['قصف وردح خفيف','صدمة ودهشة','ضحك وقفشات','ترحيب وسلام','حب ودلع','انسحاب وهروب','من النت'],item.cat)}</select>
       <select id="sysEdit_${kind}_scene">${sysEditOptions([['burst','انفجار قصف'],['shock','صدمة'],['laugh','ضحك'],['wave','ترحيب'],['love','حب'],['run','هروب'],['facepalm','كسوف'],['thumbs','تمام'],['sleep','نوم'],['dance','رقص'],['angry','غضب'],['wink','غمزة']],item.scene)}</select>
       <select id="sysEdit_${kind}_character">${sysEditOptions([['boy','ولد'],['girl','بنت'],['cat','قطة'],['robot','روبوت'],['penguin','بطريق'],['king','ملك']],item.character)}</select>
       <select id="sysEdit_${kind}_prop">${sysEditOptions([['tea','شاي'],['phone','موبايل'],['heart','قلب'],['star','نجمة'],['door','باب'],['mic','مايك'],['ball','كورة'],['money','فلوس']],item.prop)}</select>
@@ -4222,6 +4349,7 @@ function sysItemHtml(kind,x,priced){
     <div class="meta" dir="ltr">${esc(x.id)}</div>
     ${priced?`<div class="meta">السعر: ${esc(price)} دهب</div>`:''}
     ${x.cat?'<div class="meta">التصنيف: '+esc(x.cat)+(x.audioUrl?' · 📁 Audio Folder MP3':x.audio?' · 🔊 MP3 مرفوع':'')+(x.caption?' · 🗯️ '+esc(x.caption):'')+'</div>':''}
+    ${x.external?'<div class="meta">🌐 محفوظ من النت · '+esc(x.source||'')+' · '+esc(x.license||'')+(x.artist?' · '+esc(x.artist):'')+'</div>':''}
     ${x.custom?'<div class="meta">عنصر ضفته انت 👑</div>':''}
     <div class="sysBtns">
       ${priced&&me&&me.rank==='malik'?`<button onclick="sysPrice('${kind}','${esc(x.id)}',${Number(x.price??x.gold)||0})">🪙 السعر</button>`:''}
@@ -4246,7 +4374,7 @@ function sysAddForm(kind){
       <label style="font-size:12px">أو ارفع MP3 بتاعك انت (اختياري، لحد 512 كيلوبايت، ملفات ليك حق استخدامها بس)
       <input type="file" id="sys_efehat_file" accept="audio/mpeg,.mp3"></label>`,
     comics:`<input id="sys_comics_caption" placeholder="كلام الكومكس بالمصري">
-      <select id="sys_comics_cat">${['قصف وردح خفيف','صدمة ودهشة','ضحك وقفشات','ترحيب وسلام','حب ودلع','انسحاب وهروب'].map(c=>`<option>${c}</option>`).join('')}</select>
+      <select id="sys_comics_cat">${['قصف وردح خفيف','صدمة ودهشة','ضحك وقفشات','ترحيب وسلام','حب ودلع','انسحاب وهروب','من النت'].map(c=>`<option>${c}</option>`).join('')}</select>
       <select id="sys_comics_scene">${[['burst','انفجار قصف'],['shock','صدمة'],['laugh','ضحك'],['wave','ترحيب'],['love','حب'],['run','هروب'],['facepalm','كسوف'],['thumbs','تمام'],['sleep','نوم'],['dance','رقص'],['angry','غضب'],['wink','غمزة']].map(x=>`<option value="${x[0]}">مشهد ${x[1]}</option>`).join('')}</select>
       <select id="sys_comics_character">${[['boy','ولد'],['girl','بنت'],['cat','قطة'],['robot','روبوت'],['penguin','بطريق'],['king','ملك']].map(x=>`<option value="${x[0]}">شخصية ${x[1]}</option>`).join('')}</select>
       <select id="sys_comics_prop">${[['tea','شاي'],['phone','موبايل'],['heart','قلب'],['star','نجمة'],['door','باب'],['mic','مايك'],['ball','كورة'],['money','فلوس']].map(x=>`<option value="${x[0]}">معاه ${x[1]}</option>`).join('')}</select>
