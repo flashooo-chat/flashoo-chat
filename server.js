@@ -1,4 +1,4 @@
-// فلاشوو شات v3.10.19 — إيموشنات كابلز وحب ووجوه وشخصيات متحركة كتير 💑 · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.10.20 — إيموشنات كابلز وحب ووجوه وشخصيات متحركة كتير 💑 · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -1128,7 +1128,7 @@ function adminStats(){
   const now=Date.now(), day=86400000, byRank={};
   db.users.forEach(u=>byRank[u.rank]=(byRank[u.rank]||0)+1);
   const online=[...clients].filter(c=>c.user);
-  return {version:'v3.10.19',uptimeSec:Math.floor(process.uptime()),
+  return {version:'v3.10.20',uptimeSec:Math.floor(process.uptime()),
     users:db.users.length,byRank,online:online.length,
     onlineGuests:online.filter(c=>c.user.rank==='guest').length,
     rooms:db.rooms.length,messages:(db.messages||[]).length,privates:(db.privates||[]).length,
@@ -1281,11 +1281,11 @@ app.use(express.static(path.join(__dirname, 'public'),{maxAge:'1d',etag:true}));
 app.get('/api/bootstrap', (req, res) => {
   if(req.query.lite){ // تحديث خفيف لصفحة الدخول: غرف واسم الموقع بس
     const st=ownerSettings();
-    return res.json({lite:true,version:'v3.10.19',rooms:publicRooms(),
+    return res.json({lite:true,version:'v3.10.20',rooms:publicRooms(),
       site:st.site,maintenance:st.maintenance,allowRegistration:st.allowRegistration});
   }
   res.json({ ownerExists: db.users.some(u => u.rank === 'malik'), ownerNick: OWNER_NICK,
-    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.19',
+    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.20',
     ...publicSettings(), welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null, voiceRooms:voiceList() });
 });
 
@@ -1893,7 +1893,7 @@ function buildStickers(){
   ['يلا نرقص','رقصة فلاشوو','سهرة ورقص','ارقص يا بطل','ارقصي يا قمر','دبكة وسهرة','طبلة وزفة','أحلى رقصة'].forEach((t,i)=>{
     add('رقص',t,'💃 '+t+' 🕺','banner'); });
 
-  // v3.10.19: مشاهد أصلية مرسومة SVG في الواجهة — كابلز وحب ووجوه وتيجان وشخصيات، من غير أي أصول منسوخة
+  // v3.10.20: مشاهد أصلية مرسومة SVG في الواجهة — كابلز وحب ووجوه وتيجان وشخصيات، من غير أي أصول منسوخة
   const scene=(tab,name,kind,v,premium)=>add(tab,name,'scene|'+kind+'|'+v,'scene',premium);
   const couplePoses=['حضن','شايلها','بوسة على الخد','ماسكين إيد بعض','رقصة حب','سيلفي قلوب','قعدة رومانسية','هدية ورد','مظلة مطر','نجوم الليل','تاج الملك والملكة','قلب كبير'];
   for(let v=0;v<180;v++)scene('كابلز','كابلز حب '+couplePoses[v%couplePoses.length]+' '+(v+1),'couple',v,v>=150);
@@ -5675,5 +5675,5 @@ function normalizeDb(){
 }
 loadDb().then(() => { normalizeDb(); pruneDb(); save();
   setInterval(()=>{ try{ pruneDb(); }catch(e){ console.error('prune',e.message); } }, 30*60*1000).unref();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.10.19 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.10.20 شغال على بورت ' + PORT));
 });
