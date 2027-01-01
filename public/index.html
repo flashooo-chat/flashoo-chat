@@ -198,6 +198,85 @@ audio.voiceMsg{display:block;margin-top:6px;max-width:280px}
 .lpFooter button{color:#e8edf7;font-weight:700;margin:0 8px}
 .lpModalText{line-height:2;text-align:start}
 .lpModalText h4{margin:14px 0 4px}
+
+/* ===== v3.3.1 الواجهة الداخلية زي شات سوريا ===== */
+#app{background:#e9e9e9}
+.bar{background:#000;color:#fff;display:flex;align-items:center;gap:2px;padding:5px 8px;flex-wrap:nowrap;min-height:52px;flex:none}
+.bar button{color:#fff;font-size:21px;padding:5px 7px;position:relative;border-radius:10px;line-height:1.1}
+.bar button:active{background:#333}
+.bar .lbl{font-size:10px;display:block;margin-top:1px;color:#ddd;white-space:nowrap}
+.topLogo{font-weight:900;font-size:19px;color:#fff;white-space:nowrap;padding:0 6px}
+.topLogo b{color:#ffd54f}
+#meChip{margin-inline-start:auto;display:flex;align-items:center;gap:7px;font-weight:700;cursor:pointer;min-width:0}
+#meInfo{font-size:12px;color:#eee;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34vw}
+#meChip .avatar{width:40px;height:40px;border:2px solid #ffd54f}
+#announce{background:#fff8e1;padding:7px 12px;font-size:14px}
+#roomHead{background:#dff2d8;color:#1b4d1b;display:flex;gap:8px;align-items:center;padding:7px 12px;font-weight:900;border-bottom:1px solid #b9dcb0;flex:none}
+#roomHead .rhName{font-size:16px}
+#roomHead small{color:#3d6b3d;font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#roomHead .rhClose{color:#1b4d1b;font-size:16px;padding:2px 6px}
+#storiesBar{padding:6px 10px;background:#f7f7f7}
+.storyItem{width:56px}.storyItem .avatar{width:44px;height:44px}
+#msgs{background:#ececec;scrollbar-width:thin}
+.row{display:flex;gap:9px;padding:7px 10px;align-items:flex-start;background:#fff;border-bottom:1px solid #00000008}
+.row:nth-child(even){background:#f4f4f4}
+.row .avatar{width:44px;height:44px;font-size:19px}
+.row .body{flex:1;min-width:0;word-break:break-word;line-height:1.55;font-size:15.5px}
+.nick{font-weight:900;font-size:15.5px}
+.medal{font-size:14px}
+.meta{color:#a3a3a3;font-size:10.5px;margin-inline-start:6px;white-space:nowrap}
+.msgMenu{color:#777;font-size:19px;padding:0 4px;flex:none;line-height:1}
+.msgTools{display:inline-flex;gap:2px;flex:none}
+.msgTools button{font-size:14px;padding:2px}
+.sys{text-align:center;font-weight:900;padding:9px 10px;background:#e2e2e2;color:#222;font-size:14.5px;border-bottom:1px solid #d5d5d5}
+.whisper{background:#fff3e0!important}.private{background:#e3f2fd!important}
+.reacts{margin-top:3px;gap:3px}
+.reacts button{background:#0000000d;padding:1px 7px;font-size:13px}
+#typing{height:19px;background:#ececec;font-size:12.5px}
+#composer{display:flex;align-items:center;gap:5px;padding:7px 8px calc(7px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #ddd;flex:none}
+#composer .pill{flex:1;display:flex;align-items:center;background:#efefef;border-radius:999px;padding:1px 4px 1px 10px;border:1px solid #e0e0e0}
+#text{flex:1;border:0;background:none;padding:10px 6px;outline:none;min-width:0;font-size:16px}
+#send{background:#000;color:#fff;width:47px;height:47px;border-radius:50%;font-size:20px;flex:none;box-shadow:0 2px 8px #0005}
+.iconBtn{font-size:25px;padding:3px 4px;line-height:1;flex:none}
+.bottomBar{justify-content:space-around;padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+.bottomBar button{flex:1}
+.drawer{width:min(330px,90vw);padding:0}
+.drawer h3{margin:0;padding:14px;background:#000;color:#fff;font-size:17px}
+.drawer .drawerBody{padding:6px 10px 14px}
+.memberItem,.roomItem{padding:9px 6px;border-bottom:1px solid #eee;gap:9px}
+.memberItem .avatar{width:42px;height:42px}
+.memberItem small{color:#888;font-size:12px}
+.roomItem.active{background:#fff8e1}
+.onlineDot{width:9px;height:9px}
+.sheet{border-radius:18px 18px 0 0;padding:12px 12px calc(14px + env(safe-area-inset-bottom));max-height:76dvh}
+#stickerSheet .tabs{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
+#stickerSheet .tabs button{white-space:nowrap;flex:none;padding:8px 14px}
+#stickerSheet .tabs button.on{background:#000;color:#ffd54f}
+.stk{font-size:42px}
+.modal .box{border-radius:16px;padding:14px}
+.moreGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+.moreGrid button{background:#f5f5f5;border-radius:14px;padding:16px 6px;font-weight:800;font-size:14px}
+.moreGrid button span{display:block;font-size:30px;margin-bottom:5px}
+.plusList{display:grid;gap:8px}
+.plusList button{background:#f5f5f5;border-radius:12px;padding:14px;font-weight:800;text-align:start;font-size:16px}
+.welcomeBox{background:linear-gradient(165deg,#0a2415,#14532d 60%,#1b6b3a);color:#fff;border-radius:20px;padding:22px 18px;text-align:center;box-shadow:inset 0 0 0 2px #ffd54f55}
+.welcomeBox .wvThumb{position:relative;cursor:pointer;border-radius:14px;overflow:hidden}
+.welcomeBox .wvThumb img{width:100%;display:block}
+.welcomeBox .wvPlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:64px;color:#fff;text-shadow:0 3px 14px #000}
+.wvBtns{margin-top:16px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.wvBtns .enter{background:#ffd54f;color:#000;font-size:19px;font-weight:900;border-radius:12px;padding:13px 30px}
+.wvBtns .skip{background:#ffffff22;color:#fff;font-size:16px;font-weight:800;border-radius:12px;padding:13px 22px}
+body.dark #msgs{background:#161616}body.dark .row{background:#1e1e1e}body.dark .row:nth-child(even){background:#262626}
+body.dark .sys{background:#222;color:#eee}body.dark #composer{background:#1b1b1b}body.dark #typing{background:#161616}
+body.dark .moreGrid button,body.dark .plusList button{background:#2a2a2a;color:#eee}
+@media(max-width:640px){
+ .bar .lbl{display:block;font-size:9px}
+ .topLogo{font-size:16px}
+ #meInfo{display:none}
+ .bar button{font-size:19px;padding:4px 5px}
+ .row{padding:6px 8px;gap:7px}.row .avatar{width:40px;height:40px}
+ .iconBtn{font-size:23px}
+}
 </style>
 </head>
 <body>
@@ -288,25 +367,15 @@ audio.voiceMsg{display:block;margin-top:6px;max-width:280px}
 
 <div id="app">
   <div class="bar">
-    <button onclick="toggleDrawer('roomsDrawer')">☰<span class="lbl">الغرف</span></button>
-    <button onclick="location.reload()">🔄<span class="lbl">تحديث</span></button>
-    <button onclick="openPrivate()">💬<span class="lbl">التحدث</span><span class="badge-dot" id="privBadge" style="display:none">0</span></button>
-    <button onclick="openPrivate()">✉️<span class="lbl">الخاص</span></button>
-    <button onclick="toggleDrawer('membersDrawer')">👥<span class="lbl">المتصلون</span></button>
-    <button onclick="openLive('video')">🔴<span class="lbl">بث مباشر</span></button>
-    <button onclick="openLive('voice')">🎙️<span class="lbl">بث صوتي</span></button>
-    <button onclick="openNotifs()">🔔<span class="lbl">الإشعارات</span><span class="badge-dot" id="notifBadge" style="display:none">0</span></button>
-    <button onclick="openFriends()">🤝<span class="lbl">الأصدقاء</span></button>
-    <button onclick="startQuiz()">🎯<span class="lbl">مسابقة ميلو</span></button>
-    <button onclick="openSongs()">🎵<span class="lbl">طلبات الأغاني</span></button>
-    <button onclick="openSongs(true)">📺<span class="lbl">يوتيوب</span></button>
-    <button onclick="openLeaderboard()">🏆<span class="lbl">الصدارة والفعالية</span></button>
-    <button onclick="openStories()">📸<span class="lbl">القصص</span></button>
-    <button onclick="openShop()">🛍️<span class="lbl">المتجر</span></button>
-    <button onclick="openRandom()">🎲<span class="lbl">شريك عشوائي</span></button>
-    <button onclick="openWelcome()">👋<span class="lbl">رحب بالزوار</span></button>
-    <button onclick="toggleRadio()">📻<span class="lbl">الراديو</span></button>
-    <div id="meChip"><span id="meInfo"></span><span class="avatar" id="meAvatar">؟</span></div>
+    <div class="topLogo">💬 شات <b>فلاشووو</b></div>
+    <button onclick="location.reload()" title="تحديث">🔄<span class="lbl">تحديث</span></button>
+    <button onclick="openStories()" title="Story Wall">📸<span class="lbl">القصص</span></button>
+    <button onclick="openPrivate()" title="التحدث">💬<span class="lbl">التحدث</span><span class="badge-dot" id="privBadge" style="display:none">0</span></button>
+    <button onclick="openPrivate()" title="البريد الخاص">✉️<span class="lbl">البريد</span></button>
+    <button onclick="openFriends()" title="طلبات الصداقة">🤝<span class="lbl">صداقة</span></button>
+    <button onclick="openNotifs()" title="الإشعارات">🔔<span class="lbl">إشعارات</span><span class="badge-dot" id="notifBadge" style="display:none">0</span></button>
+    <button onclick="openMore()" title="المزيد">⋯<span class="lbl">المزيد</span></button>
+    <div id="meChip" onclick="openAccount()" title="حسابي"><span id="meInfo"></span><span class="avatar" id="meAvatar">؟</span></div>
   </div>
   <div id="announce"></div>
   <div id="main">
@@ -324,37 +393,27 @@ audio.voiceMsg{display:block;margin-top:6px;max-width:280px}
         <button onclick="clearFmt()">بدون تنسيق</button>
       </div>
       <div id="composer">
-        <button class="iconBtn" onclick="document.getElementById('gifFile').click()" title="رفع GIF">＋</button>
+        <button class="iconBtn" onclick="openPlus()" title="المزيد">＋</button>
         <input type="file" id="gifFile" accept="image/gif,image/*" style="display:none" onchange="uploadGif(this)">
         <button class="iconBtn" onclick="voiceNote()" title="تسجيل مقطع صوتي" id="micBtn">🎤</button>
-        <button class="iconBtn" onclick="document.getElementById('fmtBarToggle').click()" title="تنسيق النص" style="display:none"></button>
-        <button class="iconBtn" onclick="toggleFormat()" title="تنسيق النص">T</button>
-        <input type="checkbox" id="fmtBarToggle" style="display:none">
         <div class="pill">
-          <input id="text" placeholder="اكتب هنا... (@ لمنشن عضو)" onkeydown="if(event.key==='Enter')sendMsg()" oninput="onTyping();mentionAutocomplete()">
-          <button class="iconBtn" onclick="toggleSheet('stickerSheet')">😊</button>
+          <input id="text" placeholder="اكتب هنا..." onkeydown="if(event.key==='Enter')sendMsg()" oninput="onTyping();mentionAutocomplete()">
+          <button class="iconBtn" onclick="toggleSheet('stickerSheet')" title="إيموشنات">😊</button>
         </div>
-        <button id="send" onclick="sendMsg()">➤</button>
+        <button id="send" onclick="sendMsg()" title="إرسال">➤</button>
       </div>
-    </div>
   </div>
-  <div class="bar">
+  <div class="bar bottomBar">
     <button onclick="toggleRadio()">📻<span class="lbl">راديو</span></button>
     <button onclick="openLive('voice')">🎙️<span class="lbl">غرفة الصوت</span></button>
     <button onclick="openWelcome()">👋<span class="lbl">رحب بالزوار</span></button>
     <button onclick="toggleDrawer('membersDrawer')">👥<span class="lbl">الأعضاء</span></button>
     <button onclick="openRandom()">🎲<span class="lbl">شريك عشوائي</span></button>
-    <button onclick="openPrivate()">✋<span class="lbl">الخاص</span></button>
-    <button onclick="openGifts()">🎁<span class="lbl">الهدايا</span></button>
-    <button onclick="openAccount()">👤<span class="lbl">حسابي</span></button>
-    <button id="adminBtn" style="display:none" onclick="openAdmin()">👑<span class="lbl">الإدارة</span></button>
-    <button onclick="logout()">🚪<span class="lbl">خروج</span></button>
   </div>
-</div>
 
-<div class="drawer" id="roomsDrawer"><h3>الغرف</h3><div id="roomsList"></div></div>
-<div class="drawer" id="membersDrawer"><h3>المتصلون الآن</h3><div id="membersList"></div>
-<p style="color:#888;font-size:13px">اضغط على عضو للهمس أو الخاص أو الهدية</p></div>
+<div class="drawer" id="roomsDrawer"><h3>💬 الغرف</h3><div class="drawerBody"><div id="roomsList"></div></div></div>
+<div class="drawer" id="membersDrawer"><h3>👥 المتصلون الآن</h3><div class="drawerBody"><div id="membersList"></div>
+<p style="color:#888;font-size:13px">اضغط على الاسم للمنشن، وعلى الصورة أو ··· للقائمة</p></div></div>
 
 <div class="sheet" id="stickerSheet">
   <div style="display:flex;justify-content:space-between;align-items:center"><b>إيموشنات وملصقات متحركة</b>
@@ -516,7 +575,6 @@ function enter(d){
     (d.daily.challenge?'\n🏅 تحدي اليوم: '+d.daily.challenge.label:'' )),600);
   $('login').style.display='none'; $('app').style.display='flex';
   updateMe();
-  if(['malik','owner','super','admin','mod'].includes(me.rank)) $('adminBtn').style.display='';
   connect();
 }
 function avatarHtml(u,cls){
@@ -604,7 +662,8 @@ function handle(m){
 }
 function showAnnounce(t){const a=$('announce');a.textContent='📢 '+t;a.style.display=t?'block':'none'}
 function renderRoomHead(){const r=rooms.find(x=>x.id===curRoom);
-  $('roomHead').innerHTML=r?esc(r.name)+' <small>'+esc(r.topic||'')+(r.slowMode?' · 🐢 وضع بطيء '+r.slowMode+'ث':'')+'</small>':'';
+  $('roomHead').innerHTML=r?'<span class="rhName">'+esc(r.name)+'</span> <small>'+esc(r.topic||'')+(r.slowMode?' · 🐢 وضع بطيء '+r.slowMode+'ث':'')+'</small><button class="rhClose" title="إغلاق الموضوع" onclick="this.parentNode.style.display=\'none\'">✕</button>':'';
+  $('roomHead').style.display=r?'flex':'none';
   $('msgs').className='theme-'+((r&&r.theme)||'default');
   const pb=$('pinnedBar');
   if(r&&r.pinned){pb.style.display='block';pb.textContent='📌 مثبت: '+r.pinned.nick+': '+r.pinned.text}
@@ -630,7 +689,7 @@ function renderMembers(){
     <div class="memberItem">
       <span class="onlineDot"></span>
       <button class="avatarBtn" title="الملف والقائمة" data-nick="${esc(u.nick)}" onclick="memberMenu(this.dataset.nick)">${avatarHtml(u)}</button>
-      <button class="memberName" title="اضغط للمنشن في خانة الكتابة" data-nick="${esc(u.nick)}" onclick="mentionNick(this.dataset.nick)"><b style="color:${esc(u.color||'#111')}">${esc(u.badge||'')} ${esc(u.nick)} ${esc(u.flag||'')}</b>
+      <button class="memberName" title="اضغط للمنشن في خانة الكتابة" data-nick="${esc(u.nick)}" onclick="mentionNick(this.dataset.nick)"><b style="color:${esc(u.gender==='female'&&!u.nameColor?'#e91e63':(u.color||'#111'))}"><span class="medal">${esc(u.badge||'')}</span> ${esc(u.nick)} ${esc(u.flag||'')}</b>
       <small>${esc(u.rankDisplay||u.rankLabel||'')}${u.statusText?' · '+esc(u.statusText):''}</small></button>
       <button title="القائمة" data-nick="${esc(u.nick)}" onclick="memberMenu(this.dataset.nick)">···</button></div>`).join('');
 }
@@ -905,11 +964,11 @@ function msgHtml(m){
       ${m.audio?`<audio class="voiceMsg" controls src="${m.audio}"></audio>`:''}
       ${m.edited?' <small class="meta">(تم التعديل)</small>':''}`;
   return `<div class="row ${m.cls||''}" data-mid="${m.id||''}"><button class="avatarBtn" title="الملف والقائمة" data-nick="${esc(f.nick||'')}" onclick="memberMenu(this.dataset.nick)">${avatarHtml(f)}</button>
-    <div class="body"><span class="nick ${(f.equipped&&f.equipped.glow)?'glowName':''}" title="اضغط للمنشن في خانة الكتابة" data-nick="${esc(f.nick||'')}" onclick="mentionNick(this.dataset.nick)" style="color:${esc(f.color||'#111')}">${esc(f.badge||'')} ${esc(f.nick||'')} ${esc(f.flag||'')} ${f.title?esc(f.title):''} ${f.premium?'💎':''}</span>
+    <div class="body"><span class="nick ${(f.equipped&&f.equipped.glow)?'glowName':''}" title="اضغط للمنشن في خانة الكتابة" data-nick="${esc(f.nick||'')}" onclick="mentionNick(this.dataset.nick)" style="color:${esc(f.gender==='female'&&!f.nameColor?'#e91e63':(f.color||'#111'))}"><span class="medal">${esc(f.badge||'')}</span> ${esc(f.nick||'')} ${esc(f.flag||'')} ${f.title?esc(f.title):''} ${f.premium?'💎':''}</span>
     <span class="meta">${esc(f.rankDisplay||f.rankLabel||'')} · ${new Date(m.ts||Date.now()).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})}</span>
     <div>${body}</div>
     ${m.id&&!m.deleted?`<div class="reacts">${reactBtns}</div>`:''}</div>
-    ${tools}<button title="القائمة" data-nick="${esc(f.nick||'')}" onclick="memberMenu(this.dataset.nick)">···</button></div>`;
+    ${tools}<button class="msgMenu" title="القائمة" data-nick="${esc(f.nick||'')}" onclick="memberMenu(this.dataset.nick)">···</button></div>`;
 }
 function addMsg(m){
   const tmp=document.createElement('div');
@@ -1203,11 +1262,14 @@ async function openAdmin(){
           <button class="btn2" onclick="searchWelcomeVideo()">بحث 📺</button>
         </div>
         <div id="wvResults"></div>
-        <input type="text" id="wvUrl" placeholder="رابط يوتيوب فيديو الترحيب" style="width:100%;margin:8px 0;padding:10px;border:1px solid #ccc;border-radius:8px">
-        <input type="text" id="wvText" placeholder="نص الترحيب: أهلا بيكم في فلاشوو شات" style="width:100%;margin-bottom:8px;padding:10px;border:1px solid #ccc;border-radius:8px">
-        <label><input type="checkbox" id="wvEnabled"> تفعيل فيديو الترحيب</label>
-        <label style="margin-inline-start:14px"><input type="checkbox" id="wvEvery"> يظهر كل دخول (مش مرة واحدة)</label>
-        <div style="margin:10px 0"><button class="btn" onclick="saveWelcomeVideo()">حفظ فيديو الترحيب 🕌</button></div>
+        <input type="text" id="wvUrl" value="${welcomeVideo&&welcomeVideo.id?'https://youtu.be/'+esc(welcomeVideo.id):''}" placeholder="رابط يوتيوب فيديو الترحيب" style="width:100%;margin:8px 0;padding:10px;border:1px solid #ccc;border-radius:8px">
+        <input type="text" id="wvText" value="${esc((welcomeVideo&&welcomeVideo.text)||'')}" placeholder="نص الترحيب: أهلا بيكم في فلاشوو شات" style="width:100%;margin-bottom:8px;padding:10px;border:1px solid #ccc;border-radius:8px">
+        <label><input type="checkbox" id="wvEnabled" ${welcomeVideo&&welcomeVideo.enabled?'checked':''}> تفعيل فيديو الترحيب</label>
+        <label style="margin-inline-start:14px"><input type="checkbox" id="wvEvery" ${welcomeVideo&&welcomeVideo.everyEntry?'checked':''}> يظهر كل دخول (مش مرة واحدة)</label>
+        <input type="hidden" id="wvTitle" value="${esc((welcomeVideo&&welcomeVideo.title)||'')}">
+        <div style="margin:10px 0;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="saveWelcomeVideo()">حفظ فيديو الترحيب 🕌</button>
+        <button class="btn2" onclick="previewWelcomeVideo()">👁️ معاينة زي ما العضو هيشوفه</button></div>
+        ${welcomeVideo&&welcomeVideo.enabled?'<p style="color:#1b6b3a;font-weight:800">✅ فيديو الترحيب مفعّل دلوقتي'+(welcomeVideo.title?': '+esc(welcomeVideo.title):'')+'</p>':'<p style="color:#c62828;font-weight:800">⚠️ فيديو الترحيب مش مفعّل لسه</p>'}
         <h4>🎨 ثيم الغرفة والوضع البطيء</h4>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           <select id="themeRoom">${rooms.map(r=>`<option value="${r.id}">${esc(r.name)}</option>`).join('')}</select>
@@ -1417,20 +1479,51 @@ function showGiftFx(m){
   $('giftFxText').textContent=m.from.nick+' أهدى '+m.to+' '+m.name+' 🎉';
   $('giftFx').style.display='flex';setTimeout(()=>$('giftFx').style.display='none',3500);
 }
+
+/* v3.3.1 قوائم المزيد و + زي شات سوريا */
+function openMore(){
+  extra(`<h3>⋯ المزيد</h3><div class="moreGrid">
+    <button onclick="extraClose();toggleDrawer('roomsDrawer',true)"><span>☰</span>الغرف</button>
+    <button onclick="extraClose();openLive('video')"><span>🔴</span>بث مباشر</button>
+    <button onclick="extraClose();openLive('voice')"><span>🎙️</span>بث صوتي</button>
+    <button onclick="extraClose();startQuiz()"><span>🎯</span>مسابقة ميلو</button>
+    <button onclick="extraClose();openSongs()"><span>🎵</span>طلبات الأغاني</button>
+    <button onclick="extraClose();openSongs(true)"><span>📺</span>يوتيوب</button>
+    <button onclick="extraClose();openLeaderboard()"><span>🏆</span>الصدارة</button>
+    <button onclick="extraClose();openShop()"><span>🛍️</span>المتجر</button>
+    <button onclick="extraClose();openGifts()"><span>🎁</span>الهدايا</button>
+    <button onclick="extraClose();openAccount()"><span>👤</span>حسابي</button>
+    ${me&&['malik','owner','super','admin','mod'].includes(me.rank)?`<button onclick="extraClose();openAdmin()"><span>👑</span>الإدارة</button>`:''}
+    <button onclick="extraClose();logout()"><span>🚪</span>خروج</button>
+  </div>`);
+}
+function openPlus(){
+  extra(`<h3>＋ إضافة</h3><div class="plusList">
+    <button onclick="extraClose();document.getElementById('gifFile').click()">🖼️ رفع صورة / GIF</button>
+    <button onclick="extraClose();openSongs(true)">📺 يوتيوب — ابحث باسم الأغنية</button>
+    <button onclick="extraClose();toggleFormat()">T تنسيق النص (عريض / مائل / لون)</button>
+    <button onclick="extraClose();toggleSheet('stickerSheet',true)">😊 إيموشنات وملصقات متحركة</button>
+    <button onclick="extraClose();openGifts()">🎁 إرسال هدية</button>
+    <button onclick="extraClose();openSongs()">🎵 طلب أغنية</button>
+  </div>`);
+}
+
 /* فيديو الترحيب */
 function maybeShowWelcomeVideo(){
   const w=welcomeVideo; if(!w||!w.enabled||!w.id)return;
   if(!w.everyEntry&&sessionStorage.getItem('flashoo_welcome_seen'))return;
   sessionStorage.setItem('flashoo_welcome_seen','1');
   extra(`<div class="welcomeBox">
-    <div style="font-size:44px">🕌</div>
+    <div style="font-size:46px">🕌</div>
     <h2 style="margin:6px 0">${esc(w.text||'أهلا بيكم في فلاشوو شات')}</h2>
-    ${w.title?`<p style="opacity:.9">${esc(w.title)}</p>`:''}
-    <div id="welcomePlayer"><img src="https://i.ytimg.com/vi/${esc(w.id)}/hqdefault.jpg" style="width:100%;border-radius:14px;cursor:pointer" onclick="playWelcomeVideo()">
-    <button class="btn" style="background:#fff;color:#14532d;margin-top:12px;font-size:18px" onclick="playWelcomeVideo()">▶️ شغل فيديو الترحيب</button></div>
-    <div style="margin-top:14px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
-      <button class="btn" style="background:#ffd54f;color:#000;font-size:18px" onclick="extraClose()">دخول الشات 💬</button>
-      <button class="btn2" onclick="extraClose()">تخطي ✕</button>
+    ${w.title?`<p style="opacity:.92;margin:0 0 12px">${esc(w.title)}</p>`:''}
+    <div id="welcomePlayer"><div class="wvThumb" onclick="playWelcomeVideo()">
+      <img src="https://i.ytimg.com/vi/${esc(w.id)}/hqdefault.jpg" alt="">
+      <div class="wvPlay">▶️</div></div>
+    <button class="btn" style="background:#fff;color:#14532d;margin-top:14px;font-size:18px;font-weight:900" onclick="playWelcomeVideo()">▶️ شغل فيديو الترحيب بالصوت</button></div>
+    <div class="wvBtns">
+      <button class="enter" onclick="extraClose()">دخول الشات 💬</button>
+      <button class="skip" onclick="extraClose()">تخطي ✕</button>
     </div></div>`);
 }
 function playWelcomeVideo(){
@@ -1659,12 +1752,19 @@ async function searchWelcomeVideo(){
   try{const d=await api('/api/youtube-search',{q});
     $('wvResults').innerHTML=d.results.map((r,i)=>`<div class="songItem"><img src="${esc(r.thumb)}" style="width:90px;border-radius:8px">
       <span style="flex:1"><b>${esc(r.title)}</b><br><small>${esc(r.channel)} ${esc(r.duration)}</small></span>
-      <button class="btn2" onclick="document.getElementById('wvUrl').value='${esc(r.url)}';document.getElementById('wvEnabled').checked=true;alert('اتختار الفيديو، دوس حفظ 🕌')">اختيار</button></div>`).join('');
+      <button class="btn2" data-url="${esc(r.url)}" data-title="${esc(r.title)}" onclick="pickWelcomeVideo(this)">اختيار</button></div>`).join('');
   }catch(e){alert(e.message)}
+}
+function pickWelcomeVideo(btn){$('wvUrl').value=btn.dataset.url;$('wvTitle').value=btn.dataset.title;$('wvEnabled').checked=true;alert('اتختار الفيديو ✅ دوس حفظ فيديو الترحيب 🕌')}
+function previewWelcomeVideo(){
+  const url=$('wvUrl').value.trim();const m=url.match(/(?:v=|youtu\.be\/|shorts\/|live\/)([\w-]{6,})/);
+  if(!m){alert('حط رابط يوتيوب صح الأول أو ابحث واختار');return}
+  welcomeVideo={enabled:true,id:m[1],title:$('wvTitle').value,text:$('wvText').value||'أهلا بيكم في فلاشوو شات',everyEntry:true};
+  sessionStorage.removeItem('flashoo_welcome_seen');closeModal('adminModal');maybeShowWelcomeVideo();
 }
 async function saveWelcomeVideo(){
   try{const d=await api('/api/admin',{action:'setWelcomeVideo',url:$('wvUrl').value,
-    text:$('wvText').value,enabled:$('wvEnabled').checked,everyEntry:$('wvEvery').checked});
+    text:$('wvText').value,title:$('wvTitle').value,enabled:$('wvEnabled').checked,everyEntry:$('wvEvery').checked});
     welcomeVideo=d.welcomeVideo;alert('اتحفظ فيديو الترحيب 🕌 أي حد يدخل هيلاقيه');
   }catch(e){alert(e.message)}
 }
