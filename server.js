@@ -1,9 +1,10 @@
-// فلاشوو شات v3.10.10 — «إيه اللي فاتني» خاص بالعضو اللي طلبه بس 🔒⏰ · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.10.11 — هدايا برسالة مخفية وهدايا جماعية ومؤثرات صوتية 🎁🎛️ · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const zlib = require('zlib');
 const { WebSocketServer } = require('ws');
 
 const PORT = process.env.PORT || 3000;
@@ -42,7 +43,7 @@ const DEFAULT_ROOMS = Object.keys(ROOM_DESCS)
 function freshDb() {
   return { users: [], rooms: DEFAULT_ROOMS.map(r=>({...r,closed:false})), messages: [], privates: [], announcement: '',
     friends: [], blocks: [], talkRequests: [], reports: [], saraha: [], sarahaBlocks: [], bannedWords: [], notifications: [], songs: [], modLog: [],
-    sessions: [], guestBans: [], detection: [], geoCache: {}, imageQueue: [], gameLog: [], stories: [], newsPosts: [], reels: [], tiktoks: [], wallPosts: [], giftLog: [], recentJoiners: [], pinned: {}, quizBoard: {}, miloMemory: {}, settings: { allowGuests: true, allowRegistration: true, miloEnabled: true, site:{name:'شات فلاشووو',logo:'💬',color:'#d4a017',tagline:'غرفتك.. ناسك.. حكايتك 👑'}, maintenance:{enabled:false,message:'الشات في صيانة قصيرة دلوقتي، ارجع بعد شوية يا بطل 🛠️'}, antiSpam:{enabled:true,maxPer5s:6,slowSec:0,blockDuplicates:true,blockLinks:false}, features:{live:true,calls:true,games:true,shop:true,tiktok:true,ludo:true,xo:true}, boardGames:{xoGold:20,ludoGold:100,xoComputerGold:5,ludoComputerGold:25}, nameStyles:{enabled:true,priceGold:300,priceGems:25,freeForVip:true,allowFonts:true,allowGradient:true,allowGlow:true,allowBold:true,allowDecorations:true,neonEnabled:true,neonAllowAnimated:true,neonFree:["neon-pink", "neon-cyan", "neon-lime", "neon-yellow", "neon-purple", "neon-orange", "neon-red", "neon-blue"],neonPrices:{"neon-mint": 120, "neon-magenta": 120, "neon-violet": 150, "neon-teal": 150, "neon-gold": 200, "neon-rose": 200, "neon-sky": 200, "neon-green": 200, "neon-sunset": 350, "neon-ocean": 350, "neon-candy": 400, "neon-fire": 400, "neon-galaxy": 450, "neon-rainbow": 500, "neon-royal": 600, "neon-ice": 450, "neon-lava": 500, "neon-aurora": 550, "neon-diamond": 700, "neon-flashoo": 1000}}, perks:{enabled:true,priceGold:500,priceGems:40,durationDays:30,quizBonusPct:50,dailyBoostGold:25,items:{vipBadge:true,nameGlow:true,exclusiveStickers:true,pinMessage:true,noSlowMode:true,songPriority:true,quizBonus:true,dailyBoost:true,vipEntrance:true}}, entrance:{enabled:true,sound:true,cooldownSec:90,prices:{royal:800,fire:600,neon:500,diamond:1000}}, fun:{battles:true,reactions:true,voiceCard:true,dailyTitles:true,radioPoints:true,roast:true,art:true,summary:true,exchange:true,invisiblePriceGold:400,battlePoints:50,radioRequestPoints:10,radioListenPoints:2,exchangePointsPerGold:10,exchangePointsPerGem:100,exchangeDailyCap:500}, ai: {enabled:true,instructions:''}, quiz: {enabled:true,auto:true,intervalSec:45,questionSec:30,gold:50,gems:2,points:20,category:'الكل',difficulty:'الكل'}, welcomeVideo: {enabled:false,id:'',title:'',text:'أهلا بيكم في فلاشوو شات',everyEntry:false}, detection:{enabled:true,minPower:90,geoIp:true,retentionDays:180}, images:{maxKb:650,moderation:false}, profileBackgrounds:{enabled:true,uploadEnabled:true,uploadPriceGold:500,uploadFreeForVip:true,free:["bg-royal","bg-night","bg-ocean","bg-rose","bg-forest","bg-sunset"],disabled:[],prices:{"bg-neon":250,"bg-galaxy":350,"bg-fire":350,"bg-diamond":500,"bg-candy":300,"bg-ice":300,"bg-lava":450,"bg-aurora":450,"bg-rainbow":600,"bg-flashoo":1000}} } };
+    sessions: [], guestBans: [], detection: [], geoCache: {}, imageQueue: [], gameLog: [], stories: [], newsPosts: [], reels: [], tiktoks: [], wallPosts: [], giftLog: [], recentJoiners: [], pinned: {}, quizBoard: {}, miloMemory: {}, settings: { allowGuests: true, allowRegistration: true, miloEnabled: true, site:{name:'شات فلاشووو',logo:'💬',color:'#d4a017',tagline:'غرفتك.. ناسك.. حكايتك 👑'}, maintenance:{enabled:false,message:'الشات في صيانة قصيرة دلوقتي، ارجع بعد شوية يا بطل 🛠️'}, antiSpam:{enabled:true,maxPer5s:6,slowSec:0,blockDuplicates:true,blockLinks:false}, features:{live:true,calls:true,games:true,shop:true,tiktok:true,ludo:true,xo:true}, boardGames:{xoGold:20,ludoGold:100,xoComputerGold:5,ludoComputerGold:25}, nameStyles:{enabled:true,priceGold:300,priceGems:25,freeForVip:true,allowFonts:true,allowGradient:true,allowGlow:true,allowBold:true,allowDecorations:true,neonEnabled:true,neonAllowAnimated:true,neonFree:["neon-pink", "neon-cyan", "neon-lime", "neon-yellow", "neon-purple", "neon-orange", "neon-red", "neon-blue"],neonPrices:{"neon-mint": 120, "neon-magenta": 120, "neon-violet": 150, "neon-teal": 150, "neon-gold": 200, "neon-rose": 200, "neon-sky": 200, "neon-green": 200, "neon-sunset": 350, "neon-ocean": 350, "neon-candy": 400, "neon-fire": 400, "neon-galaxy": 450, "neon-rainbow": 500, "neon-royal": 600, "neon-ice": 450, "neon-lava": 500, "neon-aurora": 550, "neon-diamond": 700, "neon-flashoo": 1000}}, perks:{enabled:true,priceGold:500,priceGems:40,durationDays:30,quizBonusPct:50,dailyBoostGold:25,items:{vipBadge:true,nameGlow:true,exclusiveStickers:true,pinMessage:true,noSlowMode:true,songPriority:true,quizBonus:true,dailyBoost:true,vipEntrance:true}}, entrance:{enabled:true,sound:true,cooldownSec:90,prices:{royal:800,fire:600,neon:500,diamond:1000}}, fun:{battles:true,reactions:true,voiceCard:true,dailyTitles:true,radioPoints:true,roast:true,art:true,summary:true,exchange:true,secretGifts:true,groupGifts:true,soundboard:true,giftPrices:{rose:5,balloon:20,cake:30,heart:10,crown:50,diamond:100,car:200,rocket:300,palace:500},groupGiftMultiplier:3,soundboardCooldownSec:10,soundboardPriceGold:0,invisiblePriceGold:400,battlePoints:50,radioRequestPoints:10,radioListenPoints:2,exchangePointsPerGold:10,exchangePointsPerGem:100,exchangeDailyCap:500}, ai: {enabled:true,instructions:''}, quiz: {enabled:true,auto:true,intervalSec:45,questionSec:30,gold:50,gems:2,points:20,category:'الكل',difficulty:'الكل'}, welcomeVideo: {enabled:false,id:'',title:'',text:'أهلا بيكم في فلاشوو شات',everyEntry:false}, detection:{enabled:true,minPower:90,geoIp:true,retentionDays:180}, images:{maxKb:650,moderation:false}, profileBackgrounds:{enabled:true,uploadEnabled:true,uploadPriceGold:500,uploadFreeForVip:true,free:["bg-royal","bg-night","bg-ocean","bg-rose","bg-forest","bg-sunset"],disabled:[],prices:{"bg-neon":250,"bg-galaxy":350,"bg-fire":350,"bg-diamond":500,"bg-candy":300,"bg-ice":300,"bg-lava":450,"bg-aurora":450,"bg-rainbow":600,"bg-flashoo":1000}} } };
 }
 let db = freshDb();
 let pgPool = null;
@@ -201,7 +202,13 @@ function funSettings(){const st=ownerSettings();
   st.images=Object.assign({maxKb:650,moderation:false},st.images||{});
   st.images.maxKb=Math.min(10240,Math.max(50,Math.floor(Number(st.images.maxKb)||650)));
   st.images.moderation=!!st.images.moderation;
-  st.fun=Object.assign({battles:true,reactions:true,voiceCard:true,dailyTitles:true,radioPoints:true,roast:true,art:true,summary:true,exchange:true,invisiblePriceGold:400,battlePoints:50,radioRequestPoints:10,radioListenPoints:2,exchangePointsPerGold:10,exchangePointsPerGem:100,exchangeDailyCap:500},st.fun||{});
+  st.fun=Object.assign({battles:true,reactions:true,voiceCard:true,dailyTitles:true,radioPoints:true,roast:true,art:true,summary:true,exchange:true,secretGifts:true,groupGifts:true,soundboard:true,groupGiftMultiplier:3,soundboardCooldownSec:10,soundboardPriceGold:0,invisiblePriceGold:400,battlePoints:50,radioRequestPoints:10,radioListenPoints:2,exchangePointsPerGold:10,exchangePointsPerGem:100,exchangeDailyCap:500},st.fun||{});
+  const f=st.fun;
+  f.giftPrices=Object.assign({rose:5,balloon:20,cake:30,heart:10,crown:50,diamond:100,car:200,rocket:300,palace:500},f.giftPrices||{});
+  for(const k of Object.keys(f.giftPrices))f.giftPrices[k]=Math.min(1000000,Math.max(0,Math.floor(Number(f.giftPrices[k])||0)));
+  f.groupGiftMultiplier=Math.min(100,Math.max(1,Number(f.groupGiftMultiplier)||3));
+  f.soundboardCooldownSec=Math.min(3600,Math.max(0,Math.floor(Number(f.soundboardCooldownSec)||0)));
+  f.soundboardPriceGold=Math.min(1000000,Math.max(0,Math.floor(Number(f.soundboardPriceGold)||0)));
   return st.fun;}
 function imageSettings(){const st=ownerSettings();
   st.images=Object.assign({maxKb:650,moderation:false},st.images||{});
@@ -798,7 +805,7 @@ function ownerSettings(){
   st.perks.items=Object.assign({vipBadge:true,nameGlow:true,exclusiveStickers:true,pinMessage:true,noSlowMode:true,songPriority:true,quizBonus:true,dailyBoost:true,vipEntrance:true},st.perks.items||{});
   st.entrance=Object.assign({enabled:true,sound:true,cooldownSec:90,prices:{royal:800,fire:600,neon:500,diamond:1000}},st.entrance||{});
   st.entrance.prices=Object.assign({royal:800,fire:600,neon:500,diamond:1000},st.entrance.prices||{});
-  st.fun=Object.assign({battles:true,reactions:true,voiceCard:true,dailyTitles:true,radioPoints:true,roast:true,art:true,summary:true,exchange:true,invisiblePriceGold:400,battlePoints:50,radioRequestPoints:10,radioListenPoints:2,exchangePointsPerGold:10,exchangePointsPerGem:100,exchangeDailyCap:500},st.fun||{});
+  st.fun=Object.assign({battles:true,reactions:true,voiceCard:true,dailyTitles:true,radioPoints:true,roast:true,art:true,summary:true,exchange:true,secretGifts:true,groupGifts:true,soundboard:true,groupGiftMultiplier:3,soundboardCooldownSec:10,soundboardPriceGold:0,invisiblePriceGold:400,battlePoints:50,radioRequestPoints:10,radioListenPoints:2,exchangePointsPerGold:10,exchangePointsPerGem:100,exchangeDailyCap:500},st.fun||{});
   return st;
 }
 function publicSettings(){const st=ownerSettings();profileBgSettings();return {site:st.site,maintenance:st.maintenance,
@@ -810,7 +817,7 @@ function adminStats(){
   const now=Date.now(), day=86400000, byRank={};
   db.users.forEach(u=>byRank[u.rank]=(byRank[u.rank]||0)+1);
   const online=[...clients].filter(c=>c.user);
-  return {version:'v3.10.10',uptimeSec:Math.floor(process.uptime()),
+  return {version:'v3.10.11',uptimeSec:Math.floor(process.uptime()),
     users:db.users.length,byRank,online:online.length,
     onlineGuests:online.filter(c=>c.user.rank==='guest').length,
     rooms:db.rooms.length,messages:(db.messages||[]).length,privates:(db.privates||[]).length,
@@ -915,12 +922,60 @@ function publishQueuedImage(item){
 
 const app = express();
 app.use(express.json({ limit: '16mb' })); // صورة لحد 10 ميجا بعد base64
-app.use(express.static(path.join(__dirname, 'public')));
+// 🪶 خفيف على النت الضعيف: ضغط gzip للصفحة وردود JSON + كاش وETag (304 من غير تحميل)
+const _indexFile=path.join(__dirname,'public','index.html');
+let _indexCache={mtime:0,raw:null,gz:null,etag:''};
+function indexHtml(){
+  const st=fs.statSync(_indexFile);
+  if(_indexCache.mtime!==st.mtimeMs){
+    const raw=fs.readFileSync(_indexFile);
+    _indexCache={mtime:st.mtimeMs,raw,gz:zlib.gzipSync(raw,{level:9}),
+      etag:'"'+crypto.createHash('sha1').update(raw).digest('hex').slice(0,20)+'"'};
+  }
+  return _indexCache;
+}
+app.use((req,res,next)=>{
+  if(req.method==='GET'&&(req.path==='/'||req.path==='/index.html')){
+    try{
+      const c=indexHtml();
+      res.set('Content-Type','text/html; charset=utf-8');
+      res.set('Cache-Control','no-cache');
+      res.set('ETag',c.etag); res.set('Vary','Accept-Encoding');
+      if(req.headers['if-none-match']===c.etag)return res.status(304).end();
+      if(/\bgzip\b/.test(req.headers['accept-encoding']||'')){
+        res.set('Content-Encoding','gzip'); return res.send(c.gz);
+      }
+      return res.send(c.raw);
+    }catch(e){/* كمّل للستاتيك */}
+  }
+  // ضغط ردود JSON الكبيرة بس
+  if(/\bgzip\b/.test(req.headers['accept-encoding']||'')){
+    const origJson=res.json.bind(res);
+    res.json=(obj)=>{
+      try{
+        const body=Buffer.from(JSON.stringify(obj));
+        if(body.length>1024&&!res.headersSent){
+          res.set('Content-Type','application/json; charset=utf-8');
+          res.set('Content-Encoding','gzip'); res.set('Vary','Accept-Encoding');
+          return res.send(zlib.gzipSync(body,{level:6}));
+        }
+      }catch(e){}
+      return origJson(obj);
+    };
+  }
+  next();
+});
+app.use(express.static(path.join(__dirname, 'public'),{maxAge:'1d',etag:true}));
 
 app.get('/api/bootstrap', (req, res) => {
+  if(req.query.lite){ // تحديث خفيف لصفحة الدخول: غرف واسم الموقع بس
+    const st=ownerSettings();
+    return res.json({lite:true,version:'v3.10.11',rooms:publicRooms(),
+      site:st.site,maintenance:st.maintenance,allowRegistration:st.allowRegistration});
+  }
   res.json({ ownerExists: db.users.some(u => u.rank === 'malik'), ownerNick: OWNER_NICK,
-    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.10',
-    ...publicSettings(), welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null, settings:publicSettings(), voiceRooms:voiceList() });
+    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.11',
+    ...publicSettings(), welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null, voiceRooms:voiceList() });
 });
 
 app.get('/api/img/:id/:kind', (req, res) => {
@@ -931,9 +986,13 @@ app.get('/api/img/:id/:kind', (req, res) => {
   if (!v || !String(v).startsWith('data:')) return res.status(404).end();
   const m = String(v).match(/^data:(image\/[a-z+]+);base64,([\s\S]+)$/);
   if (!m) return res.status(404).end();
+  const buf=Buffer.from(m[2], 'base64');
+  const etag='"'+crypto.createHash('sha1').update(buf).digest('hex').slice(0,20)+'"';
   res.set('Content-Type', m[1]);
-  res.set('Cache-Control', 'public, max-age=86400');
-  res.send(Buffer.from(m[2], 'base64'));
+  res.set('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800');
+  res.set('ETag', etag);
+  if(req.headers['if-none-match']===etag)return res.status(304).end();
+  res.send(buf);
 });
 
 app.post('/api/claim-owner', (req, res) => {
@@ -1505,7 +1564,7 @@ app.post('/api/stickers',(req,res)=>{
   else if(tab)list=list.filter(x=>x.cat===tab||x.tab===tab);
   if(q){const nq=normLoose(q);list=list.filter(x=>normLoose(x.name).includes(nq)||normLoose(x.content).includes(nq)||x.content.includes(q));}
   const tabOrder=['وجوه','عربية','احتفال','تيجان','حب','رقص'];
-  res.json({total:STICKERS.length,tabs:tabOrder,tabCounts:Object.fromEntries(tabOrder.map(t=>[t,STICKERS.filter(x=>x.cat===t).length])),stickers:list.slice(0,400),
+  res.json({total:STICKERS.length,tabs:tabOrder,tabCounts:Object.fromEntries(tabOrder.map(t=>[t,STICKERS.filter(x=>x.cat===t).length])),stickers:list.slice(Math.max(0,Math.floor(Number(req.body.offset)||0)),Math.max(0,Math.floor(Number(req.body.offset)||0))+Math.min(400,Math.max(24,Math.floor(Number(req.body.limit)||120)))),listTotal:list.length,
     favStickers:me.favStickers||[],recentStickers:me.recentStickers||[],premium:isPremium(me)});
 });
 const SHOP=[
@@ -2091,7 +2150,7 @@ app.post('/api/profile-view',(req,res)=>{
   const _selfOrMalik = me.id===u.id || me.rank==='malik';
   const friends=(!_selfOrMalik&&u.showFriends===false)?[]:db.friends.filter(f=>f.status==='accepted'&&(f.a===u.id||f.b===u.id))
     .map(f=>db.users.find(x=>x.id===(f.a===u.id?f.b:f.a))).filter(Boolean).map(publicUser);
-  const gifts=(!_selfOrMalik&&u.showGifts===false)?[]:(db.giftLog||[]).filter(g=>g.to===u.nick||g.from===u.nick).slice(-50).reverse();
+  const gifts=(!_selfOrMalik&&u.showGifts===false)?[]:(db.giftLog||[]).filter(g=>g.to===u.nick||g.from===u.nick).slice(-50).reverse().map(g=>{const x={...g};if(!(me.rank==='malik'||g.from===me.nick||g.to===me.nick))delete x.secretMessage;return x;});
   res.json({user:{...publicUser(u),voiceCard:u.voiceCard||'',voiceCardDur:u.voiceCardDur||0},likedByMe:(u.likes||[]).includes(me.id),friends,gifts,
     achievements:(u.achievements||[]).map(id=>({id,...ACHIEVEMENTS[id]})),
     badges:(u.achievements||[]).map(id=>ACHIEVEMENTS[id]).filter(Boolean),
@@ -2631,10 +2690,14 @@ app.post('/api/admin', (req, res) => {
   if (action === 'setFunSettings') {
     if (me.rank!=='malik') return res.status(403).json({error:'إعدادات المرح والأسعار للمالك بس 👑'});
     const f=funSettings();
-    for(const k of ['battles','reactions','voiceCard','dailyTitles','radioPoints','roast','art','summary','exchange'])
+    for(const k of ['battles','reactions','voiceCard','dailyTitles','radioPoints','roast','art','summary','exchange','secretGifts','groupGifts','soundboard'])
       if(req.body[k]!==undefined)f[k]=!!req.body[k];
-    for(const k of ['invisiblePriceGold','battlePoints','radioRequestPoints','radioListenPoints','exchangePointsPerGold','exchangePointsPerGem','exchangeDailyCap'])
+    for(const k of ['invisiblePriceGold','battlePoints','radioRequestPoints','radioListenPoints','exchangePointsPerGold','exchangePointsPerGem','exchangeDailyCap','soundboardCooldownSec','soundboardPriceGold'])
       if(req.body[k]!==undefined)f[k]=Math.min(1000000,Math.max(0,Math.floor(Number(req.body[k])||0)));
+    if(req.body.groupGiftMultiplier!==undefined)f.groupGiftMultiplier=Math.min(100,Math.max(1,Number(req.body.groupGiftMultiplier)||3));
+    if(req.body.giftPrices&&typeof req.body.giftPrices==='object')
+      for(const k of Object.keys(req.body.giftPrices))if(GIFTS[k])
+        f.giftPrices[k]=Math.min(1000000,Math.max(0,Math.floor(Number(req.body.giftPrices[k])||0)));
     modLog(me,'setFunSettings',JSON.stringify(f));save();
     broadcastAll({type:'settings',settings:publicSettings()});
     return res.json({ok:true,funSettings:f});
@@ -3990,8 +4053,19 @@ function handleTalk(ws,me,m){
 const rpsState = new Map(); // key nickA|nickB sorted -> {choices:{}, room}
 const RPS_BEATS = { 'حجر': 'مقص', 'ورقة': 'حجر', 'مقص': 'ورقة' };
 
-const GIFTS = { rose: { icon: '🌹', name: 'وردة', price: 5 }, heart: { icon: '❤️', name: 'قلب', price: 10 },
-  crown: { icon: '👑', name: 'تاج', price: 50 }, car: { icon: '🚗', name: 'سيارة', price: 200 }, palace: { icon: '🏰', name: 'قصر', price: 500 } };
+const GIFTS = { rose: { icon: '🌹', name: 'وردة', price: 5 }, balloon: { icon: '🎈', name: 'بالونة', price: 20 },
+  cake: { icon: '🎂', name: 'تورتة', price: 30 }, heart: { icon: '❤️', name: 'قلب', price: 10 },
+  crown: { icon: '👑', name: 'تاج', price: 50 }, diamond: { icon: '💎', name: 'ألماسة', price: 100 },
+  car: { icon: '🚗', name: 'سيارة', price: 200 }, rocket: { icon: '🚀', name: 'صاروخ', price: 300 },
+  palace: { icon: '🏰', name: 'قصر', price: 500 } };
+function giftPrice(id){const f=funSettings();return (f.giftPrices&&f.giftPrices[id]!==undefined)?f.giftPrices[id]:(GIFTS[id]?GIFTS[id].price:0);}
+// مؤثرات صوتية مولّدة بالكامل في المتصفح (WebAudio) — مافيش أي مقطع من فيلم أو تسجيل محمي
+const SOUNDBOARD = { clap:{icon:'👏',name:'تصفيق'}, shock:{icon:'😱',name:'صدمة'}, laugh:{icon:'😂',name:'ضحكة'},
+  tabla:{icon:'🥁',name:'طبلة بلدي'}, zaghrouta:{icon:'🎉',name:'زغروطة'}, whistle:{icon:'🎵',name:'صفارة إعجاب'},
+  drumroll:{icon:'🪘',name:'دقة طبل'}, boing:{icon:'🌀',name:'بونج'}, sad:{icon:'🎺',name:'واه واه واه'},
+  yaSalam:{icon:'🌟',name:'يا سلااام'}, ehDa:{icon:'🤨',name:'إيه ده؟!'}, khalas:{icon:'✋',name:'خلاص بقى'},
+  fanfare:{icon:'🏆',name:'سلام ملكي'}, heartbeat:{icon:'💓',name:'دقة قلب'} };
+const soundFxLast = new Map(); // userId -> ts (حد زمني ضد الإزعاج)
 const REACTIONS = ['🔥','😂','💥','👑','❤️','👍','😮']; // نار ضحك قصف تاج
 
 
@@ -4459,7 +4533,7 @@ function handleArt(ws,me,text){
   broadcastRoom(ws.room,{type:'msg',...msg});
   return true;
 }
-// v3.10.10: «إيه اللي فاتني» خاص بالعضو اللي طلبه بس — الطلب نفسه ما يتنشرش في العام،
+// v3.10.11: «إيه اللي فاتني» خاص بالعضو اللي طلبه بس — الطلب نفسه ما يتنشرش في العام،
 // والملخص بيتبعت على سوكيت الطالب لوحده في لوحة خاصة، ومش بيتحفظ في رسائل الغرفة ولا الخاص.
 const missedSummaryLast = new Map();
 function isMissedSummaryRequest(text, miloContext){
@@ -4739,6 +4813,41 @@ wss.on('connection', (ws, req) => {
         song:cur?{id:cur.id,title:cur.title,from:cur.from,url:cur.url,ytId:cur.ytId}:null});
       return;
     }
+    if (m.type === 'soundFx') {
+      const f=funSettings();
+      if(f.soundboard===false&&!isMalik(me)){send(ws,{type:'error',text:'🎛️ المؤثرات الصوتية مقفولة من المالك دلوقتي'});return;}
+      const snd=SOUNDBOARD[m.sound];
+      if(!snd){send(ws,{type:'error',text:'صوت مش موجود 🎛️'});return;}
+      if(me.mutedUntil&&me.mutedUntil>Date.now()){send(ws,{type:'error',text:'انت مكتوم مؤقتا من الإدارة'});return;}
+      const nowFx=Date.now(), cd=(f.soundboardCooldownSec||0)*1000;
+      const lastFx=soundFxLast.get(me.id)||0;
+      if(cd&&nowFx-lastFx<cd&&!isMalik(me)){
+        send(ws,{type:'error',text:'🎛️ استنى '+Math.ceil((cd-(nowFx-lastFx))/1000)+' ثانية قبل الصوت الجاي، عشان ما نزعجش الغرفة'});return;}
+      const fxPrice=f.soundboardPriceGold||0;
+      if(fxPrice>0){
+        if(me.rank==='guest'){send(ws,{type:'error',text:'المؤثرات بالدهب للعضو المسجل بس 🎛️'});return;}
+        if(!canAfford(me,fxPrice)){send(ws,{type:'error',text:'دهبك مش كفاية، الصوت بـ '+fxPrice+' دهب'});return;}
+        spendGold(me,fxPrice); save(); send(ws,{type:'me',user:privateUser(me)});
+      }
+      soundFxLast.set(me.id,nowFx);
+      broadcastRoom(ws.room,{type:'soundFx',room:ws.room,sound:m.sound,icon:snd.icon,name:snd.name,
+        from:publicUser(me),ts:nowFx});
+      return;
+    }
+    if (m.type === 'openGift') {
+      const g=(db.giftLog||[]).find(x=>x.id===m.giftId);
+      if(!g||!g.secretMessage){send(ws,{type:'error',text:'الهدية دي مافيهاش رسالة مخفية 🎁'});return;}
+      const mine=g.toId?g.toId===me.id:g.to===me.nick;
+      if(!g.group&&!mine&&g.from!==me.nick&&!isMalik(me)){
+        send(ws,{type:'error',text:'🔒 الرسالة المخفية دي لصاحب الهدية بس، هو اللي يضغط ويفتحها'});return;}
+      const firstOpen=!g.opened;
+      g.opened=true; g.openedBy=me.nick; g.openedAt=Date.now(); save();
+      const payload={type:'giftOpened',giftId:g.id,room:g.room||ws.room,from:g.from,to:g.to,group:!!g.group,
+        icon:g.icon,name:g.name,secretMessage:g.secretMessage,openedBy:me.nick,firstOpen,ts:Date.now()};
+      if(g.group)broadcastRoom(g.room||ws.room,payload);
+      else for(const c of clients)if(c.user&&(c.user.id===me.id))send(c,payload);
+      return;
+    }
     if (['msg', 'whisper', 'private', 'gift'].includes(m.type)) {
       if (m.type === 'msg' && !m.sticker && !m.stickerId && !m.image && !m.audio && isMissedSummaryRequest(m.text)) { summaryLast10(ws, me); return; }
       if (me.mutedUntil && me.mutedUntil > Date.now()) { send(ws, { type: 'error', text: 'انت مكتوم مؤقتا من الإدارة' }); return; }
@@ -4875,18 +4984,34 @@ wss.on('connection', (ws, req) => {
         return;
       }
       const targets = [...clients].filter(c => c.user && (person ? c.user.id === person.id : c.user.nick === targetNick));
-      if (!targets.length && m.type !== 'private') { send(ws, { type: 'error', text: targetNick + ' مش متصل دلوقتي' }); return; }
+      if (!targets.length && m.type !== 'private' && !(m.type==='gift'&&m.group)) { send(ws, { type: 'error', text: targetNick + ' مش متصل دلوقتي' }); return; }
       if (m.type === 'gift') {
         const g = GIFTS[m.gift];
         if (!g) return;
-        if (!canAfford(me, g.price)) { send(ws, { type: 'error', text: 'دهبك مش كفاية، الهدية دي بـ ' + g.price + ' دهب' }); return; }
-        spendGold(me, g.price); // المالك ما بيتصرفش من كنزه ∞
-        if (tUser) { if (!isMalik(tUser)) tUser.gold = (tUser.gold || 0) + g.price;
-          notify(tUser.id, 'gift', me.nick + ' أهداك ' + g.name + ' ' + g.icon); }
-        db.giftLog=db.giftLog||[];db.giftLog.push({id:crypto.randomUUID(),from:me.nick,to:targetNick,icon:g.icon,name:g.name,price:g.price,ts:now});
+        const f=funSettings();
+        const group=!!m.group;
+        if(group&&f.groupGifts===false&&!isMalik(me)){send(ws,{type:'error',text:'🎁 الهدايا الجماعية مقفولة من المالك دلوقتي'});return;}
+        const secret=String(m.secretMessage||'').trim().slice(0,200);
+        if(secret&&f.secretGifts===false&&!isMalik(me)){send(ws,{type:'error',text:'🔒 الرسالة المخفية مقفولة من المالك دلوقتي'});return;}
+        if(secret&&bannedHit(secret)){send(ws,{type:'error',text:'في كلمة محظورة في الرسالة المخفية وما اتبعتتش'});return;}
+        if(!group&&person&&person.id===me.id){send(ws,{type:'error',text:'ما ينفعش تهدي نفسك يا بطل 🎁'});return;}
+        const base=giftPrice(m.gift);
+        const price=group?Math.round(base*(f.groupGiftMultiplier||3)):base;
+        if (!canAfford(me, price)) { send(ws, { type: 'error', text: 'دهبك مش كفاية، الهدية دي بـ ' + price + ' دهب' }); return; }
+        spendGold(me, price); // المالك ما بيتصرفش من كنزه ∞
+        const toNick=group?'الغرفة كلها 🎉':targetNick;
+        if (!group&&tUser) { if (!isMalik(tUser)) tUser.gold = (tUser.gold || 0) + base;
+          notify(tUser.id, 'gift', me.nick + ' أهداك ' + g.name + ' ' + g.icon+(secret?' ومعاها رسالة مخفية 🔒 دوس عليها في الغرفة عشان تفتحها':'')); }
+        const giftId=crypto.randomUUID();
+        db.giftLog=db.giftLog||[];db.giftLog.push({id:giftId,from:me.nick,fromId:me.id,to:toNick,
+          toId:group?'':(person?person.id:''),icon:g.icon,name:g.name,price,group,room:ws.room,
+          secretMessage:secret,opened:false,ts:now});
+        if(db.giftLog.length>1000)db.giftLog=db.giftLog.slice(-1000);
         save();
-        broadcastRoom(ws.room, { type: 'gift', room: ws.room, from: publicUser(me), to: targetNick,
-          icon: g.icon, name: g.name, price: g.price, big:g.price>=200, ts: now });
+        // الرسالة المخفية ما بتتبعتش في البث أبدا — بتتفتح بس لما صاحبها يضغط
+        broadcastRoom(ws.room, { type: 'gift', giftId, room: ws.room, from: publicUser(me), to: toNick,
+          toId:group?'':(person?person.id:''), icon: g.icon, name: g.name, price, group,
+          hasSecret:!!secret, big:group||price>=200, ts: now });
         send(ws, { type: 'me', user: privateUser(me) });
         return;
       }
@@ -4959,5 +5084,5 @@ function normalizeDb(){
 }
 loadDb().then(() => { normalizeDb(); pruneDb(); save();
   setInterval(()=>{ try{ pruneDb(); }catch(e){ console.error('prune',e.message); } }, 30*60*1000).unref();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.10.10 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.10.11 شغال على بورت ' + PORT));
 });
