@@ -1,4 +1,4 @@
-// فلاشوو شات v3.10.2 — تأثيرات دخول ملكية VIP Entrance 👑 · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.10.3 — ميلو تنزل الفيديو مشغل بس 🎬 · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -416,7 +416,7 @@ function geoLookup(ip){
   const ctrl=new AbortController(); const timer=setTimeout(()=>ctrl.abort(),2500);
   // GeoIP مجاني من غير مفتاح: بنبعت الآي بي العام بس عشان نعرف الدولة، والمصدر بيظهر في الكشف
   fetch('http://ip-api.com/json/'+encodeURIComponent(ip)+'?fields=status,country,countryCode',
-    {signal:ctrl.signal,headers:{'User-Agent':'flashoo-chat/3.10.2'}})
+    {signal:ctrl.signal,headers:{'User-Agent':'flashoo-chat/3.10.3'}})
     .then(r=>r.json()).then(j=>{
       if(j&&j.status==='success'&&/^[A-Z]{2}$/.test(String(j.countryCode||''))){
         const rec={countryCode:String(j.countryCode).toUpperCase(),
@@ -617,7 +617,7 @@ function adminStats(){
   const now=Date.now(), day=86400000, byRank={};
   db.users.forEach(u=>byRank[u.rank]=(byRank[u.rank]||0)+1);
   const online=[...clients].filter(c=>c.user);
-  return {version:'v3.10.2',uptimeSec:Math.floor(process.uptime()),
+  return {version:'v3.10.3',uptimeSec:Math.floor(process.uptime()),
     users:db.users.length,byRank,online:online.length,
     onlineGuests:online.filter(c=>c.user.rank==='guest').length,
     rooms:db.rooms.length,messages:(db.messages||[]).length,privates:(db.privates||[]).length,
@@ -664,7 +664,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 app.get('/api/bootstrap', (req, res) => {
   res.json({ ownerExists: db.users.some(u => u.rank === 'malik'), ownerNick: OWNER_NICK,
-    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.2',
+    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.3',
     ...publicSettings(), welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null, settings:publicSettings(), voiceRooms:voiceList() });
 });
 
@@ -1831,7 +1831,7 @@ app.get('/api/backup', (req, res) => {
   const me = userByToken(req.headers['x-token'] || req.query.token || '');
   if (!me || me.rank !== 'malik') return res.status(403).json({ error: 'النسخة الاحتياطية للمالك بس' });
   res.setHeader('Content-Disposition', 'attachment; filename="flashoo-chat-backup.json"');
-  res.json({ exportedAt: new Date().toISOString(), version: 'v3.10.2', db: {...db, sessions: []} });
+  res.json({ exportedAt: new Date().toISOString(), version: 'v3.10.3', db: {...db, sessions: []} });
 });
 
 app.post('/api/restore',(req,res)=>{
@@ -2591,9 +2591,16 @@ function miloLine(nick){
 }
 const MILO_USER = { nick: 'ميلو 🤖', rank: 'member', rankLabel: 'بوت', rankDisplay: 'بوت',
   badge: '🤖', color: '#c2185b', level: 50, avatar: '', fontColor: '', fontSize: 16 };
-function miloSay(room, text) {
-  broadcastRoom(room, { type: 'msg', id: crypto.randomUUID(), room, from: MILO_USER,
-    text, sticker: '', image: '', reactions: {}, ts: Date.now() });
+function miloSay(room, text, yt) {
+  // v3.10.3: لو الرد فيه رابط يوتيوب يتحول لمشغل مضمّن بس، من غير رابط خام ولا عنوان طويل
+  let cleanText=String(text||''), ytObj=(yt&&/^[\w-]{6,20}$/.test(yt.id||''))?{id:yt.id}:null;
+  if(!ytObj){const id=ytIdOf(cleanText); if(id)ytObj={id};}
+  if(ytObj)cleanText=cleanText.replace(/https?:\/\/[^\s]+/g,'').replace(/\s{2,}/g,' ').trim().slice(0,80);
+  const msg={ type: 'msg', id: crypto.randomUUID(), room, from: MILO_USER,
+    text: cleanText, sticker: '', image: '', audio:'', format:null, quote:null,
+    yt: ytObj, reactions: {}, ts: Date.now() };
+  if(ytObj){db.messages.push(msg); if(db.messages.length>2000)db.messages=db.messages.slice(-2000); save();}
+  broadcastRoom(room, msg);
 }
 function miloReply(room, toNick) {
   setTimeout(() => miloSay(room, miloLine(toNick)), 700);
@@ -3008,7 +3015,7 @@ function miloLocalBrain(room, me, text) {
   if (/لخص|ملخص|ايه اللي حصل|فاتني ايه/.test(t)) { mem.lastTopic='ملخص'; return roomSummary(room); }
   if (/نكته|ضحكني|هزر/.test(t)) { mem.lastTopic='نكت'; return pickVaried(nick, MILO_JOKES) + ' — عايز واحدة تانية يا ' + nick + '؟'; }
   if (/اغنيه|اغنية|رشح.*اغن|اسمع ايه/.test(t)) { mem.lastTopic='أغاني';
-    return '🎵 يا ' + nick + ' جرب دي: ' + pickVaried(nick, MILO_SONGS) + ' — دوس يوتيوب 📺 واكتب اسمها وهتشتغل'; }
+    return '🎵 يا ' + nick + ' جرب دي: ' + pickVaried(nick, MILO_SONGS) + ' — اكتب «ميلو هاتي فيديو» واسمها وأنا أنزلهولك مشغل في الغرفة 🎬'; }
   if (/فكره فيديو|افكار فيديو/.test(t)) { mem.lastTopic='فيديو';
     return '🎬 فكرة فيديو ليك يا ' + nick + ': ' + pickVaried(nick, MILO_VIDEO_IDEAS); }
   if (/زعلان|حزين|تعبان|مضايق|مخنوق|وحيد/.test(t)) { mem.mood='زعلان'; mem.lastTopic='فضفضة';
@@ -3098,8 +3105,11 @@ async function miloRespondPrivate(me, text) {
   try { reply = await miloAiBrain(quizRoom()?.id || '', me, text); } catch {}
   if (!reply) reply = miloLocalBrain('', me, text);
   save();
+  const _ytId=ytIdOf(reply);
   const payload = { type:'private', id: crypto.randomUUID(), room:'', from: MILO_USER, fromId:'milo',
-    to: me.nick, toId: me.id, text: reply, quote:null, sticker:'', audio:'', ts: Date.now() };
+    to: me.nick, toId: me.id,
+    text: _ytId?String(reply).replace(/https?:\/\/[^\s]+/g,'').replace(/\s{2,}/g,' ').trim().slice(0,80):reply,
+    quote:null, sticker:'', audio:'', yt:_ytId?{id:_ytId}:null, ts: Date.now() };
   db.privates = db.privates || []; db.privates.push(payload); save();
   for (const c of clients) if (c.user && c.user.id === me.id) send(c, payload);
 }
@@ -3228,27 +3238,44 @@ function executeTypedCommand(ws,me,text){
   return true;
 }
 
-// ميلو تجيب الأغنية من يوتيوب: «ميلو اغنية X» / «ميلو شغلي X» في العام أو الخاص
+// ميلو تجيب الأغنية/الفيديو من يوتيوب: «ميلو اغنية X» / «ميلو هاتي فيديو X» في العام أو الخاص
 function parseMiloSongRequest(text){
   const raw=String(text||'').trim();
   if(!raw.includes('ميلو'))return null;
   let rest=raw.replace(/@?ميلو\s*(?:🤖)?/gu,' ').replace(/\s+/g,' ').trim();
   const n=normAnswer(rest);
-  const verbs=['رشحي اغنيه','رشح اغنيه','هاتي اغنيه','هات اغنيه','جيبي اغنيه','جيب اغنيه',
-    'عايز اغنيه','عاوز اغنيه','بدي اغنيه','ابغي اغنيه','نفسي في اغنيه','شغلي اغنيه','شغل اغنيه',
-    'سمعينا اغنيه','سمعني اغنيه','عايز اسمع','عاوز اسمع','بدي اسمع','نفسي اسمع','اسمع اغنيه','ابحثي عن اغنيه','دوري علي اغنيه','اغنيه','اغنية',
-    'شغليلي','شغلي','شغل','سمعينا','سمعني','هاتي','جيبي'];
-  for(const v of verbs){
-    const nv=normAnswer(v);
-    if(n===nv)return {query:''};
-    if(n.startsWith(nv+' ')){
-      // شيل كلمات الأمر من أول النص الأصلي بنفس عدد الكلمات
-      const words=rest.split(' ');
-      let q=words.slice(v.split(' ').length).join(' ').trim()
-        .replace(/^(لي|لينا|يا|من فضلك|لو سمحتي)\s+/,'').trim();
-      if(/^(ايه|إيه|ما|مين|ليه|ازاي)\b/.test(q))return null; // سؤال مش طلب تشغيل
-      return {query:q.slice(0,120)};
+  const mediaWords=['فيديو','فديو','كليب','مقطع','يوتيوب'];
+  const songWords=['اغنيه','اغنية','اغنيات'];
+  const verbs=['رشحي','رشح','هاتي','هات','جيبي','جيب','عايز','عاوز','بدي','ابغي','نفسي في','شغلي','شغل','سمعينا','سمعني','ابحثي عن','دوري علي','نزلي','نزل','اعرضي','اعرض','وريني','فرجيني','شغليلي'];
+  const stripWords=(str,count)=>str.split(' ').slice(count).join(' ').trim()
+    .replace(/^(لي|لينا|يا|من فضلك|لو سمحتي)\s+/,'').trim();
+  const checkQ=q=>{
+    if(/^(ايه|إيه|ما|مين|ليه|ازاي)\b/.test(q))return null; // سؤال مش طلب تشغيل
+    return q.slice(0,120);
+  };
+  // «فيديو X» / «اغنية X» على طول، أو «هاتي فيديو X» / «عايز اغنية X»
+  for(const kindWords of [['video',mediaWords],['song',songWords]]){
+    const kind=kindWords[0];
+    for(const w of kindWords[1]){
+      const nw=normAnswer(w);
+      if(n===nw)return {query:'',kind};
+      if(n.startsWith(nw+' ')){const q=checkQ(stripWords(rest,1)); return q===null?null:{query:q,kind};}
+      for(const v of verbs){
+        const nv=normAnswer(v);
+        if(n===nv+' '+nw)return {query:'',kind};
+        if(n.startsWith(nv+' '+nw+' ')){
+          const q=checkQ(stripWords(rest,v.split(' ').length+1));
+          return q===null?null:{query:q,kind};
+        }
+      }
     }
+  }
+  // أفعال تشغيل/سماع من غير كلمة فيديو/اغنية: «ميلو شغلي X» = أغنية زي قبل كده
+  const playVerbs=['شغليلي','شغلي','شغل','سمعينا','سمعني','عايز اسمع','عاوز اسمع','بدي اسمع','نفسي اسمع','اسمع'];
+  for(const v of playVerbs){
+    const nv=normAnswer(v);
+    if(n===nv)return {query:'',kind:'song'};
+    if(n.startsWith(nv+' ')){const q=checkQ(stripWords(rest,v.split(' ').length)); return q===null?null:{query:q,kind:'song'};}
   }
   return null;
 }
@@ -3259,21 +3286,22 @@ const MILO_SONG_LINES=[
   '✨ طلبك أوامر يا {n}، «{t}» وصلت من يوتيوب وحطيتها في الراديو، سهرة حلوة 🎵',
   '🎶 يا سلام على ذوقك يا {n}، «{t}» قدامك تشتغل على طول، وفي قائمة الراديو كمان 📻',
 ];
-function miloSongSay(room,me,text,isPrivate){
+function miloSongSay(room,me,text,isPrivate,yt){
+  const ytObj=(yt&&/^[\w-]{6,20}$/.test(yt.id||''))?{id:yt.id}:null;
   if(isPrivate){
     const payload={type:'private',id:crypto.randomUUID(),room:'',from:MILO_USER,fromId:'milo',
-      to:me.nick,toId:me.id,text,quote:null,sticker:'',audio:'',ts:Date.now()};
+      to:me.nick,toId:me.id,text,quote:null,sticker:'',audio:'',yt:ytObj,ts:Date.now()};
     db.privates=db.privates||[]; db.talkRequests=db.talkRequests||[];db.privates.push(payload);save();
     for(const c of clients)if(c.user&&c.user.id===me.id)send(c,payload);
   }else{
     const msg={id:crypto.randomUUID(),room,from:MILO_USER,text,sticker:'',image:'',audio:'',
-      format:null,reactions:{},quote:null,ts:Date.now()};
+      format:null,reactions:{},quote:null,yt:ytObj,ts:Date.now()};
     db.messages.push(msg);
     if(db.messages.length>2000)db.messages=db.messages.slice(-2000);
     save();broadcastRoom(room,{type:'msg',...msg});
   }
 }
-async function miloSongRequest(room,me,query,isPrivate){
+async function miloSongRequest(room,me,query,isPrivate,kind){
   if(db.settings&&db.settings.miloEnabled===false)return;
   const now=Date.now(), wait=RANKS[me.rank].power>=80?5000:15000;
   if(now-(miloSongRate.get(me.id)||0)<wait){
@@ -3283,13 +3311,15 @@ async function miloSongRequest(room,me,query,isPrivate){
   miloSongRate.set(me.id,now);
   broadcastRoom(room,{type:'typing',nick:'ميلو 🤖'});
   let q=String(query||'').trim();
+  const isVideo=kind==='video';
+  if(!q&&isVideo){miloSongSay(room,me,'🎬 قولي اسم الفيديو يا '+me.nick+' وأنا أجيبهولك على طول',isPrivate);return;}
   if(!q)q=pickVaried(me.nick,MILO_SONGS).replace(/[🎵🌹☕🎻✨💖]/g,'').trim();
   if(bannedHit(q)){
-    miloSongSay(room,me,'🎵 دي مش هقدر أجيبها يا '+me.nick+'، اطلب أغنية تانية',isPrivate);return;
+    miloSongSay(room,me,'🎵 دي مش هقدر أجيبها يا '+me.nick+'، اطلب '+(isVideo?'فيديو تاني':'أغنية تانية'),isPrivate);return;
   }
   let song=null;
   const directId=ytIdOf(q);
-  if(directId)song={id:directId,title:'أغنية طلبها '+me.nick,url:'https://www.youtube.com/watch?v='+directId};
+  if(directId)song={id:directId,title:(isVideo?'فيديو طلبه ':'أغنية طلبها ')+me.nick,url:'https://www.youtube.com/watch?v='+directId};
   else{
     try{const results=await searchYouTube(q);song=results[0]||null;}catch(e){song=null;}
   }
@@ -3301,18 +3331,19 @@ async function miloSongRequest(room,me,query,isPrivate){
   }
   const entry={id:crypto.randomUUID(),title:song.title||q,url:song.url||('https://www.youtube.com/watch?v='+song.id),
     ytId:song.id,from:me.nick,played:false,via:'milo',ts:Date.now()};
-  db.songs.push(entry);
+  if(!isVideo)db.songs.push(entry); // الفيديو مشغل بس، ما يدخلش قائمة الراديو
   if(me.rank!=='guest'){me.stats=me.stats||{};me.stats.songs=(me.stats.songs||0)+1;
     if(me.stats.songs>=5)grantAchievement(me,'song_star');
     completeChallenge(me,'song',room);}
-  save();broadcastAll({type:'songs',songs:db.songs.slice(-30)});
-  const st=radioState.get(room);
+  save();if(!isVideo)broadcastAll({type:'songs',songs:db.songs.slice(-30)});
+  const st=isVideo?null:radioState.get(room);
   if(st&&st.on){const queue=radioQueue();
     const cur=queue.length?queue[((st.index%queue.length)+queue.length)%queue.length]:null;
     broadcastRoom(room,{type:'radio',room,on:true,by:st.by,index:st.index,total:queue.length,
       song:cur?{id:cur.id,title:cur.title,from:cur.from,url:cur.url,ytId:cur.ytId}:null});}
-  const line=pickVaried(me.nick,MILO_SONG_LINES).replace('{n}',me.nick).replace('{t}',entry.title);
-  miloSongSay(room,me,line+'\n'+entry.url,isPrivate);
+  // v3.10.3 طلب احمد: بس الفيديو/المشغل، سطر قصير بالكتير، من غير رابط خام ولا عنوان طويل
+  const line=isVideo?('🎬 حاضر يا '+me.nick+' 👇'):('🎵 حاضر يا '+me.nick+' 👇');
+  miloSongSay(room,me,line,isPrivate,{id:entry.ytId});
 }
 
 
@@ -4267,7 +4298,7 @@ wss.on('connection', (ws, req) => {
           broadcastPresence();
         } else if (!handledByContest && (!db.settings || db.settings.miloEnabled!==false) &&
                    parseMiloSongRequest(text)) {
-          miloSongRequest(ws.room, me, parseMiloSongRequest(text).query, false);
+          miloSongRequest(ws.room, me, parseMiloSongRequest(text).query, false, parseMiloSongRequest(text).kind);
         } else if (!handledByContest && (!db.settings || db.settings.miloEnabled!==false) &&
                    (text.includes('ميلو') || (msg.quote && String(msg.quote.nick||'').includes('ميلو')))) {
           miloRespond(ws.room, me, text);
@@ -4325,7 +4356,7 @@ wss.on('connection', (ws, req) => {
         db.privates=db.privates||[]; db.privates.push(payload0); save(); send(ws, payload0);
         const _songReq=parseMiloSongRequest(text.includes('ميلو')?text:('ميلو '+text));
         if(_songReq&&(!db.settings||db.settings.miloEnabled!==false))
-          miloSongRequest(ws.room, me, _songReq.query, true);
+          miloSongRequest(ws.room, me, _songReq.query, true, _songReq.kind);
         else miloRespondPrivate(me, text);
         return;
       }
@@ -4405,5 +4436,5 @@ function normalizeDb(){
     for(const k of ['showLastSeen','showFriends','showGifts','acceptWhisper','acceptCalls','acceptFriendReq','notifEnabled']) if(u[k]===undefined)u[k]=true; });
 }
 loadDb().then(() => { normalizeDb();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.10.2 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.10.3 شغال على بورت ' + PORT));
 });
