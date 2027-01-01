@@ -2703,20 +2703,34 @@ function updateMe(){ if(me&&Array.isArray(me.hiddenMsgs)){me.hiddenMsgs.forEach(
   document.documentElement.style.setProperty('--chat-font',Math.min(20,Math.max(12,me.fontSize||16))+'px');syncPublicViewFromMe();
 }
 let reconnectDelay=2000;
+let wsQueue=[];
+function wsSend(obj){
+  const raw=typeof obj==='string'?obj:JSON.stringify(obj);
+  if(ws&&ws.readyState===1){ws.send(raw);return true}
+  // v3.10.39: الخاص وطلب التحدث والمكالمة ما يضيعوش لو الموبايل كان بيعيد الاتصال
+  wsQueue.push(raw);if(wsQueue.length>100)wsQueue=wsQueue.slice(-100);
+  showToast('بنعيد الاتصال.. رسالتك محفوظة وهتتبعت أول ما النت يرجع 🔄');
+  if(token&&(!ws||ws.readyState===3))connect();
+  return false;
+}
 function connect(){
   const sock=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/?token='+token
     +'&tz='+encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone||'')
     +'&lang='+encodeURIComponent(navigator.language||''));
   ws=sock;
-  sock.onopen=()=>{if(ws!==sock)return;if(window._wasOffline)setConnStatus('on');window._wasOffline=false;reconnectDelay=2000};
-  sock.onmessage=ev=>{if(ws!==sock)return;const m=JSON.parse(ev.data); handle(m)};
+  sock.onopen=()=>{if(ws!==sock)return;if(window._wasOffline)setConnStatus('on');window._wasOffline=false;reconnectDelay=2000;
+    const q=wsQueue;wsQueue=[];q.forEach(raw=>{try{sock.send(raw)}catch(e){wsQueue.push(raw)}})};
+  sock.onmessage=ev=>{if(ws!==sock)return;try{handle(JSON.parse(ev.data))}catch(e){console.error('handle',e)}};
   sock.onclose=()=>{
     if(ws!==sock||window._leaving)return;
     window._wasOffline=true;setConnStatus('retry');
     setTimeout(()=>{if(token&&ws===sock)connect()},reconnectDelay);
-    reconnectDelay=Math.min(30000,reconnectDelay*2);
+    reconnectDelay=Math.min(15000,reconnectDelay*2);
   };
 }
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&token&&(!ws||ws.readyState===3))connect();
+});
 function handle(m){
   if(m.type==='welcome'){if(m.welcomeVideo!==undefined){welcomeVideo=m.welcomeVideo;maybeShowWelcomeVideo()}rooms=m.rooms;curRoom=rooms[0]?.id;renderRooms();renderRoomHead();renderLandingRooms();if(pendingRoom&&rooms.some(r=>r.id===pendingRoom)){const pr=pendingRoom;pendingRoom='';setTimeout(()=>joinRoom(pr),300)}
     if(m.announcement)showAnnounce(m.announcement); if(m.songs)songs=m.songs; if(m.stories){stories=m.stories;renderStoriesBar()} if(m.welcomeVideo!==undefined)renderWelcomeWall(); if(m.voiceRooms)voiceRooms=m.voiceRooms; if(m.settings)applySite(m.settings); if(m.talk){talkState=m.talk;renderTalkBadge();
@@ -2732,7 +2746,11 @@ function handle(m){
   if(m.type==='whisper'){addMsg({...m,cls:'whisper',prefix:'🤫 همس '});scrollDown()}
   if(m.type==='privateHistory'){(m.messages||[]).forEach(p=>addPrivate(p,true))}
   if(m.type==='privateDelete'){const el=document.querySelector(`#privateList [data-mid="${m.msgId}"]`);if(el)el.remove();msgStore.delete(m.msgId)}
-  if(m.type==='private'){addPrivate(m);if(m.efehat)playEfehat(m.efehat);if(me&&m.from&&m.from.nick!==me.nick)mentionTone();privCount++;const b=$('privBadge');b.style.display='';b.textContent=privCount}
+  if(m.type==='private'){addPrivate(m);if(m.efehat)playEfehat(m.efehat);
+    if(me&&m.from&&m.from.nick!==me.nick){mentionTone();
+      if(!$('privateSheet').classList.contains('open')){privCount++;const b=$('privBadge');b.style.display='';b.textContent=privCount;
+        showToast('✉️ رسالة خاصة من '+m.from.nick+'، دوس ✉️ فوق عشان تشوفها',6000)}}}
+
   if(m.type==='giftOpened')showGiftOpened(m);
   if(m.type==='soundFx'&&m.room===curRoom){addSoundRow(m);playSoundFx(m.sound);scrollDown()}
   if(m.type==='gift'&&m.room===curRoom){addGift(m);if(m.big)showGiftFx(m);scrollDown();
@@ -2935,7 +2953,7 @@ function memberMenu(nick,id){
       <button class="syRow" data-nick="${esc(nick)}" data-id="${esc(u.id||'')}" onclick="openProfileView(this.dataset.nick,'about','',this.dataset.id)"><span class="ic">👤</span>عرض الملف الشخصي</button>
       <button class="syRow" data-nick="${esc(nick)}" data-id="${esc(u.id||'')}" onclick="setTarget('private',this.dataset.nick,this.dataset.id)"><span class="ic">💬</span>رسالة</button>
       ${canDetectClient()?`<button class="syRow" data-nick="${esc(nick)}" data-id="${esc(u.id||'')}" onclick="openDetectionOne(this.dataset.nick,this.dataset.id)" style="background:#e3f2fd;font-weight:900"><span class="ic">🔎</span>كشف العضوية</button>`:''}
-      <button class="syRow" onclick="startCall('${esc(nick)}',false)"><span class="ic">📞</span>مكالمة</button>
+      <button class="syRow" data-nick="${esc(nick)}" data-id="${esc(u.id||'')}" onclick="startCall(this.dataset.nick,false,this.dataset.id)"><span class="ic">📞</span>مكالمة</button>
       <button class="syRow" onclick="document.getElementById('syCmds').scrollIntoView({behavior:'smooth'})"><span class="ic">✔️</span>الأوامر</button>
       <button class="syRow" data-nick="${esc(nick)}" data-id="${esc(u.id||'')}" onclick="setTarget('whisper',this.dataset.nick,this.dataset.id)"><span class="ic">↩️</span>همس</button>
       <button class="syRow" data-nick="${esc(nick)}" data-id="${esc(u.id||'')}" onclick="friendAct('block',this.dataset.nick,this.dataset.id)"><span class="ic">🚫</span>طلب تجاهل إجباري</button>
@@ -2944,7 +2962,7 @@ function memberMenu(nick,id){
     <div class="syExtra" id="syCmds">
       <button onclick="giftMenu('${esc(nick)}')">🎁 هدية دهب</button>
       <button onclick="friendAct('request','${esc(nick)}')">🤝 طلب صداقة</button>
-      <button onclick="startCall('${esc(nick)}',true)">📹 مكالمة فيديو</button>
+      <button data-nick="${esc(nick)}" data-id="${esc(u.id||'')}" onclick="startCall(this.dataset.nick,true,this.dataset.id)">📹 مكالمة فيديو</button>
       <button onclick="rpsMenu('${esc(nick)}')">✊ تحدي</button>
       <button data-nick="${esc(nick)}" onclick="battleInviteMenu(this.dataset.nick)">⚔️ معركة 1 ضد 1</button>
       <button data-nick="${esc(nick)}" onclick="closeModal('memberModal');sendTextCmd('@فلاشووو اقصف '+this.dataset.nick)">💥 اقصفه خفيف</button>
@@ -3332,7 +3350,7 @@ function addGift(m){const d=document.createElement('div');d.className='row giftR
   $('msgs').appendChild(d)}
 let privPartner='',privPartnerId='';
 function setPrivHead(nick,id){privPartner=nick;const u=members.find(x=>id&&x.id===id)||members.find(x=>x.nick===nick);privPartnerId=(u&&u.id)||id||'';$('privName').innerHTML=u?nickHtml(u):esc(nick);$('privAvatar').innerHTML=avatarHtml(u||{nick})}
-function privCall(){if(privPartner)startCall(privPartner,false);else showToast('اختار عضو أو زائر من المتصلين الأول 💬')}
+function privCall(){if(privPartner)startCall(privPartner,false,privPartnerId);else showToast('اختار عضو أو زائر من المتصلين الأول 💬')}
 function addPrivate(m,history){
   if(m.id){msgStore.set(m.id,{...m,scope:'private'});if(hiddenMsgs.has(m.id))return}
   const partner=m.from.nick===me.nick?m.to:m.from.nick;
@@ -3353,7 +3371,7 @@ function sendPrivate(){
   const text=$('privText').value.trim();if(!text)return;
   if(!privPartner){showToast('اختار عضو أو زائر من المتصلين واضغط رسالة 💬');return}
   const q=(quoteCtx&&quoteCtx.scope==='private')?quoteCtx.id:'';
-  ws.send(JSON.stringify({type:'private',to:privPartner,toId:privPartnerId,text,quoteId:q}));
+  wsSend({type:'private',to:privPartner,toId:privPartnerId,text,quoteId:q});
   $('privText').value='';clearQuote();
 }
 function privEmoji(){openStickers(true)}
@@ -3362,7 +3380,7 @@ async function uploadPrivateImage(input){
   if(!privPartner){showToast('اختار عضو أو زائر من المتصلين واضغط رسالة 💬');return}
   try{showToast('بنجهز الصورة ونضغطها لحد '+imageLimitText()+' ⏳');
     const image=await compressStoryImage(f);
-    ws.send(JSON.stringify({type:'private',to:privPartner,toId:privPartnerId,text:'',image}));
+    wsSend({type:'private',to:privPartner,toId:privPartnerId,text:'',image});
   }catch(e){showToast(e.message)}
 }
 let _privRec=null,_privChunks=[];
@@ -3380,7 +3398,7 @@ async function privMic(){
       const mb=$('privMicBtn');if(mb){mb.classList.remove('rec');mb.textContent='🎤'}
       if(blob.size>1800000){alert('المقطع طويل، خليه أقصر');return}
       const r=new FileReader();
-      r.onload=()=>ws.send(JSON.stringify({type:'private',to:privPartner,toId:privPartnerId,text:'🎤 مقطع صوتي',audio:r.result,quoteId:(quoteCtx&&quoteCtx.scope==='private')?quoteCtx.id:''}));
+      r.onload=()=>wsSend({type:'private',to:privPartner,toId:privPartnerId,text:'🎤 مقطع صوتي',audio:r.result,quoteId:(quoteCtx&&quoteCtx.scope==='private')?quoteCtx.id:''});
       r.readAsDataURL(blob);clearQuote();
     };
     _privRec.start();alert('🎤 بنسجل.. دوس مايك تاني عشان تبعت');
@@ -3404,7 +3422,7 @@ function privSettings(){
   extra(`<h3>⚙️ إعدادات الخاص مع ${n}</h3><div style="display:grid;gap:8px">
     <button class="btn2" onclick="extraClose();memberMenu(privPartner,privPartnerId)">👤 ملف العضو والأوامر</button>
     <button class="btn2" onclick="extraClose();privCall()">📞 مكالمة صوتية</button>
-    <button class="btn2" onclick="extraClose();startCall(privPartner,true)">📹 مكالمة فيديو</button>
+    <button class="btn2" onclick="extraClose();startCall(privPartner,true,privPartnerId)">📹 مكالمة فيديو</button>
     <button class="btn2" onclick="extraClose();giftMenu(privPartner)">🎁 إرسال هدية دهب</button>
     <button class="btn2" onclick="extraClose();reportMember(privPartner)">🚩 إبلاغ عن العضو</button>
     <button class="btn2" style="color:#c62828" onclick="if(confirm('تجاهل وحظر ${n}؟')){extraClose();friendAct('block',privPartner);privClose()}">🚫 طلب تجاهل إجباري</button>
@@ -3422,7 +3440,7 @@ function privPlus(){
     <button class="btn2" onclick="extraClose();document.getElementById('privImageFile').click()">🖼️ صورة (أقصى حجم ${imageLimitText()})</button>
     <button class="btn2" onclick="extraClose();privMic()">🎤 مقطع صوتي</button>
     <button class="btn2" onclick="extraClose();privCall()">📞 مكالمة صوتية</button>
-    <button class="btn2" onclick="extraClose();startCall(privPartner,true)">📹 مكالمة فيديو</button>
+    <button class="btn2" onclick="extraClose();startCall(privPartner,true,privPartnerId)">📹 مكالمة فيديو</button>
     <button class="btn2" onclick="extraClose();giftMenu(privPartner)">🎁 هدية دهب</button>
     <button class="btn2" onclick="extraClose();memberMenu(privPartner,privPartnerId)">👤 ملف العضو</button>
     <button class="btn2" onclick="extraClose()">✕ إغلاق القائمة</button></div>`,'privPlus');
@@ -3498,7 +3516,7 @@ function sendMsg(){
   else ws.send(JSON.stringify({type:'msg',text,format:currentFormat(),quoteId:q}));
   $('text').value='';$('mentionBox').style.display='none';clearQuote();
 }
-function sendSticker(s){if(window._stkPrivate&&privPartner){ws.send(JSON.stringify({type:'private',to:privPartner,toId:privPartnerId,text:'',sticker:s,quoteId:(quoteCtx&&quoteCtx.scope==='private')?quoteCtx.id:''}));window._stkPrivate=false}else ws.send(JSON.stringify({type:'msg',sticker:s,text:'',quoteId:quoteCtx?quoteCtx.id:''}));clearQuote();toggleSheet('stickerSheet',false)}
+function sendSticker(s){if(window._stkPrivate&&privPartner){wsSend({type:'private',to:privPartner,toId:privPartnerId,text:'',sticker:s,quoteId:(quoteCtx&&quoteCtx.scope==='private')?quoteCtx.id:''});window._stkPrivate=false}else ws.send(JSON.stringify({type:'msg',sticker:s,text:'',quoteId:quoteCtx?quoteCtx.id:''}));clearQuote();toggleSheet('stickerSheet',false)}
 function sendGifUrl(){const u=$('gifUrl').value.trim();if(!u)return;
   ws.send(JSON.stringify({type:'msg',text:u,quoteId:quoteCtx?quoteCtx.id:''}));clearQuote();$('gifUrl').value='';toggleSheet('stickerSheet',false)}
 async function uploadGif(input){
@@ -3736,7 +3754,7 @@ async function renderStickers(more){
 function sendStickerId(id,locked,content){
   if(locked){alert('👑 الملصق ده مميز: اشتري عضوية مميزة من المتجر 🛍️ عشان تفتحه');return}
   if(window._stkPrivate&&privPartner){
-    ws.send(JSON.stringify({type:'private',to:privPartner,toId:privPartnerId,text:'',stickerId:id,sticker:content||'😊',quoteId:(quoteCtx&&quoteCtx.scope==='private')?quoteCtx.id:''}));clearQuote();
+    wsSend({type:'private',to:privPartner,toId:privPartnerId,text:'',stickerId:id,sticker:content||'😊',quoteId:(quoteCtx&&quoteCtx.scope==='private')?quoteCtx.id:''});clearQuote();
     window._stkPrivate=false;
   } else ws.send(JSON.stringify({type:'msg',stickerId:id,text:'',quoteId:quoteCtx?quoteCtx.id:''}));
   window._stkPrivate=false;toggleSheet('stickerSheet',false);
@@ -3941,16 +3959,16 @@ function requestTalk(nick,id){
   const accIdx=(talkState.acceptedIds||[]).indexOf(id||'');
   if(me&&me.rank==='malik'){
     // المالك يدخل خاص أي عضو أو يوزر مباشرة من غير طلب تحدث أو قبول 👑
-    ws.send(JSON.stringify({type:'talk',action:'direct',to:nick,toId:id||''}));
+    wsSend({type:'talk',action:'direct',to:nick,toId:id||''});
     setPrivHead(nick,id);openPrivate();setTimeout(()=>$('privText').focus(),150);
     showToast('👑 فتحت خاص '+nick+' مباشرة من غير طلب');return;
   }
   if((id&&accIdx>=0)||(talkState.accepted||[]).includes(nick)){setPrivHead(nick,id);openPrivate();return}
-  ws.send(JSON.stringify({type:'talk',action:'request',to:nick,toId:id||''}));
+  wsSend({type:'talk',action:'request',to:nick,toId:id||''});
   showToast('💬 بعتنا طلب تحدث لـ '+nick+'، استنى يقبل');
 }
 function openTalk(){
-  ws.send(JSON.stringify({type:'talk',action:'list'}));
+  wsSend({type:'talk',action:'list'});
   renderTalkPanel();
 }
 function renderTalkPanel(){
@@ -3982,7 +4000,7 @@ function renderTalkPanel(){
     <button class="btn2" style="width:100%;margin-top:12px" onclick="extraClose();openPrivate()">✉️ آخر محادثة خاصة</button>
     <button class="btn2" style="width:100%;margin-top:8px" onclick="extraClose()">قفل</button>`);
 }
-function talkAct(action,id){ws.send(JSON.stringify({type:'talk',action,id}))}
+function talkAct(action,id){wsSend({type:'talk',action,id})}
 function handleTalk(m){
   if(m.action==='list'){talkState={incoming:m.incoming||[],outgoing:m.outgoing||[],accepted:m.accepted||[],acceptedIds:m.acceptedIds||[]};
     renderTalkBadge();if($('extraModal').classList.contains('open'))renderTalkPanel();return}
@@ -6882,17 +6900,26 @@ function callCloseUi(){
   $('callRemote').srcObject=null;$('callLocal').srcObject=null;
 }
 function callSend(action,extra){
-  if(ws&&ws.readyState===1)ws.send(JSON.stringify({type:'call',action,
-    callId:callState?callState.callId:undefined,to:callState?callState.peer:undefined,...(extra||{})}));
+  wsSend({type:'call',action,callId:callState?callState.callId:undefined,
+    to:callState?callState.peer:undefined,toId:callState?callState.peerId:undefined,...(extra||{})});
 }
-function startCall(nick,video){
+async function startCall(nick,video,id){
   if(callState){alert('انت في مكالمة دلوقتي، اخلص منها الأول');return}
   if(!nick||nick===me.nick){alert('اختار عضو تاني للمكالمة');return}
   closeModal('memberModal');extraClose();
-  callState={callId:'',peer:nick,video:!!video,role:'caller',pc:null,stream:null,pendingIce:[]};
+  const u=members.find(x=>id&&x.id===id)||members.find(x=>x.nick===nick);
+  callState={callId:'',peer:nick,peerId:(u&&u.id)||id||'',video:!!video,role:'caller',pc:null,stream:null,pendingIce:[]};
+  callUi('بنجهز المايك'+(video?' والكاميرا':'')+' وبنتصل بـ '+nick+'.. 📞',
+    `<button class="callEnd" onclick="callHangup('cancel')">📴<small>إلغاء</small></button>`);
+  try{callState.stream=await callMedia()}catch(e){
+    if(!callState)return;callCloseUi();
+    alert('المايك'+(video?' أو الكاميرا':'')+' مش متاح: اسمح للمتصفح بالمايك والكاميرا من إعدادات الموقع وجرب تاني');return}
+  if(!callState)return;
+  $('callLocal').srcObject=callState.stream;
+  $('callLocal').style.display=video?'':'none';
   callUi('بنتصل بـ '+nick+'.. 📞',
     `<button class="callEnd" onclick="callHangup('cancel')">📴<small>إلغاء</small></button>`);
-  ws.send(JSON.stringify({type:'call',action:'invite',to:nick,video:!!video}));
+  wsSend({type:'call',action:'invite',to:nick,toId:callState.peerId,video:!!video});
 }
 async function callMedia(){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)
@@ -6911,12 +6938,24 @@ function callPeer(){
     const v=$('callRemote');v.srcObject=e.streams[0];
     $('callStage').classList.add('on');v.play().catch(()=>{});
   };
-  pc.onconnectionstatechange=()=>{
-    if(!callState)return;
+  pc.onconnectionstatechange=async()=>{
+    if(!callState||callState.pc!==pc)return;
     if(pc.connectionState==='connected')callInCallUi();
+    if((pc.connectionState==='disconnected'||pc.connectionState==='failed')&&callState.role==='caller'&&!callState.iceRestarted){
+      callState.iceRestarted=true;
+      callUi('الشبكة قطعت لحظة، بنعيد توصيل المكالمة.. 🔄',
+        `<button class="callEnd" onclick="callHangup('end')">📴<small>إنهاء</small></button>`);
+      try{const offer=await pc.createOffer({iceRestart:true});await pc.setLocalDescription(offer);
+        callSend('signal',{data:{sdp:pc.localDescription}})}catch(e){}
+      return;
+    }
     if(pc.connectionState==='failed')
       callUi('الاتصال المباشر ما نفعش بين الشبكتين ⚠️ جرب شبكة تانية أو واي فاي مختلف',
         `<button class="callEnd" onclick="callHangup('end')">📴<small>إنهاء</small></button>`);
+  };
+  pc.oniceconnectionstatechange=()=>{
+    if(!callState||callState.pc!==pc)return;
+    if(pc.iceConnectionState==='connected'||pc.iceConnectionState==='completed')callInCallUi();
   };
   return pc;
 }
@@ -6973,8 +7012,8 @@ async function handleCall(m){
     return;
   }
   if(m.action==='incoming'){
-    if(callState){ws.send(JSON.stringify({type:'call',action:'reject',callId:m.callId}));return}
-    callState={callId:m.callId,peer:m.from,video:!!m.video,role:'callee',pc:null,stream:null,
+    if(callState){wsSend({type:'call',action:'reject',callId:m.callId});return}
+    callState={callId:m.callId,peer:m.from,peerId:m.fromId||'',video:!!m.video,role:'callee',pc:null,stream:null,
       pendingIce:[],iceServers:m.iceServers};
     beep();mentionTone();
     callUi(m.from+' بيتصل بيك '+(m.video?'فيديو 📹':'صوت 📞'),
@@ -6990,8 +7029,9 @@ async function handleCall(m){
   if(m.action==='accepted'){
     if(callState.role==='caller'){
       callUi(m.to+' قبل المكالمة، بنوصل.. 🎧','');
+      if(m.iceServers)callState.iceServers=m.iceServers;
       try{
-        callState.stream=await callMedia();
+        if(!callState.stream)callState.stream=await callMedia();
       }catch(e){
         callSend('end');callCloseUi();
         alert('المايك أو الكاميرا مش متاح: اسمح للمتصفح بالمايك والكاميرا من إعدادات الموقع وجرب تاني');
@@ -7061,7 +7101,7 @@ async function openProfileView(nick,tab,action,id){
       <button class="btn" data-nick="${esc(u.nick)}" data-id="${esc(u.id||'')}" onclick="extraClose();setTarget('private',this.dataset.nick,this.dataset.id)">✉️ خاص</button>
       <button class="btn2" data-nick="${esc(u.nick)}" data-id="${esc(u.id||'')}" onclick="extraClose();setTarget('whisper',this.dataset.nick,this.dataset.id)">🤫 همس</button>
       ${canDetectClient()?`<button class="btn2" data-nick="${esc(u.nick)}" data-id="${esc(u.id||'')}" onclick="openDetectionOne(this.dataset.nick,this.dataset.id)" style="background:#e3f2fd;font-weight:900">🔎 كشف العضوية</button>`:''}
-      <button class="btn2" onclick="startCall('${esc(u.nick)}',false)">📞 مكالمة</button>
+      <button class="btn2" data-nick="${esc(u.nick)}" data-id="${esc(u.id||'')}" onclick="startCall(this.dataset.nick,false,this.dataset.id)">📞 مكالمة</button>
       <button class="btn2" onclick="openShop('${esc(u.nick)}')">🎁 هدية من المتجر</button>
       <button class="btn2" onclick="extraClose()">قفل</button>
     </div>`);
