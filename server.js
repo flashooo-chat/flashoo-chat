@@ -1,4 +1,4 @@
-// فلاشوو شات v3.10.5 — ألوان نيون كتير لاسم المستخدم 🌈 · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.10.6 — لوحة المالك مظبوطة على الموبايل 👑📱 · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -642,6 +642,27 @@ function bannedHit(text) {
   const t = String(text || '').toLowerCase();
   return db.bannedWords.find(w => w && t.includes(String(w).toLowerCase()));
 }
+
+function adminActionLabel(a){
+  a=String(a||'').replace(/^typed:/,'');
+  const m={setEntranceSettings:'حفظ تأثيرات الدخول الملكية',setDetectionSettings:'حفظ إعدادات الكشف',deleteDetection:'حذف سجل كشف',
+  setImageSettings:'حفظ إعدادات الصور',setMemberImage:'تغيير صورة عضو',removeMemberImage:'شيل صورة عضو',setSite:'حفظ اسم وشعار الموقع',
+  setMaintenance:'حفظ وضع الصيانة',emergencyClearAll:'مسح رسائل كل الغرف',emergencyClearBans:'فك كل الحظر',emergencyLockdown:'قفل طارئ للموقع',
+  emergencyUnlockAll:'فتح الموقع من القفل الطارئ',setPerksSettings:'حفظ مميزات VIP',setFunSettings:'حفظ إعدادات المرح والأسعار',
+  setNameStyleSettings:'حفظ تشكيل النيم والنيون',setWelcomeVideo:'حفظ فيديو الترحيب',setBoardGameSettings:'حفظ أسعار الألعاب',
+  setAiSettings:'حفظ إعدادات ميلو',setQuizSettings:'حفظ إعدادات المسابقات',setSettings:'حفظ إعدادات الموقع',restoreBackup:'استعادة نسخة احتياطية',
+  deleteMsg:'حذف رسالة',grantGold:'منح دهب',grantGems:'منح جواهر',grantVip:'منح VIP',revokeVip:'سحب VIP',grantPoints:'منح نقاط',
+  setRank:'تغيير رتبة',mute:'كتم',unmute:'فك كتم',kick:'طرد',ban:'حظر',unban:'فك حظر',muteGuest:'كتم زائر',kickGuest:'طرد زائر',
+  banGuest:'حظر زائر',unbanGuest:'فك حظر زائر',deleteMember:'حذف عضوية',renameMember:'تسمية عضو',renameHistory:'تغيير اسم',
+  forceLogout:'تسجيل خروج عضو',forcePassChange:'فرض تغيير باسورد',setLevel:'تغيير مستوى',grantNameStyle:'منح تشكيل نيم',
+  revokeNameStyle:'سحب تشكيل نيم',grantNeon:'منح لون نيون',revokeNeon:'سحب ألوان نيون',grantEntrance:'منح دخول ملكي',
+  revokeEntrance:'سحب دخول ملكي',clearRoom:'مسح رسائل غرفة',deleteRoom:'حذف غرفة',renameRoom:'تسمية غرفة',setRoomTopic:'تغيير موضوع غرفة',
+  setRoomPassword:'تغيير كلمة سر غرفة',toggleRoomClosed:'فتح أو قفل غرفة',setRoomTheme:'تغيير ثيم غرفة',setSlowMode:'تغيير الوضع البطيء',
+  setBannedWords:'حفظ الكلمات المحظورة',announce:'نشر إعلان',resolveReport:'معالجة بلاغ'};
+  if(a.startsWith('reviewImage:'))return a.endsWith('approve')?'الموافقة على صورة':'رفض صورة';
+  return m[a]||'إجراء إدارة';
+}
+function adminLogDetail(x){x=String(x||'').trim();return (!x||x.startsWith('{')||x.startsWith('['))?'':' · '+x;}
 function modLog(actor, action, detail) {
   db.modLog=db.modLog||[];
   db.modLog.push({ id: crypto.randomUUID(), actor: actor.nick, action, detail, ts: Date.now() });
@@ -675,7 +696,7 @@ function adminStats(){
   const now=Date.now(), day=86400000, byRank={};
   db.users.forEach(u=>byRank[u.rank]=(byRank[u.rank]||0)+1);
   const online=[...clients].filter(c=>c.user);
-  return {version:'v3.10.5',uptimeSec:Math.floor(process.uptime()),
+  return {version:'v3.10.6',uptimeSec:Math.floor(process.uptime()),
     users:db.users.length,byRank,online:online.length,
     onlineGuests:online.filter(c=>c.user.rank==='guest').length,
     rooms:db.rooms.length,messages:(db.messages||[]).length,privates:(db.privates||[]).length,
@@ -783,7 +804,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 app.get('/api/bootstrap', (req, res) => {
   res.json({ ownerExists: db.users.some(u => u.rank === 'malik'), ownerNick: OWNER_NICK,
-    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.5',
+    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.6',
     ...publicSettings(), welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null, settings:publicSettings(), voiceRooms:voiceList() });
 });
 
@@ -2177,7 +2198,7 @@ app.post('/api/owner-log', (req, res) => {
   if (kind==='all' || kind==='mod') {
     for (const l of (db.modLog||[])) {
       entries.push({ kind:'mod', id:l.id, ts:l.ts||0, room:'', fromNick:l.actor||'', fromId:'',
-        toNick:'', text:(l.action||'') + (l.detail ? ' · ' + l.detail : '') });
+        toNick:'', text:adminActionLabel(l.action) + adminLogDetail(l.detail) });
     }
   }
   const filtered = entries.filter(e=>{
@@ -2615,8 +2636,10 @@ app.post('/api/admin', (req, res) => {
 
   if (action === 'setRank') {
     if (!RANKS[value] || value === 'malik' || value === 'guest') return res.status(400).json({ error: 'رتبة غلط' });
+    if (value === 'owner' && me.rank !== 'malik') return res.status(403).json({ error: 'رتبة اونر 100 المالك بس اللي يمنحها' });
     if (RANKS[value].power >= myPower) return res.status(403).json({ error: 'ما تقدرش ترقي حد لرتبتك أو أعلى' });
     target.rank = value;
+    notify(target.id,'rank','⬆️ رتبتك بقت '+RANKS[value].label+(RANKS[value].rankNo?' · رتبة '+RANKS[value].rankNo:''));
   } else if (action === 'mute') {
     target.mutedUntil = Date.now() + (Number(value) || 10) * 60000;
   } else if (action === 'unmute') {
@@ -4670,5 +4693,5 @@ function normalizeDb(){
     for(const k of ['showLastSeen','showFriends','showGifts','acceptWhisper','acceptCalls','acceptFriendReq','notifEnabled']) if(u[k]===undefined)u[k]=true; });
 }
 loadDb().then(() => { normalizeDb();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.10.5 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.10.6 شغال على بورت ' + PORT));
 });
