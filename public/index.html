@@ -26,6 +26,7 @@ input,select{font-size:16px}
 .bar button{color:#fff;font-size:20px;padding:6px;position:relative}
 .bar .lbl{font-size:11px;display:block}
 .badge-dot{position:absolute;top:2px;inset-inline-end:2px;background:#e53935;color:#fff;border-radius:50%;font-size:10px;min-width:16px;height:16px;line-height:16px}
+#talkBadge{font-weight:900;box-shadow:0 0 0 2px #000;animation:pulse .8s infinite;z-index:2}
 #meChip{margin-inline-start:auto;display:flex;align-items:center;gap:8px;font-weight:700}
 .avatar{width:38px;height:38px;border-radius:50%;background:#37474f;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:800;flex:none}
 #announce{background:#fff8e1;color:#6d4c00;padding:8px 14px;font-weight:700;display:none;text-align:center}
@@ -1471,7 +1472,7 @@ body.dark .zoomFontPreview,body.neon .zoomFontPreview{background:#2a2205;color:#
     <button onclick="openNotifs()" title="الإشعارات">🔔<span class="badge-dot" id="notifBadge" style="display:none">0</span></button>
     <button onclick="openPeople('friends')" title="الأصدقاء">👤<span style="font-size:15px;vertical-align:top">+</span></button>
     <button onclick="openPrivate()" title="البريد الخاص">✉️<span class="badge-dot" id="privBadge" style="display:none">0</span></button>
-    <button onclick="openTalk()" title="التحدث">💬<span class="badge-dot" id="talkBadge" style="display:none">0</span><span class="lbl">التحدث</span></button>
+    <button id="talkBtn" onclick="openTalk()" title="التحدث">💬<span class="badge-dot" id="talkBadge" style="display:none">0</span><span class="lbl">التحدث</span></button>
     <button onclick="openPeople('members')" title="الأعضاء والأصدقاء والرومات">👥<span class="lbl">الأعضاء</span></button>
     <button onclick="location.reload()" title="تحديث">🔄<span class="lbl">تحديث</span></button>
     <button class="ham" onclick="openSideMenu()" title="القائمة">☰</button>
@@ -2718,7 +2719,11 @@ function connect(){
 }
 function handle(m){
   if(m.type==='welcome'){if(m.welcomeVideo!==undefined){welcomeVideo=m.welcomeVideo;maybeShowWelcomeVideo()}rooms=m.rooms;curRoom=rooms[0]?.id;renderRooms();renderRoomHead();renderLandingRooms();if(pendingRoom&&rooms.some(r=>r.id===pendingRoom)){const pr=pendingRoom;pendingRoom='';setTimeout(()=>joinRoom(pr),300)}
-    if(m.announcement)showAnnounce(m.announcement); if(m.songs)songs=m.songs; if(m.stories){stories=m.stories;renderStoriesBar()} if(m.welcomeVideo!==undefined)renderWelcomeWall(); if(m.voiceRooms)voiceRooms=m.voiceRooms; if(m.settings)applySite(m.settings); if(m.talk)talkState=m.talk,renderTalkBadge(); loadNotifBadge();}
+    if(m.announcement)showAnnounce(m.announcement); if(m.songs)songs=m.songs; if(m.stories){stories=m.stories;renderStoriesBar()} if(m.welcomeVideo!==undefined)renderWelcomeWall(); if(m.voiceRooms)voiceRooms=m.voiceRooms; if(m.settings)applySite(m.settings); if(m.talk){talkState=m.talk;renderTalkBadge();
+      const pend=(talkState.incoming||[]).filter(t=>!shownTalkIds.has(t.id));
+      if(pend.length){showToast('💬 عندك '+pend.length+' طلب تحدث معلق فوق أيقونة التحدث',6000);
+        setTimeout(()=>{if(!$('extraModal').classList.contains('open'))showTalkIncoming(pend[pend.length-1])},1200)}}
+    loadNotifBadge();}
   if(m.type==='rooms'){rooms=m.rooms;renderRooms();renderRoomHead()}
   if(m.type==='history'&&m.room===curRoom){$('msgs').innerHTML='';m.messages.forEach(addMsg);scrollDown()}
   if(m.type==='msg'&&m.room===curRoom){addMsg(m);if(m.efehat)playEfehat(m.efehat);scrollDown()}
@@ -3913,9 +3918,22 @@ function openPrivate(){privCount=0;$('privBadge').style.display='none';toggleShe
   const list=$('privateList');setTimeout(()=>{list.scrollTop=list.scrollHeight},60)}
 /* طلبات التحدث: زرار التحدث فوق */
 let talkState={incoming:[],outgoing:[],accepted:[],acceptedIds:[]};
+const shownTalkIds=new Set();
 function renderTalkBadge(){
-  const n=(talkState.incoming||[]).length,b=$('talkBadge');
+  const n=(talkState.incoming||[]).length,b=$('talkBadge'),btn=$('talkBtn');
   if(b){b.style.display=n?'':'none';b.textContent=n}
+  if(btn)btn.title=n?('عندك '+n+' طلب تحدث معلق، دوس هنا تقبل أو ترفض'):'التحدث';
+}
+function showTalkIncoming(t){
+  if(!t||!t.id)return;
+  shownTalkIds.add(t.id);renderTalkBadge();mentionTone();
+  extra(`<h3>💬 طلب تحدث</h3>
+    <p style="font-size:18px"><b>${esc(t.from)}</b> طالب التحدث معاك خاص</p>
+    <div style="display:flex;gap:8px">
+      <button class="btn" style="flex:1" onclick="talkAct('accept','${t.id}')">قبول ✅</button>
+      <button class="btn2" style="flex:1" onclick="talkAct('reject','${t.id}');extraClose()">رفض ✕</button>
+    </div>
+    <button class="btn2" style="width:100%;margin-top:8px" onclick="extraClose()">بعدين، هلاقيه بعدد فوق أيقونة التحدث فوق 💬</button>`);
 }
 function requestTalk(nick,id){
   if(!nick||(id&&id===me.id)||(!id&&nick===me.nick))return;
@@ -3970,14 +3988,7 @@ function handleTalk(m){
     renderTalkBadge();if($('extraModal').classList.contains('open'))renderTalkPanel();return}
   if(m.action==='incoming'){
     if(!talkState.incoming.some(t=>t.id===m.id))talkState.incoming.push({id:m.id,from:m.from,to:m.to,fromId:m.fromId||'',toId:m.toId||'',ts:m.ts});
-    renderTalkBadge();mentionTone();
-    extra(`<h3>💬 طلب تحدث</h3>
-      <p style="font-size:18px"><b>${esc(m.from)}</b> طالب التحدث معاك خاص</p>
-      <div style="display:flex;gap:8px">
-        <button class="btn" style="flex:1" onclick="talkAct('accept','${m.id}')">قبول ✅</button>
-        <button class="btn2" style="flex:1" onclick="talkAct('reject','${m.id}');extraClose()">رفض ✕</button>
-      </div>
-      <button class="btn2" style="width:100%;margin-top:8px" onclick="extraClose()">بعدين، هلاقيه في زرار التحدث فوق</button>`);
+    showTalkIncoming(m);
     return;
   }
   if(m.action==='sent'){
