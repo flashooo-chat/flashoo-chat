@@ -86,6 +86,12 @@ function newUser(nick, pass, rank) {
     dailyChallenge: null, stats: { quizWins: 0, songs: 0, rpsWins: 0, logins: 0 },
   };
 }
+const MALIK_GOLD_CAP = 1000000; // حد أقصى لمنحة دهب واحدة من المالك
+function isMalik(u) { return !!u && u.rank === 'malik'; }
+// كنز المالك لا ينتهي: رصيده ∞ دايما، ما بيتصرفش منه ولا بيخلص
+function goldOf(u) { return isMalik(u) ? '∞' : (u.gold || 0); }
+function canAfford(u, price) { return isMalik(u) || (u.gold || 0) >= price; }
+function spendGold(u, price) { if (!isMalik(u)) u.gold = (u.gold || 0) - price; }
 function level(u) { return Math.min(100, Math.floor(Math.sqrt((u.points || 0) / 10)) + 1); }
 function rankDisplay(u) {
   if (u.rank === 'malik') return 'مالك';
@@ -101,7 +107,8 @@ function publicUser(u) {
   return { id: u.id, nick: u.nick, rank: u.rank, rankLabel: RANKS[u.rank].label,
     rankDisplay: rankDisplay(u), badge: RANKS[u.rank].badge,
     color: u.nameColor || u.color || RANKS[u.rank].color,
-    points: u.points || 0, gold: u.gold || 0, level: level(u), avatar: u.avatar || '',
+    points: u.points || 0, gold: goldOf(u), goldInfinite: isMalik(u),
+    goldLabel: isMalik(u) ? '∞ كنز لا ينتهي' : String(u.gold || 0), level: level(u), avatar: u.avatar || '',
     bio: u.bio || '', country: u.country || '', countryCode: u.countryCode || '',
     flag: flagEmoji(u.countryCode), statusText: u.statusText || '',
     fontColor: u.fontColor || '', fontSize: u.fontSize || 16,
@@ -154,12 +161,12 @@ function dailyCheck(u){
   u.streak=(u.lastLoginDay===yesterday)?(u.streak||0)+1:1;
   u.lastLoginDay=today; u.lastDaily=today; u.stats.logins=(u.stats.logins||0)+1;
   const bonus=5+Math.min(20,(u.streak-1)*2);
-  u.gold=(u.gold||0)+bonus;
+  if(!isMalik(u)) u.gold=(u.gold||0)+bonus;
   const idx=Math.abs([...today].reduce((a,c)=>a+c.charCodeAt(0),0))%CHALLENGES.length;
   u.dailyChallenge={day:today,...CHALLENGES[idx],done:false};
   grantAchievement(u,'first_login');
   if(u.streak>=7)grantAchievement(u,'streak7');
-  notify(u.id,'daily','🎁 مكافأة دخول اليوم '+bonus+' دهب · سلسلة '+u.streak+' يوم · تحدي اليوم: '+u.dailyChallenge.label);
+  notify(u.id,'daily', isMalik(u) ? '👑 كنزك ∞ لا ينتهي · سلسلة '+u.streak+' يوم · تحدي اليوم: '+u.dailyChallenge.label : '🎁 مكافأة دخول اليوم '+bonus+' دهب · سلسلة '+u.streak+' يوم · تحدي اليوم: '+u.dailyChallenge.label);
   save();
   return {bonus,streak:u.streak,challenge:u.dailyChallenge};
 }
@@ -167,7 +174,7 @@ function dailyGold(u){ return dailyCheck(u); }
 function completeChallenge(u,type,room){
   if(!u||u.rank==='guest'||!u.dailyChallenge)return false;
   if(u.dailyChallenge.day!==dayKey()||u.dailyChallenge.type!==type||u.dailyChallenge.done)return false;
-  u.dailyChallenge.done=true; addPoints(u,30); u.gold=(u.gold||0)+10;
+  u.dailyChallenge.done=true; addPoints(u,30); if(!isMalik(u)) u.gold=(u.gold||0)+10;
   grantAchievement(u,'challenge_done');
   notify(u.id,'challenge','🏅 أنجزت تحدي اليوم! +30 نقطة و+10 دهب');
   if(room&&(!db.settings||db.settings.miloEnabled!==false))
@@ -470,7 +477,7 @@ app.post('/api/leaderboard',(req,res)=>{
   const wk=weekKey();
   db.users.forEach(u=>{ if(u.weekKey!==wk){u.weekKey=wk;u.weeklyPoints=0;} });
   const pub=u=>({...publicUser(u),weeklyPoints:u.weeklyPoints||0});
-  const by=k=>db.users.filter(u=>u.rank!=='guest').slice().sort((a,b)=>(b[k]||0)-(a[k]||0)).slice(0,10).map(pub);
+  const by=k=>db.users.filter(u=>u.rank!=='guest' && !(k==='gold'&&u.rank==='malik')).slice().sort((a,b)=>(b[k]||0)-(a[k]||0)).slice(0,10).map(pub);
   res.json({ week:wk, weekly:by('weeklyPoints'), points:by('points'), gold:by('gold'),
     event:todayEvent(), schedule:MILO_EVENTS,
     me: me.rank==='guest'?null:{streak:me.streak||0,dailyChallenge:me.dailyChallenge||null,
@@ -710,7 +717,13 @@ app.post('/api/admin', (req, res) => {
     kickUser(target.id, 'عضويتك اتحذفت');
   } else if (action === 'grantGold') {
     if (me.rank !== 'malik') return res.status(403).json({ error: 'منح الدهب للمالك بس' });
-    target.gold = (target.gold || 0) + (Number(value) || 0);
+    // من كنز المالك ∞: المنحة ما بتتخصمش منه أبدا، وبحد أقصى للمنحة الواحدة
+    let amount = Math.floor(Number(value) || 0);
+    if (!Number.isFinite(amount) || amount === 0) return res.status(400).json({ error: 'اكتب كمية دهب صح' });
+    amount = Math.max(-MALIK_GOLD_CAP, Math.min(MALIK_GOLD_CAP, amount));
+    target.gold = Math.max(0, (target.gold || 0) + amount);
+    notify(target.id, 'gold', amount > 0 ? '👑 المالك منحك ' + amount + ' دهب من كنزه' : '👑 المالك عدّل رصيد دهبك بـ ' + amount);
+    modLog(me, 'grantGold', target.nick + ' ' + (amount > 0 ? '+' : '') + amount + ' دهب');
   } else if (action === 'grantPoints') {
     if (me.rank !== 'malik') return res.status(403).json({ error: 'منح النقاط للمالك بس' });
     target.points = Math.max(0,(target.points||0)+(Number(value)||0));
@@ -1045,9 +1058,9 @@ wss.on('connection', (ws, req) => {
       if (m.type === 'gift') {
         const g = GIFTS[m.gift];
         if (!g) return;
-        if ((me.gold || 0) < g.price) { send(ws, { type: 'error', text: 'دهبك مش كفاية، الهدية دي بـ ' + g.price + ' دهب' }); return; }
-        me.gold -= g.price;
-        if (tUser) { tUser.gold = (tUser.gold || 0) + g.price;
+        if (!canAfford(me, g.price)) { send(ws, { type: 'error', text: 'دهبك مش كفاية، الهدية دي بـ ' + g.price + ' دهب' }); return; }
+        spendGold(me, g.price); // المالك ما بيتصرفش من كنزه ∞
+        if (tUser) { if (!isMalik(tUser)) tUser.gold = (tUser.gold || 0) + g.price;
           notify(tUser.id, 'gift', me.nick + ' أهداك ' + g.name + ' ' + g.icon); }
         save();
         broadcastRoom(ws.room, { type: 'gift', room: ws.room, from: publicUser(me), to: targetNick,
@@ -1076,5 +1089,5 @@ function normalizeDb(){
     u.stats=u.stats||{quizWins:0,songs:0,rpsWins:0,logins:0}; });
 }
 loadDb().then(() => { normalizeDb();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.1 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.1.1 شغال على بورت ' + PORT));
 });
