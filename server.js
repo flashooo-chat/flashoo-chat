@@ -1,4 +1,4 @@
-// فلاشوو شات v3.6.0 — مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.7.0 — مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -42,7 +42,7 @@ const DEFAULT_ROOMS = Object.keys(ROOM_DESCS)
 function freshDb() {
   return { users: [], rooms: DEFAULT_ROOMS.map(r=>({...r,closed:false})), messages: [], privates: [], announcement: '',
     friends: [], blocks: [], talkRequests: [], reports: [], bannedWords: [], notifications: [], songs: [], modLog: [],
-    sessions: [], guestBans: [], gameLog: [], stories: [], newsPosts: [], reels: [], wallPosts: [], giftLog: [], recentJoiners: [], pinned: {}, quizBoard: {}, miloMemory: {}, settings: { allowGuests: true, miloEnabled: true, ai: {enabled:true,instructions:''}, quiz: {enabled:true,auto:true,intervalSec:45,questionSec:30,gold:50,gems:2,points:20,category:'الكل',difficulty:'الكل'}, welcomeVideo: {enabled:false,id:'',title:'',text:'أهلا بيكم في فلاشوو شات',everyEntry:false} } };
+    sessions: [], guestBans: [], gameLog: [], stories: [], newsPosts: [], reels: [], wallPosts: [], giftLog: [], recentJoiners: [], pinned: {}, quizBoard: {}, miloMemory: {}, settings: { allowGuests: true, allowRegistration: true, miloEnabled: true, site:{name:'شات فلاشووو',logo:'💬',color:'#d4a017',tagline:'غرفتك.. ناسك.. حكايتك 👑'}, maintenance:{enabled:false,message:'الشات في صيانة قصيرة دلوقتي، ارجع بعد شوية يا بطل 🛠️'}, antiSpam:{enabled:true,maxPer5s:6,slowSec:0,blockDuplicates:true,blockLinks:false}, features:{live:true,calls:true,games:true,shop:true}, nameStyles:{enabled:true,priceGold:300,priceGems:25,freeForVip:true,allowFonts:true,allowGradient:true,allowGlow:true,allowBold:true,allowDecorations:true}, perks:{enabled:true,priceGold:500,priceGems:40,durationDays:30,quizBonusPct:50,dailyBoostGold:25,items:{vipBadge:true,nameGlow:true,exclusiveStickers:true,pinMessage:true,noSlowMode:true,songPriority:true,quizBonus:true,dailyBoost:true}}, ai: {enabled:true,instructions:''}, quiz: {enabled:true,auto:true,intervalSec:45,questionSec:30,gold:50,gems:2,points:20,category:'الكل',difficulty:'الكل'}, welcomeVideo: {enabled:false,id:'',title:'',text:'أهلا بيكم في فلاشوو شات',everyEntry:false} } };
 }
 let db = freshDb();
 let pgPool = null;
@@ -102,7 +102,7 @@ function newUser(nick, pass, rank) {
     ip: '', countryCode: '', device: '', lastSeen: Date.now(),
     streak: 0, lastLoginDay: '', achievements: [], weeklyPoints: 0, weekKey: '',
     dailyChallenge: null, stats: { quizWins: 0, songs: 0, rpsWins: 0, logins: 0 },
-    gems: 5, cover: '', profileSong: null, likes: [], inventory: [], equipped: {}, premiumUntil: 0, title: '', favStickers: [], recentStickers: [], hiddenMsgs: [],
+    gems: 5, cover: '', profileSong: null, likes: [], inventory: [], equipped: {}, premiumUntil: 0, vipUntil: 0, vipSource: '', nameStyle:{font:'Cairo',color:'',color2:'',gradient:false,glow:false,bold:true,decoration:'none'}, nameStyleUnlocked:false, title: '', favStickers: [], recentStickers: [], hiddenMsgs: [],
   };
 }
 const MALIK_GOLD_CAP = 1000000; // حد أقصى لمنحة دهب واحدة من المالك
@@ -114,7 +114,35 @@ function spendGold(u, price) { if (!isMalik(u)) u.gold = (u.gold || 0) - price; 
 function gemsOf(u){return isMalik(u)?'∞':(u.gems||0)}
 function canAffordGems(u,price){return isMalik(u)||(u.gems||0)>=price}
 function spendGems(u,price){if(!isMalik(u))u.gems=(u.gems||0)-price}
-function isPremium(u){return isMalik(u)||(u.premiumUntil||0)>Date.now()}
+function perksSettings(){const st=ownerSettings();
+  st.perks=Object.assign({enabled:true,priceGold:500,priceGems:40,durationDays:30,quizBonusPct:50,dailyBoostGold:25},st.perks||{});
+  st.nameStyles=Object.assign({enabled:true,priceGold:300,priceGems:25,freeForVip:true,allowFonts:true,allowGradient:true,allowGlow:true,allowBold:true,allowDecorations:true},st.nameStyles||{});
+  st.perks.items=Object.assign({vipBadge:true,nameGlow:true,exclusiveStickers:true,pinMessage:true,noSlowMode:true,songPriority:true,quizBonus:true,dailyBoost:true},st.perks.items||{});
+  return st.perks;}
+function isVip(u){return !!u&&(isMalik(u)||(perksSettings().enabled&&Math.max(u.premiumUntil||0,u.vipUntil||0)>Date.now()))}
+function isPremium(u){return isVip(u)}
+function perkOn(u,item){return isMalik(u)||(isVip(u)&&perksSettings().items[item]!==false)}
+const NAME_FONTS=['Cairo','Tajawal','Amiri','Aref Ruqaa','El Messiri','Lemonada','Marhey','Reem Kufi','Scheherazade New','Changa'];
+const NAME_DECORATIONS=['none','stars','crown','hearts','sparkles','brackets','wave','flowers'];
+function nameStyleSettings(){const st=ownerSettings();
+  st.nameStyles=Object.assign({enabled:true,priceGold:300,priceGems:25,freeForVip:true,allowFonts:true,allowGradient:true,allowGlow:true,allowBold:true,allowDecorations:true},st.nameStyles||{});
+  return st.nameStyles;}
+function cleanNameStyle(v){
+  v=v||{};const hex=x=>/^#[0-9a-f]{6}$/i.test(String(x||''))?String(x):'';
+  return {font:NAME_FONTS.includes(v.font)?v.font:'Cairo',color:hex(v.color),color2:hex(v.color2),
+    gradient:!!v.gradient,glow:!!v.glow,bold:v.bold!==false,
+    decoration:NAME_DECORATIONS.includes(v.decoration)?v.decoration:'none'};}
+function nameStyleUnlocked(u){const ns=nameStyleSettings();
+  return isMalik(u)||!!u.nameStyleUnlocked||(ns.freeForVip&&isVip(u));}
+function effectiveNameStyle(u){
+  const st=cleanNameStyle(u&&u.nameStyle);const ns=nameStyleSettings();
+  if(!ns.enabled&&!isMalik(u))return cleanNameStyle({});
+  if(!ns.allowFonts)st.font='Cairo';
+  if(!ns.allowGradient)st.gradient=false;
+  if(!ns.allowGlow)st.glow=false;
+  if(!ns.allowBold)st.bold=true;
+  if(!ns.allowDecorations)st.decoration='none';
+  return st;}
 function level(u) { return Math.min(100, Math.floor(Math.sqrt((u.points || 0) / 10)) + 1); }
 function rankDisplay(u) {
   const r=rankOf(u);
@@ -147,7 +175,7 @@ function publicUser(u) {
     achievements: u.achievements || [], streak: u.streak || 0,
     gems: gemsOf(u), gemsInfinite: isMalik(u), gemsLabel: isMalik(u)?'∞ كنز لا ينتهي':String(u.gems||0),
     cover: u.cover||'', profileSong: u.profileSong||null, likesCount:(u.likes||[]).length,
-    equipped: u.equipped||{}, title: u.title||'', premium: isPremium(u), age: u.age||null, gender: u.gender||'' };
+    equipped: u.equipped||{}, title: u.title||'', premium: isPremium(u), vip:isVip(u), vipUntil:Math.max(u.premiumUntil||0,u.vipUntil||0), nameStyle:effectiveNameStyle(u), nameStyleUnlocked:nameStyleUnlocked(u), age: u.age||null, gender: u.gender||'' };
 }
 function privateUser(u) {
   return { ...publicUser(u), email: u.email || '', nameColor: u.nameColor || '',
@@ -157,7 +185,7 @@ function privateUser(u) {
     acceptWhisper: u.acceptWhisper!==false, acceptCalls: u.acceptCalls!==false,
     acceptFriendReq: u.acceptFriendReq!==false, notifEnabled: u.notifEnabled!==false,
     dailyChallenge: u.dailyChallenge || null, stats: u.stats || {}, weeklyPoints: u.weeklyPoints || 0,
-    inventory: u.inventory||[], favStickers:u.favStickers||[], recentStickers:u.recentStickers||[], premiumUntil:u.premiumUntil||0, hiddenMsgs:u.hiddenMsgs||[] };
+    inventory: u.inventory||[], favStickers:u.favStickers||[], recentStickers:u.recentStickers||[], premiumUntil:u.premiumUntil||0, vipUntil:u.vipUntil||0, vipSource:u.vipSource||'', hiddenMsgs:u.hiddenMsgs||[] };
 }
 function dayKey(d=new Date()){
   return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Riyadh',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
@@ -200,13 +228,15 @@ function dailyCheck(u){
   const yesterday=dayKey(new Date(Date.now()-86400000));
   u.streak=(u.lastLoginDay===yesterday)?(u.streak||0)+1:1;
   u.lastLoginDay=today; u.lastDaily=today; u.stats.logins=(u.stats.logins||0)+1;
-  const bonus=5+Math.min(20,(u.streak-1)*2);
-  if(!isMalik(u)){u.gold=(u.gold||0)+bonus;u.gems=(u.gems||0)+2;}
+  let bonus=5+Math.min(20,(u.streak-1)*2);
+  const vipBoost=perkOn(u,'dailyBoost')&&!isMalik(u)?(perksSettings().dailyBoostGold||0):0;
+  bonus+=vipBoost;
+  if(!isMalik(u)){u.gold=(u.gold||0)+bonus;u.gems=(u.gems||0)+2+(vipBoost?5:0);}
   const idx=Math.abs([...today].reduce((a,c)=>a+c.charCodeAt(0),0))%CHALLENGES.length;
   u.dailyChallenge={day:today,...CHALLENGES[idx],done:false};
   grantAchievement(u,'first_login');
   if(u.streak>=7)grantAchievement(u,'streak7');
-  notify(u.id,'daily', isMalik(u) ? '👑 كنزك ∞ لا ينتهي · سلسلة '+u.streak+' يوم · تحدي اليوم: '+u.dailyChallenge.label : '🎁 مكافأة دخول اليوم '+bonus+' دهب · سلسلة '+u.streak+' يوم · تحدي اليوم: '+u.dailyChallenge.label);
+  notify(u.id,'daily', isMalik(u) ? '👑 كنزك ∞ لا ينتهي · سلسلة '+u.streak+' يوم · تحدي اليوم: '+u.dailyChallenge.label : '🎁 مكافأة دخول اليوم '+bonus+' دهب'+(vipBoost?' (منها '+vipBoost+' مميزات VIP 💎)':'')+' · سلسلة '+u.streak+' يوم · تحدي اليوم: '+u.dailyChallenge.label);
   save();
   return {bonus,streak:u.streak,challenge:u.dailyChallenge};
 }
@@ -291,8 +321,52 @@ function bannedHit(text) {
   return db.bannedWords.find(w => w && t.includes(String(w).toLowerCase()));
 }
 function modLog(actor, action, detail) {
+  db.modLog=db.modLog||[];
   db.modLog.push({ id: crypto.randomUUID(), actor: actor.nick, action, detail, ts: Date.now() });
   if (db.modLog.length > 1000) db.modLog = db.modLog.slice(-1000);
+}
+// v3.7.0 مركز تحكم المالك: المالك فوق كل قفل، والأقفال على باقي الأعضاء
+function ownerSettings(){
+  db.settings=db.settings||{};
+  const st=db.settings;
+  if(st.allowGuests===undefined)st.allowGuests=true;
+  if(st.allowRegistration===undefined)st.allowRegistration=true;
+  if(st.miloEnabled===undefined)st.miloEnabled=true;
+  st.site=Object.assign({name:'شات فلاشووو',logo:'💬',color:'#d4a017',tagline:'غرفتك.. ناسك.. حكايتك 👑'},st.site||{});
+  st.maintenance=Object.assign({enabled:false,message:'الشات في صيانة قصيرة دلوقتي، ارجع بعد شوية يا بطل 🛠️'},st.maintenance||{});
+  st.antiSpam=Object.assign({enabled:true,maxPer5s:6,slowSec:0,blockDuplicates:true,blockLinks:false},st.antiSpam||{});
+  st.features=Object.assign({live:true,calls:true,games:true,shop:true},st.features||{});
+  st.perks=Object.assign({enabled:true,priceGold:500,priceGems:40,durationDays:30,quizBonusPct:50,dailyBoostGold:25},st.perks||{});
+  st.perks.items=Object.assign({vipBadge:true,nameGlow:true,exclusiveStickers:true,pinMessage:true,noSlowMode:true,songPriority:true,quizBonus:true,dailyBoost:true},st.perks.items||{});
+  return st;
+}
+function publicSettings(){const st=ownerSettings();return {site:st.site,maintenance:st.maintenance,
+  allowGuests:st.allowGuests,allowRegistration:st.allowRegistration,miloEnabled:st.miloEnabled,features:st.features,perks:st.perks,nameStyles:st.nameStyles};}
+function maintenanceBlock(u){const st=ownerSettings();
+  return st.maintenance.enabled&&(!u||u.rank!=='malik')?st.maintenance.message:'';}
+function featureOn(name,u){return isMalik(u)||ownerSettings().features[name]!==false;}
+function adminStats(){
+  const now=Date.now(), day=86400000, byRank={};
+  db.users.forEach(u=>byRank[u.rank]=(byRank[u.rank]||0)+1);
+  const online=[...clients].filter(c=>c.user);
+  return {version:'v3.7.0',uptimeSec:Math.floor(process.uptime()),
+    users:db.users.length,byRank,online:online.length,
+    onlineGuests:online.filter(c=>c.user.rank==='guest').length,
+    rooms:db.rooms.length,messages:(db.messages||[]).length,privates:(db.privates||[]).length,
+    reportsOpen:(db.reports||[]).filter(r=>!r.resolved).length,reports:(db.reports||[]).length,
+    bannedUsers:db.users.filter(u=>u.banned).length,guestBans:(db.guestBans||[]).length,
+    mutedUsers:db.users.filter(u=>(u.mutedUntil||0)>now).length,
+    stories:(db.stories||[]).length,reels:(db.reels||[]).length,wallPosts:(db.wallPosts||[]).length,
+    newsPosts:(db.newsPosts||[]).length,songs:(db.songs||[]).length,gifts:(db.giftLog||[]).length,
+    newToday:db.users.filter(u=>now-(u.created||0)<day).length,
+    newWeek:db.users.filter(u=>now-(u.created||0)<7*day).length,
+    totalGold:db.users.filter(u=>u.rank!=='malik').reduce((a,u)=>a+(u.gold||0),0),
+    totalGems:db.users.filter(u=>u.rank!=='malik').reduce((a,u)=>a+(u.gems||0),0),
+    totalPoints:db.users.reduce((a,u)=>a+(u.points||0),0),
+    quizWins:db.users.reduce((a,u)=>a+((u.stats&&u.stats.quizWins)||0),0),vipMembers:db.users.filter(u=>isVip(u)&&u.rank!=='malik').length,
+    dbBytes:JSON.stringify(db).length,
+    topRooms:db.rooms.map(r=>({name:r.name,online:online.filter(c=>c.room===r.id).length}))
+      .sort((a,b)=>b.online-a.online).slice(0,5)};
 }
 
 
@@ -322,8 +396,8 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 app.get('/api/bootstrap', (req, res) => {
   res.json({ ownerExists: db.users.some(u => u.rank === 'malik'), ownerNick: OWNER_NICK,
-    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.6.0',
-    allowGuests: !db.settings || db.settings.allowGuests!==false, welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null, voiceRooms:voiceList() });
+    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.7.0',
+    ...publicSettings(), welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null, settings:publicSettings(), voiceRooms:voiceList() });
 });
 
 app.post('/api/claim-owner', (req, res) => {
@@ -339,6 +413,10 @@ app.post('/api/claim-owner', (req, res) => {
 });
 
 app.post('/api/register', (req, res) => {
+  const maint=maintenanceBlock(null);
+  if(maint)return res.status(503).json({error:'🛠️ '+maint});
+  if(ownerSettings().allowRegistration===false)
+    return res.status(403).json({error:'التسجيل مقفول من المالك دلوقتي، ادخل كزائر أو استنى يفتحه'});
   const nick = cleanNick(req.body.nick);
   const pass = String(req.body.password || '');
   if (!nick || pass.length < 4) return res.status(400).json({ error: 'اكتب اسم وكلمة سر 4 حروف على الأقل' });
@@ -357,11 +435,15 @@ app.post('/api/login', (req, res) => {
   const u = db.users.find(x => x.nick === nick || (x.email && x.email.toLowerCase() === nick.toLowerCase()));
   if (!u || hashPass(pass, u.salt) !== u.passHash) return res.status(401).json({ error: 'الاسم أو كلمة السر غلط' });
   if (u.banned) return res.status(403).json({ error: 'حسابك محظور من الإدارة' });
+  const maint=maintenanceBlock(u);
+  if(maint)return res.status(503).json({error:'🛠️ '+maint});
   captureConn(u, req); const daily=dailyCheck(u); save();
   res.json({ token: issueToken(u.id), user: privateUser(u), daily });
 });
 
 app.post('/api/guest', (req, res) => {
+  const maint=maintenanceBlock(null);
+  if(maint)return res.status(503).json({error:'🛠️ '+maint});
   if (db.settings && db.settings.allowGuests===false)
     return res.status(403).json({ error: 'دخول الزوار مقفول من الإدارة دلوقتي، سجل عضوية' });
   const nick = cleanNick(req.body.nick);
@@ -431,11 +513,23 @@ app.post('/api/profile', (req, res) => {
       const id=ytIdOf(b.profileSong.id)||ytIdOf(url);
       if(!/^[\w-]{6,20}$/.test(id))return res.status(400).json({error:'حط رابط يوتيوب صح لأغنية البروفايل'});
       me.profileSong={id,title:String(b.profileSong.title||'أغنية البروفايل').slice(0,120),url:'https://www.youtube.com/watch?v='+id};}}
+  if (b.nameStyle !== undefined) {
+    const ns=nameStyleSettings();
+    const wanted=cleanNameStyle(b.nameStyle);
+    const isDefault=wanted.font==='Cairo'&&!wanted.color&&!wanted.gradient&&!wanted.glow&&wanted.decoration==='none';
+    if(!isDefault&&!ns.enabled&&!isMalik(me))return res.status(403).json({error:'🎨 تشكيل النيم مقفول من المالك دلوقتي'});
+    if(!isDefault&&!nameStyleUnlocked(me))
+      return res.status(403).json({error:'🎨 تشكيل النيم محتاج فتحه الأول من حسابك بالدهب أو الجواهر، أو منحة من المالك'});
+    me.nameStyle=wanted;
+    if(wanted.color)me.nameColor=wanted.color;
+  }
   save(); broadcastPresence();
   res.json({ ok: true, user: privateUser(me) });
 });
 function meHandler(req,res){
   const me = auth(req,res); if(!me) return;
+  const maint=maintenanceBlock(me);
+  if(maint)return res.status(503).json({error:'🛠️ '+maint});
   captureConn(me,req);
   const daily=dailyCheck(me);
   res.json({ user: me.rank==='guest'?publicUser(me):privateUser(me), daily });
@@ -566,13 +660,14 @@ app.post('/api/songs', (req, res) => {
     if (bannedHit(title+' '+url)) return res.status(400).json({ error: 'في كلمة محظورة في طلب الأغنية' });
     const key = me.id || me.nick;
     const last = songRate.get(key)||0;
-    if (Date.now()-last < 60000) return res.status(429).json({ error: 'استنى دقيقة بين كل طلب أغنية والتاني' });
+    const songWait=perkOn(me,'songPriority')?10000:60000;
+    if (Date.now()-last < songWait) return res.status(429).json({ error: 'استنى شوية بين كل طلب أغنية والتاني' });
     songRate.set(key, Date.now());
     if(me.rank!=='guest'){ me.stats=me.stats||{}; me.stats.songs=(me.stats.songs||0)+1;
       if(me.stats.songs>=5)grantAchievement(me,'song_star');
       completeChallenge(me,'song',null); }
     const yid=ytIdOf(url)||ytIdOf(req.body.ytId||'');
-    db.songs.push({ id: crypto.randomUUID(), title: title || url, url: yid?'https://www.youtube.com/watch?v='+yid:url, ytId:yid, from: me.nick, played: false, ts: Date.now() });
+    db.songs.push({ id: crypto.randomUUID(), title: title || url, url: yid?'https://www.youtube.com/watch?v='+yid:url, ytId:yid, from: me.nick, played: false, priority:perkOn(me,'songPriority')?1:0, ts: Date.now() });
     save(); broadcastAll({ type: 'songs', songs: db.songs.slice(-30) });
   } else if (action === 'played' || action === 'remove') {
     const s = db.songs.find(x => x.id === req.body.id);
@@ -617,6 +712,7 @@ app.post('/api/leaderboard',(req,res)=>{
 // ألعاب القائمة الجانبية: بالحظ وKeno وسجل اللعبة
 app.post('/api/games', (req, res) => {
   const me = memberOnly(req, res); if (!me) return;
+  if(!featureOn('games',me))return res.status(403).json({error:'🎮 الألعاب مقفولة من المالك دلوقتي'});
   db.gameLog = db.gameLog || [];
   const action = req.body && req.body.action;
   const logGame = text => { db.gameLog.unshift({ nick: me.nick, text, ts: Date.now() }); db.gameLog = db.gameLog.slice(0, 200); };
@@ -829,8 +925,53 @@ function applyEquip(u,item){
   else if(item.kind==='title'){u.equipped.title=item.id;u.title=item.value;}
   else if(item.kind==='glow')u.equipped.glow=item.id;
 }
+// تشكيل النيم: خطوط وألوان وتدرج وتوهج وزخارف، المالك يتحكم في السعر والمنح
+app.post('/api/name-style',(req,res)=>{
+  const me=memberOnly(req,res); if(!me)return;
+  const ns=nameStyleSettings();
+  const view=()=>({nameStyles:ns,fonts:NAME_FONTS,decorations:NAME_DECORATIONS,
+    unlocked:nameStyleUnlocked(me),style:effectiveNameStyle(me),gold:goldOf(me),gems:gemsOf(me),user:privateUser(me)});
+  if(req.body.action==='list')return res.json(view());
+  if(req.body.action==='buy'){
+    if(!ns.enabled)return res.status(403).json({error:'🎨 تشكيل النيم مقفول من المالك دلوقتي'});
+    if(nameStyleUnlocked(me))return res.json({ok:true,already:true,...view()});
+    if(!featureOn('shop',me))return res.status(403).json({error:'🛍️ المتجر مقفول من المالك دلوقتي'});
+    const pay=req.body.pay==='gems'?'gems':'gold';
+    const price=pay==='gems'?ns.priceGems:ns.priceGold;
+    if(pay==='gems'?!canAffordGems(me,price):!canAfford(me,price))
+      return res.status(400).json({error:'رصيدك مش كفاية، فتح تشكيل النيم بـ '+price+' '+(pay==='gems'?'جوهرة 💎':'دهب 🪙')});
+    if(pay==='gems')spendGems(me,price);else spendGold(me,price);
+    me.nameStyleUnlocked=true;
+    notify(me.id,'nameStyle','🎨 اتفتح تشكيل النيم في عضويتك، ظبط خطك ولونك وزخرفتك');
+    save();broadcastPresence();return res.json({ok:true,...view()});
+  }
+  return res.status(400).json({error:'إجراء مش معروف'});
+});
+// مميزات العضوية VIP: المالك يتحكم في التشغيل والسعر والمدة، والعضو يشتري أو المالك يمنح/يسحب
+app.post('/api/perks',(req,res)=>{
+  const me=memberOnly(req,res); if(!me)return;
+  const p=perksSettings();
+  const view=()=>({perks:p,vip:isVip(me),vipUntil:Math.max(me.premiumUntil||0,me.vipUntil||0),
+    vipSource:me.vipSource||'',gold:goldOf(me),gems:gemsOf(me),user:privateUser(me)});
+  if(req.body.action==='list')return res.json(view());
+  if(req.body.action==='buy'){
+    if(!p.enabled)return res.status(403).json({error:'💎 مميزات VIP مقفولة من المالك دلوقتي'});
+    if(!featureOn('shop',me))return res.status(403).json({error:'🛍️ المتجر مقفول من المالك دلوقتي'});
+    const pay=req.body.pay==='gems'?'gems':'gold';
+    const price=pay==='gems'?p.priceGems:p.priceGold;
+    if(pay==='gems'?!canAffordGems(me,price):!canAfford(me,price))
+      return res.status(400).json({error:'رصيدك مش كفاية، VIP بـ '+price+' '+(pay==='gems'?'جوهرة 💎':'دهب 🪙')});
+    if(pay==='gems')spendGems(me,price);else spendGold(me,price);
+    me.vipUntil=Math.max(Date.now(),me.vipUntil||0,me.premiumUntil||0)+p.durationDays*86400000;
+    me.vipSource='شراء';
+    notify(me.id,'vip','💎 مبروك! مميزات VIP شغالة لحد '+new Date(me.vipUntil).toLocaleDateString('ar-EG'));
+    save();broadcastPresence();return res.json({ok:true,...view()});
+  }
+  return res.status(400).json({error:'إجراء مش معروف'});
+});
 app.post('/api/shop',(req,res)=>{
   const me=memberOnly(req,res); if(!me)return;
+  if(!featureOn('shop',me))return res.status(403).json({error:'🛍️ المتجر مقفول من المالك دلوقتي'});
   const {action,itemId}=req.body||{};
   if(action==='list')return res.json(shopView(me));
   const item=SHOP.find(x=>x.id===itemId);
@@ -1233,7 +1374,8 @@ function leaveVoice(ws,quiet){
 function radioQueue(){
   const all=(db.songs||[]).map(x=>({...x,ytId:x.ytId||ytIdOf(x.url)})).filter(x=>x.ytId);
   const fresh=all.filter(x=>!x.played);
-  return fresh.length?fresh:all;
+  const q=fresh.length?fresh:all;
+  return q.slice().sort((a,b)=>(b.priority||0)-(a.priority||0));
 }
 
 // نسخة احتياطية للمالك
@@ -1241,7 +1383,7 @@ app.get('/api/backup', (req, res) => {
   const me = userByToken(req.headers['x-token'] || req.query.token || '');
   if (!me || me.rank !== 'malik') return res.status(403).json({ error: 'النسخة الاحتياطية للمالك بس' });
   res.setHeader('Content-Disposition', 'attachment; filename="flashoo-chat-backup.json"');
-  res.json({ exportedAt: new Date().toISOString(), version: 'v3.2', db: {...db, sessions: []} });
+  res.json({ exportedAt: new Date().toISOString(), version: 'v3.7.0', db: {...db, sessions: []} });
 });
 
 app.post('/api/restore',(req,res)=>{
@@ -1283,8 +1425,8 @@ app.post('/api/admin', (req, res) => {
       reports: db.reports.slice(-50).reverse(),
       bannedWords: db.bannedWords,
       modLog: db.modLog.slice(-50).reverse(),
-      settings: db.settings||{allowGuests:true,miloEnabled:true},
-      aiStatus: aiStatus(), quizSettings: quizSettings(), quizBoard: quizBoardTop(10), quizBankSize: QUIZ_BANK.length,
+      settings: ownerSettings(), stats: me.rank==='malik'?adminStats():null,
+      aiStatus: aiStatus(), perksSettings: perksSettings(), nameStyleSettings: nameStyleSettings(), quizSettings: quizSettings(), quizBoard: quizBoardTop(10), quizBankSize: QUIZ_BANK.length,
       rooms: publicRooms(),
       onlineGuests: [...guests.values()].filter(g=>[...clients].some(c=>c.user&&c.user.id===g.id))
         .map(g=>({id:g.id,nick:g.nick,rank:'guest',muted:(g.mutedUntil||0)>Date.now(),
@@ -1292,6 +1434,87 @@ app.post('/api/admin', (req, res) => {
       bannedUsers: db.users.filter(u=>u.banned).map(u=>({id:u.id,nick:u.nick,rank:u.rank})),
       guestBans: db.guestBans||[],
     });
+  }
+  if (action === 'setSite') {
+    if (me.rank!=='malik') return res.status(403).json({error:'اسم وشعار الموقع للمالك بس 👑'});
+    const st=ownerSettings();
+    const name=String(req.body.name||'').trim().slice(0,40);
+    if(name)st.site.name=name;
+    if(req.body.logo!==undefined)st.site.logo=String(req.body.logo||'💬').trim().slice(0,8)||'💬';
+    if(/^#[0-9a-f]{6}$/i.test(String(req.body.color||'')))st.site.color=String(req.body.color);
+    if(req.body.tagline!==undefined)st.site.tagline=String(req.body.tagline||'').slice(0,100);
+    modLog(me,'setSite',st.site.name+' '+st.site.color);save();
+    broadcastAll({type:'settings',settings:publicSettings()});
+    return res.json({ok:true,site:st.site});
+  }
+  if (action === 'setMaintenance') {
+    if (me.rank!=='malik') return res.status(403).json({error:'وضع الصيانة للمالك بس 👑'});
+    const st=ownerSettings();
+    st.maintenance.enabled=!!req.body.enabled;
+    if(req.body.message!==undefined)st.maintenance.message=String(req.body.message||'').trim().slice(0,300)||st.maintenance.message;
+    modLog(me,'setMaintenance',st.maintenance.enabled?'on: '+st.maintenance.message:'off');save();
+    broadcastAll({type:'settings',settings:publicSettings()});
+    if(st.maintenance.enabled)for(const c of [...clients])
+      if(c.user&&c.user.rank!=='malik')send(c,{type:'kicked',reason:'🛠️ '+st.maintenance.message});
+    return res.json({ok:true,maintenance:st.maintenance});
+  }
+  if (action === 'emergency') {
+    if (me.rank!=='malik') return res.status(403).json({error:'أزرار الطوارئ للمالك بس 👑'});
+    if(value==='clearAllMessages'){
+      const count=(db.messages||[]).length; db.messages=[]; db.pinned={};
+      for(const r of db.rooms)broadcastRoom(r.id,{type:'clearRoom',room:r.id,text:'👑 المالك مسح رسائل كل الغرف'});
+      modLog(me,'emergencyClearAll',count+' رسالة');save();
+      return res.json({ok:true,cleared:count});
+    }
+    if(value==='clearBans'){
+      let count=0; db.users.forEach(u=>{if(u.banned){u.banned=false;count++}});
+      count+=(db.guestBans||[]).length; db.guestBans=[];
+      modLog(me,'emergencyClearBans',count+' حظر اتفك');save();broadcastPresence();
+      return res.json({ok:true,unbanned:count});
+    }
+    if(value==='lockdown'){
+      const st=ownerSettings(); st.maintenance.enabled=true;
+      st.maintenance.message=String(req.body.message||st.maintenance.message).slice(0,300);
+      st.allowGuests=false; st.allowRegistration=false;
+      modLog(me,'emergencyLockdown',st.maintenance.message);save();
+      broadcastAll({type:'settings',settings:publicSettings()});
+      for(const c of [...clients])if(c.user&&c.user.rank!=='malik')
+        send(c,{type:'kicked',reason:'🛠️ '+st.maintenance.message});
+      return res.json({ok:true,settings:publicSettings()});
+    }
+    if(value==='unlockAll'){
+      const st=ownerSettings(); st.maintenance.enabled=false; st.allowGuests=true; st.allowRegistration=true;
+      modLog(me,'emergencyUnlockAll','');save();
+      broadcastAll({type:'settings',settings:publicSettings()});
+      return res.json({ok:true,settings:publicSettings()});
+    }
+    return res.status(400).json({error:'أمر طوارئ مش معروف'});
+  }
+  if (action === 'setPerksSettings') {
+    if (me.rank!=='malik') return res.status(403).json({error:'مميزات العضوية للمالك بس 👑'});
+    const p=perksSettings();
+    if(req.body.enabled!==undefined)p.enabled=!!req.body.enabled;
+    if(req.body.priceGold!==undefined)p.priceGold=Math.min(1000000,Math.max(0,Math.floor(Number(req.body.priceGold)||0)));
+    if(req.body.priceGems!==undefined)p.priceGems=Math.min(100000,Math.max(0,Math.floor(Number(req.body.priceGems)||0)));
+    if(req.body.durationDays!==undefined)p.durationDays=Math.min(3650,Math.max(1,Math.floor(Number(req.body.durationDays)||30)));
+    if(req.body.quizBonusPct!==undefined)p.quizBonusPct=Math.min(500,Math.max(0,Math.floor(Number(req.body.quizBonusPct)||0)));
+    if(req.body.dailyBoostGold!==undefined)p.dailyBoostGold=Math.min(100000,Math.max(0,Math.floor(Number(req.body.dailyBoostGold)||0)));
+    if(req.body.items&&typeof req.body.items==='object')
+      for(const k of Object.keys(p.items))if(req.body.items[k]!==undefined)p.items[k]=!!req.body.items[k];
+    modLog(me,'setPerksSettings',JSON.stringify(p));save();
+    broadcastAll({type:'settings',settings:publicSettings()});broadcastPresence();
+    return res.json({ok:true,perksSettings:p});
+  }
+  if (action === 'setNameStyleSettings') {
+    if (me.rank!=='malik') return res.status(403).json({error:'تشكيل النيم للمالك بس 👑'});
+    const ns=nameStyleSettings();
+    for(const k of ['enabled','freeForVip','allowFonts','allowGradient','allowGlow','allowBold','allowDecorations'])
+      if(req.body[k]!==undefined)ns[k]=!!req.body[k];
+    if(req.body.priceGold!==undefined)ns.priceGold=Math.min(1000000,Math.max(0,Math.floor(Number(req.body.priceGold)||0)));
+    if(req.body.priceGems!==undefined)ns.priceGems=Math.min(100000,Math.max(0,Math.floor(Number(req.body.priceGems)||0)));
+    modLog(me,'setNameStyleSettings',JSON.stringify(ns));save();
+    broadcastAll({type:'settings',settings:publicSettings()});broadcastPresence();
+    return res.json({ok:true,nameStyleSettings:ns});
   }
   if (action === 'announce') {
     if (me.rank !== 'malik' && me.rank !== 'owner') return res.status(403).json({ error: 'الإعلان للمالك والأونر بس' });
@@ -1414,12 +1637,27 @@ app.post('/api/admin', (req, res) => {
   }
   if (action === 'setSettings') {
     if (me.rank!=='malik' && me.rank!=='owner') return res.status(403).json({error:'دي للمالك والأونر بس'});
-    db.settings = Object.assign({allowGuests:true,miloEnabled:true}, db.settings||{}); aiSettings(); quizSettings(); db.quizBoard=db.quizBoard||{}; db.miloMemory=db.miloMemory||{}; db.settings.welcomeVideo=Object.assign({enabled:false,id:'',title:'',text:'أهلا بيكم في فلاشوو شات',everyEntry:false},db.settings.welcomeVideo||{});
-    if (req.body.allowGuests!==undefined) db.settings.allowGuests=!!req.body.allowGuests;
-    if (req.body.miloEnabled!==undefined) db.settings.miloEnabled=!!req.body.miloEnabled;
-    modLog(me,'setSettings',JSON.stringify(db.settings)); save();
-    broadcastAll({type:'settings',settings:db.settings});
-    return res.json({ok:true,settings:db.settings});
+    const st=ownerSettings(); aiSettings(); quizSettings(); db.quizBoard=db.quizBoard||{}; db.miloMemory=db.miloMemory||{}; st.welcomeVideo=Object.assign({enabled:false,id:'',title:'',text:'أهلا بيكم في فلاشوو شات',everyEntry:false},st.welcomeVideo||{});
+    const ownerOnly=['allowRegistration','antiSpam','features'];
+    if(me.rank!=='malik'&&ownerOnly.some(k=>req.body[k]!==undefined))
+      return res.status(403).json({error:'التسجيل ومكافحة الإزعاج ومفاتيح الميزات للمالك بس 👑'});
+    if (req.body.allowGuests!==undefined) st.allowGuests=!!req.body.allowGuests;
+    if (req.body.miloEnabled!==undefined) st.miloEnabled=!!req.body.miloEnabled;
+    if (req.body.allowRegistration!==undefined) st.allowRegistration=!!req.body.allowRegistration;
+    if (req.body.antiSpam&&typeof req.body.antiSpam==='object'){
+      const a=req.body.antiSpam;
+      if(a.enabled!==undefined)st.antiSpam.enabled=!!a.enabled;
+      if(a.maxPer5s!==undefined)st.antiSpam.maxPer5s=Math.min(30,Math.max(1,Number(a.maxPer5s)||6));
+      if(a.slowSec!==undefined)st.antiSpam.slowSec=Math.min(120,Math.max(0,Number(a.slowSec)||0));
+      if(a.blockDuplicates!==undefined)st.antiSpam.blockDuplicates=!!a.blockDuplicates;
+      if(a.blockLinks!==undefined)st.antiSpam.blockLinks=!!a.blockLinks;
+    }
+    if (req.body.features&&typeof req.body.features==='object')
+      for(const k of ['live','calls','games','shop'])
+        if(req.body.features[k]!==undefined)st.features[k]=!!req.body.features[k];
+    modLog(me,'setSettings',JSON.stringify({allowGuests:st.allowGuests,allowRegistration:st.allowRegistration,miloEnabled:st.miloEnabled,antiSpam:st.antiSpam,features:st.features})); save();
+    broadcastAll({type:'settings',settings:publicSettings()});
+    return res.json({ok:true,settings:st});
   }
   if (action === 'unbanGuest') {
     db.guestBans=(db.guestBans||[]).filter(b=>b.id!==value && b.nick!==value);
@@ -1487,6 +1725,24 @@ app.post('/api/admin', (req, res) => {
     const n = cleanNick(value);
     if (!n || db.users.some(u=>u.nick===n && u.id!==target.id)) return res.status(400).json({error:'الاسم فاضي أو مستخدم'});
     target.nick = n;
+  } else if (action === 'grantVip') {
+    if (me.rank !== 'malik') return res.status(403).json({ error: 'منح VIP للمالك بس 👑' });
+    const days=Math.min(3650,Math.max(1,Math.floor(Number(value)||perksSettings().durationDays)));
+    target.vipUntil=Math.max(Date.now(),target.vipUntil||0,target.premiumUntil||0)+days*86400000;
+    target.vipSource='منحة المالك';
+    notify(target.id,'vip','👑 المالك منحك مميزات VIP 💎 لمدة '+days+' يوم');
+  } else if (action === 'revokeVip') {
+    if (me.rank !== 'malik') return res.status(403).json({ error: 'سحب VIP للمالك بس 👑' });
+    target.vipUntil=0; target.premiumUntil=0; target.vipSource='';
+    notify(target.id,'vip','👑 المالك سحب مميزات VIP من عضويتك');
+  } else if (action === 'grantNameStyle') {
+    if (me.rank !== 'malik') return res.status(403).json({ error: 'منح تشكيل النيم للمالك بس 👑' });
+    target.nameStyleUnlocked=true;
+    notify(target.id,'nameStyle','👑 المالك منحك تشكيل النيم 🎨 خطوط وألوان وزخارف');
+  } else if (action === 'revokeNameStyle') {
+    if (me.rank !== 'malik') return res.status(403).json({ error: 'سحب تشكيل النيم للمالك بس 👑' });
+    target.nameStyleUnlocked=false;
+    notify(target.id,'nameStyle','👑 المالك سحب فتح تشكيل النيم من عضويتك');
   } else if (action === 'forceLogout') {
     db.sessions=(db.sessions||[]).filter(x=>x.userId!==target.id);
     kickUser(target.id,'الإدارة سجلت خروجك');
@@ -1789,23 +2045,25 @@ function endContest(winner) {
   if (winner) {
     const u = db.users.find(x => x.id === winner.id);
     if (u && u.rank !== 'guest') {
+      const vipBonus=perkOn(u,'quizBonus')&&!isMalik(u)?Math.floor(s.gold*(perksSettings().quizBonusPct||0)/100):0;
+      const goldPrize=s.gold+vipBonus;
       addPoints(u, s.points);
-      if (!isMalik(u)) { u.gold = (u.gold||0) + s.gold; u.gems = (u.gems||0) + s.gems; }
+      if (!isMalik(u)) { u.gold = (u.gold||0) + goldPrize; u.gems = (u.gems||0) + s.gems; }
       u.stats = u.stats || {}; u.stats.quizWins = (u.stats.quizWins||0) + 1;
       db.quizBoard = db.quizBoard || {};
       const b = db.quizBoard[u.nick] = db.quizBoard[u.nick] || { wins:0, gold:0 };
-      b.wins++; b.gold += s.gold;
+      b.wins++; b.gold += goldPrize;
       grantAchievement(u, 'quiz_winner'); completeChallenge(u, 'quiz', quizRoom()?.id);
       db.giftLog = db.giftLog || [];
       db.giftLog.push({ id: crypto.randomUUID(), from:'بوت المسابقات', to:u.nick, icon:'🏆',
-        name:'جائزة المسابقة', price:s.gold, ts:Date.now() });
-      notify(u.id, 'quiz', '🏆 كسبت المسابقة! +' + s.gold + ' دهب و+' + s.gems + ' جوهرة');
+        name:'جائزة المسابقة', price:goldPrize, ts:Date.now() });
+      notify(u.id, 'quiz', '🏆 كسبت المسابقة! +' + goldPrize + ' دهب'+(vipBonus?' (منها '+vipBonus+' بونص VIP 💎)':'')+' و+' + s.gems + ' جوهرة');
       save();
-      quizSay('🎉 صح يا ' + u.nick + '! الإجابة: ' + c.answerText + ' وكسبت ' + s.gold +
+      quizSay('🎉 صح يا ' + u.nick + '! الإجابة: ' + c.answerText + ' وكسبت ' + goldPrize +
         ' دهب 🪙 و' + s.gems + ' جوهرة 💎 و' + s.points + ' نقطة 🏆');
       const r = quizRoom();
       if (r) broadcastRoom(r.id, { type:'gift', room:r.id, from:QUIZ_BOT, to:u.nick, icon:'🏆',
-        name:'جائزة المسابقة ' + s.gold + ' دهب', price:s.gold, big:true, ts:Date.now() });
+        name:'جائزة المسابقة ' + goldPrize + ' دهب', price:goldPrize, big:true, ts:Date.now() });
       broadcastPresence();
     } else {
       quizSay('🎉 صح يا ' + winner.nick + '! الإجابة: ' + c.answerText +
@@ -2447,6 +2705,7 @@ wss.on('connection', (ws, req) => {
   const url = new URL(req.url, 'http://x');
   const user = userByToken(url.searchParams.get('token') || '');
   if (!user || user.banned) { ws.close(); return; }
+  if (maintenanceBlock(user)) { try{ws.send(JSON.stringify({type:'kicked',reason:'🛠️ '+maintenanceBlock(user)}))}catch(e){} ws.close(); return; }
   captureConn(user, req);
   ws.user = user;
   ws.room = (db.rooms.find(r => !r.passHash) || db.rooms[0]).id;
@@ -2496,6 +2755,7 @@ wss.on('connection', (ws, req) => {
     }
     if (m.type === 'typing') { broadcastRoom(ws.room, { type: 'typing', nick: me.nick }); return; }
     if (m.type === 'voice') {
+      if(!featureOn('live',me)){send(ws,{type:'error',text:'🎙️ البث مقفول من المالك دلوقتي'});return;}
       const action=String(m.action||'');
       const roomId=String(m.roomId||'').slice(0,120);
       if(action==='start'){
@@ -2536,11 +2796,13 @@ wss.on('connection', (ws, req) => {
       return;
     }
     if (m.type === 'live') {
+      if(!featureOn('live',me)){send(ws,{type:'error',text:'🔴 البث المباشر مقفول من المالك دلوقتي'});return;}
       broadcastAll({ type: 'system', room: ws.room, text: `🔴 ${me.nick} بدأ بث مباشر: ${String(m.title || 'بث مباشر').slice(0, 80)} — افتح قسم البث المباشر للمشاهدة`, ts: Date.now() });
       return;
     }
-    if (m.type === 'quiz') { if(db.settings&&db.settings.miloEnabled===false){send(ws,{type:'error',text:'ميلو مقفولة من الإدارة دلوقتي'});return;} startQuiz(ws.room, me.nick); return; }
+    if (m.type === 'quiz') { if(!featureOn('games',me)){send(ws,{type:'error',text:'🎮 الألعاب مقفولة من المالك دلوقتي'});return;} if(db.settings&&db.settings.miloEnabled===false){send(ws,{type:'error',text:'ميلو مقفولة من الإدارة دلوقتي'});return;} startQuiz(ws.room, me.nick); return; }
     if (m.type === 'rps') {
+      if(!featureOn('games',me)){send(ws,{type:'error',text:'🎮 الألعاب مقفولة من المالك دلوقتي'});return;}
       if (me.rank === 'guest') { send(ws, { type: 'error', text: 'التحدي للعضو المسجل بس' }); return; }
       const rival = cleanNick(m.to);
       const choice = String(m.choice || '');
@@ -2623,12 +2885,12 @@ wss.on('connection', (ws, req) => {
         send(c, { type: 'privateDelete', msgId: p.id });
       return;
     }
-    if (m.type === 'call') { handleCallSignal(ws, me, m); return; }
+    if (m.type === 'call') { if(!featureOn('calls',me)){send(ws,{type:'error',text:'📞 المكالمات مقفولة من المالك دلوقتي'});return;} handleCallSignal(ws, me, m); return; }
     if (m.type === 'talk') { handleTalk(ws, me, m); return; }
     if (m.type === 'pin') {
       const msg=db.messages.find(x=>x.id===m.msgId&&x.room===ws.room);
       if(!msg){send(ws,{type:'error',text:'الرسالة مش موجودة'});return;}
-      if(RANKS[me.rank].power<80){
+      if(RANKS[me.rank].power<80&&!perkOn(me,'pinMessage')){
         const idx=(me.inventory||[]).indexOf('pin-msg');
         if(idx<0){send(ws,{type:'error',text:'📌 تثبيت الرسالة للإدارة أو اشتري تثبيت من المتجر'});return;}
         me.inventory.splice(idx,1);
@@ -2666,17 +2928,27 @@ wss.on('connection', (ws, req) => {
         if (text && !m.sticker && !m.stickerId && !m.image && !m.audio &&
             executeTypedCommand(ws, me, text)) return;
         const roomObj2=db.rooms.find(r=>r.id===ws.room);
-        if(roomObj2&&roomObj2.slowMode&&RANKS[me.rank].power<80){
+        const anti=ownerSettings().antiSpam;
+        const slowSec=Math.max(roomObj2&&roomObj2.slowMode||0,anti.enabled?anti.slowSec||0:0);
+        if(slowSec&&RANKS[me.rank].power<80&&!perkOn(me,'noSlowMode')){
           const last=me._lastRoomMsg||0;
-          if(now-last<roomObj2.slowMode*1000){send(ws,{type:'error',text:'الوضع البطيء شغال: استنى '+roomObj2.slowMode+' ثانية بين الرسايل'});return;}
+          if(now-last<slowSec*1000){send(ws,{type:'error',text:'الوضع البطيء شغال: استنى '+slowSec+' ثانية بين الرسايل'});return;}
         }
-        me._msgTimes=(me._msgTimes||[]).filter(t=>now-t<5000); me._msgTimes.push(now);
-        if(me._msgTimes.length>6&&RANKS[me.rank].power<80){send(ws,{type:'error',text:'هدي شوية يا بطل، حماية ضد الإزعاج وقفت رسايلك لحظة'});return;}
+        if(anti.enabled&&RANKS[me.rank].power<80&&!perkOn(me,'noSlowMode')){
+          me._msgTimes=(me._msgTimes||[]).filter(t=>now-t<5000); me._msgTimes.push(now);
+          if(me._msgTimes.length>(anti.maxPer5s||6)){send(ws,{type:'error',text:'هدي شوية يا بطل، حماية ضد الإزعاج وقفت رسايلك لحظة'});return;}
+          const normText=text.trim().toLowerCase();
+          if(anti.blockDuplicates&&normText&&me._lastText===normText&&now-(me._lastTextAt||0)<10000){
+            send(ws,{type:'error',text:'نفس الرسالة اتبعتت من شوية، حماية ضد التكرار والإزعاج'});return;}
+          if(anti.blockLinks&&/(https?:\/\/|www\.)/i.test(text)){
+            send(ws,{type:'error',text:'الروابط مقفولة من المالك دلوقتي'});return;}
+          if(normText){me._lastText=normText;me._lastTextAt=now;}
+        }
         me._lastRoomMsg=now;
         let stickerContent=m.sticker||'';
         if(m.stickerId){const st=STICKER_BY_ID.get(String(m.stickerId));
           if(!st){send(ws,{type:'error',text:'ملصق مش موجود'});return;}
-          if(st.premium&&!isPremium(me)&&RANKS[me.rank].power<80){send(ws,{type:'error',text:'👑 الملصق ده مميز: محتاج عضوية مميزة من المتجر أو رتبة إدارة'});return;}
+          if(st.premium&&!perkOn(me,'exclusiveStickers')&&RANKS[me.rank].power<80){send(ws,{type:'error',text:'👑 الملصق ده مميز: محتاج مميزات VIP شغالة أو رتبة إدارة'});return;}
           stickerContent=st.content;
           if(me.rank!=='guest'){me.recentStickers=[st.id,...(me.recentStickers||[]).filter(x=>x!==st.id)].slice(0,30);}}
         if(m.audio&&(!/^data:audio\/(webm|ogg|mpeg|mp4|wav|x-m4a);base64,/.test(String(m.audio))||String(m.audio).length>2500000)){
@@ -2779,7 +3051,7 @@ wss.on('connection', (ws, req) => {
       let privSticker = String(m.sticker||'').slice(0,200);
       if (m.stickerId) { const st=STICKER_BY_ID.get(String(m.stickerId));
         if (!st) { send(ws,{type:'error',text:'ملصق مش موجود'}); return; }
-        if (st.premium && !isPremium(me) && RANKS[me.rank].power<80) { send(ws,{type:'error',text:'👑 الملصق ده مميز: محتاج عضوية مميزة من المتجر'}); return; }
+        if (st.premium && !perkOn(me,'exclusiveStickers') && RANKS[me.rank].power<80) { send(ws,{type:'error',text:'👑 الملصق ده مميز: محتاج مميزات VIP شغالة'}); return; }
         privSticker = st.content;
         me.recentStickers=[st.id,...(me.recentStickers||[]).filter(x=>x!==st.id)].slice(0,30); }
       const payload = { type: m.type, id: crypto.randomUUID(), room: ws.room, from: publicUser(me),
@@ -2799,7 +3071,7 @@ wss.on('connection', (ws, req) => {
 });
 
 function normalizeDb(){
-  db.settings = Object.assign({allowGuests:true,miloEnabled:true}, db.settings||{});
+  ownerSettings();
   db.sessions = db.sessions||[]; db.guestBans = db.guestBans||[]; db.stories=db.stories||[]; db.newsPosts=db.newsPosts||[];
   if(db.announcement&&!db.newsPosts.length)
     db.newsPosts.push({id:'news-legacy-'+Date.now(),from:{id:'admin',nick:'الإدارة',rank:'malik'},
@@ -2811,9 +3083,9 @@ function normalizeDb(){
   db.sessions = db.sessions.filter(x=>x.expires>now);
   db.users.forEach(u=>{ if(!RANKS[u.rank])u.rank='member'; u.achievements=u.achievements||[]; u.streak=u.streak||0;
     u.weeklyPoints=u.weeklyPoints||0; u.weekKey=u.weekKey||'';
-    u.stats=u.stats||{quizWins:0,songs:0,rpsWins:0,logins:0}; u.gems=u.gems??5; u.cover=u.cover||''; u.profileSong=u.profileSong||null; u.likes=u.likes||[]; u.inventory=u.inventory||[]; u.equipped=u.equipped||{}; u.premiumUntil=u.premiumUntil||0; u.title=u.title||''; u.favStickers=u.favStickers||[]; u.recentStickers=u.recentStickers||[]; u.city=u.city||''; u.hiddenMsgs=u.hiddenMsgs||[];
+    u.stats=u.stats||{quizWins:0,songs:0,rpsWins:0,logins:0}; u.gems=u.gems??5; u.cover=u.cover||''; u.profileSong=u.profileSong||null; u.likes=u.likes||[]; u.inventory=u.inventory||[]; u.equipped=u.equipped||{}; u.premiumUntil=u.premiumUntil||0; u.vipUntil=u.vipUntil||0; u.vipSource=u.vipSource||''; u.nameStyle=cleanNameStyle(u.nameStyle); u.nameStyleUnlocked=!!u.nameStyleUnlocked; u.title=u.title||''; u.favStickers=u.favStickers||[]; u.recentStickers=u.recentStickers||[]; u.city=u.city||''; u.hiddenMsgs=u.hiddenMsgs||[];
     for(const k of ['showLastSeen','showFriends','showGifts','acceptWhisper','acceptCalls','acceptFriendReq','notifEnabled']) if(u[k]===undefined)u[k]=true; });
 }
 loadDb().then(() => { normalizeDb();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.6.0 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.7.0 شغال على بورت ' + PORT));
 });
