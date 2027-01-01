@@ -1,4 +1,4 @@
-// فلاشوو شات v3.5.1 — مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.6.0 — مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -41,8 +41,8 @@ const DEFAULT_ROOMS = Object.keys(ROOM_DESCS)
 
 function freshDb() {
   return { users: [], rooms: DEFAULT_ROOMS.map(r=>({...r,closed:false})), messages: [], privates: [], announcement: '',
-    friends: [], blocks: [], reports: [], bannedWords: [], notifications: [], songs: [], modLog: [],
-    sessions: [], guestBans: [], gameLog: [], stories: [], reels: [], wallPosts: [], giftLog: [], recentJoiners: [], pinned: {}, quizBoard: {}, miloMemory: {}, settings: { allowGuests: true, miloEnabled: true, ai: {enabled:true,instructions:''}, quiz: {enabled:true,auto:true,intervalSec:45,questionSec:30,gold:50,gems:2,points:20,category:'الكل',difficulty:'الكل'}, welcomeVideo: {enabled:false,id:'',title:'',text:'أهلا بيكم في فلاشوو شات',everyEntry:false} } };
+    friends: [], blocks: [], talkRequests: [], reports: [], bannedWords: [], notifications: [], songs: [], modLog: [],
+    sessions: [], guestBans: [], gameLog: [], stories: [], newsPosts: [], reels: [], wallPosts: [], giftLog: [], recentJoiners: [], pinned: {}, quizBoard: {}, miloMemory: {}, settings: { allowGuests: true, miloEnabled: true, ai: {enabled:true,instructions:''}, quiz: {enabled:true,auto:true,intervalSec:45,questionSec:30,gold:50,gems:2,points:20,category:'الكل',difficulty:'الكل'}, welcomeVideo: {enabled:false,id:'',title:'',text:'أهلا بيكم في فلاشوو شات',everyEntry:false} } };
 }
 let db = freshDb();
 let pgPool = null;
@@ -322,7 +322,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 app.get('/api/bootstrap', (req, res) => {
   res.json({ ownerExists: db.users.some(u => u.rank === 'malik'), ownerNick: OWNER_NICK,
-    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.4.1',
+    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.6.0',
     allowGuests: !db.settings || db.settings.allowGuests!==false, welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null, voiceRooms:voiceList() });
 });
 
@@ -683,6 +683,30 @@ function parseYouTubeSearch(html){
   }
   return out.slice(0,8);
 }
+async function searchYouTube(q){
+  q=String(q||'').trim().slice(0,120);
+  if(!q)throw new Error('empty');
+  const now=Date.now();
+  const cached=ytCache.get(q.toLowerCase());
+  if(cached&&now-cached.ts<300000)return cached.results;
+  let html;
+  if(process.env.YOUTUBE_FIXTURE_FILE){
+    html=fs.readFileSync(process.env.YOUTUBE_FIXTURE_FILE,'utf8');
+  }else{
+    const ctrl=new AbortController(); const to=setTimeout(()=>ctrl.abort(),7000);
+    try{
+      const r=await fetch('https://www.youtube.com/results?search_query='+encodeURIComponent(q),
+        {headers:{'User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36',
+          'Accept-Language':'ar-EG,ar;q=0.9','Cookie':'CONSENT=YES+1; SOCS=CAI'},signal:ctrl.signal});
+      if(!r.ok)throw new Error('youtube '+r.status);
+      html=await r.text();
+    }finally{clearTimeout(to);}
+  }
+  const results=parseYouTubeSearch(html);
+  if(!results.length)throw new Error('no results');
+  ytCache.set(q.toLowerCase(),{ts:now,results});
+  return results;
+}
 app.post('/api/youtube-search',async(req,res)=>{
   const me=auth(req,res); if(!me)return;
   const q=String(req.body.q||'').trim().slice(0,120);
@@ -692,24 +716,8 @@ app.post('/api/youtube-search',async(req,res)=>{
   const hits=(ytRate.get(key)||[]).filter(t=>now-t<60000);
   if(hits.length>=15)return res.status(429).json({error:'بحثت كتير، استنى دقيقة'});
   hits.push(now); ytRate.set(key,hits);
-  const cached=ytCache.get(q.toLowerCase());
-  if(cached&&now-cached.ts<300000)return res.json({results:cached.results,cached:true});
   try{
-    let html;
-    if(process.env.YOUTUBE_FIXTURE_FILE){
-      html=fs.readFileSync(process.env.YOUTUBE_FIXTURE_FILE,'utf8');
-    }else{
-      const ctrl=new AbortController(); const to=setTimeout(()=>ctrl.abort(),7000);
-      const r=await fetch('https://www.youtube.com/results?search_query='+encodeURIComponent(q),
-        {headers:{'User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36',
-          'Accept-Language':'ar-EG,ar;q=0.9','Cookie':'CONSENT=YES+1; SOCS=CAI'},signal:ctrl.signal});
-      clearTimeout(to);
-      if(!r.ok)throw new Error('youtube '+r.status);
-      html=await r.text();
-    }
-    const results=parseYouTubeSearch(html);
-    if(!results.length)return res.status(502).json({error:'يوتيوب ما ردش بنتائج دلوقتي، جرب تاني أو الصق رابط'});
-    ytCache.set(q.toLowerCase(),{ts:now,results});
+    const results=await searchYouTube(q);
     res.json({results});
   }catch(e){
     res.status(502).json({error:'بحث يوتيوب مش متاح دلوقتي، جرب تاني أو الصق رابط الأغنية'});
@@ -861,11 +869,16 @@ app.post('/api/stories',(req,res)=>{
   if(me.rank==='guest')return res.status(403).json({error:'القصص للعضو المسجل بس'});
   if(action==='post'){
     const text=String(req.body.text||'').slice(0,300); const image=String(req.body.image||'');
-    if(!text&&!image)return res.status(400).json({error:'اكتب قصة أو ارفع صورة'});
+    const video=String(req.body.video||'');
+    const ytId=ytIdOf(req.body.ytId||'')||ytIdOf(req.body.ytUrl||'');
+    if(!text&&!image&&!video&&!ytId)return res.status(400).json({error:'اكتب بوست أو ارفع صورة أو فيديو للاستوري'});
     if(bannedHit(text))return res.status(400).json({error:'في كلمة محظورة'});
     if(image){const imgErr=storyImageError(image);
       if(imgErr)return res.status(400).json({error:imgErr});}
-    const st={id:crypto.randomUUID(),from:publicUser(me),text,image,reactions:{},comments:[],ts:Date.now(),expires:Date.now()+24*3600*1000};
+    if(video&&(!/^data:video\/(mp4|webm);base64,/.test(video)||video.length>3400000))
+      return res.status(400).json({error:'فيديو الاستوري لازم MP4 أو WebM وأقل من 2.5 ميجا، أو الصق رابط يوتيوب'});
+    const st={id:crypto.randomUUID(),from:publicUser(me),text,image,video,ytId,
+      reactions:{},comments:[],ts:Date.now(),expires:Date.now()+24*3600*1000};
     db.stories.push(st); grantAchievement(me,'story_star'); save();
     broadcastAll({type:'story',story:st});
     return res.json({ok:true,story:st,stories:db.stories.slice().reverse().slice(0,100)});
@@ -894,10 +907,9 @@ app.post('/api/stories',(req,res)=>{
     broadcastAll({type:'storyUpdate',story:st});
     return res.json({ok:true,story:st});
   }
-  if(action==='react'){const e=String(req.body.emoji||'❤️');if(!REACTIONS.includes(e))return res.status(400).json({error:'تفاعل غلط'});
-    st.reactions=st.reactions||{};const l=st.reactions[e]=st.reactions[e]||[];
-    const i=l.indexOf(me.nick); if(i>=0)l.splice(i,1);else l.push(me.nick); save();
-    broadcastAll({type:'storyUpdate',story:st}); return res.json({ok:true,story:st});}
+  if(action==='react'){const e=String(req.body.emoji||'');
+    if(!togglePostReaction(st,me,e))return res.status(400).json({error:'تفاعل غلط، اختار لايك أو ديس لايك أو حب أو ضحك'});
+    save(); broadcastAll({type:'storyUpdate',story:st}); return res.json({ok:true,story:st});}
   if(action==='delete'){if(st.from.id!==me.id&&RANKS[me.rank].power<80)return res.status(403).json({error:'ما تقدرش تحذف قصة غيرك'});
     db.stories=db.stories.filter(x=>x.id!==st.id);save();broadcastAll({type:'storyDelete',id:st.id});
     return res.json({ok:true});}
@@ -925,6 +937,70 @@ function deleteCommentFrom(item,me,commentId,res){
     res.status(403).json({error:'ما تقدرش تحذف تعليق غيرك'});return false}
   item.comments=item.comments.filter(x=>x.id!==c.id); return true;
 }
+
+// ===== تفاعلات البوستات: لايك / ديس لايك / حب / ضحك — تفاعل واحد لكل عضو، والضغط تاني يلغيه =====
+const POST_REACTIONS=['👍','👎','❤️','😂'];
+function togglePostReaction(item,me,emoji){
+  if(!POST_REACTIONS.includes(emoji))return false;
+  item.reactions=item.reactions||{};
+  const had=(item.reactions[emoji]||[]).includes(me.nick);
+  for(const e of Object.keys(item.reactions))
+    item.reactions[e]=(item.reactions[e]||[]).filter(n=>n!==me.nick);
+  if(!had){item.reactions[emoji]=item.reactions[emoji]||[];item.reactions[emoji].push(me.nick);}
+  return true;
+}
+// ===== الأخبار 📰: بوستات الإدارة (نص/صورة/فيديو/يوتيوب) + تفاعلات + تعليقات =====
+app.post('/api/news',(req,res)=>{
+  const me=auth(req,res); if(!me)return;
+  db.newsPosts=db.newsPosts||[];
+  const {action}=req.body||{};
+  if(action==='list')return res.json({news:db.newsPosts.slice().reverse().slice(0,50)});
+  if(me.rank==='guest')return res.status(403).json({error:'التفاعل والتعليق في الأخبار للعضو المسجل بس'});
+  if(action==='post'){
+    if(me.rank!=='malik'&&me.rank!=='owner')
+      return res.status(403).json({error:'نشر الأخبار للمالك والأونر بس'});
+    const text=String(req.body.text||'').trim().slice(0,1000);
+    const image=String(req.body.image||''); const video=String(req.body.video||'');
+    const ytId=ytIdOf(req.body.ytId||'')||ytIdOf(req.body.ytUrl||'');
+    if(!text&&!image&&!video&&!ytId)return res.status(400).json({error:'اكتب خبر أو ارفع صورة أو فيديو'});
+    if(bannedHit(text))return res.status(400).json({error:'في كلمة محظورة'});
+    if(image){const imgErr=storyImageError(image); if(imgErr)return res.status(400).json({error:imgErr});}
+    if(video&&(!/^data:video\/(mp4|webm);base64,/.test(video)||video.length>3400000))
+      return res.status(400).json({error:'فيديو الأخبار لازم MP4 أو WebM وأقل من 2.5 ميجا، أو الصق رابط يوتيوب'});
+    const post={id:crypto.randomUUID(),from:publicUser(me),text,image,video,ytId,
+      reactions:{},comments:[],ts:Date.now()};
+    db.newsPosts.push(post); if(db.newsPosts.length>200)db.newsPosts=db.newsPosts.slice(-200);
+    save(); broadcastAll({type:'news',post});
+    return res.json({ok:true,post,news:db.newsPosts.slice().reverse().slice(0,50)});
+  }
+  const post=db.newsPosts.find(x=>x.id===req.body.id);
+  if(!post)return res.status(404).json({error:'الخبر مش موجود'});
+  post.comments=post.comments||[]; post.reactions=post.reactions||{};
+  if(action==='react'){
+    if(!togglePostReaction(post,me,String(req.body.emoji||'')))
+      return res.status(400).json({error:'تفاعل غلط، اختار لايك أو ديس لايك أو حب أو ضحك'});
+    save(); broadcastAll({type:'newsUpdate',post}); return res.json({ok:true,post});
+  }
+  if(action==='comment'){
+    const text=cleanCommentText(req,res); if(!text)return;
+    const c=addComment(post,me,text); save();
+    broadcastAll({type:'newsUpdate',post});
+    if(post.from.id!==me.id)notify(post.from.id,'news',me.nick+' علق على خبرك 💬 '+text.slice(0,60));
+    return res.json({ok:true,post,comment:c});
+  }
+  if(action==='deleteComment'){
+    if(!deleteCommentFrom(post,me,req.body.commentId,res))return;
+    save(); broadcastAll({type:'newsUpdate',post}); return res.json({ok:true,post});
+  }
+  if(action==='delete'){
+    if(post.from.id!==me.id&&RANKS[me.rank].power<80)
+      return res.status(403).json({error:'ما تقدرش تحذف خبر غيرك'});
+    db.newsPosts=db.newsPosts.filter(x=>x.id!==post.id); save();
+    broadcastAll({type:'newsDelete',id:post.id}); return res.json({ok:true});
+  }
+  res.status(400).json({error:'إجراء مش معروف'});
+});
+
 // ريلز: فيديو قصير عمودي من يوتيوب (شورتس/بحث/رابط) أو رفع صغير
 app.post('/api/reels',(req,res)=>{
   const me=auth(req,res); if(!me)return;
@@ -1193,7 +1269,8 @@ app.post('/api/admin', (req, res) => {
   const myPower = RANKS[me.rank].power;
   if (myPower < 80) return res.status(403).json({ error: 'دي صلاحية إدارة بس' });
   const { action, targetId, value } = req.body || {};
-  const target = db.users.find(u => u.id === targetId);
+  const target = db.users.find(u => u.id === targetId) ||
+                 db.users.find(u => u.nick === cleanNick(req.body.targetNick));
 
   if (action === 'list') {
     return res.json({
@@ -1218,7 +1295,15 @@ app.post('/api/admin', (req, res) => {
   }
   if (action === 'announce') {
     if (me.rank !== 'malik' && me.rank !== 'owner') return res.status(403).json({ error: 'الإعلان للمالك والأونر بس' });
-    db.announcement = String(value || '').slice(0, 300); save();
+    db.announcement = String(value || '').slice(0, 300);
+    if(db.announcement.trim()){
+      db.newsPosts=db.newsPosts||[];
+      const post={id:crypto.randomUUID(),from:publicUser(me),text:db.announcement,
+        image:'',video:'',ytId:'',reactions:{},comments:[],ts:Date.now()};
+      db.newsPosts.push(post); if(db.newsPosts.length>200)db.newsPosts=db.newsPosts.slice(-200);
+      broadcastAll({type:'news',post});
+    }
+    save();
     broadcastAll({ type: 'announcement', text: db.announcement });
     return res.json({ ok: true });
   }
@@ -1916,7 +2001,7 @@ function miloLocalBrain(room, me, text) {
   if (/انت مين|مين انت|عرفي نفسك|انتي مين/.test(t))
     return '🤖 أنا ميلو، ذكاء فلاشوو شات وصاحبة السهرة هنا. ناديني في أي غرفة، اسألني، اطلب نكتة أو أغنية أو ملخص، أو روح غرفة المسابقات واكسب دهب 🏆';
   if (/مساعده|بتعملي ايه|اوامر|تقدري تعملي/.test(t))
-    return '💡 أقدر يا ' + nick + ': أتكلم معاك بلهجتك، أحسب، ألخص الغرفة، أرشح أغاني وأفكار فيديو، نكت، ومسابقات. اكتب «ميلو نكتة» أو «ميلو لخصي» أو روح غرفة المسابقات واكتب ابدأ 🏆';
+    return '💡 أقدر يا ' + nick + ': أتكلم معاك بلهجتك، أحسب، ألخص الغرفة، أجيبلك أغاني من يوتيوب وأحطها في الراديو (اكتب «ميلو اغنية» واسمها)، نكت، ومسابقات. اكتب «ميلو نكتة» أو «ميلو لخصي» أو روح غرفة المسابقات واكتب ابدأ 🏆';
   if (/شكرا|تسلم|تسلمي|ممنون/.test(t))
     return pickVaried(nick, ['العفو يا ' + nick + ' ده واجبي 🌹','تسلم انت يا ' + nick + ' نورت الشات ✨','أي خدمة يا ' + nick + ' ميلو دايما جاهزة 🤖💖']);
   if (/سلام|هلا|اهلا|صباح|مساء|شلونك|كيفك|ازيك/.test(t)) return dialectGreet(d, nick);
@@ -1994,13 +2079,369 @@ async function miloRespondPrivate(me, text) {
   for (const c of clients) if (c.user && c.user.id === me.id) send(c, payload);
 }
 
+
+// ===== v3.6: أوامر المالك المكتوبة في العام + ميلو تجيب الأغاني من يوتيوب =====
+// المالك (والإدارة بصلاحياتها الحالية) يكتب في الغرفة: «محمد كتم» / «محمد حظر» / «مسح»
+// الأمر نفسه ما بيظهرش كرسالة عادية، بيتنفذ وبيظهر تأكيد نظام، وبيتسجل في سجل الإدارة.
+const TYPED_VERBS = [
+  ['فك الكتم عن','unmute'],['فك الحظر عن','unban'],
+  ['فك كتم','unmute'],['فك الكتم','unmute'],['فك حظر','unban'],['فك الحظر','unban'],
+  ['كتم','mute'],['اكتم','mute'],['حظر','ban'],['احظر','ban'],['طرد','kick'],['اطرد','kick'],
+];
+function parseTypedCommand(text){
+  const raw=String(text||'').trim().replace(/\s+/g,' ').replace(/[.。!؟?،,]+$/,'').trim();
+  if(!raw||raw.length>80)return null;
+  const norm=normAnswer(raw);
+  if(['مسح','امسح','مسح العام','امسح العام','مسح الغرفه','امسح الغرفه','مسح الكلام','تنظيف','نظف العام','clear'].includes(norm))
+    return {action:'clear'};
+  if(['اوامر','اوامر المالك','اوامر الاداره'].includes(norm))return {action:'help'};
+  const tokens=raw.split(' ');
+  const ntokens=tokens.map(t=>normAnswer(t));
+  const cleanName=n=>String(n||'').trim().replace(/^@+/,'').replace(/^[«"“”'']+|[»"“”'']+$/g,'').trim();
+  // مدة اختيارية للكتم: «محمد كتم 30» أو «كتم محمد 30 دقيقة»
+  let minutes=10, end=tokens.length;
+  const arNum={'٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9'};
+  const numTok=t=>/^[0-9٠-٩]+$/.test(t)?parseInt(t.replace(/[٠-٩]/g,d=>arNum[d]),10):null;
+  if(end>=2&&['دقيقه','دقائق','دقايق'].includes(ntokens[end-1])&&numTok(tokens[end-2])!==null){
+    minutes=numTok(tokens[end-2]); end-=2;
+  }else if(end>=1&&numTok(tokens[end-1])!==null&&tokens.length>=3){
+    minutes=numTok(tokens[end-1]); end-=1;
+  }
+  minutes=Math.min(10080,Math.max(1,minutes||10));
+  for(const [phrase,action] of TYPED_VERBS){
+    const vt=normAnswer(phrase).split(' ');
+    // الاسم الأول وبعده الأمر: «محمد كتم»
+    if(end>vt.length&&vt.every((v,i)=>ntokens[end-vt.length+i]===v)){
+      const name=cleanName(tokens.slice(0,end-vt.length).join(' '));
+      if(name)return {action,name,minutes};
+    }
+    // الأمر الأول وبعده الاسم: «كتم محمد» / «فك الكتم عن محمد»
+    if(end>vt.length&&vt.every((v,i)=>ntokens[i]===v)){
+      const name=cleanName(tokens.slice(vt.length,end).join(' '));
+      if(name)return {action,name,minutes};
+    }
+  }
+  return null;
+}
+function findTypedTarget(name){
+  const key=String(name||'').trim().toLowerCase();
+  if(!key)return null;
+  const user=db.users.find(u=>u.nick.toLowerCase()===key);
+  if(user)return {kind:'user',obj:user,nick:user.nick,rank:user.rank};
+  const guest=[...guests.values()].find(g=>g.nick.toLowerCase()===key);
+  if(guest)return {kind:'guest',obj:guest,nick:guest.nick,rank:'guest'};
+  const ban=(db.guestBans||[]).find(b=>String(b.nick||'').toLowerCase()===key);
+  if(ban)return {kind:'guestBan',obj:ban,nick:ban.nick,rank:'guest'};
+  return null;
+}
+function executeTypedCommand(ws,me,text){
+  const cmd=parseTypedCommand(text);
+  if(!cmd)return false;
+  const myPower=RANKS[me.rank].power;
+  if(myPower<80)return false; // العضو العادي كلامه يفضل كلام عادي
+  const room=db.rooms.find(r=>r.id===ws.room);
+  const roomName=room?room.name:'الغرفة';
+  if(cmd.action==='help'){
+    send(ws,{type:'system',room:ws.room,ts:Date.now(),
+      text:'👑 أوامر مكتوبة في العام: «اسم العضو كتم» (وممكن مدة: محمد كتم 30) · «اسم العضو فك كتم» · «اسم العضو حظر» · «اسم العضو فك حظر» · «اسم العضو طرد» · «مسح» لمسح كلام الغرفة. الاسم لازم يكون بالظبط زي ما هو مكتوب.'});
+    return true;
+  }
+  if(cmd.action==='clear'){
+    if(myPower<90){send(ws,{type:'error',text:'مسح الغرفة للادمن فأعلى'});return true;}
+    const count=db.messages.filter(m=>m.room===ws.room).length;
+    db.messages=db.messages.filter(m=>m.room!==ws.room);
+    if(db.pinned)delete db.pinned[ws.room];
+    modLog(me,'typed:clearRoom',roomName+' ('+count+' رسالة)');
+    save();
+    broadcastRoom(ws.room,{type:'clearRoom',room:ws.room,
+      text:'🧹 '+me.nick+' مسح كلام '+roomName+' ('+count+' رسالة)'});
+    broadcastAll({type:'rooms',rooms:publicRooms()});
+    return true;
+  }
+  const target=findTypedTarget(cmd.name);
+  if(!target){
+    send(ws,{type:'error',text:'ما لقيتش عضو أو زائر بالاسم ده بالظبط: «'+cmd.name+'» — اكتب الاسم زي ما هو ظاهر'});
+    return true;
+  }
+  if(target.kind!=='guestBan'){
+    if(target.rank==='malik'){send(ws,{type:'error',text:'المالك محمي ومحدش يقدر يمسه'});return true;}
+    if(target.obj.id===me.id){send(ws,{type:'error',text:'ما ينفعش تنفذ الأمر على نفسك'});return true;}
+    if(RANKS[target.rank].power>=myPower){
+      send(ws,{type:'error',text:'ما تقدرش تتصرف مع رتبة زيك أو أعلى منك ('+target.nick+')'});return true;}
+  }
+  const t=target.obj; let confirm='';
+  if(cmd.action==='mute'){
+    t.mutedUntil=Date.now()+cmd.minutes*60000;
+    confirm='🔇 '+me.nick+' كتم '+target.nick+' لمدة '+cmd.minutes+' دقيقة';
+    if(target.kind==='user')notify(t.id,'mute','🔇 الإدارة كتمتك '+cmd.minutes+' دقيقة');
+  }else if(cmd.action==='unmute'){
+    t.mutedUntil=0;
+    confirm='🔊 '+me.nick+' فك كتم '+target.nick;
+    if(target.kind==='user')notify(t.id,'mute','🔊 الإدارة فكت كتمك، تقدر تتكلم');
+  }else if(cmd.action==='kick'){
+    confirm='👢 '+me.nick+' طرد '+target.nick+' من الشات';
+    kickUser(t.id,'اتطردت من الغرفة');
+  }else if(cmd.action==='ban'){
+    if(target.kind==='user'){
+      t.banned=true; db.sessions=(db.sessions||[]).filter(x=>x.userId!==t.id);
+    }else if(target.kind==='guest'){
+      db.guestBans=db.guestBans||[];
+      if(!db.guestBans.some(b=>b.nick===t.nick))
+        db.guestBans.push({id:crypto.randomUUID(),nick:t.nick,ip:t.ip||'',by:me.nick,ts:Date.now()});
+    }
+    confirm='🚫 '+me.nick+' حظر '+target.nick+' من الشات';
+    if(t.id)kickUser(t.id,'اتحظرت من الشات');
+  }else if(cmd.action==='unban'){
+    if(target.kind==='user')t.banned=false;
+    db.guestBans=(db.guestBans||[]).filter(b=>String(b.nick||'').toLowerCase()!==target.nick.toLowerCase());
+    confirm='✅ '+me.nick+' فك حظر '+target.nick;
+    if(target.kind==='user')notify(t.id,'ban','✅ الإدارة فكت حظرك، أهلا بيك تاني');
+  }
+  modLog(me,'typed:'+cmd.action,target.nick+(cmd.action==='mute'?' '+cmd.minutes+' دقيقة':'')+' في '+roomName);
+  save(); broadcastPresence();
+  sysMsg(ws.room,confirm);
+  return true;
+}
+
+// ميلو تجيب الأغنية من يوتيوب: «ميلو اغنية X» / «ميلو شغلي X» في العام أو الخاص
+function parseMiloSongRequest(text){
+  const raw=String(text||'').trim();
+  if(!raw.includes('ميلو'))return null;
+  let rest=raw.replace(/@?ميلو\s*(?:🤖)?/gu,' ').replace(/\s+/g,' ').trim();
+  const n=normAnswer(rest);
+  const verbs=['رشحي اغنيه','رشح اغنيه','هاتي اغنيه','هات اغنيه','جيبي اغنيه','جيب اغنيه',
+    'عايز اغنيه','عاوز اغنيه','بدي اغنيه','ابغي اغنيه','نفسي في اغنيه','شغلي اغنيه','شغل اغنيه',
+    'سمعينا اغنيه','سمعني اغنيه','عايز اسمع','عاوز اسمع','بدي اسمع','نفسي اسمع','اسمع اغنيه','ابحثي عن اغنيه','دوري علي اغنيه','اغنيه','اغنية',
+    'شغليلي','شغلي','شغل','سمعينا','سمعني','هاتي','جيبي'];
+  for(const v of verbs){
+    const nv=normAnswer(v);
+    if(n===nv)return {query:''};
+    if(n.startsWith(nv+' ')){
+      // شيل كلمات الأمر من أول النص الأصلي بنفس عدد الكلمات
+      const words=rest.split(' ');
+      let q=words.slice(v.split(' ').length).join(' ').trim()
+        .replace(/^(لي|لينا|يا|من فضلك|لو سمحتي)\s+/,'').trim();
+      if(/^(ايه|إيه|ما|مين|ليه|ازاي)\b/.test(q))return null; // سؤال مش طلب تشغيل
+      return {query:q.slice(0,120)};
+    }
+  }
+  return null;
+}
+const miloSongRate=new Map();
+const MILO_SONG_LINES=[
+  '🎵 حاضر يا {n}، جبتلك «{t}» من يوتيوب، دوس تشغيل واستمتع، وحطيتها في قائمة الراديو كمان 📻',
+  '🎧 من عيوني يا {n}، دي «{t}» جاهزة، واتضافت لطلبات الأغاني والراديو 📻',
+  '✨ طلبك أوامر يا {n}، «{t}» وصلت من يوتيوب وحطيتها في الراديو، سهرة حلوة 🎵',
+  '🎶 يا سلام على ذوقك يا {n}، «{t}» قدامك تشتغل على طول، وفي قائمة الراديو كمان 📻',
+];
+function miloSongSay(room,me,text,isPrivate){
+  if(isPrivate){
+    const payload={type:'private',id:crypto.randomUUID(),room:'',from:MILO_USER,fromId:'milo',
+      to:me.nick,toId:me.id,text,quote:null,sticker:'',audio:'',ts:Date.now()};
+    db.privates=db.privates||[]; db.talkRequests=db.talkRequests||[];db.privates.push(payload);save();
+    for(const c of clients)if(c.user&&c.user.id===me.id)send(c,payload);
+  }else{
+    const msg={id:crypto.randomUUID(),room,from:MILO_USER,text,sticker:'',image:'',audio:'',
+      format:null,reactions:{},quote:null,ts:Date.now()};
+    db.messages.push(msg);
+    if(db.messages.length>2000)db.messages=db.messages.slice(-2000);
+    save();broadcastRoom(room,{type:'msg',...msg});
+  }
+}
+async function miloSongRequest(room,me,query,isPrivate){
+  if(db.settings&&db.settings.miloEnabled===false)return;
+  const now=Date.now(), wait=RANKS[me.rank].power>=80?5000:15000;
+  if(now-(miloSongRate.get(me.id)||0)<wait){
+    miloSongSay(room,me,'🎵 استنى ثواني يا '+me.nick+' وأطلب اللي بعدها، ميلو بترتب السهرة واحدة واحدة 😄',isPrivate);
+    return;
+  }
+  miloSongRate.set(me.id,now);
+  broadcastRoom(room,{type:'typing',nick:'ميلو 🤖'});
+  let q=String(query||'').trim();
+  if(!q)q=pickVaried(me.nick,MILO_SONGS).replace(/[🎵🌹☕🎻✨💖]/g,'').trim();
+  if(bannedHit(q)){
+    miloSongSay(room,me,'🎵 دي مش هقدر أجيبها يا '+me.nick+'، اطلب أغنية تانية',isPrivate);return;
+  }
+  let song=null;
+  const directId=ytIdOf(q);
+  if(directId)song={id:directId,title:'أغنية طلبها '+me.nick,url:'https://www.youtube.com/watch?v='+directId};
+  else{
+    try{const results=await searchYouTube(q);song=results[0]||null;}catch(e){song=null;}
+  }
+  if(!song){
+    miloSongSay(room,me,pickVaried(me.nick,[
+      '🎵 يوتيوب ما ردش عليا دلوقتي يا '+me.nick+'، جرب تاني بعد شوية أو الصق رابط الأغنية وأنا أشغلها',
+      '🎧 دورت على «'+q+'» وما لقيتش نتيجة واضحة يا '+me.nick+'، اكتب اسم المغني مع الأغنية وهجيبها']),isPrivate);
+    return;
+  }
+  const entry={id:crypto.randomUUID(),title:song.title||q,url:song.url||('https://www.youtube.com/watch?v='+song.id),
+    ytId:song.id,from:me.nick,played:false,via:'milo',ts:Date.now()};
+  db.songs.push(entry);
+  if(me.rank!=='guest'){me.stats=me.stats||{};me.stats.songs=(me.stats.songs||0)+1;
+    if(me.stats.songs>=5)grantAchievement(me,'song_star');
+    completeChallenge(me,'song',room);}
+  save();broadcastAll({type:'songs',songs:db.songs.slice(-30)});
+  const st=radioState.get(room);
+  if(st&&st.on){const queue=radioQueue();
+    const cur=queue.length?queue[((st.index%queue.length)+queue.length)%queue.length]:null;
+    broadcastRoom(room,{type:'radio',room,on:true,by:st.by,index:st.index,total:queue.length,
+      song:cur?{id:cur.id,title:cur.title,from:cur.from,url:cur.url,ytId:cur.ytId}:null});}
+  const line=pickVaried(me.nick,MILO_SONG_LINES).replace('{n}',me.nick).replace('{t}',entry.title);
+  miloSongSay(room,me,line+'\n'+entry.url,isPrivate);
+}
+
+
+// ===== v3.6 مكالمات صوت وفيديو WebRTC أصلية (إشارة عبر السيرفر، من غير Jitsi) =====
+const activeCalls=new Map(); // callId -> {id,from,to,video,state,ts,timer}
+function iceServers(){
+  const list=[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}];
+  if(process.env.TURN_URL)list.push({urls:process.env.TURN_URL,
+    username:process.env.TURN_USERNAME||'',credential:process.env.TURN_CREDENTIAL||''});
+  return list;
+}
+function callBusy(nick){return [...activeCalls.values()].some(c=>c.from===nick||c.to===nick)}
+function sendToNick(nick,obj){let n=0;for(const c of clients)if(c.user&&c.user.nick===nick){send(c,obj);n++}return n}
+function endCallRecord(call,action,by,reason){
+  if(!activeCalls.has(call.id))return;
+  clearTimeout(call.timer);activeCalls.delete(call.id);
+  const payload={type:'call',action,callId:call.id,from:call.from,to:call.to,video:call.video,by,reason:reason||''};
+  sendToNick(call.from,payload);sendToNick(call.to,payload);
+}
+function handleCallSignal(ws,me,m){
+  const action=String(m.action||'invite');
+  if(action==='invite'){
+    const targetNick=cleanNick(m.to);
+    const fail=(act,reason)=>send(ws,{type:'call',action:act,from:me.nick,to:targetNick,video:!!m.video,reason});
+    if(!targetNick||targetNick===me.nick)return fail('offline','اختار عضو تاني للمكالمة');
+    if(targetNick.includes('ميلو'))return fail('offline','ميلو بوت، ناديها في الغرفة وهترد كتابة 🤖');
+    const tUser=db.users.find(u=>u.nick===targetNick);
+    if(tUser&&tUser.acceptCalls===false&&RANKS[me.rank].power<80)return fail('rejected',targetNick+' قافل المكالمات');
+    if(tUser&&isBlocked(tUser.id,me.id))return fail('rejected',targetNick+' حاظرك');
+    if(callBusy(me.nick))return fail('busy','انت في مكالمة دلوقتي');
+    if(callBusy(targetNick))return fail('busy',targetNick+' في مكالمة دلوقتي، جرب بعد شوية');
+    const online=[...clients].some(c=>c.user&&c.user.nick===targetNick);
+    if(!online)return fail('offline',targetNick+' مش متصل دلوقتي');
+    const call={id:crypto.randomUUID(),from:me.nick,to:targetNick,video:!!m.video,state:'ringing',ts:Date.now()};
+    call.timer=setTimeout(()=>endCallRecord(call,'timeout',targetNick,'مافيش رد، المكالمة خلصت'),
+      Number(process.env.CALL_RING_MS)||45000);
+    activeCalls.set(call.id,call);
+    send(ws,{type:'call',action:'ringing',callId:call.id,from:me.nick,to:targetNick,video:call.video,iceServers:iceServers()});
+    sendToNick(targetNick,{type:'call',action:'incoming',callId:call.id,from:me.nick,to:targetNick,video:call.video,iceServers:iceServers()});
+    return;
+  }
+  const call=activeCalls.get(String(m.callId||''));
+  if(!call)return;
+  if(me.nick!==call.from&&me.nick!==call.to)return;
+  const other=me.nick===call.from?call.to:call.from;
+  if(action==='accept'){
+    if(me.nick!==call.to||call.state!=='ringing')return;
+    call.state='active';clearTimeout(call.timer);
+    sendToNick(call.from,{type:'call',action:'accepted',callId:call.id,from:call.from,to:call.to,video:call.video});
+    send(ws,{type:'call',action:'accepted',callId:call.id,from:call.from,to:call.to,video:call.video,self:true});
+    return;
+  }
+  if(action==='reject')return endCallRecord(call,'rejected',me.nick,me.nick+' رفض المكالمة');
+  if(action==='cancel')return endCallRecord(call,'cancelled',me.nick,me.nick+' لغى المكالمة');
+  if(action==='end')return endCallRecord(call,'ended',me.nick,'المكالمة خلصت');
+  if(action==='signal'){
+    if(call.state!=='active')return;
+    const data=m.data||{};
+    if(JSON.stringify(data).length>60000)return;
+    sendToNick(other,{type:'call',action:'signal',callId:call.id,from:me.nick,to:other,video:call.video,data});
+    return;
+  }
+}
+function dropCallsFor(nick){
+  for(const call of [...activeCalls.values()])
+    if(call.from===nick||call.to===nick)endCallRecord(call,'ended',nick,nick+' خرج، المكالمة خلصت');
+}
+
+
+// ===== v3.6 طلبات التحدث: عضو يطلب يتكلم خاص، والتاني يقبل أو يرفض =====
+function talkListFor(me){
+  const now=Date.now();
+  db.talkRequests=(db.talkRequests||[]).filter(t=>t.state==='accepted'||now-t.ts<7*24*3600*1000);
+  const pub=t=>({id:t.id,from:t.from,to:t.to,state:t.state,ts:t.ts});
+  return {
+    incoming:db.talkRequests.filter(t=>t.to===me.nick&&t.state==='pending').map(pub),
+    outgoing:db.talkRequests.filter(t=>t.from===me.nick&&t.state==='pending').map(pub),
+    accepted:db.talkRequests.filter(t=>t.state==='accepted'&&(t.from===me.nick||t.to===me.nick))
+      .map(t=>t.from===me.nick?t.to:t.from),
+  };
+}
+function talkAcceptedBetween(a,b){
+  return (db.talkRequests||[]).some(t=>t.state==='accepted'&&
+    ((t.from===a&&t.to===b)||(t.from===b&&t.to===a)));
+}
+function handleTalk(ws,me,m){
+  db.talkRequests=db.talkRequests||[];
+  const action=String(m.action||'list');
+  if(action==='list'){send(ws,{type:'talk',action:'list',...talkListFor(me)});return;}
+  if(me.rank==='guest'){send(ws,{type:'error',text:'طلبات التحدث للعضو المسجل بس، اعمل عضوية الأول'});return;}
+  if(action==='request'){
+    const targetNick=cleanNick(m.to);
+    const target=db.users.find(u=>u.nick===targetNick);
+    const fail=text=>send(ws,{type:'talk',action:'failed',to:targetNick,reason:text});
+    if(!target||targetNick===me.nick)return fail('اختار عضو تاني تطلب التحدث معاه');
+    if(isBlocked(target.id,me.id))return fail(targetNick+' حاظرك');
+    if(isBlocked(me.id,target.id))return fail('انت حاظر '+targetNick+'، فك الحظر الأول');
+    if(target.privateMode==='closed'&&RANKS[me.rank].power<80)
+      return fail(targetNick+' قافل طلبات التحدث');
+    if(target.privateMode==='friends'&&!areFriends(me.id,target.id)&&RANKS[me.rank].power<80)
+      return fail(targetNick+' بيستقبل طلبات التحدث من الأصدقاء بس');
+    if(talkAcceptedBetween(me.nick,targetNick)){
+      send(ws,{type:'talk',action:'accepted',from:targetNick,to:me.nick,partner:targetNick});
+      return;
+    }
+    const reverse=db.talkRequests.find(t=>t.from===targetNick&&t.to===me.nick&&t.state==='pending');
+    if(reverse){ // طلب متبادل = قبول على طول
+      reverse.state='accepted';save();
+      send(ws,{type:'talk',action:'accepted',id:reverse.id,from:targetNick,to:me.nick,partner:targetNick});
+      sendToNick(targetNick,{type:'talk',action:'accepted',id:reverse.id,from:me.nick,to:targetNick,partner:me.nick});
+      return;
+    }
+    let req=db.talkRequests.find(t=>t.from===me.nick&&t.to===targetNick&&t.state==='pending');
+    if(!req){
+      req={id:crypto.randomUUID(),from:me.nick,to:targetNick,state:'pending',ts:Date.now()};
+      db.talkRequests.push(req);save();
+      notify(target.id,'talk','💬 '+me.nick+' طالب التحدث معاك خاص، افتح زرار التحدث فوق واقبل أو ارفض');
+      sendToNick(targetNick,{type:'talk',action:'incoming',id:req.id,from:me.nick,to:targetNick,ts:req.ts});
+    }
+    send(ws,{type:'talk',action:'sent',id:req.id,from:me.nick,to:targetNick});
+    return;
+  }
+  const req=db.talkRequests.find(t=>t.id===String(m.id||''));
+  if(!req||req.state!=='pending')return;
+  if(action==='accept'&&req.to===me.nick){
+    req.state='accepted';save();
+    send(ws,{type:'talk',action:'accepted',id:req.id,from:req.from,to:req.to,partner:req.from});
+    sendToNick(req.from,{type:'talk',action:'accepted',id:req.id,from:req.from,to:req.to,partner:req.to});
+    const sender=db.users.find(u=>u.nick===req.from);
+    if(sender)notify(sender.id,'talk','✅ '+me.nick+' قبل طلب التحدث، الخاص اتفتح بينكم');
+    return;
+  }
+  if(action==='reject'&&req.to===me.nick){
+    req.state='rejected';save();
+    send(ws,{type:'talk',action:'list',...talkListFor(me)});
+    sendToNick(req.from,{type:'talk',action:'rejected',id:req.id,from:req.from,to:req.to,
+      reason:req.to+' رفض طلب التحدث دلوقتي'});
+    return;
+  }
+  if(action==='cancel'&&req.from===me.nick){
+    req.state='cancelled';save();
+    send(ws,{type:'talk',action:'list',...talkListFor(me)});
+    sendToNick(req.to,{type:'talk',action:'cancelled',id:req.id,from:req.from,to:req.to});
+    return;
+  }
+}
+
 // حجر ورقة مقص
 const rpsState = new Map(); // key nickA|nickB sorted -> {choices:{}, room}
 const RPS_BEATS = { 'حجر': 'مقص', 'ورقة': 'حجر', 'مقص': 'ورقة' };
 
 const GIFTS = { rose: { icon: '🌹', name: 'وردة', price: 5 }, heart: { icon: '❤️', name: 'قلب', price: 10 },
   crown: { icon: '👑', name: 'تاج', price: 50 }, car: { icon: '🚗', name: 'سيارة', price: 200 }, palace: { icon: '🏰', name: 'قصر', price: 500 } };
-const REACTIONS = ['❤️','😂','👍','😮','😢','🔥'];
+const REACTIONS = ['👍','👎','❤️','😂','😮','😢','🔥'];
 
 wss.on('connection', (ws, req) => {
   const url = new URL(req.url, 'http://x');
@@ -2182,18 +2623,8 @@ wss.on('connection', (ws, req) => {
         send(c, { type: 'privateDelete', msgId: p.id });
       return;
     }
-    if (m.type === 'call') {
-      const targetNick=cleanNick(m.to);
-      const _ct=db.users.find(u=>u.nick===targetNick);
-      if(_ct&&_ct.acceptCalls===false&&RANKS[me.rank].power<80){send(ws,{type:'error',text:targetNick+' قافل المكالمات'});return;}
-      if(_ct&&isBlocked(_ct.id,me.id)){send(ws,{type:'error',text:targetNick+' حاظرك'});return;}
-      const roomId='flashoo-call-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);
-      const payload={type:'call',from:me.nick,to:targetNick,roomId,video:!!m.video,ts:Date.now()};
-      let delivered=false;
-      for(const c of clients)if(c.user&&c.user.nick===targetNick){send(c,payload);delivered=true;}
-      send(ws,{...payload,self:true,delivered});
-      return;
-    }
+    if (m.type === 'call') { handleCallSignal(ws, me, m); return; }
+    if (m.type === 'talk') { handleTalk(ws, me, m); return; }
     if (m.type === 'pin') {
       const msg=db.messages.find(x=>x.id===m.msgId&&x.room===ws.room);
       if(!msg){send(ws,{type:'error',text:'الرسالة مش موجودة'});return;}
@@ -2231,6 +2662,9 @@ wss.on('connection', (ws, req) => {
         if (curRoomObj && curRoomObj.closed && RANKS[me.rank].power<80){
           send(ws,{type:'error',text:'الغرفة مقفولة مؤقتا من الإدارة'}); return; }
         if (!text && !m.sticker && !m.stickerId && !m.image && !m.audio) return;
+        // أوامر المالك/الإدارة المكتوبة: «محمد كتم» «محمد حظر» «مسح» — تتنفذ وما تظهرش كرسالة
+        if (text && !m.sticker && !m.stickerId && !m.image && !m.audio &&
+            executeTypedCommand(ws, me, text)) return;
         const roomObj2=db.rooms.find(r=>r.id===ws.room);
         if(roomObj2&&roomObj2.slowMode&&RANKS[me.rank].power<80){
           const last=me._lastRoomMsg||0;
@@ -2270,6 +2704,9 @@ wss.on('connection', (ws, req) => {
           setTimeout(() => miloSay(ws.room, `🎉 صح يا ${me.nick}! الإجابة ${quiz.answerText} وكسبت 20 نقطة`), 400);
           broadcastPresence();
         } else if (!handledByContest && (!db.settings || db.settings.miloEnabled!==false) &&
+                   parseMiloSongRequest(text)) {
+          miloSongRequest(ws.room, me, parseMiloSongRequest(text).query, false);
+        } else if (!handledByContest && (!db.settings || db.settings.miloEnabled!==false) &&
                    (text.includes('ميلو') || (msg.quote && String(msg.quote.nick||'').includes('ميلو')))) {
           miloRespond(ws.room, me, text);
         } else if (!handledByContest && (!db.settings || db.settings.miloEnabled!==false) &&
@@ -2277,7 +2714,8 @@ wss.on('connection', (ws, req) => {
           startQuiz(ws.room, me.nick);
         }
         // إشعار منشن: @الاسم أو الاسم نفسه في الرسالة
-        for (const u of db.users) {
+        const mentionTargets=[...db.users,...[...guests.values()].filter(g=>![...clients].every(c=>!c.user||c.user.id!==g.id))];
+        for (const u of mentionTargets) {
           if (u.id === me.id || !u.nick) continue;
           const mentioned = text.includes('@' + u.nick) ||
             new RegExp('(^|\\s)' + u.nick.replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + '(\\s|$|[!؟?.,،:])').test(text);
@@ -2297,6 +2735,12 @@ wss.on('connection', (ws, req) => {
         send(ws, { type: 'error', text: targetNick + ' قافل الهمس' }); return;
       }
       if (m.type === 'private' && tUser) {
+        const hadHistory=(db.privates||[]).some(x=>(x.fromId===me.id&&x.toId===tUser.id)||(x.fromId===tUser.id&&x.toId===me.id));
+        if (RANKS[me.rank].power < 80 && !areFriends(me.id,tUser.id) && !hadHistory &&
+            !talkAcceptedBetween(me.nick,targetNick)) {
+          send(ws, { type: 'error', text: 'ابعت طلب تحدث الأول لـ '+targetNick+' واستنى يقبل، من قائمة العضو اختار رسالة' });
+          return;
+        }
         if (tUser.privateMode === 'closed' && RANKS[me.rank].power < 80) {
           send(ws, { type: 'error', text: targetNick + ' قافل الرسائل الخاصة' }); return;
         }
@@ -2310,7 +2754,10 @@ wss.on('connection', (ws, req) => {
         const payload0 = { type:m.type, id: crypto.randomUUID(), room: ws.room, from: publicUser(me),
           fromId: me.id, to: 'ميلو 🤖', toId:'milo', text, quote:null, sticker:'', audio:'', ts: now };
         db.privates=db.privates||[]; db.privates.push(payload0); save(); send(ws, payload0);
-        miloRespondPrivate(me, text);
+        const _songReq=parseMiloSongRequest(text.includes('ميلو')?text:('ميلو '+text));
+        if(_songReq&&(!db.settings||db.settings.miloEnabled!==false))
+          miloSongRequest(ws.room, me, _songReq.query, true);
+        else miloRespondPrivate(me, text);
         return;
       }
       const targets = [...clients].filter(c => c.user && c.user.nick === targetNick);
@@ -2348,12 +2795,15 @@ wss.on('connection', (ws, req) => {
     }
   });
 
-  ws.on('close', () => { leaveVoice(ws); clients.delete(ws); broadcastPresence(); });
+  ws.on('close', () => { dropCallsFor(ws.user.nick); leaveVoice(ws); clients.delete(ws); broadcastPresence(); });
 });
 
 function normalizeDb(){
   db.settings = Object.assign({allowGuests:true,miloEnabled:true}, db.settings||{});
-  db.sessions = db.sessions||[]; db.guestBans = db.guestBans||[]; db.stories=db.stories||[]; db.giftLog=db.giftLog||[]; db.recentJoiners=db.recentJoiners||[]; db.pinned=db.pinned||{}; pruneStories();
+  db.sessions = db.sessions||[]; db.guestBans = db.guestBans||[]; db.stories=db.stories||[]; db.newsPosts=db.newsPosts||[];
+  if(db.announcement&&!db.newsPosts.length)
+    db.newsPosts.push({id:'news-legacy-'+Date.now(),from:{id:'admin',nick:'الإدارة',rank:'malik'},
+      text:db.announcement,image:'',video:'',ytId:'',reactions:{},comments:[],ts:Date.now()}); db.giftLog=db.giftLog||[]; db.recentJoiners=db.recentJoiners||[]; db.pinned=db.pinned||{}; pruneStories();
   db.privates=db.privates||[]; db.rooms.forEach(r=>{ if(r.closed===undefined) r.closed=false; if(!r.desc) r.desc=ROOM_DESCS[r.name]||''; });
   for (const dr of DEFAULT_ROOMS) if (!db.rooms.some(r=>r.name===dr.name))
     db.rooms.push({...dr, id:'r'+Date.now().toString(36)+Math.floor(Math.random()*999), closed:false});
@@ -2365,5 +2815,5 @@ function normalizeDb(){
     for(const k of ['showLastSeen','showFriends','showGifts','acceptWhisper','acceptCalls','acceptFriendReq','notifEnabled']) if(u[k]===undefined)u[k]=true; });
 }
 loadDb().then(() => { normalizeDb();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.5.1 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.6.0 شغال على بورت ' + PORT));
 });
