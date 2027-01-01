@@ -730,6 +730,7 @@ body.dark .syRow,body.dark .roomRow,body.dark .memberRow{border-color:#333}
 body.dark #msgCtx,body.dark #msgCtx button{background:#222}
 body.dark #msgCtx .ctxT{color:#eee}
 body.dark #privateList{background:#1b1b1b}
+.malikPrivChip{display:inline-block;background:linear-gradient(90deg,#b8860b,#ffd700);color:#231a00;font-weight:800;border-radius:999px;padding:1px 8px;font-size:11px;vertical-align:middle}
 /* v3.6 قائمة الاستوري فوق: دوائر وحلقة ملونة */
 #storiesBar{display:flex!important;gap:12px;padding:8px 12px;overflow-x:auto;background:#fff;
   border-bottom:1px solid #eee;align-items:flex-start;scrollbar-width:none;flex:none}
@@ -1493,7 +1494,7 @@ const POLICIES={
  <h4>🔎 كشف الإدارة لأغراض الأمان</h4><p>عشان منع الإساءة والحظر المتكرر، الشات بيحفظ للإدارة المخولة بس سجل دخول: الأسماء اللي دخلت بيها (عضو أو زائر)، الجهاز والمتصفح، المنطقة الزمنية واللغة، أول وآخر دخول وآخر خروج، والآي بي اللي السيرفر استلمه فعلا. السجل بيفضل موجود بعد تسجيل الخروج. الدولة بتتحدد من ترويسة الاستضافة لو موجودة، أو من خدمة GeoIP مجانية (ip-api.com) بنبعت لها الآي بي العام بس عشان نعرف الدولة، ومصدر الدولة بيظهر جنبها في الكشف. لو الآي بي محلي أو مش واصل للسيرفر الدولة بتظهر «غير متاح». الكشف مش ظاهر للأعضاء العاديين، والمالك بيتحكم في أقل رتبة تشوفه وفي مدة الاحتفاظ بيه، ويقدر يحذف أي سجل.</p>
  <h4>🛡️ حظر VPN والبروكسي</h4><p>لو المالك مفعّل حظر الـVPN، السيستم بيحظر فورا أي عضو أو زائر اتصاله ظهر إنه VPN أو بروكسي أو Tor من إشارات حقيقية وصلت للسيرفر (ترويسات الاستضافة أو خدمة GeoIP للآي بي العام). الكشف ده مش كامل وممكن يغلط أحيانا، فالحظر بيتم تسجيله والمالك يقدر يفكه من لوحته لو كان غلط.</p>
  <h4>تنبيه مهم</h4><p>ما تشاركش بياناتك الشخصية (رقم موبايل، عنوان، صور خاصة، كلمة سر) مع أي عضو، والإدارة عمرها ما هتطلب كلمة سرك.</p>
- <h4>رسالة الصراحة وسجل المالك</h4><p>رسالة الصراحة بتوصلك من غير اسم المرسل، والمالك بس هو اللي يقدر يشوف مين بعتها لو حصل اختلاف أو بلاغ. كلام الغرف العامة ظاهر في سجل المالك، والخاص والهمس بيظهر في السجل مين كلم مين وامتى بس من غير محتوى، إلا رسالة اتبلغ عنها فبتوصل للمالك بنصها.</p>
+ <h4>رسالة الصراحة وسجل المالك</h4><p>رسالة الصراحة بتوصلك من غير اسم المرسل، والمالك بس هو اللي يقدر يشوف مين بعتها لو حصل اختلاف أو بلاغ. المالك يقدر يفتح خاص أي عضو أو يوزر ويكلمه مباشرة من غير طلب تحدث، لكنه ما يقدرش يشوف خاص بين عضوين غيره ولا يدخل عضوياتهم. كلام الغرف العامة ظاهر في سجل المالك، والخاص والهمس بيظهر في السجل مين كلم مين وامتى بس من غير محتوى، إلا رسالة اتبلغ عنها فبتوصل للمالك بنصها.</p>
  <h4>حقوقك</h4><p>تقدر تحذف عضويتك من إعدادات حسابك في أي وقت، وتقدر تحظر أي عضو وتبلغ عنه من قائمته.</p>`},
  terms:{t:'شروط الاستخدام',b:`<p>باستخدامك شات فلاشووو انت موافق على الشروط دي:</p>
  <h4>السن</h4><p>الموقع للبالغين 18+ فقط، والدخول كضيف بيطلب اختيار عمرك من 18 إلى 99.</p>
@@ -2370,7 +2371,7 @@ function addPrivate(m,history){
   const f=m.from||{};
   const d=document.createElement('div');d.className='row';d.dataset.mid=m.id||'';
   d.innerHTML=`<button class="avatarBtn" data-nick="${esc(f.nick||'')}" data-id="${esc(f.id||'')}" onclick="memberMenu(this.dataset.nick,this.dataset.id)">${avatarHtml(f)}</button>
-    <div class="body"><span class="medal">${esc(f.badge||'🎖️')}</span> <span class="nick ${nickClass(f)}" data-nick="${esc(f.nick||'')}" onclick="mentionNick(this.dataset.nick)" style="${nickStyleAttr(f)}">${decoratedNick(f)}</span><span class="colon">:</span> ${m.quote?`<div class="quoteBox"><b>${esc(m.quote.nick)}</b> : ${esc(m.quote.text)}</div>`:''}${m.sticker?stickerHtml(m.sticker):''}${richText(m.text||'')}${m.yt?ytPlayerHtml(m.yt):''}${m.image?`<img loading="lazy" decoding="async" class="msgImg" src="${m.image}">`:''}${m.audio?`<audio class="voiceMsg" controls src="${m.audio}"></audio>`:''}</div>
+    <div class="body"><span class="medal">${esc(f.badge||'🎖️')}</span> <span class="nick ${nickClass(f)}" data-nick="${esc(f.nick||'')}" onclick="mentionNick(this.dataset.nick)" style="${nickStyleAttr(f)}">${decoratedNick(f)}</span><span class="colon">:</span> ${(m.fromMalik||f.rank==='malik')?'<span class="malikPrivChip">👑 المالك</span> ':''}${m.quote?`<div class="quoteBox"><b>${esc(m.quote.nick)}</b> : ${esc(m.quote.text)}</div>`:''}${m.sticker?stickerHtml(m.sticker):''}${richText(m.text||'')}${m.yt?ytPlayerHtml(m.yt):''}${m.image?`<img loading="lazy" decoding="async" class="msgImg" src="${m.image}">`:''}${m.audio?`<audio class="voiceMsg" controls src="${m.audio}"></audio>`:''}</div>
     <button class="msgMenu" title="القائمة" data-mid="${m.id||''}" onclick="msgOptions(event,this.dataset.mid,'private')">···</button>`;
   list.appendChild(d);
   list.scrollTop=list.scrollHeight;
@@ -2659,6 +2660,12 @@ function requestTalk(nick,id){
   if(!nick||(id&&id===me.id)||(!id&&nick===me.nick))return;
   if(nick.includes('ميلو')){setPrivHead('ميلو 🤖');openPrivate();return}
   const accIdx=(talkState.acceptedIds||[]).indexOf(id||'');
+  if(me&&me.rank==='malik'){
+    // المالك يدخل خاص أي عضو أو يوزر مباشرة من غير طلب تحدث أو قبول 👑
+    ws.send(JSON.stringify({type:'talk',action:'direct',to:nick,toId:id||''}));
+    setPrivHead(nick,id);openPrivate();setTimeout(()=>$('privText').focus(),150);
+    showToast('👑 فتحت خاص '+nick+' مباشرة من غير طلب');return;
+  }
   if((id&&accIdx>=0)||(talkState.accepted||[]).includes(nick)){setPrivHead(nick,id);openPrivate();return}
   ws.send(JSON.stringify({type:'talk',action:'request',to:nick,toId:id||''}));
   showToast('💬 بعتنا طلب تحدث لـ '+nick+'، استنى يقبل');
@@ -2671,11 +2678,11 @@ function renderTalkPanel(){
   const inc=talkState.incoming||[],out=talkState.outgoing||[],acc=talkState.accepted||[];
   const pick=(members||[]).filter(u=>u.id!==me.id);
   extra(`<h3>💬 التحدث</h3>
-    <h4>اختار عضو أو زائر تطلب التحدث معاه</h4>
+    <h4>${me&&me.rank==='malik'?'👑 اختار عضو أو يوزر تدخل خاصه مباشرة من غير طلب':'اختار عضو أو زائر تطلب التحدث معاه'}</h4>
     <div class="talkPick">
     ${pick.length?pick.map(u=>`<div class="memberRow">${avatarHtml(u)}
       <span class="mrBody"><b>${esc(u.nick)}</b><small>${u.rank==='guest'?'زائر':'عضو'} · ${esc(u.rankDisplay||'')}</small></span>
-      <button class="btn" data-nick="${esc(u.nick)}" data-id="${esc(u.id||'')}" onclick="extraClose();requestTalk(this.dataset.nick,this.dataset.id)">طلب تحدث 💬</button></div>`).join('')
+      <button class="btn" data-nick="${esc(u.nick)}" data-id="${esc(u.id||'')}" onclick="extraClose();requestTalk(this.dataset.nick,this.dataset.id)">${me&&me.rank==='malik'?'دخول الخاص 👑':'طلب تحدث 💬'}</button></div>`).join('')
       :'<p style="color:#888">مافيش حد متصل دلوقتي غيرك</p>'}
     </div>
     <h4>طلبات جايالك (${inc.length})</h4>
@@ -2717,12 +2724,18 @@ function handleTalk(m){
     showToast('💬 بعت طلب التحدث لـ '+m.to+'، أول ما يقبل الخاص هيتفتح بينكم');
     return;
   }
+  if(m.action==='direct'){
+    if(m.partner&&!talkState.accepted.includes(m.partner)){talkState.accepted.push(m.partner);(talkState.acceptedIds=talkState.acceptedIds||[]).push(m.partnerId||'')}
+    renderTalkBadge();mentionTone();
+    showToast('👑 المالك فتح معاك محادثة خاصة مباشرة، افتح الخاص ورد عليه',7000);
+    return;
+  }
   if(m.action==='accepted'){
     talkState.incoming=talkState.incoming.filter(t=>t.id!==m.id);
     talkState.outgoing=talkState.outgoing.filter(t=>t.id!==m.id);
     if(m.partner&&!talkState.accepted.includes(m.partner)){talkState.accepted.push(m.partner);(talkState.acceptedIds=talkState.acceptedIds||[]).push(m.partnerId||'')}
     renderTalkBadge();extraClose();
-    showToast('✅ الخاص اتفتح مع '+(m.partner||''));
+    showToast(m.direct?'👑 دخلت خاص '+(m.partner||'')+' مباشرة من غير طلب':'✅ الخاص اتفتح مع '+(m.partner||''));
     if(m.partner){setPrivHead(m.partner,m.partnerId||'');openPrivate();
       setTimeout(()=>$('privText').focus(),150);}
     return;
