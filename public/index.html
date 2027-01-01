@@ -840,6 +840,16 @@ body.dark #stickerSheet,body.dark .stkHead,body.dark .stkTools,body.dark #sticke
 #maintBanner{display:none;background:#c62828;color:#fff;text-align:center;padding:12px;font-weight:900;font-size:17px}
 .gradName{background:linear-gradient(90deg,var(--nc1,#d4a017),var(--nc2,#e91e63));-webkit-background-clip:text;background-clip:text;color:transparent!important}
 .nameGlow{text-shadow:0 0 8px var(--nc1,#d4a017),0 0 16px var(--nc1,#d4a017)}
+.neonName{background:linear-gradient(90deg,var(--nc1),var(--nc2),var(--nc1));background-size:200% 100%;
+ -webkit-background-clip:text;background-clip:text;color:transparent!important;
+ filter:drop-shadow(0 0 5px var(--nc1)) drop-shadow(0 0 11px var(--nc2))}
+.neonAnim{animation:neonShift 2.2s linear infinite}
+@keyframes neonShift{to{background-position:200% 0}}
+.neonGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px;margin:8px 0}
+.neonSwatch{background:#0b0b18;border:2px solid #333;border-radius:13px;padding:10px 6px;cursor:pointer;text-align:center}
+.neonSwatch.sel{border-color:#ffd54f;box-shadow:0 0 0 2px #ffd54f66,0 0 14px #ffd54f88}
+.neonSwatch .nn{font-weight:900;font-size:16px}
+.neonSwatch small{display:block;color:#cfd8dc;margin-top:4px;font-size:11px}
 #namePreview{font-size:26px;text-align:center;padding:14px;background:#111;border-radius:12px;margin:8px 0}
 
 /* ===== v3.8 تيك توك ولودو وإكس أو ===== */
@@ -1177,6 +1187,7 @@ body.dark .detectCard{background:#10233a;color:#eee}
       <input id="privText" placeholder="اكتب هنا..." onkeydown="if(event.key==='Enter')sendPrivate()">
     </div>
     <button class="iconBtn" id="privMicBtn" onclick="privMic()" title="مقطع صوتي" aria-label="مقطع صوتي">🎤</button>
+    <input type="file" id="privImageFile" accept="image/*,.heic,.heif" style="display:none" onchange="uploadPrivateImage(this)">
     <button class="iconBtn" onclick="privPlus()" title="المزيد" aria-label="المزيد">＋</button>
   </div>
 </div>
@@ -1228,17 +1239,55 @@ let token='', me=null, ws=null, rooms=[], curRoom='', members=[], target=null, p
 let quoteCtx=null; const msgStore=new Map();
 let hiddenMsgs=new Set(); try{hiddenMsgs=new Set(JSON.parse(localStorage.getItem('flashoo_hidden_msgs')||'[]'))}catch(e){}
 let songs=[], notifUnread=0, stories=[], welcomeVideo=null, siteSettings=null, fmt={bold:false,italic:false,underline:false};
+function imageMaxKb(){const v=siteSettings&&siteSettings.images&&Number(siteSettings.images.maxKb);
+  return Math.min(10240,Math.max(50,Math.floor(v||650)))}
+function imageLimitText(){const kb=imageMaxKb();
+  return kb>=1024?(kb/1024).toFixed(kb%1024?1:0)+' ميجا ('+kb+' كيلوبايت)':kb+' كيلوبايت'}
+function imageModerationText(){return siteSettings&&siteSettings.images&&siteSettings.images.moderation
+  ?' · الصور بتعدي على مراجعة المالك قبل ما تظهر':''}
+function dataUrlKb(u){const b=String(u||'').split(',')[1]||'';return Math.ceil(b.length*3/4/1024)}
 let liveState={mode:'video',roomId:'',host:'',isHost:false,score:{},hands:[],speakers:[]};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const NAME_FONTS=['Cairo','Tajawal','Amiri','Aref Ruqaa','El Messiri','Lemonada','Marhey','Reem Kufi','Scheherazade New','Changa'];
+const NEON_COLORS=[
+ {id:'neon-pink',name:'وردي نيون',color:'#ff2fb3',color2:'#ff8ae2',animated:false,price:0},
+ {id:'neon-cyan',name:'سماوي نيون',color:'#00e5ff',color2:'#7df9ff',animated:false,price:0},
+ {id:'neon-lime',name:'ليموني نيون',color:'#76ff03',color2:'#ccff90',animated:false,price:0},
+ {id:'neon-yellow',name:'أصفر نيون',color:'#ffee00',color2:'#fff59d',animated:false,price:0},
+ {id:'neon-purple',name:'بنفسجي نيون',color:'#d500f9',color2:'#7c4dff',animated:false,price:0},
+ {id:'neon-orange',name:'برتقالي نيون',color:'#ff6d00',color2:'#ffab40',animated:false,price:0},
+ {id:'neon-red',name:'أحمر نيون',color:'#ff1744',color2:'#ff8a80',animated:false,price:0},
+ {id:'neon-blue',name:'أزرق نيون',color:'#2979ff',color2:'#40c4ff',animated:false,price:0},
+ {id:'neon-mint',name:'نعناعي نيون',color:'#00e676',color2:'#64ffda',animated:false,price:120},
+ {id:'neon-magenta',name:'ماجنتا نيون',color:'#f500a5',color2:'#ea80fc',animated:false,price:120},
+ {id:'neon-violet',name:'فيوليت نيون',color:'#651fff',color2:'#b388ff',animated:false,price:150},
+ {id:'neon-teal',name:'فيروزي نيون',color:'#00bfa5',color2:'#18ffff',animated:false,price:150},
+ {id:'neon-gold',name:'دهبي نيون',color:'#ffc400',color2:'#ffff00',animated:false,price:200},
+ {id:'neon-rose',name:'روز نيون',color:'#ff4081',color2:'#ff80ab',animated:false,price:200},
+ {id:'neon-sky',name:'سماء نيون',color:'#00b0ff',color2:'#84ffff',animated:false,price:200},
+ {id:'neon-green',name:'أخضر نيون',color:'#00c853',color2:'#69f0ae',animated:false,price:200},
+ {id:'neon-sunset',name:'غروب متحرك',color:'#ff6d00',color2:'#d500f9',animated:true,price:350},
+ {id:'neon-ocean',name:'محيط متحرك',color:'#00e5ff',color2:'#2979ff',animated:true,price:350},
+ {id:'neon-candy',name:'حلوى متحركة',color:'#ff2fb3',color2:'#00e5ff',animated:true,price:400},
+ {id:'neon-fire',name:'نار متحركة',color:'#ff1744',color2:'#ffee00',animated:true,price:400},
+ {id:'neon-galaxy',name:'مجرة متحركة',color:'#651fff',color2:'#00e5ff',animated:true,price:450},
+ {id:'neon-rainbow',name:'قوس قزح متحرك',color:'#ff1744',color2:'#00e676',animated:true,price:500},
+ {id:'neon-royal',name:'ملكي متحرك',color:'#ffc400',color2:'#d500f9',animated:true,price:600},
+ {id:'neon-ice',name:'جليد متحرك',color:'#84ffff',color2:'#2979ff',animated:true,price:450},
+ {id:'neon-lava',name:'لافا متحركة',color:'#ff3d00',color2:'#ffee00',animated:true,price:500},
+ {id:'neon-aurora',name:'شفق متحرك',color:'#00e676',color2:'#d500f9',animated:true,price:550},
+ {id:'neon-diamond',name:'ماسي متحرك',color:'#e1f5fe',color2:'#00b0ff',animated:true,price:700},
+ {id:'neon-flashoo',name:'فلاشوو الأسطوري',color:'#ffd54f',color2:'#ff2fb3',animated:true,price:1000}
+];
+const NEON_BY_ID=Object.fromEntries(NEON_COLORS.map(x=>[x.id,x]));
 const NAME_DECOR={none:['',''],stars:['✦ ',' ✦'],crown:['👑 ',' 👑'],hearts:['❤️ ',' ❤️'],sparkles:['✨ ',' ✨'],brackets:['『 ',' 』'],wave:['~ ',' ~'],flowers:['🌸 ',' 🌸']};
 function nickStyleAttr(u){
   const st=(u&&u.nameStyle)||{};const c1=st.color||(u&&u.color)||'#111111';const c2=st.color2||'#e91e63';
-  return `font-family:'${NAME_FONTS.includes(st.font)?st.font:'Cairo'}',sans-serif;font-weight:${st.bold===false?400:900};--nc1:${esc(c1)};--nc2:${esc(c2)};${st.gradient?'':`color:${esc(c1)};`}`;
+  return `font-family:'${NAME_FONTS.includes(st.font)?st.font:'Cairo'}',sans-serif;font-weight:${st.bold===false?400:900};--nc1:${esc(c1)};--nc2:${esc(c2)};${(st.gradient||st.neonId)?'':`color:${esc(c1)};`}`;
 }
 function nickClass(u){const st=(u&&u.nameStyle)||{};
-  return ((st.gradient?'gradName ':'')+(st.glow?'nameGlow ':'')+(((u&&u.equipped&&u.equipped.glow)||(u&&u.vip))?'glowName':''));}
+  return ((st.neonId?'neonName '+(st.neonAnimated?'neonAnim ':''):(st.gradient?'gradName ':''))+(st.glow?'nameGlow ':'')+(((u&&u.equipped&&u.equipped.glow)||(u&&u.vip))?'glowName':''));}
 function decoratedNick(u){const st=(u&&u.nameStyle)||{};const d=NAME_DECOR[st.decoration]||NAME_DECOR.none;
   return d[0]+esc((u&&u.nick)||'')+d[1];}
 function nickHtml(u,cls){return `<span class="${cls||''} ${nickClass(u)}" style="${nickStyleAttr(u)}">${decoratedNick(u)}</span>`;}
@@ -2020,7 +2069,7 @@ function addPrivate(m,history){
   const f=m.from||{};
   const d=document.createElement('div');d.className='row';d.dataset.mid=m.id||'';
   d.innerHTML=`<button class="avatarBtn" data-nick="${esc(f.nick||'')}" data-id="${esc(f.id||'')}" onclick="memberMenu(this.dataset.nick,this.dataset.id)">${avatarHtml(f)}</button>
-    <div class="body"><span class="medal">${esc(f.badge||'🎖️')}</span> <span class="nick ${nickClass(f)}" data-nick="${esc(f.nick||'')}" onclick="mentionNick(this.dataset.nick)" style="${nickStyleAttr(f)}">${decoratedNick(f)}</span><span class="colon">:</span> ${m.quote?`<div class="quoteBox"><b>${esc(m.quote.nick)}</b> : ${esc(m.quote.text)}</div>`:''}${m.sticker?stickerHtml(m.sticker):''}${richText(m.text||'')}${m.yt?ytPlayerHtml(m.yt):''}${m.audio?`<audio class="voiceMsg" controls src="${m.audio}"></audio>`:''}</div>
+    <div class="body"><span class="medal">${esc(f.badge||'🎖️')}</span> <span class="nick ${nickClass(f)}" data-nick="${esc(f.nick||'')}" onclick="mentionNick(this.dataset.nick)" style="${nickStyleAttr(f)}">${decoratedNick(f)}</span><span class="colon">:</span> ${m.quote?`<div class="quoteBox"><b>${esc(m.quote.nick)}</b> : ${esc(m.quote.text)}</div>`:''}${m.sticker?stickerHtml(m.sticker):''}${richText(m.text||'')}${m.yt?ytPlayerHtml(m.yt):''}${m.image?`<img class="msgImg" src="${m.image}">`:''}${m.audio?`<audio class="voiceMsg" controls src="${m.audio}"></audio>`:''}</div>
     <button class="msgMenu" title="القائمة" data-mid="${m.id||''}" onclick="msgOptions(event,this.dataset.mid,'private')">···</button>`;
   list.appendChild(d);
   list.scrollTop=list.scrollHeight;
@@ -2033,6 +2082,14 @@ function sendPrivate(){
   $('privText').value='';clearQuote();
 }
 function privEmoji(){openStickers(true)}
+async function uploadPrivateImage(input){
+  const f=input.files[0];input.value='';if(!f)return;
+  if(!privPartner){showToast('اختار عضو أو زائر من المتصلين واضغط رسالة 💬');return}
+  try{showToast('بنجهز الصورة ونضغطها لحد '+imageLimitText()+' ⏳');
+    const image=await compressStoryImage(f);
+    ws.send(JSON.stringify({type:'private',to:privPartner,toId:privPartnerId,text:'',image}));
+  }catch(e){showToast(e.message)}
+}
 let _privRec=null,_privChunks=[];
 async function privMic(){
   if(_privRec){_privRec.stop();return}
@@ -2083,6 +2140,7 @@ function privPlus(){
   if(!privPartner){showToast('اختار عضو أو زائر من المتصلين واضغط رسالة 💬');return}
   extra(`<h3>＋ المزيد في الخاص مع ${esc(privPartner)}</h3><div style="display:grid;gap:8px">
     <button class="btn2" onclick="extraClose();privEmoji()">😊 إيموشنات وملصقات متحركة</button>
+    <button class="btn2" onclick="extraClose();document.getElementById('privImageFile').click()">🖼️ صورة (أقصى حجم ${imageLimitText()})</button>
     <button class="btn2" onclick="extraClose();privMic()">🎤 مقطع صوتي</button>
     <button class="btn2" onclick="extraClose();privCall()">📞 مكالمة صوتية</button>
     <button class="btn2" onclick="extraClose();startCall(privPartner,true)">📹 مكالمة فيديو</button>
@@ -2135,12 +2193,12 @@ function sendMsg(){
 function sendSticker(s){if(window._stkPrivate&&privPartner){ws.send(JSON.stringify({type:'private',to:privPartner,toId:privPartnerId,text:'',sticker:s,quoteId:(quoteCtx&&quoteCtx.scope==='private')?quoteCtx.id:''}));window._stkPrivate=false}else ws.send(JSON.stringify({type:'msg',sticker:s,text:'',quoteId:quoteCtx?quoteCtx.id:''}));clearQuote();toggleSheet('stickerSheet',false)}
 function sendGifUrl(){const u=$('gifUrl').value.trim();if(!u)return;
   ws.send(JSON.stringify({type:'msg',text:u,quoteId:quoteCtx?quoteCtx.id:''}));clearQuote();$('gifUrl').value='';toggleSheet('stickerSheet',false)}
-function uploadGif(input){
-  const f=input.files[0];if(!f)return;
-  if(f.size>1400000){alert('الـ GIF كبير، خليه أقل من 1.4 ميجا');return}
-  const r=new FileReader();
-  r.onload=()=>ws.send(JSON.stringify({type:'msg',text:'',image:r.result}));
-  r.readAsDataURL(f);input.value='';
+async function uploadGif(input){
+  const f=input.files[0];input.value='';if(!f)return;
+  try{showToast('بنجهز الصورة ونضغطها لحد '+imageLimitText()+' ⏳');
+    const image=await compressStoryImage(f);
+    ws.send(JSON.stringify({type:'msg',text:'',image}));
+  }catch(e){showToast(e.message)}
 }
 let _rec=null,_recChunks=[];
 async function voiceNote(){
@@ -2388,9 +2446,13 @@ async function openAccount(tab){
   }else if(acctTab==='account'){
     body='<div class="setGroup">🖼️ الصورة والغلاف والأغنية</div>'+
     row('🖼️','الصورة الشخصية',`<button class="btn2" onclick="document.getElementById('avatarFile').click()">رفع صورة</button>
-      <input type="file" id="avatarFile" accept="image/jpeg,image/png,image/webp,image/gif" style="display:none" onchange="uploadAvatar(this)">`)+
+      ${me.avatar?'<button class="btn2" style="color:#c62828" onclick="removeMyImage(\'avatar\')">شيل الصورة 🗑️</button>':''}
+      <input type="file" id="avatarFile" accept="image/*,.heic,.heif" style="display:none" onchange="uploadAvatar(this)">
+      <small class="meta">أقصى حجم ${imageLimitText()} — الصورة الكبيرة بتتضغط لوحدها${imageModerationText()}</small>`)+
     row('🌄','صورة الغلاف',`<button class="btn2" onclick="document.getElementById('coverFile').click()">رفع غلاف</button>
-      <input type="file" id="coverFile" accept="image/jpeg,image/png,image/webp,image/gif" style="display:none" onchange="uploadCover(this)">`)+
+      ${me.cover?'<button class="btn2" style="color:#c62828" onclick="removeMyImage(\'cover\')">شيل الغلاف 🗑️</button>':''}
+      <input type="file" id="coverFile" accept="image/*,.heic,.heif" style="display:none" onchange="uploadCover(this)">
+      <small class="meta">أقصى حجم ${imageLimitText()} — الغلاف الكبير بيتضغط لوحده${imageModerationText()}</small>`)+
     row('🎵','أغنية البروفايل',`<input type="text" id="setSongUrl" value="${esc(me.profileSong?me.profileSong.url:'')}" placeholder="اسم الأغنية أو رابط يوتيوب">
       <input type="hidden" id="setSongId" value="${esc(me.profileSong?me.profileSong.id:'')}">
       <input type="hidden" id="setSongTitle" value="${esc(me.profileSong?me.profileSong.title:'')}">
@@ -2416,6 +2478,11 @@ async function openAccount(tab){
     row('🎨','لون اسم المستخدم',`<input type="color" id="setNameColor" value="${esc(me.nameColor||'#263238')}">`)+
     `<div class="setGroup">✨ تشكيل النيم: خطوط وألوان وزخارف</div>
      <div id="namePreview">${nickHtml(me)}</div>
+     <div class="setGroup">🌈 ألوان نيون كتير لاسم المستخدم</div>
+     <p class="meta">دوس على اللون تشوفه في المعاينة فوق، وبعدين احفظ الإعدادات تحت. المجاني والمملوك يشتغل على طول، والخاص بسعره بالدهب أو بمنحة المالك 👑</p>
+     <input type="hidden" id="nsNeon" value="${esc((me.nameStyle&&me.nameStyle.neonId)||'')}">
+     <div class="neonGrid" id="neonGrid">${neonSwatchesHtml()}</div>
+     <button class="btn2" onclick="clearNeon()">من غير نيون ✖️</button>
      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
        <label>الخط <select id="nsFont" onchange="previewNameStyle()">${NAME_FONTS.map(f=>`<option ${me.nameStyle&&me.nameStyle.font===f?'selected':''} style="font-family:'${f}'">${f}</option>`).join('')}</select></label>
        <label>لون 1 <input type="color" id="nsColor" value="${esc((me.nameStyle&&me.nameStyle.color)||me.nameColor||'#d4a017')}" oninput="previewNameStyle()"></label>
@@ -2498,21 +2565,68 @@ async function openAccount(tab){
     <div class="profBody">${body}</div>`;
   $('accountModal').classList.add('open');
 }
-function uploadAvatar(input){
-  const f=input.files[0];if(!f)return;
-  if(f.size>650000){alert('الصورة كبيرة، خليها أقل من 650 كيلوبايت');return}
-  const r=new FileReader();
-  r.onload=async()=>{try{
-    const d=await api('/api/profile',{avatar:r.result});
-    me=d.user;updateMe();openAccount('account');alert('اتغيرت صورتك ✅');
-  }catch(e){alert(e.message)}};
-  r.readAsDataURL(f);input.value='';
+async function uploadAvatar(input){
+  const f=input.files[0];input.value='';if(!f)return;
+  try{showToast('بنجهز صورتك ونضغطها لحد '+imageLimitText()+' ⏳');
+    const image=await compressStoryImage(f);
+    const d=await api('/api/profile',{avatar:image});
+    me=d.user;updateMe();openAccount('account');
+    alert(d.pendingMessage||('اتغيرت صورتك ✅ ('+dataUrlKb(image)+' كيلوبايت)'));
+  }catch(e){alert(e.message)}
+}
+async function removeMyImage(kind){
+  if(!confirm(kind==='avatar'?'شيل صورتك الشخصية؟':'شيل صورة الغلاف؟'))return;
+  try{const body={};body[kind]='';
+    const d=await api('/api/profile',body);me=d.user;updateMe();openAccount('account');
+    showToast(kind==='avatar'?'اتشالت صورتك الشخصية 🗑️':'اتشال الغلاف 🗑️');
+  }catch(e){alert(e.message)}
+}
+function neonSettings(){return (siteSettings&&siteSettings.nameStyles)||{}}
+function neonPriceClient(x){const ns=neonSettings();
+  if(Array.isArray(ns.neonFree)&&ns.neonFree.includes(x.id))return 0;
+  if(ns.neonPrices&&ns.neonPrices[x.id]!==undefined)return Number(ns.neonPrices[x.id])||0;
+  return x.price}
+function neonOwnedClient(x){return me.rank==='malik'||(me.neonOwned||[]).includes(x.id)||neonPriceClient(x)===0}
+function neonSwatchesHtml(){
+  const cur=(me.nameStyle&&me.nameStyle.neonId)||'';
+  if(neonSettings().neonEnabled===false&&me.rank!=='malik')
+    return '<p class="meta">🌈 ألوان النيون مقفولة من المالك دلوقتي</p>';
+  return NEON_COLORS.map(x=>{const price=neonPriceClient(x),owned=neonOwnedClient(x);
+    return `<button type="button" class="neonSwatch ${cur===x.id?'sel':''}" data-neon="${x.id}"
+      onclick="pickNeon('${x.id}')" title="${esc(x.name)}">
+      <span class="nn neonName ${x.animated?'neonAnim':''}" style="--nc1:${x.color};--nc2:${x.color2}">${esc(me.nick||x.name)}</span>
+      <small>${esc(x.name)}${x.animated?' ✨ متحرك':''}<br>${owned?(price===0?'مجاني ✅':'عندك ✅'):'🪙 '+price+' دهب'}</small></button>`}).join('');
+}
+function pickNeon(id){
+  const x=NEON_BY_ID[id];if(!x)return;
+  if(!neonOwnedClient(x)){buyNeon(id);return}
+  if($('nsNeon'))$('nsNeon').value=id;
+  if($('nsColor'))$('nsColor').value=x.color;
+  if($('nsColor2'))$('nsColor2').value=x.color2;
+  if($('setNameColor'))$('setNameColor').value=x.color;
+  if($('nsGradient'))$('nsGradient').checked=true;
+  if($('nsGlow'))$('nsGlow').checked=true;
+  document.querySelectorAll('.neonSwatch').forEach(b=>b.classList.toggle('sel',b.dataset.neon===id));
+  previewNameStyle();
+}
+function clearNeon(){if($('nsNeon'))$('nsNeon').value='';
+  document.querySelectorAll('.neonSwatch').forEach(b=>b.classList.remove('sel'));previewNameStyle()}
+async function buyNeon(id){
+  const x=NEON_BY_ID[id];const price=neonPriceClient(x);
+  if(!confirm('تشتري '+x.name+' بـ '+price+' دهب؟ 🌈'))return;
+  try{const d=await api('/api/name-style',{action:'buyNeon',neonId:id});
+    if(d.user){me=d.user;updateMe()}
+    showToast('اشتريت '+x.name+' 🌈 دوس عليه واحفظ');
+    openAccount('account');setTimeout(()=>pickNeon(id),50);
+  }catch(e){alert(e.message)}
 }
 function readNameStyle(){
   if(!$('nsFont'))return me.nameStyle||{};
-  return {font:$('nsFont').value,color:$('nsColor').value,color2:$('nsColor2').value,
-    gradient:$('nsGradient').checked,glow:$('nsGlow').checked,bold:$('nsBold').checked,
-    decoration:$('nsDecor').value};
+  const neonId=$('nsNeon')?$('nsNeon').value:'';
+  const nc=NEON_BY_ID[neonId];
+  return {font:$('nsFont').value,color:nc?nc.color:$('nsColor').value,color2:nc?nc.color2:$('nsColor2').value,
+    gradient:nc?true:$('nsGradient').checked,glow:nc?true:$('nsGlow').checked,bold:$('nsBold').checked,
+    decoration:$('nsDecor').value,neonId,neonAnimated:!!(nc&&nc.animated)};
 }
 function previewNameStyle(){
   const el=$('namePreview');if(!el)return;
@@ -2858,6 +2972,25 @@ async function openAdmin(){
     const perkNames={vipBadge:'شارة VIP 💎',nameGlow:'توهج الاسم ✨',exclusiveStickers:'ملصقات حصرية 👑',pinMessage:'تثبيت رسائل 📌',noSlowMode:'تجاوز البطء والإزعاج 🚀',songPriority:'أولوية الأغاني 🎵',quizBonus:'بونص مسابقات 🏆',dailyBoost:'مكافأة يومية أكبر 🎁',vipEntrance:'دخول ملكي VIP 👑'};
     $('adminBox').innerHTML=`<h3>👑 ${me.rank==='malik'?'لوحة المالك — كل الصلاحيات في إيدك':'لوحة الإدارة'}</h3>
       ${detectionSectionHtml(d)}
+      ${me.rank==='malik'?`<div class="welcomeAdmin" style="border-color:#26a69a">
+        <h4>🖼️ إجراءات الصورة والبروفايل — حجم الصورة في إيدك</h4>
+        <p style="color:#666">الحد ده بيطبق على الصورة الشخصية والغلاف وصور القصص والحائط والأخبار والغرفة والخاص. الصورة الكبيرة بتتضغط عند العضو قبل ما توصل، ولو لسه أكبر من حدك بتترفض برسالة واضحة. الافتراضي 650 كيلوبايت وتقدر تزوده لحد 10 ميجا.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+          <label>أقصى حجم صورة بالكيلوبايت <input type="number" id="imgMaxKb" min="50" max="10240" step="50" value="${d.imageSettings?d.imageSettings.maxKb:650}" style="width:110px"></label>
+          <span class="meta">650 = الافتراضي · 1024 = 1 ميجا · 10240 = 10 ميجا</span>
+          <label><input type="checkbox" id="imgModeration" ${d.imageSettings&&d.imageSettings.moderation?'checked':''}> مراجعة الصور قبل النشر (توافق أو ترفض من هنا)</label>
+          <button class="btn" onclick="saveImageSettings()">حفظ حد الصور والمراجعة 🖼️</button>
+        </div>
+        <h4 style="margin-top:14px">⏳ صور مستنية مراجعتك (${(d.imageQueue||[]).length})</h4>
+        ${(d.imageQueue||[]).length?(d.imageQueue||[]).map(x=>`<div class="notifItem">
+          <b>${esc(x.kindLabel)}</b> من <b>${esc(x.nick)}</b> · ${x.kb} كيلوبايت · <small class="meta">${new Date(x.ts).toLocaleString('ar-EG')}</small>
+          ${x.text?`<div>${esc(x.text)}</div>`:''}
+          <img src="${x.image}" style="display:block;max-width:min(320px,100%);max-height:320px;border-radius:12px;margin:8px 0">
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn" onclick="reviewImage('${x.id}','approve')">✅ موافقة ونشر</button>
+            <button class="btn2" style="color:#c62828" onclick="if(confirm('رفض صورة ${esc(x.nick)}؟'))reviewImage('${x.id}','reject')">❌ رفض</button>
+          </div></div>`).join(''):'<p style="color:#888">مافيش صور مستنية مراجعة دلوقتي ✅</p>'}
+      </div>`:''}
       ${me.rank==='malik'?`<div class="welcomeAdmin">
         <h4>📊 إحصائيات الموقع</h4>
         <div class="ownerGrid">
@@ -2995,7 +3128,19 @@ async function openAdmin(){
           <label><input type="checkbox" id="nsGlowT" ${!d.nameStyleSettings||d.nameStyleSettings.allowGlow!==false?'checked':''}> التوهج ✨</label>
           <label><input type="checkbox" id="nsBoldT" ${!d.nameStyleSettings||d.nameStyleSettings.allowBold!==false?'checked':''}> العريض</label>
           <label><input type="checkbox" id="nsDecorT" ${!d.nameStyleSettings||d.nameStyleSettings.allowDecorations!==false?'checked':''}> الزخارف</label>
+          <label><input type="checkbox" id="nsNeonOn" ${!d.nameStyleSettings||d.nameStyleSettings.neonEnabled!==false?'checked':''}> 🌈 ألوان النيون شغالة</label>
+          <label><input type="checkbox" id="nsNeonAnim" ${!d.nameStyleSettings||d.nameStyleSettings.neonAllowAnimated!==false?'checked':''}> ✨ التدرجات النيون المتحركة</label>
           <button class="btn" onclick="saveNameStyles()">حفظ تشكيل النيم وأسعاره 🎨</button>
+        </div>
+        <h4>🌈 أسعار ألوان النيون: علّم مجاني أو حدد السعر بالدهب</h4>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px">
+        ${NEON_COLORS.map(x=>{const ns=d.nameStyleSettings||{};
+          const free=Array.isArray(ns.neonFree)&&ns.neonFree.includes(x.id);
+          const price=ns.neonPrices&&ns.neonPrices[x.id]!==undefined?ns.neonPrices[x.id]:x.price;
+          return `<label style="background:#0b0b18;color:#fff;border-radius:10px;padding:7px">
+            <span class="neonName ${x.animated?'neonAnim':''}" style="--nc1:${x.color};--nc2:${x.color2};font-weight:900">${esc(x.name)}</span><br>
+            <input type="checkbox" id="neonFree_${x.id}" ${free?'checked':''}> مجاني
+            <input type="number" id="neonPrice_${x.id}" value="${price}" style="width:80px"> دهب</label>`}).join('')}
         </div>
       </div>
       <div class="welcomeAdmin" style="border-color:#c62828">
@@ -3128,11 +3273,21 @@ async function openAdmin(){
         <button onclick="adminAct('grantVip','${u.id}',prompt('منح VIP كام يوم؟','30'))">💎 منح VIP</button>
         ${u.vip?`<button style="color:#c62828" onclick="if(confirm('سحب VIP من ${esc(u.nick)}؟'))adminAct('revokeVip','${u.id}')">سحب VIP</button>`:''}
         <button onclick="adminAct('grantNameStyle','${u.id}')">🎨 منح تشكيل نيم</button>
+        <select onchange="if(this.value)adminAct('grantNeon','${u.id}',this.value)">
+          <option value="">🌈 منح لون نيون..</option><option value="all">🌈 كل ألوان النيون</option>
+          ${NEON_COLORS.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select>
+        ${(u.neonOwned||[]).length?`<button style="color:#c62828" onclick="if(confirm('سحب ألوان النيون من ${esc(u.nick)}؟'))adminAct('revokeNeon','${u.id}')">سحب نيون</button>`:''}
         <select onchange="if(this.value)adminAct('grantEntrance','${u.id}',this.value)">
           <option value="">👑 منح دخول ملكي..</option><option value="royal">👑 ملكي دهبي</option>
           <option value="fire">🔥 ناري</option><option value="neon">💜 نيون</option><option value="diamond">💎 ماسي</option></select>
         ${(u.inventory||[]).some(x=>String(x).startsWith('entrance-'))?`<button style="color:#c62828" onclick="if(confirm('سحب تأثيرات الدخول من ${esc(u.nick)}؟'))adminAct('revokeEntrance','${u.id}')">سحب دخول ملكي</button>`:''}
         ${u.nameStyleUnlocked?`<button style="color:#c62828" onclick="if(confirm('سحب تشكيل النيم من ${esc(u.nick)}؟'))adminAct('revokeNameStyle','${u.id}')">سحب تشكيل</button>`:''}
+        ${u.avatar?`<button onclick="viewMemberImage('${esc(u.nick)}','الصورة الشخصية','${u.avatar}')">👁️ صورة</button>`:''}
+        <button onclick="replaceMemberImage('${u.id}','${esc(u.nick)}','avatar')">🖼️ تغيير صورة</button>
+        ${u.avatar?`<button style="color:#c62828" onclick="if(confirm('شيل صورة ${esc(u.nick)} الشخصية؟'))adminAct('setMemberImage','${u.id}',null,{kind:'avatar',image:''})">شيل صورة</button>`:''}
+        ${u.cover?`<button onclick="viewMemberImage('${esc(u.nick)}','صورة الغلاف','${u.cover}')">👁️ غلاف</button>`:''}
+        <button onclick="replaceMemberImage('${u.id}','${esc(u.nick)}','cover')">🌄 تغيير غلاف</button>
+        ${u.cover?`<button style="color:#c62828" onclick="if(confirm('شيل غلاف ${esc(u.nick)}؟'))adminAct('setMemberImage','${u.id}',null,{kind:'cover',image:''})">شيل غلاف</button>`:''}
         <button onclick="adminAct('forcePassChange','${u.id}')">فرض تغيير باسورد</button>
         <button onclick="adminAct('setLevel','${u.id}',prompt('المستوى 1-100؟','10'))">مستوى</button>
         <button onclick="adminAct('grantPoints','${u.id}',prompt('كام نقطة؟','100'))">نقاط</button>
@@ -3184,7 +3339,10 @@ async function saveNameStyles(){try{
   await api('/api/admin',{action:'setNameStyleSettings',enabled:$('nsOn').checked,
     priceGold:Number($('nsGold').value),priceGems:Number($('nsGems').value),freeForVip:$('nsVipFree').checked,
     allowFonts:$('nsFonts').checked,allowGradient:$('nsGrad').checked,allowGlow:$('nsGlowT').checked,
-    allowBold:$('nsBoldT').checked,allowDecorations:$('nsDecorT').checked});
+    allowBold:$('nsBoldT').checked,allowDecorations:$('nsDecorT').checked,
+    neonEnabled:$('nsNeonOn').checked,neonAllowAnimated:$('nsNeonAnim').checked,
+    neonFree:NEON_COLORS.filter(x=>$('neonFree_'+x.id)&&$('neonFree_'+x.id).checked).map(x=>x.id),
+    neonPrices:Object.fromEntries(NEON_COLORS.map(x=>[x.id,Number(($('neonPrice_'+x.id)||{}).value)||0]))});
   alert('اتحفظ تشكيل النيم وأسعاره 🎨');openAdmin()}catch(e){alert(e.message)}}
 async function saveAiSettings(){
   try{await api('/api/admin',{action:'setAiSettings',enabled:$('aiEnabled').checked,instructions:$('aiInstructions').value});
@@ -3223,6 +3381,38 @@ async function roomAdmin(action,roomId,extra){
 async function adminAct(action,targetId,value,extra){
   try{await api('/api/admin',{action,targetId,value,...(extra||{})});openAdmin()}
   catch(e){alert(e.message)}
+}
+async function saveImageSettings(){
+  try{const d=await api('/api/admin',{action:'setImageSettings',
+    maxKb:Number($('imgMaxKb').value),moderation:$('imgModeration').checked});
+    if(siteSettings)siteSettings.images=d.imageSettings;
+    alert('اتحفظ حد الصور: أقصى حجم '+imageLimitText()+(d.imageSettings.moderation?' ومراجعة الصور شغالة 🖼️':' ومراجعة الصور مقفولة'));
+    openAdmin()}catch(e){alert(e.message)}
+}
+async function reviewImage(id,decision){
+  try{await api('/api/admin',{action:'reviewImage',value:id,decision});
+    showToast(decision==='approve'?'اتنشرت الصورة ✅':'اترفضت الصورة ❌');openAdmin()}
+  catch(e){alert(e.message)}
+}
+function viewMemberImage(nick,label,src){
+  extra(`<h3>👁️ ${esc(label)} — ${esc(nick)}</h3>
+    <img src="${src}" style="display:block;max-width:100%;max-height:70vh;border-radius:14px;margin:10px auto">
+    <p class="meta">حجمها ${dataUrlKb(src)} كيلوبايت · حد الصور الحالي ${imageLimitText()}</p>
+    <button class="btn2" onclick="extraClose();openAdmin()">رجوع للوحة المالك 👑</button>`);
+}
+function replaceMemberImage(id,nick,kind){
+  const inp=document.createElement('input');
+  inp.type='file';inp.accept='image/*,.heic,.heif';
+  inp.onchange=async()=>{
+    const f=inp.files&&inp.files[0];if(!f)return;
+    try{showToast('بنجهز الصورة ونضغطها لحد '+imageLimitText()+' ⏳');
+      const image=await compressStoryImage(f);
+      await api('/api/admin',{action:'setMemberImage',targetId:id,kind,image});
+      alert('اتغيرت '+(kind==='avatar'?'الصورة الشخصية':'صورة الغلاف')+' لـ '+nick+' ✅');
+      openAdmin();
+    }catch(e){alert(e.message)}
+  };
+  inp.click();
 }
 
 /* البث المباشر والبث الصوتي والتحدي */
@@ -3748,7 +3938,7 @@ function artPrompt(){
 }
 function openPlus(){
   extra(`<h3>＋ إضافة</h3><div class="plusList">
-    <button onclick="extraClose();document.getElementById('gifFile').click()">🖼️ رفع صورة / GIF</button>
+    <button onclick="extraClose();document.getElementById('gifFile').click()">🖼️ رفع صورة / GIF (أقصى حجم ${imageLimitText()})</button>
     <button onclick="extraClose();openSongs(true)">📺 يوتيوب — ابحث باسم الأغنية</button>
     <button onclick="extraClose();toggleFormat()">T تنسيق النص (عريض / مائل / لون)</button>
     <button onclick="extraClose();openStickers(false)">😊 إيموشنات وملصقات متحركة</button>
@@ -3897,7 +4087,7 @@ async function openStories(){
       <input type="file" id="storyVideoFile" accept="video/mp4,video/webm" style="display:none" onchange="postStoryVideo(this)">
       <input type="text" id="storyYtUrl" placeholder="أو الصق رابط يوتيوب للاستوري" style="flex:1;min-width:180px" oninput="storyYtPreview()">
     </div>
-    <p style="color:#888;margin:0 0 10px">انشر بوست أو صورة (بتتضغط لوحدها) أو فيديو MP4/WebM أقل من 2.5 ميجا أو رابط يوتيوب، والاستوري بتفضل 24 ساعة وتظهر في الدوائر فوق.</p>
+    <p style="color:#888;margin:0 0 10px">انشر بوست أو صورة (بتتضغط لوحدها لحد ${imageLimitText()}${imageModerationText()}) أو فيديو MP4/WebM أقل من 2.5 ميجا أو رابط يوتيوب، والاستوري بتفضل 24 ساعة وتظهر في الدوائر فوق.</p>
     <div id="storyPreview" style="margin-bottom:12px"></div>
     ${stories.length?stories.map(st=>`<div class="notifItem">${avatarHtml(st.from)} <b>${esc(st.from.nick)}</b>
       <small class="meta">${new Date(st.ts).toLocaleString('ar-EG')}</small>
@@ -4115,8 +4305,12 @@ async function compressStoryImage(f){
     throw new Error('الملف ده مش صورة، اختار JPG أو PNG أو WebP أو GIF');
   if(f.size>30*1024*1024)
     throw new Error('الصورة أكبر من 30 ميجا، اختار صورة أصغر');
-  // GIF صغير يفضل متحرك زي ما هو
-  if(f.type==='image/gif'&&f.size<=1200000)return readFileDataUrl(f);
+  const maxKb=imageMaxKb(), maxBytes=maxKb*1024;
+  // GIF في حدود المالك يفضل متحرك زي ما هو، والأكبر ما بيتصغرش من غير ما يفقد حركته
+  if(f.type==='image/gif'){
+    if(f.size<=maxBytes)return readFileDataUrl(f);
+    throw new Error('الـ GIF حجمه '+Math.ceil(f.size/1024)+' كيلوبايت، والحد الأقصى اللي المالك محدده '+imageLimitText()+' — اختار GIF أصغر');
+  }
   let bmp;
   try{bmp=await decodeStoryImage(f)}
   catch(e){throw new Error(isHeic
@@ -4124,16 +4318,16 @@ async function compressStoryImage(f){
     :'ما قدرناش نفتح الصورة دي، جرب صورة JPG أو PNG تانية')}
   const W=bmp.naturalWidth||bmp.width,H=bmp.naturalHeight||bmp.height;
   if(!W||!H)throw new Error('ما قدرناش نفتح الصورة دي، جرب صورة تانية');
-  const MAXDIM=1280,TARGET=950000; // ~950 ألف حرف base64 ≈ 700 كيلوبايت
+  const MAXDIM=maxKb>=2048?1920:1280,TARGET=Math.floor(maxBytes*4/3)-120; // حد المالك بالكيلوبايت
   let scale=Math.min(1,MAXDIM/Math.max(W,H)),out='';
-  for(let attempt=0;attempt<6;attempt++){
+  for(let attempt=0;attempt<8;attempt++){
     const w=Math.max(1,Math.round(W*scale)),hh=Math.max(1,Math.round(H*scale));
     const c=document.createElement('canvas');c.width=w;c.height=hh;
     const ctx=c.getContext('2d');
     ctx.fillStyle='#111';ctx.fillRect(0,0,w,hh); // خلفية لصور PNG الشفافة
     ctx.drawImage(bmp,0,0,w,hh);
     out='';
-    for(const q of [0.85,0.75,0.65,0.55,0.45]){
+    for(const q of [0.88,0.8,0.72,0.64,0.56,0.48,0.4,0.32]){
       out=c.toDataURL('image/jpeg',q);
       if(out.length<=TARGET)break;
     }
@@ -4141,8 +4335,8 @@ async function compressStoryImage(f){
     scale*=0.75;
   }
   if(bmp.close)bmp.close();
-  if(!out||out.length>2100000)
-    throw new Error('الصورة لسه كبيرة بعد الضغط، اختار صورة أصغر');
+  if(!out||dataUrlKb(out)>maxKb)
+    throw new Error('الصورة لسه أكبر من الحد الأقصى اللي المالك محدده ('+imageLimitText()+') بعد الضغط، اختار صورة أصغر');
   return out;
 }
 async function postStoryImage(inp){
@@ -4165,6 +4359,7 @@ async function postStory(){
   try{
     const d=await api('/api/stories',{action:'post',text,image:storyPendingImage,video:storyPendingVideo,ytUrl});
     storyPendingImage='';storyPendingVideo='';
+    if(d&&d.pendingMessage)alert(d.pendingMessage);
     if(d&&d.stories)stories=d.stories;
     await openStories();
   }catch(e){alert(e.message)}
@@ -4272,7 +4467,7 @@ async function openWall(){
 }
 function renderWall(){
   extra(`<h3>🧱 حائط الأصدقاء</h3>
-  <p style="color:#888">منشوراتك ومنشورات أصدقائك بس، محدش غير الأصدقاء يشوفها 🔒</p>
+  <p style="color:#888">منشوراتك ومنشورات أصدقائك بس، محدش غير الأصدقاء يشوفها 🔒 · أقصى حجم للصورة ${imageLimitText()} وبتتضغط لوحدها${imageModerationText()}</p>
   <div style="border:1px solid #ddd;border-radius:14px;padding:10px;margin-bottom:12px">
     <textarea id="wallText" placeholder="اكتب منشور لأصدقائك.." style="width:100%;min-height:64px"></textarea>
     <div id="wallPreview"></div>
@@ -4312,7 +4507,7 @@ async function postWall(){
   const text=$('wallText').value;
   if(!text.trim()&&!wallPendingImage){alert('اكتب منشور أو ارفع صورة الأول');return}
   try{const d=await api('/api/wall',{action:'post',text,image:wallPendingImage});
-    wallPendingImage=''; wallPosts=d.posts; renderWall();
+    wallPendingImage=''; wallPosts=d.posts; renderWall(); if(d.pendingMessage)alert(d.pendingMessage);
   }catch(e){alert(e.message)}
 }
 async function likeWall(id){try{const d=await api('/api/wall',{action:'like',id});
@@ -4758,12 +4953,14 @@ async function openProfileView(nick,tab,action,id){
     if(u.voiceCard)setTimeout(playVoiceCard,350);
   }catch(e){showToast(e.message)}
 }
-function uploadCover(input){
-  const f=input.files[0];if(!f)return;
-  if(f.size>900000){alert('الغلاف كبير، خليه أقل من 900 كيلوبايت');return}
-  const r=new FileReader();
-  r.onload=async()=>{try{const d=await api('/api/profile',{cover:r.result});me=d.user;updateMe();alert('اتغير الغلاف ✅')}catch(e){alert(e.message)}};
-  r.readAsDataURL(f);input.value='';
+async function uploadCover(input){
+  const f=input.files[0];input.value='';if(!f)return;
+  try{showToast('بنجهز الغلاف ونضغطه لحد '+imageLimitText()+' ⏳');
+    const image=await compressStoryImage(f);
+    const d=await api('/api/profile',{cover:image});
+    me=d.user;updateMe();openAccount('account');
+    alert(d.pendingMessage||('اتغير الغلاف ✅ ('+dataUrlKb(image)+' كيلوبايت)'));
+  }catch(e){alert(e.message)}
 }
 function playProfileSong(el){
   const id=el.dataset.ytid; if(!id)return;
@@ -4861,7 +5058,7 @@ function renderNews(){
   const canPost=['malik','owner'].includes(me.rank);
   extra(`<h3>📰 الأخبار</h3>
     ${canPost?`<div style="border:2px solid #f9a825;border-radius:14px;padding:10px;margin-bottom:12px">
-      <b>✍️ انشر خبر جديد</b>
+      <b>✍️ انشر خبر جديد</b> <small class="meta">أقصى حجم للصورة ${imageLimitText()} وبتتضغط لوحدها${imageModerationText()}</small>
       <input type="text" id="newsText" placeholder="اكتب الخبر.." style="width:100%;margin:8px 0">
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn2" onclick="document.getElementById('newsFile').click()">صورة 🖼️</button>
@@ -4911,7 +5108,7 @@ async function postNews(){
     const d=await api('/api/news',{action:'post',text,image:newsPendingImage,video:newsPendingVideo,ytUrl});
     newsPendingImage='';newsPendingVideo='';
     if(d.news)newsPosts=d.news;
-    renderNews();
+    renderNews(); if(d.pendingMessage)alert(d.pendingMessage);
   }catch(e){alert(e.message);if(btn){btn.disabled=false;btn.textContent='انشر الخبر 📰'}}
 }
 async function deleteNews(id){
