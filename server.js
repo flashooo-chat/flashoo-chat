@@ -1,4 +1,4 @@
-// فلاشوو شات v3.4.2 — مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.5.0 — مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -34,6 +34,7 @@ const ROOM_DESCS = {
   'المغرب العربي':'المغرب والجزائر وتونس وليبيا، لهجات جميلة وصحبة أجمل',
   'فضفضة':'فضفض براحتك، كلام هادي وسماع من غير أحكام',
   'السهرة':'سهرة الليل والأغاني والمسابقات مع ميلو صاحب السهرة',
+  'المسابقات':'غرفة المسابقات لوحدها 🏆 بوت خاص للأسئلة والأجوبة وجوائز دهب وجواهر وهدايا',
 };
 const DEFAULT_ROOMS = Object.keys(ROOM_DESCS)
   .map((name, i) => ({ id: 'r' + (i + 1), name, topic: 'أهلا بيكم في ' + name, desc: ROOM_DESCS[name], passHash: '', passSalt: '' }));
@@ -41,7 +42,7 @@ const DEFAULT_ROOMS = Object.keys(ROOM_DESCS)
 function freshDb() {
   return { users: [], rooms: DEFAULT_ROOMS.map(r=>({...r,closed:false})), messages: [], privates: [], announcement: '',
     friends: [], blocks: [], reports: [], bannedWords: [], notifications: [], songs: [], modLog: [],
-    sessions: [], guestBans: [], gameLog: [], stories: [], reels: [], wallPosts: [], giftLog: [], recentJoiners: [], pinned: {}, settings: { allowGuests: true, miloEnabled: true, welcomeVideo: {enabled:false,id:'',title:'',text:'أهلا بيكم في فلاشوو شات',everyEntry:false} } };
+    sessions: [], guestBans: [], gameLog: [], stories: [], reels: [], wallPosts: [], giftLog: [], recentJoiners: [], pinned: {}, quizBoard: {}, miloMemory: {}, settings: { allowGuests: true, miloEnabled: true, ai: {enabled:true,instructions:''}, quiz: {enabled:true,auto:true,intervalSec:45,questionSec:30,gold:50,gems:2,points:20,category:'الكل',difficulty:'الكل'}, welcomeVideo: {enabled:false,id:'',title:'',text:'أهلا بيكم في فلاشوو شات',everyEntry:false} } };
 }
 let db = freshDb();
 let pgPool = null;
@@ -764,7 +765,7 @@ app.post('/api/stickers',(req,res)=>{
   if(tab==='المفضلة')list=(me.favStickers||[]).map(id=>STICKER_BY_ID.get(id)).filter(Boolean);
   else if(tab==='الأخيرة')list=(me.recentStickers||[]).map(id=>STICKER_BY_ID.get(id)).filter(Boolean);
   else if(tab)list=list.filter(x=>x.tab===tab);
-  if(q)list=list.filter(x=>x.name.includes(q)||x.content.includes(q));
+  if(q){const nq=normLoose(q);list=list.filter(x=>normLoose(x.name).includes(nq)||normLoose(x.content).includes(nq)||x.content.includes(q));}
   res.json({total:STICKERS.length,tabs:[...new Set(STICKERS.map(x=>x.tab))],stickers:list.slice(0,400),
     favStickers:me.favStickers||[],recentStickers:me.recentStickers||[],premium:isPremium(me)});
 });
@@ -1181,6 +1182,7 @@ app.post('/api/admin', (req, res) => {
       bannedWords: db.bannedWords,
       modLog: db.modLog.slice(-50).reverse(),
       settings: db.settings||{allowGuests:true,miloEnabled:true},
+      aiStatus: aiStatus(), quizSettings: quizSettings(), quizBoard: quizBoardTop(10), quizBankSize: QUIZ_BANK.length,
       rooms: publicRooms(),
       onlineGuests: [...guests.values()].filter(g=>[...clients].some(c=>c.user&&c.user.id===g.id))
         .map(g=>({id:g.id,nick:g.nick,rank:'guest',muted:(g.mutedUntil||0)>Date.now(),
@@ -1270,9 +1272,39 @@ app.post('/api/admin', (req, res) => {
     modLog(me,action,room.name); save(); broadcastAll({type:'rooms',rooms:publicRooms()});
     return res.json({ok:true,rooms:publicRooms()});
   }
+  if (action === 'setAiSettings') {
+    if (me.rank!=='malik') return res.status(403).json({error:'إعدادات ذكاء ميلو للمالك بس'});
+    const ai=aiSettings();
+    if (req.body.enabled!==undefined) ai.enabled=!!req.body.enabled;
+    if (req.body.instructions!==undefined) ai.instructions=String(req.body.instructions||'').slice(0,500);
+    modLog(me,'setAiSettings',ai.enabled?'on':'off'); save();
+    return res.json({ok:true,aiStatus:aiStatus()});
+  }
+  if (action === 'setQuizSettings') {
+    if (me.rank!=='malik' && me.rank!=='owner') return res.status(403).json({error:'إعدادات المسابقات للمالك والأونر بس'});
+    const q=quizSettings();
+    if (req.body.enabled!==undefined) q.enabled=!!req.body.enabled;
+    if (req.body.auto!==undefined) q.auto=!!req.body.auto;
+    if (req.body.intervalSec!==undefined) q.intervalSec=Math.min(3600,Math.max(10,Number(req.body.intervalSec)||45));
+    if (req.body.questionSec!==undefined) q.questionSec=Math.min(120,Math.max(10,Number(req.body.questionSec)||30));
+    if (req.body.gold!==undefined) q.gold=Math.min(100000,Math.max(0,Math.floor(Number(req.body.gold)||0)));
+    if (req.body.gems!==undefined) q.gems=Math.min(1000,Math.max(0,Math.floor(Number(req.body.gems)||0)));
+    if (req.body.points!==undefined) q.points=Math.min(10000,Math.max(0,Math.floor(Number(req.body.points)||0)));
+    if (['الكل','عامة','دين','رياضة','جغرافيا','فن'].includes(req.body.category)) q.category=req.body.category;
+    if (['الكل','سهل','متوسط','صعب'].includes(req.body.difficulty)) q.difficulty=req.body.difficulty;
+    modLog(me,'setQuizSettings',JSON.stringify(q)); save(); broadcastQuizState();
+    return res.json({ok:true,quizSettings:q});
+  }
+  if (action === 'quizControl') {
+    if (myPower<80) return res.status(403).json({error:'التحكم في المسابقات للإدارة بس'});
+    if (value==='start') startContest(me.nick);
+    else if (value==='stop') stopContest(me.nick);
+    else if (value==='next') { stopContest(me.nick); setTimeout(()=>startContest(me.nick),600); }
+    return res.json({ok:true});
+  }
   if (action === 'setSettings') {
     if (me.rank!=='malik' && me.rank!=='owner') return res.status(403).json({error:'دي للمالك والأونر بس'});
-    db.settings = Object.assign({allowGuests:true,miloEnabled:true}, db.settings||{}); db.settings.welcomeVideo=Object.assign({enabled:false,id:'',title:'',text:'أهلا بيكم في فلاشوو شات',everyEntry:false},db.settings.welcomeVideo||{});
+    db.settings = Object.assign({allowGuests:true,miloEnabled:true}, db.settings||{}); aiSettings(); quizSettings(); db.quizBoard=db.quizBoard||{}; db.miloMemory=db.miloMemory||{}; db.settings.welcomeVideo=Object.assign({enabled:false,id:'',title:'',text:'أهلا بيكم في فلاشوو شات',everyEntry:false},db.settings.welcomeVideo||{});
     if (req.body.allowGuests!==undefined) db.settings.allowGuests=!!req.body.allowGuests;
     if (req.body.miloEnabled!==undefined) db.settings.miloEnabled=!!req.body.miloEnabled;
     modLog(me,'setSettings',JSON.stringify(db.settings)); save();
@@ -1449,36 +1481,492 @@ function miloVideoIdea(room, toNick) {
   setTimeout(() => miloSay(room, '🎬 فكرة فيديو ليك يا ' + toNick + ': ' + idea + ' — لو عايز فكرة تانية اكتب فكرة فيديو'), 600);
 }
 
-// مسابقة ميلو
-const QUIZ = [
-  ['ما عاصمة مصر؟', ['القاهرة']], ['ما عاصمة السعودية؟', ['الرياض']],
-  ['ما عاصمة سوريا؟', ['دمشق']], ['ما عاصمة العراق؟', ['بغداد']],
-  ['ما عاصمة فلسطين؟', ['القدس']], ['كم عدد أيام السنة؟', ['365', '٣٦٥']],
-  ['كم عدد ألوان قوس قزح؟', ['7', 'سبعة', '٧']], ['ما أكبر كوكب في المجموعة الشمسية؟', ['المشتري']],
-  ['ما أسرع حيوان بري؟', ['الفهد']], ['كم عدد لاعبي فريق كرة القدم في الملعب؟', ['11', '١١', 'احد عشر']],
-  ['ما أطول نهر في العالم؟', ['النيل']], ['في أي قارة تقع مصر؟', ['افريقيا', 'أفريقيا']],
-  ['ما لون السماء في يوم صافي؟', ['ازرق', 'أزرق', 'الازرق']],
-  ['كم ساعة في اليوم؟', ['24', '٢٤']], ['ما أول شهر في السنة الميلادية؟', ['يناير']],
-  ['ما الحيوان الملقب بسفينة الصحراء؟', ['الجمل']], ['كم عدد حروف كلمة شات؟', ['3', '٣', 'ثلاثة']],
-  ['ما عاصمة الأردن؟', ['عمان', 'عمّان']], ['ما عاصمة الكويت؟', ['الكويت', 'مدينة الكويت']],
-  ['ما أكبر محيط في العالم؟', ['الهادي', 'المحيط الهادي']],
-];
-const quizState = new Map(); // room -> {q, answers, timer}
+// بنك أسئلة بوت المسابقات: 5 فئات × 45 سؤال = 225 سؤال (أول 15 سهل، اللي بعدهم متوسط، آخر 15 صعب)
+const QUIZ_BANK_RAW = {
+'عامة': [
+['ما عاصمة مصر؟',['القاهرة']],['كم عدد أيام الأسبوع؟',['7','سبعة']],['ما أكبر كوكب في المجموعة الشمسية؟',['المشتري']],
+['ما أسرع حيوان بري؟',['الفهد']],['كم ساعة في اليوم؟',['24']],['ما لون السماء في يوم صافٍ؟',['أزرق','الازرق']],
+['ما الحيوان الملقب بسفينة الصحراء؟',['الجمل']],['كم عدد ألوان قوس قزح؟',['7','سبعة']],['ما أول شهر في السنة الميلادية؟',['يناير']],
+['ما المعدن السائل في درجة حرارة الغرفة؟',['الزئبق']],['كم عدد قارات العالم؟',['7','سبعة']],['ما أقرب كوكب إلى الشمس؟',['عطارد']],
+['ما الغاز الذي نتنفسه للبقاء؟',['الأكسجين','الاكسجين']],['كم دقيقة في الساعة؟',['60','ستين']],['ما أكبر عضو في جسم الإنسان؟',['الجلد']],
+['من اخترع المصباح الكهربائي العملي؟',['توماس إديسون','اديسون']],['كم عدد عظام جسم الإنسان البالغ؟',['206']],['ما أطول عظمة في جسم الإنسان؟',['عظمة الفخذ','الفخذ']],
+['ما العنصر الكيميائي ورمزه H؟',['الهيدروجين']],['كم عدد أسنان الإنسان البالغ عادة؟',['32']],['ما أسرع طائر في العالم؟',['الصقر الشاهين','الشاهين']],
+['ما الحيوان الذي يسمى ملك الغابة؟',['الأسد','الاسد']],['في أي عام هبط الإنسان على القمر أول مرة؟',['1969']],['ما أصغر دولة في العالم؟',['الفاتيكان']],
+['كم عدد أضلاع المثلث؟',['3','ثلاثة']],['ما اللغة الأكثر تحدثا في العالم كلغة أم؟',['الصينية','الماندرين']],['ما أكبر محيط في العالم؟',['المحيط الهادي','الهادي']],
+['من رسم لوحة الموناليزا؟',['ليوناردو دافنشي','دافنشي']],['كم عدد حروف الأبجدية العربية؟',['28']],['ما وحدة قياس شدة التيار الكهربائي؟',['الأمبير','الامبير']],
+['ما أثقل معدن طبيعي؟',['الأوزميوم','الاوزميوم']],['كم يبلغ عدد ألوان علم مصر؟',['3','ثلاثة']],['ما الحيوان الذي لا ينام تقريبا؟',['النمل']],['من مؤسس شركة مايكروسوفت مع بول ألين؟',['بيل جيتس']],
+['ما أقدم جامعة في العالم ما زالت تعمل؟',['جامعة القرويين','القرويين']],['كم عدد النجوم في علم الاتحاد الأوروبي؟',['12']],['ما العنصر الأكثر وفرة في الكون؟',['الهيدروجين']],
+['ما اسم أول قمر صناعي أطلق للفضاء؟',['سبوتنيك 1','سبوتنيك']],['كم عدد المربعات في رقعة الشطرنج؟',['64']],['ما أعمق نقطة في محيطات الأرض؟',['خندق ماريانا','ماريانا']],
+['من كتب مسرحية هاملت؟',['شكسبير','ويليام شكسبير']],['ما سرعة الضوء تقريبا كم/ثانية؟',['300000','300 ألف','ثلاثمائة ألف']],['كم عدد دول مجلس التعاون الخليجي؟',['6','ستة']],
+['ما أطول حيوان بري؟',['الزرافة']],['في أي عام تأسست الأمم المتحدة؟',['1945']],
+],
+'دين': [
+['كم عدد سور القرآن الكريم؟',['114']],['ما أول سورة في القرآن؟',['الفاتحة']],['كم عدد أركان الإسلام؟',['5','خمسة']],
+['في أي شهر يصوم المسلمون؟',['رمضان']],['ما أطول سورة في القرآن؟',['البقرة']],['كم عدد الصلوات المفروضة في اليوم؟',['5','خمس']],
+['ما اسم أول مسجد أسس في الإسلام؟',['مسجد قباء','قباء']],['من أول الأنبياء؟',['آدم','ادم']],['ما السورة الملقبة بقلب القرآن؟',['يس']],
+['كم عدد أجزاء القرآن؟',['30','ثلاثون']],['ما اسم والدة النبي محمد ﷺ؟',['آمنة بنت وهب','آمنة']],['في أي مدينة ولد النبي محمد ﷺ؟',['مكة','مكة المكرمة']],
+['ما أول ما نزل من القرآن؟',['اقرأ']],['كم عدد أبواب الجنة؟',['8','ثمانية']],['ما اسم الملك الموكل بالوحي؟',['جبريل']],
+['من النبي الملقب بكليم الله؟',['موسى']],['من النبي الملقب بخليل الله؟',['إبراهيم','ابراهيم']],['كم سنة صام النبي ﷺ رمضان؟',['9','تسع']],
+['ما أقصر سورة في القرآن؟',['الكوثر']],['ما السورة التي لا تبدأ بالبسملة؟',['التوبة']],['من أول من أسلم من الرجال؟',['أبو بكر الصديق','ابو بكر']],
+['من أول من أسلم من النساء؟',['خديجة بنت خويلد','خديجة']],['كم عدد غزوات النبي ﷺ تقريبا؟',['27']],['ما اسم غار نزول الوحي؟',['غار حراء','حراء']],
+['في أي عام هجري كانت غزوة بدر؟',['2','السنة الثانية']],['من الصحابي الملقب بسيف الله المسلول؟',['خالد بن الوليد']],['ما أطول آية في القرآن في سورة؟',['البقرة']],
+['كم عدد مرات ذكر اسم محمد في القرآن؟',['4','أربع']],['من النبي الذي ابتلعه الحوت؟',['يونس']],['ما اسم زوجة فرعون المؤمنة؟',['آسية','اسية']],
+['كم عدد أركان الإيمان؟',['6','ستة']],['ما السورة المسماة عروس القرآن؟',['الرحمن']],['من أول مؤذن في الإسلام؟',['بلال بن رباح','بلال']],
+['في أي سورة وردت آية الكرسي؟',['البقرة']],['كم عدد آيات سورة الفاتحة؟',['7','سبع']],['من النبي الملقب بروح الله؟',['عيسى']],
+['ما اسم ناقة النبي ﷺ؟',['القصواء']],['كم عمر النبي ﷺ عندما توفي؟',['63']],['من الصحابي الملقب بأمين الأمة؟',['أبو عبيدة بن الجراح','ابو عبيدة']],
+['ما أول سورة نزلت كاملة؟',['المدثر']],['كم عدد حملة العرش؟',['8','ثمانية']],['من النبي الذي صنع السفينة؟',['نوح']],
+['في أي شهر وقعت غزوة بدر؟',['رمضان']],['ما اسم أبو النبي ﷺ؟',['عبد الله','عبدالله']],['كم عدد السور المدنية تقريبا؟',['28']],
+],
+'رياضة': [
+['كم عدد لاعبي فريق كرة القدم في الملعب؟',['11']],['كل كم سنة تقام كأس العالم لكرة القدم؟',['4','أربع']],['في أي رياضة يستخدم المضرب والكرة الصفراء؟',['التنس']],
+['كم عدد الحلقات في شعار الأولمبياد؟',['5','خمس']],['ما طول سباق الماراثون تقريبا بالكيلومتر؟',['42']],['من فاز بكأس العالم 2022؟',['الأرجنتين','الارجنتين']],
+['كم دقيقة مدة مباراة كرة القدم؟',['90']],['في أي بلد نشأت رياضة الجودو؟',['اليابان']],['كم عدد لاعبي فريق كرة السلة في الملعب؟',['5','خمسة']],
+['ما الرياضة الملقبة باللعبة الشعبية الأولى؟',['كرة القدم']],['كم عدد أشواط مباراة كرة اليد؟',['2','شوطان']],['أين أقيمت أولمبياد 2024؟',['باريس']],
+['من الهداف التاريخي لكأس العالم؟',['ميروسلاف كلوزه','كلوزه']],['كم وزن كرة القدم تقريبا بالجرام؟',['430']],['في أي رياضة يفوز من يصل إلى 21 نقطة؟',['الريشة الطائرة','تنس الريشة']],
+['كم عدد لاعبي فريق الكرة الطائرة في الملعب؟',['6','ستة']],['ما أقدم بطولة تنس في العالم؟',['ويمبلدون']],['من أكثر لاعب فاز بالكرة الذهبية؟',['ليونيل ميسي','ميسي']],
+['كم طول ملعب كرة القدم تقريبا بالمتر؟',['105']],['في أي عام أقيمت أول كأس عالم؟',['1930']],['ما البلد الأكثر فوزا بكأس العالم؟',['البرازيل']],
+['كم عدد جولات مباراة الملاكمة الاحترافية القصوى؟',['12']],['ما الرياضة التي يمارسها لاعب الشطرنج؟',['الشطرنج']],['من فاز ببطولة أمم أوروبا 2024؟',['إسبانيا','اسبانيا']],
+['كم ارتفاع سلة كرة السلة بالمتر تقريبا؟',['3.05']],['في أي مدينة يقع ملعب ويمبلي؟',['لندن']],['كم عدد الميداليات الذهبية لأوسين بولت أولمبيا؟',['8']],
+['ما أسرع سباق في ألعاب القوى؟',['100 متر']],['من أول عربي يفوز بذهبية أولمبية في ألعاب القوى؟',['هشام الكروج','الكروج']],['كم عدد فرق الدوري الإنجليزي الممتاز؟',['20']],
+['في أي رياضة يستخدم مصطلح الضربة القاضية؟',['الملاكمة']],['كم قطر طاولة تنس الطاولة تقريبا؟',['2.74 متر']],['من بطل العالم في الشطرنج تاريخيا الأشهر؟',['غاري كاسباروف','كاسباروف']],
+['كم عدد حفر ملعب الجولف القياسي؟',['18']],['أين نشأت رياضة الكريكيت؟',['إنجلترا','انجلترا']],['كم مدة استراحة الشوطين في كرة القدم بالدقائق؟',['15']],
+['من سجل أسرع هدف في تاريخ كأس العالم؟',['هاكان شوكور']],['كم عدد لاعبي فريق الهوكي على الجليد؟',['6','ستة']],['ما أول منتخب عربي يصل نصف نهائي كأس العالم؟',['المغرب']],
+['في أي عام فازت مصر بكأس أمم أفريقيا آخر مرة؟',['2010']],['كم عدد بطولات مصر في كأس أمم أفريقيا؟',['7','سبع']],['من هداف منتخب مصر التاريخي؟',['حسام حسن']],
+['كم طول حوض السباحة الأولمبي بالمتر؟',['50']],['ما الرياضة الوطنية في اليابان؟',['السومو']],['كم وزن كرة السلة تقريبا بالجرام؟',['620']],
+],
+'جغرافيا': [
+['ما عاصمة السعودية؟',['الرياض']],['ما عاصمة سوريا؟',['دمشق']],['ما عاصمة العراق؟',['بغداد']],
+['ما عاصمة فلسطين؟',['القدس']],['ما أطول نهر في العالم؟',['النيل']],['في أي قارة تقع مصر؟',['أفريقيا','افريقيا']],
+['ما أكبر دولة في العالم مساحة؟',['روسيا']],['ما أصغر قارة في العالم؟',['أستراليا','استراليا']],['ما عاصمة الأردن؟',['عمان']],
+['ما عاصمة الكويت؟',['مدينة الكويت','الكويت']],['ما أعلى جبل في العالم؟',['إيفرست','جبل ايفرست']],['ما أكبر صحراء حارة في العالم؟',['الصحراء الكبرى']],
+['ما عاصمة المغرب؟',['الرباط']],['ما عاصمة الجزائر؟',['الجزائر']],['ما عاصمة تونس؟',['تونس']],
+['ما النهر الذي يمر ببغداد؟',['دجلة']],['ما البحر الذي يفصل مصر عن السعودية؟',['البحر الأحمر']],['ما عاصمة الإمارات؟',['أبو ظبي','ابو ظبي']],
+['ما أكبر جزيرة في العالم؟',['جرينلاند']],['ما عاصمة قطر؟',['الدوحة']],['ما أطول نهر في آسيا؟',['اليانغتسي','يانغتسي']],
+['ما عاصمة تركيا؟',['أنقرة','انقرة']],['ما الدولة الملقبة بأرض الكنانة؟',['مصر']],['ما أعمق بحيرة في العالم؟',['بايكال','بحيرة بايكال']],
+['ما عاصمة لبنان؟',['بيروت']],['كم عدد دول قارة أفريقيا؟',['54']],['ما أكبر دولة عربية مساحة؟',['الجزائر']],
+['ما المضيق الذي يفصل المغرب عن إسبانيا؟',['جبل طارق','مضيق جبل طارق']],['ما عاصمة اليمن؟',['صنعاء']],['ما أطول سلسلة جبال في العالم؟',['الأنديز','الانديز']],
+['ما الدولة التي يمر بها خط الاستواء ومدار السرطان والجدي؟',['لا توجد','لا دولة']],['ما عاصمة السودان؟',['الخرطوم']],['ما أكبر بحر مغلق في العالم؟',['بحر قزوين','قزوين']],
+['ما عاصمة ليبيا؟',['طرابلس']],['ما النهر الأطول في أوروبا؟',['الفولغا','فولغا']],['ما الدولة صاحبة أطول ساحل في العالم؟',['كندا']],
+['ما عاصمة عمان؟',['مسقط']],['ما أصغر دولة عربية مساحة؟',['البحرين']],['ما الجبل الأعلى في أفريقيا؟',['كليمنجارو']],
+['ما عاصمة موريتانيا؟',['نواكشوط']],['كم عدد جزر اليابان تقريبا؟',['14000']],['ما أبرد مكان مأهول في العالم؟',['أويمياكون','اويمياكون']],
+['ما عاصمة جيبوتي؟',['جيبوتي']],['ما الدولة التي تقع فيها مدينة البتراء؟',['الأردن','الاردن']],['ما أطول حدود برية في العالم بين دولتين؟',['أمريكا وكندا','كندا وأمريكا']],
+],
+'فن': [
+['من غنى أغنية كلمات ليست كالكلمات؟',['ماجدة الرومي']],['من الملقب بكوكب الشرق؟',['أم كلثوم','ام كلثوم']],['من العندليب الأسمر؟',['عبد الحليم حافظ']],
+['من مؤلف موسيقى النشيد الوطني المصري؟',['سيد درويش']],['من بطل فيلم الأرض؟',['محمود المليجي']],['من المطرب الملقب بملك البوب؟',['مايكل جاكسون']],
+['من كتب رواية أولاد حارتنا؟',['نجيب محفوظ']],['من الشاعر الملقب بأمير الشعراء؟',['أحمد شوقي']],['من رسم لوحة العشاء الأخير؟',['ليوناردو دافنشي','دافنشي']],
+['من غنى يا مسافر وحدك؟',['محمد عبد الوهاب']],['من مؤلف مسرحية مدرسة المشاغبين؟',['علي سالم']],['من الممثلة الملقبة بسيدة الشاشة العربية؟',['فاتن حمامة']],
+['من كتب قصيدة الأطلال؟',['إبراهيم ناجي','ابراهيم ناجي']],['من ملحن أغنية الأطلال؟',['رياض السنباطي']],['من بطل مسلسل رأفت الهجان؟',['محمود عبد العزيز']],
+['من المطربة الملقبة بجارة القمر؟',['فيروز']],['من مؤلف كتاب كليلة ودمنة؟',['ابن المقفع']],['من الشاعر صاحب المعلقة التي تبدأ قفا نبك؟',['امرؤ القيس']],
+['من مخرج فيلم الرسالة؟',['مصطفى العقاد']],['من غنى أغنية ست الحبايب؟',['فايزة أحمد']],['من كتب رواية موسم الهجرة إلى الشمال؟',['الطيب صالح']],
+['من الموسيقار الملقب بموسيقار الأجيال؟',['محمد عبد الوهاب']],['من بطل فيلم الكيت كات؟',['محمود عبد العزيز']],['من الشاعرة العراقية رائدة الشعر الحر؟',['نازك الملائكة']],
+['من مؤلف سيمفونية القدر؟',['بيتهوفن']],['من رسم لوحة ليلة النجوم؟',['فان جوخ','فينسنت فان جوخ']],['من غنى أغنية أنا لحبيبي؟',['فيروز']],
+['من كتب مسرحية هاملت؟',['شكسبير']],['من الممثل الملقب بالزعيم؟',['عادل إمام','عادل امام']],['من مؤلف رواية الحرب والسلام؟',['تولستوي']],
+['من أول من غنى يا حبيبتي يا مصر؟',['شادية']],['من كاتب أغنية وطني حبيبي؟',['صلاح جاهين']],['من ملحن وطني حبيبي؟',['محمد عبد الوهاب']],
+['من الشاعر الملقب بشاعر النيل؟',['حافظ إبراهيم','حافظ ابراهيم']],['من مؤلف كتاب البخلاء؟',['الجاحظ']],['من بطل فيلم باب الحديد؟',['يوسف شاهين']],
+['من مخرج فيلم الأرض؟',['يوسف شاهين']],['من المطرب صاحب أغنية بحلم بيك؟',['عبد الحليم حافظ']],['من كتب رواية زقاق المدق؟',['نجيب محفوظ']],
+['من أول فنان عربي يحصل على نوبل في الأدب؟',['نجيب محفوظ']],['من مؤلف موسيقى بحيرة البجع؟',['تشايكوفسكي']],['من رسم لوحة الجورنيكا؟',['بيكاسو','بابلو بيكاسو']],
+['من الشاعر صاحب ديوان أوراق الورد؟',['الرافعي','مصطفى صادق الرافعي']],['من غنى أغنية قارئة الفنجان؟',['عبد الحليم حافظ']],['من كتب كلمات قارئة الفنجان؟',['نزار قباني']],
+],
+};
+const QUIZ_BANK = Object.entries(QUIZ_BANK_RAW).flatMap(([cat, list]) =>
+  list.map(([q, answers], i) => ({ cat, diff: i < 15 ? 'سهل' : i < 30 ? 'متوسط' : 'صعب', q, answers })));
+
+// ===== ميلو الذكاء الاصطناعي + بوت المسابقات v3.5 =====
 function normAnswer(s) {
+  const arNum = {'٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9'};
   return String(s || '').trim().toLowerCase()
-    .replace(/[ً-ٰٟ]/g, '').replace(/إ|أ|آ/g, 'ا').replace(/ة/g, 'ه').replace(/\s+/g, ' ');
+    .replace(/[٠-٩]/g, d => arNum[d])
+    .replace(/[ً-ٰٟ]/g, '').replace(/إ|أ|آ/g, 'ا').replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/ء/g, '')
+    .replace(/[^\p{L}\p{N}\s.]/gu, ' ').replace(/\s+/g, ' ').trim();
 }
+function normLoose(s){ // من غير أداة التعريف عشان «القاهرة» = «قاهرة»
+  return normAnswer(s).split(' ').map(w => w.length > 3 && w.startsWith('ال') ? w.slice(2) : w).join(' ');
+}
+function answerMatches(text, answers) {
+  const t = normLoose(text); if (!t) return false;
+  return answers.some(a => {
+    const n = normLoose(a);
+    return t === n || (n.length > 2 && (' ' + t + ' ').includes(' ' + n + ' '));
+  });
+}
+const QUIZ_ROOM_NAME = 'المسابقات';
+function quizRoom() { return db.rooms.find(r => r.name === QUIZ_ROOM_NAME) || null; }
+function quizSettings() {
+  db.settings = db.settings || {};
+  db.settings.quiz = Object.assign({ enabled:true, auto:true, intervalSec:45, questionSec:30,
+    gold:50, gems:2, points:20, category:'الكل', difficulty:'الكل' }, db.settings.quiz || {});
+  return db.settings.quiz;
+}
+function aiSettings() {
+  db.settings = db.settings || {};
+  db.settings.ai = Object.assign({ enabled:true, instructions:'' }, db.settings.ai || {});
+  return db.settings.ai;
+}
+function aiStatus() { // الحالة بس، المفتاح نفسه ما بيطلعش بره السيرفر أبدا
+  let host = '';
+  try { host = new URL(process.env.AI_API_URL || 'https://api.openai.com/v1/chat/completions').host; } catch {}
+  return { configured: !!process.env.AI_API_KEY, model: process.env.AI_MODEL || 'gpt-4o-mini',
+    host, enabled: aiSettings().enabled, instructions: aiSettings().instructions || '' };
+}
+const QUIZ_BOT = { nick: 'بوت المسابقات 🏆', rank: 'member', rankLabel: 'بوت', rankDisplay: 'بوت المسابقات',
+  badge: '🏆', color: '#b8860b', level: 99, avatar: '', fontColor: '', fontSize: 16 };
+function quizSay(text) {
+  const r = quizRoom(); if (!r) return;
+  broadcastRoom(r.id, { type:'msg', id: crypto.randomUUID(), room: r.id, from: QUIZ_BOT,
+    text, sticker:'', image:'', reactions:{}, ts: Date.now() });
+}
+function quizBoardTop(n=10) {
+  return Object.entries(db.quizBoard || {}).map(([nick, v]) => ({ nick, wins: v.wins||0, gold: v.gold||0 }))
+    .sort((a,b) => b.wins - a.wins || b.gold - a.gold).slice(0, n);
+}
+let contest = null; // {q,answers,answerText,cat,diff,endsAt,timer,hintTimer,skipVotes:Set,attempts:Map,lastTry:Map,hinted}
+let contestLastEnd = 0;
+const contestRecent = []; // آخر أسئلة عشان ما تتكررش
+function quizStatePayload() {
+  const r = quizRoom(); const s = quizSettings();
+  return { type:'quizState', room: r ? r.id : '', active: !!contest,
+    question: contest ? contest.q : '', category: contest ? contest.cat : s.category,
+    difficulty: contest ? contest.diff : s.difficulty, endsAt: contest ? contest.endsAt : 0,
+    gold: s.gold, gems: s.gems, points: s.points, enabled: s.enabled, auto: s.auto,
+    skipVotes: contest ? contest.skipVotes.size : 0, board: quizBoardTop(10) };
+}
+function broadcastQuizState() { const r = quizRoom(); if (r) broadcastRoom(r.id, quizStatePayload()); }
+function pickQuestion() {
+  const s = quizSettings();
+  let pool = QUIZ_BANK.filter(x => (s.category==='الكل' || x.cat===s.category) &&
+    (s.difficulty==='الكل' || x.diff===s.difficulty));
+  if (!pool.length) pool = QUIZ_BANK;
+  const fresh = pool.filter(x => !contestRecent.includes(x.q));
+  const use = fresh.length ? fresh : pool;
+  return use[Math.floor(Math.random() * use.length)];
+}
+function onlineInRoom(roomId) {
+  const seen = new Map();
+  for (const c of clients) if (c.user && c.room === roomId) seen.set(c.user.id, c.user);
+  return [...seen.values()];
+}
+function startContest(byNick) {
+  const r = quizRoom(); if (!r) return false;
+  const s = quizSettings();
+  if (!s.enabled) { quizSay('🏆 المسابقات مقفولة من الإدارة دلوقتي'); return false; }
+  if (contest) { quizSay('في سؤال شغال دلوقتي يا ' + byNick + ' جاوب عليه الأول أو اكتب تخطي'); return false; }
+  const item = pickQuestion();
+  contestRecent.push(item.q); if (contestRecent.length > 40) contestRecent.shift();
+  const secs = Math.min(120, Math.max(10, Number(s.questionSec) || 30));
+  contest = { q: item.q, answers: item.answers, answerText: item.answers[0], cat: item.cat, diff: item.diff,
+    endsAt: Date.now() + secs * 1000, skipVotes: new Set(), attempts: new Map(), lastTry: new Map(), hinted: false };
+  contest.timer = setTimeout(() => endContest(null), secs * 1000);
+  contest.hintTimer = setTimeout(() => { if (contest && !contest.hinted) giveHint(true); }, Math.floor(secs * 500));
+  quizSay('🏆 سؤال جديد [' + item.cat + ' · ' + item.diff + '] ' + item.q +
+    ' — أول إجابة صح تكسب ' + s.gold + ' دهب و' + s.gems + ' جوهرة و' + s.points + ' نقطة، عندكم ' + secs + ' ثانية ⏱️ اكتب تلميح أو تخطي');
+  broadcastQuizState();
+  return true;
+}
+function giveHint(auto) {
+  if (!contest) return;
+  contest.hinted = true;
+  const a = String(contest.answerText);
+  quizSay('💡 تلميح: الإجابة بتبدأ بحرف «' + a.replace(/^ال/, '').charAt(0) + '» وعدد حروفها ' +
+    a.replace(/\s/g,'').length + (auto ? '' : ' — يلا يا أبطال'));
+}
+function endContest(winner) {
+  if (!contest) return;
+  const c = contest; contest = null; contestLastEnd = Date.now();
+  clearTimeout(c.timer); clearTimeout(c.hintTimer);
+  const s = quizSettings();
+  if (winner) {
+    const u = db.users.find(x => x.id === winner.id);
+    if (u && u.rank !== 'guest') {
+      addPoints(u, s.points);
+      if (!isMalik(u)) { u.gold = (u.gold||0) + s.gold; u.gems = (u.gems||0) + s.gems; }
+      u.stats = u.stats || {}; u.stats.quizWins = (u.stats.quizWins||0) + 1;
+      db.quizBoard = db.quizBoard || {};
+      const b = db.quizBoard[u.nick] = db.quizBoard[u.nick] || { wins:0, gold:0 };
+      b.wins++; b.gold += s.gold;
+      grantAchievement(u, 'quiz_winner'); completeChallenge(u, 'quiz', quizRoom()?.id);
+      db.giftLog = db.giftLog || [];
+      db.giftLog.push({ id: crypto.randomUUID(), from:'بوت المسابقات', to:u.nick, icon:'🏆',
+        name:'جائزة المسابقة', price:s.gold, ts:Date.now() });
+      notify(u.id, 'quiz', '🏆 كسبت المسابقة! +' + s.gold + ' دهب و+' + s.gems + ' جوهرة');
+      save();
+      quizSay('🎉 صح يا ' + u.nick + '! الإجابة: ' + c.answerText + ' وكسبت ' + s.gold +
+        ' دهب 🪙 و' + s.gems + ' جوهرة 💎 و' + s.points + ' نقطة 🏆');
+      const r = quizRoom();
+      if (r) broadcastRoom(r.id, { type:'gift', room:r.id, from:QUIZ_BOT, to:u.nick, icon:'🏆',
+        name:'جائزة المسابقة ' + s.gold + ' دهب', price:s.gold, big:true, ts:Date.now() });
+      broadcastPresence();
+    } else {
+      quizSay('🎉 صح يا ' + winner.nick + '! الإجابة: ' + c.answerText +
+        ' — بس الجوائز للعضو المسجل، اعمل عضوية واكسب الدهب 🏆');
+    }
+  } else {
+    quizSay('⏰ خلص الوقت! الإجابة كانت: ' + c.answerText + ' — السؤال اللي بعده جاي، استعدوا 🏆');
+  }
+  broadcastQuizState();
+}
+function stopContest(byNick) {
+  if (!contest) { quizSay('مافيش سؤال شغال دلوقتي يا ' + byNick); return; }
+  const ans = contest.answerText;
+  clearTimeout(contest.timer); clearTimeout(contest.hintTimer);
+  contest = null; contestLastEnd = Date.now();
+  quizSay('⏹️ ' + byNick + ' وقف الجولة، الإجابة كانت: ' + ans);
+  broadcastQuizState();
+}
+// جولات تلقائية في غرفة المسابقات
+setInterval(() => {
+  try {
+    const s = quizSettings(); const r = quizRoom();
+    if (!r || !s.enabled || !s.auto || contest) return;
+    if (Date.now() - contestLastEnd < Math.max(10, Number(s.intervalSec)||45) * 1000) return;
+    if (!onlineInRoom(r.id).length) return;
+    startContest('بوت المسابقات');
+  } catch (e) { console.error('contest auto', e.message); }
+}, 5000);
+// أوامر وإجابات غرفة المسابقات، بترجع true لو الرسالة اتعاملت كأمر
+function contestHandle(me, text) {
+  const r = quizRoom(); if (!r) return false;
+  const t = normLoose(text);
+  if (/^(ابدأ|ابدا|مسابقه|سؤال|العب|جوله|جولة)$/.test(t) || t === 'ابدأ المسابقه') { startContest(me.nick); return true; }
+  if (t === 'تلميح') { if (contest) giveHint(false); else quizSay('مافيش سؤال شغال يا ' + me.nick + ' اكتب ابدأ'); return true; }
+  if (t === 'الصداره' || t === 'صداره' || t === 'ترتيب') {
+    const top = quizBoardTop(10);
+    quizSay(top.length ? '🏆 صدارة المسابقات: ' + top.map((x,i)=> (i+1)+'. '+x.nick+' ('+x.wins+' فوز · '+x.gold+' دهب)').join(' · ')
+      : '🏆 لسه مافيش فايزين، كن أول بطل واكتب ابدأ');
+    return true;
+  }
+  if (t === 'مساعده' || t === 'اوامر') {
+    quizSay('🏆 أوامر المسابقات: ابدأ = سؤال جديد · تلميح · تخطي = تصويت لتخطي السؤال · الصدارة = ترتيب الأبطال · الإجابة اكتبها على طول في الشات');
+    return true;
+  }
+  if (t === 'تخطي') {
+    if (!contest) { quizSay('مافيش سؤال يتخطى يا ' + me.nick); return true; }
+    contest.skipVotes.add(me.id);
+    const online = Math.max(1, onlineInRoom(r.id).length);
+    const need = Math.min(3, Math.ceil(online / 2));
+    if (contest.skipVotes.size >= need) {
+      const ans = contest.answerText;
+      clearTimeout(contest.timer); clearTimeout(contest.hintTimer);
+      contest = null; contestLastEnd = Date.now() - quizSettings().intervalSec * 1000 + 5000;
+      quizSay('⏭️ اتخطى السؤال بالتصويت، الإجابة كانت: ' + ans + ' — اللي بعده بعد ثواني');
+      broadcastQuizState();
+    } else quizSay('⏭️ صوت تخطي من ' + me.nick + ' (' + contest.skipVotes.size + '/' + need + ')');
+    broadcastQuizState();
+    return true;
+  }
+  if (t === 'وقف' || t === 'ايقاف') {
+    if (RANKS[me.rank].power >= 80) stopContest(me.nick);
+    else quizSay('الوقف للإدارة بس يا ' + me.nick + '، اكتب تخطي للتصويت');
+    return true;
+  }
+  if (contest) { // محاولة إجابة مع حماية ضد الإزعاج والتخمين العشوائي
+    const now = Date.now();
+    const tries = contest.attempts.get(me.id) || 0;
+    if (now - (contest.lastTry.get(me.id) || 0) < 800) return true;
+    contest.lastTry.set(me.id, now);
+    if (tries >= 5) return true;
+    contest.attempts.set(me.id, tries + 1);
+    if (answerMatches(text, contest.answers)) { endContest(me); return true; }
+  }
+  return false;
+}
+// مسابقة ميلو القديمة في أي غرفة (سؤال سريع بنقاط) لسه شغالة
+const quizState = new Map();
 function startQuiz(room, byNick) {
+  const r = quizRoom();
+  if (r && room === r.id) { startContest(byNick); return; }
   if (quizState.has(room)) { miloSay(room, 'في مسابقة شغالة دلوقتي يا ' + byNick + ' جاوب عليها الأول'); return; }
-  const [q, answers] = QUIZ[Math.floor(Math.random() * QUIZ.length)];
+  const item = QUIZ_BANK[Math.floor(Math.random() * QUIZ_BANK.length)];
   const timer = setTimeout(() => {
-    if (quizState.get(room)?.q === q) {
+    if (quizState.get(room)?.q === item.q) {
       quizState.delete(room);
-      miloSay(room, 'خلص الوقت ⏰ الإجابة كانت: ' + answers[0] + ' — اللي عايز مسابقة تانية يكتب مسابقة');
+      miloSay(room, 'خلص الوقت ⏰ الإجابة كانت: ' + item.answers[0] + ' — عايز جوائز دهب؟ روح غرفة المسابقات 🏆');
     }
   }, 60000);
-  quizState.set(room, { q, answers: answers.map(normAnswer), answerText: answers[0], timer });
-  miloSay(room, '🎯 مسابقة ميلو! ' + q + ' — أول إجابة صح تكسب 20 نقطة، عندكم دقيقة');
+  quizState.set(room, { q: item.q, answers: item.answers, answerText: item.answers[0], timer });
+  miloSay(room, '🎯 مسابقة ميلو! [' + item.cat + '] ' + item.q + ' — أول إجابة صح تكسب 20 نقطة، عندكم دقيقة');
+}
+
+// ===== عقل ميلو المحلي (بيشتغل دايما، ولو فيه مفتاح AI بيبقى أذكى) =====
+const MILO_JOKES = [
+  'مرة واحد دخل الشات وكتب مسابقة، كسب الدهب واشترى بيه ملصقات 😂',
+  'ليه الكمبيوتر راح للدكتور؟ عشان عنده فيروس ومش عارف يفتح الشات 😂',
+  'مرة ميلو سألت فلاشوو: انت ليه دايما منور؟ قالها عشان الشات شاتي 👑',
+  'واحد قال لصاحبه أنا بقيت غني من المسابقات، قاله فين الدهب؟ قاله في المتجر اشتريت تاج 👑😂',
+  'ليه السمكة ما بتحبش الشات؟ عشان بتخاف من الشبكة 😂',
+  'مرة واحد نام بدري، صحي لقى السهرة خلصت وميلو كسبت المسابقة لوحدها 🏆',
+];
+const MILO_SONGS = ['ماجدة الرومي - كلمات ليست كالكلمات 🎵','فيروز - أنا لحبيبي 🌹','عبد الحليم - قارئة الفنجان ☕',
+  'أم كلثوم - الأطلال 🎻','تامر حسني - هرمون السعادة ✨','عمرو دياب - تملي معاك 💖'];
+function detectDialect(t) {
+  if (/شلونك|شخبارك|هسه|كلش|زين|عيني/.test(t)) return 'عراقي';
+  if (/كيفك|شو اخبارك|شو|هلق|منيح|كتير/.test(t)) return 'شامي';
+  if (/ازيك|عامل ايه|عشان|كده|اوي|جدع/.test(t)) return 'مصري';
+  if (/وشلونك|شلونك|يالغالي|هلا والله/.test(t)) return 'خليجي';
+  return '';
+}
+function dialectGreet(d, nick) {
+  return { 'عراقي':'هلا بيك يا '+nick+' شلونك اليوم؟ 🌹', 'شامي':'هلا يا '+nick+' كيفك شو أخبارك؟ 🌹',
+    'مصري':'أهلا يا '+nick+' عامل ايه النهارده؟ 🌹', 'خليجي':'هلا والله يا '+nick+' وشلونك؟ 🌹' }[d]
+    || 'أهلا يا '+nick+' نورت الشات 🌹 عامل ايه؟';
+}
+function safeCalc(expr) {
+  const e = String(expr).replace(/×/g,'*').replace(/÷/g,'/').replace(/,/g,'.').replace(/\s+/g,'');
+  if (!/^[\d+\-*/().%]+$/.test(e) || !/\d/.test(e) || e.length > 60) return null;
+  try { // محلل حسابي بسيط من غير eval
+    let i = 0;
+    const peek = () => e[i];
+    function parseExpr(){ let v = parseTerm(); while (peek()==='+'||peek()==='-'){ const op=e[i++]; const r=parseTerm(); v = op==='+'?v+r:v-r; } return v; }
+    function parseTerm(){ let v = parseFactor(); while (peek()==='*'||peek()==='/'||peek()==='%'){ const op=e[i++]; const r=parseFactor(); v = op==='*'?v*r:op==='/'?v/r:v%r; } return v; }
+    function parseFactor(){
+      if (peek()==='('){ i++; const v=parseExpr(); if (peek()===')') i++; return v; }
+      if (peek()==='-'){ i++; return -parseFactor(); }
+      let num=''; while (i<e.length && /[\d.]/.test(e[i])) num+=e[i++];
+      return parseFloat(num);
+    }
+    const v = parseExpr();
+    if (i !== e.length || !isFinite(v)) return null;
+    return Math.round(v * 1e10) / 1e10;
+  } catch { return null; }
+}
+function miloMemory(nick) {
+  db.miloMemory = db.miloMemory || {};
+  const m = db.miloMemory[nick] = db.miloMemory[nick] || { count:0, lastTopic:'', dialect:'', lastAt:0, mood:'' };
+  return m;
+}
+function roomSummary(room) {
+  const msgs = db.messages.filter(x => x.room === room).slice(-30);
+  if (!msgs.length) return 'الغرفة هادية دلوقتي، مافيش كلام كتير يتلخص، افتح موضوع وهنولعها 🔥';
+  const by = {};
+  msgs.forEach(x => { const n = x.from?.nick || '؟'; by[n] = (by[n]||0)+1; });
+  const top = Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([n,c])=>n+' ('+c+')').join('، ');
+  const last = msgs[msgs.length-1];
+  return '📋 ملخص الغرفة: آخر ' + msgs.length + ' رسالة، أنشط ناس: ' + top +
+    '، وآخر كلام كان من ' + (last.from?.nick||'') + ': «' + String(last.text||'ملصق').slice(0,60) + '»';
+}
+const miloLastReply = new Map();
+function pickVaried(nick, arr) {
+  let i; do { i = Math.floor(Math.random()*arr.length); }
+  while (arr.length > 1 && miloLastReply.get(nick) === arr[i]);
+  miloLastReply.set(nick, arr[i]);
+  return arr[i];
+}
+function miloLocalBrain(room, me, text) {
+  const nick = me.nick, t = normLoose(text), raw = String(text);
+  const mem = miloMemory(nick);
+  const d = detectDialect(raw) || mem.dialect;
+  if (d) mem.dialect = d;
+  mem.count++; mem.lastAt = Date.now();
+  const calcM = raw.match(/(?:احسب|كام|حساب)?\s*([\d٠-٩][\d٠-٩\s+\-*/×÷().%]*[\d٠-٩)])/);
+  if (/احسب|كام يساوي|ناتج/.test(t) || /^[\d\s+\-*/×÷().%]+[+\-*/×÷][\d\s+\-*/×÷().%]+$/.test(raw.trim())) {
+    const expr = (calcM ? calcM[1] : raw).replace(/[٠-٩]/g, ch => '٠١٢٣٤٥٦٧٨٩'.indexOf(ch));
+    const v = safeCalc(expr);
+    if (v !== null) { mem.lastTopic='حساب'; return '🧮 يا ' + nick + ' الناتج = ' + v + ' — عندك حساب تاني؟'; }
+  }
+  if (/الساعه|الوقت|التاريخ|النهارده ايه|اليوم ايه/.test(t)) {
+    const now = new Date();
+    const time = new Intl.DateTimeFormat('ar-EG',{timeZone:'Asia/Riyadh',hour:'numeric',minute:'2-digit'}).format(now);
+    const date = new Intl.DateTimeFormat('ar-EG',{timeZone:'Asia/Riyadh',weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(now);
+    return '🕐 يا ' + nick + ' الساعة دلوقتي ' + time + ' بتوقيت السعودية، والنهارده ' + date;
+  }
+  if (/لخص|ملخص|ايه اللي حصل|فاتني ايه/.test(t)) { mem.lastTopic='ملخص'; return roomSummary(room); }
+  if (/نكته|ضحكني|هزر/.test(t)) { mem.lastTopic='نكت'; return pickVaried(nick, MILO_JOKES) + ' — عايز واحدة تانية يا ' + nick + '؟'; }
+  if (/اغنيه|اغنية|رشح.*اغن|اسمع ايه/.test(t)) { mem.lastTopic='أغاني';
+    return '🎵 يا ' + nick + ' جرب دي: ' + pickVaried(nick, MILO_SONGS) + ' — دوس يوتيوب 📺 واكتب اسمها وهتشتغل'; }
+  if (/فكره فيديو|افكار فيديو/.test(t)) { mem.lastTopic='فيديو';
+    return '🎬 فكرة فيديو ليك يا ' + nick + ': ' + pickVaried(nick, MILO_VIDEO_IDEAS); }
+  if (/زعلان|حزين|تعبان|مضايق|مخنوق|وحيد/.test(t)) { mem.mood='زعلان'; mem.lastTopic='فضفضة';
+    return pickVaried(nick, [
+      'مالك يا ' + nick + '؟ احكيلي أنا سامعاك على طول، وهنعديها سوا 💖',
+      'يا ' + nick + ' الزعل ما يليقش بيك، فضفض هنا براحتك ومحدش هيحكم عليك 🌹',
+      'أنا جنبك يا ' + nick + '، خد نفس وقولي إيه مضايقك بالظبط؟']); }
+  if (/فرحان|مبسوط|سعيد|نجحت|كسبت/.test(t)) { mem.mood='فرحان';
+    return '🎉 يا سلام يا ' + nick + ' فرحتك دي أحلى حاجة في الغرفة النهارده، احكيلنا حصل إيه؟'; }
+  if (/بحبك|عشق|غرام|حبيبتي|قمر|جميله/.test(t)) { mem.lastTopic='دلع';
+    return pickVaried(nick, [
+      'يا ' + nick + ' كلامك الحلو ده بيخلي ميلو تتكسف 🙈💖',
+      'وانت كمان غالي على الغرفة كلها يا ' + nick + ' 🌹',
+      'دلعك وصل يا ' + nick + '، بس خليك جدع وقولنا موضوع حلو نفتحه 💬']); }
+  if (/انت مين|مين انت|عرفي نفسك|انتي مين/.test(t))
+    return '🤖 أنا ميلو، ذكاء فلاشوو شات وصاحبة السهرة هنا. ناديني في أي غرفة، اسألني، اطلب نكتة أو أغنية أو ملخص، أو روح غرفة المسابقات واكسب دهب 🏆';
+  if (/مساعده|بتعملي ايه|اوامر|تقدري تعملي/.test(t))
+    return '💡 أقدر يا ' + nick + ': أتكلم معاك بلهجتك، أحسب، ألخص الغرفة، أرشح أغاني وأفكار فيديو، نكت، ومسابقات. اكتب «ميلو نكتة» أو «ميلو لخصي» أو روح غرفة المسابقات واكتب ابدأ 🏆';
+  if (/شكرا|تسلم|تسلمي|ممنون/.test(t))
+    return pickVaried(nick, ['العفو يا ' + nick + ' ده واجبي 🌹','تسلم انت يا ' + nick + ' نورت الشات ✨','أي خدمة يا ' + nick + ' ميلو دايما جاهزة 🤖💖']);
+  if (/سلام|هلا|اهلا|صباح|مساء|شلونك|كيفك|ازيك/.test(t)) return dialectGreet(d, nick);
+  if (/مسابقه|سؤال|العب/.test(t))
+    return '🏆 يا ' + nick + ' الجوائز الكبيرة في غرفة المسابقات: بوت خاص وأسئلة ودهب وجواهر. روح هناك واكتب ابدأ، أو اكتب مسابقة هنا لسؤال سريع 🎯';
+  if (/زهقان|ملل|طفشان/.test(t)) { mem.lastTopic='سهرة';
+    return pickVaried(nick, [
+      'يا ' + nick + ' الزهق علاجه عندي: نكتة، ولا مسابقة دهب في غرفة المسابقات، ولا أرشحلك أغنية؟ 🎵',
+      'تعالى نولعها يا ' + nick + ': اكتب ميلو نكتة أو روح المسابقات واكسب 🏆']); }
+  if (/\?|؟|ليه|ازاي|امتى|فين|مين|ايه/.test(raw)) {
+    mem.lastTopic = raw.slice(0, 60);
+    return pickVaried(nick, [
+      'سؤال حلو يا ' + nick + ' 🤔 خليني أفكر معاك: ' + (mem.lastTopic ? 'احكيلي تفاصيل أكتر وأنا أجاوبك على طول' : 'قول التفاصيل وأنا معاك'),
+      'يا ' + nick + ' دي محتاجة تركيز، بس ميلو قدها 💪 وضحلي قصدك أكتر؟',
+      'حاضر يا ' + nick + '، من عيوني. بس قولي الأول: ' + (d ? 'تحب أكلمك ' + d + ' على طول؟' : 'تحب نتكلم مصري ولا شامي ولا عراقي؟')]);
+  }
+  mem.lastTopic = raw.slice(0, 60);
+  return pickVaried(nick, [
+    'حاضر يا ' + nick + ' ميلو سامعاك، كمل كلامك أنا معاك 💬',
+    'يا ' + nick + ' كلامك فتح موضوع حلو، مين عنده رأي تاني؟ 🌹',
+    'نورت يا ' + nick + '، تحب نكتة ولا أغنية ولا مسابقة دهب؟ 🏆',
+    'أيوه يا ' + nick + ' أنا هنا، قولي أقدر أساعدك في إيه النهارده؟ 🤖']);
+}
+async function miloAiBrain(room, me, text) {
+  const key = process.env.AI_API_KEY;
+  if (!key || !aiSettings().enabled) return null;
+  const mem = miloMemory(me.nick);
+  const recent = db.messages.filter(x => x.room === room).slice(-8)
+    .map(x => (x.from?.nick || '') + ': ' + String(x.text || '').slice(0, 200)).join('\n');
+  const system = 'انت ميلو، ذكاء اصطناعي ودود في شات عربي اسمه فلاشوو شات. رد باختصار وبنفس لهجة المستخدم (مصري/فلسطيني/سوري/عراقي/خليجي)، خفيف وذكي، من غير ما تدعي إنك إنسان. ' +
+    (mem.dialect ? 'لهجة المستخدم المفضلة: ' + mem.dialect + '. ' : '') +
+    (mem.lastTopic ? 'آخر موضوع معاه: ' + mem.lastTopic + '. ' : '') +
+    (aiSettings().instructions ? 'تعليمات المالك: ' + aiSettings().instructions : '');
+  const ctrl = new AbortController();
+  const to = setTimeout(() => ctrl.abort(), 12000);
+  try {
+    const r = await fetch(process.env.AI_API_URL || 'https://api.openai.com/v1/chat/completions', {
+      method: 'POST', signal: ctrl.signal,
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+      body: JSON.stringify({ model: process.env.AI_MODEL || 'gpt-4o-mini', max_tokens: 300, temperature: 0.8,
+        messages: [ { role:'system', content: system },
+          { role:'user', content: (recent ? 'آخر كلام في الغرفة:\n' + recent + '\n\n' : '') + me.nick + ' بيقولك: ' + text } ] }),
+    });
+    if (!r.ok) return null;
+    const j = await r.json();
+    const out = j.choices?.[0]?.message?.content?.trim();
+    return out ? out.slice(0, 900) : null;
+  } catch { return null; } finally { clearTimeout(to); }
+}
+const miloCooldown = new Map();
+async function miloRespond(room, me, text) {
+  if (db.settings && db.settings.miloEnabled === false) return;
+  const now = Date.now();
+  if (now - (miloCooldown.get(me.id) || 0) < 2500) return; // حماية ضد الإزعاج
+  miloCooldown.set(me.id, now);
+  broadcastRoom(room, { type:'typing', nick:'ميلو 🤖' });
+  let reply = null;
+  try { reply = await miloAiBrain(room, me, text); } catch {}
+  if (!reply) reply = miloLocalBrain(room, me, text);
+  save();
+  setTimeout(() => miloSay(room, reply), 500);
+}
+async function miloRespondPrivate(me, text) {
+  if (db.settings && db.settings.miloEnabled === false) return;
+  const now = Date.now();
+  if (now - (miloCooldown.get(me.id+':p') || 0) < 2500) return;
+  miloCooldown.set(me.id+':p', now);
+  let reply = null;
+  try { reply = await miloAiBrain(quizRoom()?.id || '', me, text); } catch {}
+  if (!reply) reply = miloLocalBrain('', me, text);
+  save();
+  const payload = { type:'private', id: crypto.randomUUID(), room:'', from: MILO_USER, fromId:'milo',
+    to: me.nick, toId: me.id, text: reply, quote:null, sticker:'', audio:'', ts: Date.now() };
+  db.privates = db.privates || []; db.privates.push(payload); save();
+  for (const c of clients) if (c.user && c.user.id === me.id) send(c, payload);
 }
 
 // حجر ورقة مقص
@@ -1533,6 +2021,8 @@ wss.on('connection', (ws, req) => {
       }
       ws.room = room.id;
       send(ws, { type: 'history', room: room.id, messages: visibleHistory(me, room.id) });
+      if (room.name === QUIZ_ROOM_NAME) { send(ws, quizStatePayload());
+        setTimeout(()=>quizSay('🏆 أهلا بيك في غرفة المسابقات يا ' + me.nick + ' اكتب ابدأ لسؤال جديد، والجولات شغالة لوحدها وجوائزها دهب وجواهر'), 800); }
       sysMsg(room.id, `${me.nick} : has joined the room [ ${rankDisplay(me)} ]`);
       if (me.autoWelcome) sysMsg(room.id, '✋ ' + me.nick + ': ' + me.autoWelcome);
       broadcastPresence();
@@ -1742,30 +2232,24 @@ wss.on('connection', (ws, req) => {
         if (me.rank !== 'guest' && now - (me.lastMsgAt || 0) > 5000) { addPoints(me,2); me.lastMsgAt = now; }
         save();
         broadcastRoom(ws.room, { type: 'msg', ...msg });
-        // إجابة المسابقة
+        // غرفة المسابقات: أوامر وإجابات بوت المسابقات
+        const inQuizRoom = quizRoom() && ws.room === quizRoom().id;
+        let handledByContest = false;
+        if (inQuizRoom && text) handledByContest = contestHandle(me, text);
         const quiz = quizState.get(ws.room);
-        if (quiz && me.rank !== 'guest' && quiz.answers.includes(normAnswer(text))) {
+        if (!handledByContest && quiz && me.rank !== 'guest' && answerMatches(text, quiz.answers)) {
           clearTimeout(quiz.timer);
           quizState.delete(ws.room);
           addPoints(me,20); if(!isMalik(me))me.gems=(me.gems||0)+1; me.stats=me.stats||{}; me.stats.quizWins=(me.stats.quizWins||0)+1;
           grantAchievement(me,'quiz_winner'); completeChallenge(me,'quiz',ws.room); save();
           setTimeout(() => miloSay(ws.room, `🎉 صح يا ${me.nick}! الإجابة ${quiz.answerText} وكسبت 20 نقطة`), 400);
           broadcastPresence();
-        } else if ((!db.settings || db.settings.miloEnabled!==false) &&
-                   /فكره فيديو|افكار فيديو|فكرة فيديو|أفكار فيديو|فيديو جديد/.test(normAnswer(text)+' '+text)) {
-          miloVideoIdea(ws.room, me.nick);
-        } else if ((!db.settings || db.settings.miloEnabled!==false) &&
-                   (normAnswer(text) === 'مسابقه' || text.trim() === 'مسابقة' || text.includes('سؤال اليوم'))) {
+        } else if (!handledByContest && (!db.settings || db.settings.miloEnabled!==false) &&
+                   (text.includes('ميلو') || (msg.quote && String(msg.quote.nick||'').includes('ميلو')))) {
+          miloRespond(ws.room, me, text);
+        } else if (!handledByContest && (!db.settings || db.settings.miloEnabled!==false) &&
+                   (normLoose(text) === 'مسابقه' || text.includes('سؤال اليوم'))) {
           startQuiz(ws.room, me.nick);
-        } else if ((!db.settings || db.settings.miloEnabled!==false) && text.includes('ميلو')) {
-          const t=normAnswer(text);
-          const smart=/زعلان|حزين|تعبان|مضايق/.test(t)?'مالك يا '+me.nick+'؟ احكيلي انا سامعاك وهنعديها سوا 💖'
-            :/اغنيه|اغنية|غني/.test(t)?'يا '+me.nick+' دوس أيقونة يوتيوب 📺 واكتب اسم الأغنية وهتظهرلك على طول 🎵'
-            :/مسابقه|سؤال/.test(t)?'اكتب مسابقة يا '+me.nick+' واجهزلك سؤال يكسبك نقاط وجواهر 🎯'
-            :/شكرا|تسلم/.test(t)?'العفو يا '+me.nick+' ده واجبي، نورت الشات 🌹'
-            :/سلام|هلا|اهلا/.test(t)?'وعليكم السلام يا '+me.nick+' نورت فلاشوو شات ✨'
-            :null;
-          if(smart)setTimeout(()=>miloSay(ws.room,smart),600); else miloReply(ws.room, me.nick);
         }
         // إشعار منشن: @الاسم أو الاسم نفسه في الرسالة
         for (const u of db.users) {
@@ -1797,6 +2281,13 @@ wss.on('connection', (ws, req) => {
       }
       const hit = bannedHit(text);
       if (hit && m.type !== 'gift') { send(ws, { type: 'error', text: 'في كلمة محظورة في رسالتك وما اتبعتتش' }); return; }
+      if ((m.type==='private'||m.type==='whisper') && (targetNick.includes('ميلو'))) {
+        const payload0 = { type:m.type, id: crypto.randomUUID(), room: ws.room, from: publicUser(me),
+          fromId: me.id, to: 'ميلو 🤖', toId:'milo', text, quote:null, sticker:'', audio:'', ts: now };
+        db.privates=db.privates||[]; db.privates.push(payload0); save(); send(ws, payload0);
+        miloRespondPrivate(me, text);
+        return;
+      }
       const targets = [...clients].filter(c => c.user && c.user.nick === targetNick);
       if (!targets.length && m.type !== 'private') { send(ws, { type: 'error', text: targetNick + ' مش متصل دلوقتي' }); return; }
       if (m.type === 'gift') {
@@ -1813,9 +2304,15 @@ wss.on('connection', (ws, req) => {
         send(ws, { type: 'me', user: privateUser(me) });
         return;
       }
+      let privSticker = String(m.sticker||'').slice(0,200);
+      if (m.stickerId) { const st=STICKER_BY_ID.get(String(m.stickerId));
+        if (!st) { send(ws,{type:'error',text:'ملصق مش موجود'}); return; }
+        if (st.premium && !isPremium(me) && RANKS[me.rank].power<80) { send(ws,{type:'error',text:'👑 الملصق ده مميز: محتاج عضوية مميزة من المتجر'}); return; }
+        privSticker = st.content;
+        me.recentStickers=[st.id,...(me.recentStickers||[]).filter(x=>x!==st.id)].slice(0,30); }
       const payload = { type: m.type, id: crypto.randomUUID(), room: ws.room, from: publicUser(me),
         fromId: me.id, to: targetNick, toId: tUser ? tUser.id : '', text,
-        quote: quoteOf(m.quoteId, 'private', me), sticker: String(m.sticker||'').slice(0,200), audio: (m.audio&&/^data:audio\/(webm|ogg|mpeg|mp4|wav|x-m4a);base64,/.test(String(m.audio))&&String(m.audio).length<=2500000)?String(m.audio):'', ts: now };
+        quote: quoteOf(m.quoteId, 'private', me), sticker: privSticker, audio: (m.audio&&/^data:audio\/(webm|ogg|mpeg|mp4|wav|x-m4a);base64,/.test(String(m.audio))&&String(m.audio).length<=2500000)?String(m.audio):'', ts: now };
       db.privates = db.privates || [];
       db.privates.push(payload);
       if (db.privates.length > 2000) db.privates = db.privates.slice(-2000);
@@ -1843,5 +2340,5 @@ function normalizeDb(){
     for(const k of ['showLastSeen','showFriends','showGifts','acceptWhisper','acceptCalls','acceptFriendReq','notifEnabled']) if(u[k]===undefined)u[k]=true; });
 }
 loadDb().then(() => { normalizeDb();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.4.2 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.5.0 شغال على بورت ' + PORT));
 });
