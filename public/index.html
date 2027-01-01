@@ -459,7 +459,7 @@ body.dark .tabs button.on{background:#ffd54f;color:#000}
  #send{width:40px;height:40px}
 }
 
-/* ===== v3.4.0 الداخل زي اسكرينات شات سوريا بالظبط (كود ورسومات أصلية) ===== */
+/* ===== v3.4.1 الداخل زي اسكرينات شات سوريا بالظبط (كود ورسومات أصلية) ===== */
 #roomHead,#storiesBar{display:none!important}
 .bar.syTop{background:#111;min-height:58px;padding:4px 8px;gap:2px;overflow:hidden}
 .bar.syTop button{font-size:23px;padding:4px 7px;color:#fff;min-width:40px}
@@ -541,10 +541,18 @@ body.dark .tabs button.on{background:#ffd54f;color:#000}
 .roomRow.active{background:#fff8e1}
 /* الأعضاء */
 #membersDrawer{inset-inline-start:0;width:min(350px,82vw);padding:0}
-.memTabs{display:flex;align-items:center;border-bottom:1px solid #eee;background:#fff}
-.memTabs button{flex:1;font-size:24px;padding:13px 4px;color:#333}
-.memTabs button.on{background:#eee}
-.memTabs .x{flex:none;padding-inline:14px}
+.memTabs{display:flex;align-items:stretch;border-bottom:2px solid #eee;background:#fff;position:sticky;top:0;z-index:2}
+.memTabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:15px;font-weight:900;padding:9px 2px 7px;color:#555;border-bottom:3px solid transparent}
+.memTabs button .tic{font-size:22px;line-height:1.15}
+.memTabs button.on{background:#fff8e1;color:#111;border-bottom-color:#f9a825}
+.memTabs .x{flex:none;padding-inline:12px;font-size:22px;justify-content:center}
+#membersDrawer{width:min(380px,94vw)}
+.drawerEmpty{padding:22px 16px;color:#888;text-align:center;line-height:1.9}
+.friendAct{flex:none;display:flex;gap:5px}
+.friendAct button{padding:7px 10px;border-radius:9px;font-weight:800;background:#f0f0f0}
+.friendAct button.ok{background:#111;color:#ffd54f}
+.onDot{width:11px;height:11px;border-radius:50%;background:#2e7d32;display:inline-block;flex:none}
+.offDot{width:11px;height:11px;border-radius:50%;background:#bbb;display:inline-block;flex:none}
 .connectedPill{display:flex;align-items:center;gap:8px;padding:10px 16px;font-weight:800}
 .connectedPill span{background:#039be5;color:#fff;border-radius:50%;width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center}
 .memberRow{display:flex;align-items:center;gap:11px;width:100%;padding:9px 14px;border-bottom:1px solid #f0f0f0;background:#fff;text-align:right}
@@ -673,10 +681,10 @@ body.dark .syRow,body.dark .roomRow,body.dark .memberRow{border-color:#333}
     <div id="meChip" onclick="openAccount()" title="حسابي"><span id="meInfo"></span><span class="avatar" id="meAvatar">؟</span></div>
     <button onclick="openRequests()" title="طلباتي">⚑</button>
     <button onclick="openNotifs()" title="الإشعارات">🔔<span class="badge-dot" id="notifBadge" style="display:none">0</span></button>
-    <button onclick="openFriends()" title="إضافة صديق">👤<span style="font-size:15px;vertical-align:top">+</span></button>
+    <button onclick="openPeople('friends')" title="الأصدقاء">👤<span style="font-size:15px;vertical-align:top">+</span></button>
     <button onclick="openPrivate()" title="البريد الخاص">✉️<span class="badge-dot" id="privBadge" style="display:none">0</span></button>
     <button onclick="openPrivate()" title="التحدث">💬<span class="lbl">التحدث</span></button>
-    <button class="checkSq" onclick="openRequests()" title="طلباتي"><i></i>☑️</button>
+    <button onclick="openPeople('members')" title="الأعضاء والأصدقاء والرومات">👥<span class="lbl">الأعضاء</span></button>
     <button onclick="location.reload()" title="تحديث">🔄<span class="lbl">تحديث</span></button>
     <button class="ham" onclick="openSideMenu()" title="القائمة">☰</button>
   </div>
@@ -709,7 +717,7 @@ body.dark .syRow,body.dark .roomRow,body.dark .memberRow{border-color:#333}
   </div>
   <div class="bar bottomBar">
     <button class="diceBtn" onclick="openRandom()" title="شريك عشوائي">🎲<span class="lbl">شريك</span></button>
-    <button onclick="openSideMenu()" title="القائمة">☰</button>
+    <button onclick="openPeople('members')" title="الأعضاء والأصدقاء والرومات">👥<span class="lbl">الأعضاء</span></button>
     <button onclick="openMore()" title="التطبيق"><span class="androidIc">🤖</span><span class="lbl">تطبيق</span></button>
     <button onclick="openWelcome()" title="رحب بالزوار">👋</button>
     <button onclick="openLive('voice')" title="غرفة الصوت">📡</button>
@@ -724,16 +732,19 @@ body.dark .syRow,body.dark .roomRow,body.dark .memberRow{border-color:#333}
   <div id="roomsList"></div>
 </div>
 <div class="drawer" id="membersDrawer">
-  <div class="memTabs">
-    <button id="mtSearch" onclick="memberTabGo('search')" title="بحث">🔍</button>
-    <button id="mtPerson" onclick="memberTabGo('person')" title="أصدقائي">👤</button>
-    <button id="mtGroups" class="on" onclick="memberTabGo('groups')" title="المتصلون">👥</button>
-    <button id="mtHome" onclick="memberTabGo('home')" title="الرومات">🏠</button>
-    <button class="x" onclick="closeDrawers()">✕</button>
+  <div class="memTabs" role="tablist" aria-label="الأصدقاء والأعضاء والرومات">
+    <button id="mtFriends" role="tab" onclick="memberTabGo('friends')"><span class="tic">🤝</span>الأصدقاء</button>
+    <button id="mtMembers" role="tab" class="on" onclick="memberTabGo('members')"><span class="tic">👥</span>الأعضاء</button>
+    <button id="mtRooms" role="tab" onclick="memberTabGo('rooms')"><span class="tic">🏠</span>الرومات</button>
+    <button class="x" onclick="closeDrawers()" aria-label="إغلاق">✕</button>
   </div>
-  <input class="drawerSearch" id="memberSearch" placeholder="بحث" oninput="renderMembers()">
-  <div class="connectedPill">متصل <span id="connectedCount">0</span></div>
-  <div id="membersList"></div>
+  <input class="drawerSearch" id="memberSearch" placeholder="🔍 بحث" oninput="renderDrawerTab()">
+  <div id="drawerFriends" style="display:none"><div id="friendsTabList"></div></div>
+  <div id="drawerMembers">
+    <div class="connectedPill">متصل <span id="connectedCount">0</span></div>
+    <div id="membersList"></div>
+  </div>
+  <div id="drawerRooms" style="display:none"><div id="roomsTabList"></div></div>
 </div>
 
 <div class="sheet" id="stickerSheet">
@@ -1009,15 +1020,20 @@ function renderRoomHead(){const r=rooms.find(x=>x.id===curRoom);
   if(r&&r.pinned){pb.style.display='block';pb.textContent='📌 مثبت: '+r.pinned.nick+': '+r.pinned.text}
   else pb.style.display='none';}
 function roomThumbHtml(r){return `<span class="roomThumb">${r.name==='العامة'?'👑':r.name==='أسياد الفوضى'?'🔥':'🏠'}</span>`}
-function renderRooms(){
-  const q=(($('roomSearch')||{}).value||'').trim();
-  $('roomsList').innerHTML=rooms.filter(r=>!q||r.name.includes(q)||(r.desc||'').includes(q)).map(r=>{
+function roomsHtml(q){
+  return rooms.filter(r=>!q||r.name.includes(q)||(r.desc||'').includes(q)).map(r=>{
     const n=members.filter(x=>x.room===r.id).length;
     return `<button class="roomRow ${r.id===curRoom?'active':''}" onclick="joinRoom('${r.id}')">
       ${roomThumbHtml(r)}
       <span class="rrBody"><b>${esc(r.name)}</b><small>${esc(r.desc||r.topic||'')}</small></span>
       <span class="rrMeta"><span>👤 ${n}</span><span>${r.locked?'🔒':'🌐'}${r.id===curRoom?' 📌':''}</span></span>
-    </button>`}).join('')||'<p style="padding:16px;color:#888">مافيش روم بالاسم ده</p>';
+    </button>`}).join('')||'<p class="drawerEmpty">مافيش روم بالاسم ده</p>';
+}
+function renderRooms(){
+  const q=(($('roomSearch')||{}).value||'').trim();
+  if($('roomsList'))$('roomsList').innerHTML=roomsHtml(q);
+  const dq=(($('memberSearch')||{}).value||'').trim();
+  if($('roomsTabList'))$('roomsTabList').innerHTML=roomsHtml(dq);
 }
 function joinRoom(id){
   const r=rooms.find(x=>x.id===id);
@@ -1027,19 +1043,47 @@ function joinRoom(id){
     if(!password)return;
   }
   curRoom=id;renderRooms();renderRoomHead();
-  ws.send(JSON.stringify({type:'join',room:id,password}));toggleDrawer('roomsDrawer',false)}
-let memberTab='groups';
+  ws.send(JSON.stringify({type:'join',room:id,password}));closeDrawers()}
+let memberTab='members', friendsCache=null;
+function openPeople(tab){memberTabGo(tab||'members');toggleDrawer('membersDrawer',true)}
 function memberTabGo(t){
-  if(t==='home'){toggleDrawer('roomsDrawer',true);return}
-  memberTab=t;
-  ['Search','Person','Groups','Home'].forEach(x=>{const b=$('mt'+x);if(b)b.classList.toggle('on',x.toLowerCase()===t)});
-  renderMembers();
+  const map={person:'friends',groups:'members',home:'rooms',search:'members'};
+  memberTab=map[t]||t;
+  renderDrawerTab();
   if(t==='search')setTimeout(()=>$('memberSearch').focus(),80);
+}
+function renderDrawerTab(){
+  [['Friends','friends'],['Members','members'],['Rooms','rooms']].forEach(([id,t])=>{
+    const b=$('mt'+id);if(b){b.classList.toggle('on',memberTab===t);b.setAttribute('aria-selected',memberTab===t)}
+    const sec=$('drawer'+id);if(sec)sec.style.display=memberTab===t?'':'none';
+  });
+  if(memberTab==='friends')renderFriendsTab();
+  else if(memberTab==='rooms')renderRooms();
+  else renderMembers();
+}
+async function renderFriendsTab(){
+  const box=$('friendsTabList');if(!box)return;
+  if(!me||me.rank==='guest'){box.innerHTML='<p class="drawerEmpty">🤝 الأصدقاء للعضو المسجل بس<br>اعمل عضوية واضغط على أي عضو واطلب صداقته</p>';return}
+  if(!friendsCache)box.innerHTML='<p class="drawerEmpty">بنحمل أصدقائك..</p>';
+  try{const d=await api('/api/friends',{action:'list'});friendsCache=d.friends||[]}catch(e){box.innerHTML='<p class="drawerEmpty">'+esc(e.message)+'</p>';return}
+  const q=(($('memberSearch')||{}).value||'').trim();
+  const list=friendsCache.filter(f=>!q||f.nick.includes(q))
+    .sort((a,b)=>(b.online?1:0)-(a.online?1:0));
+  box.innerHTML=list.map(f=>`
+    <div class="memberRow" data-nick="${esc(f.nick)}">
+      <button style="display:contents" onclick="memberMenu(this.parentNode.dataset.nick)">${avatarHtml(f)}
+      <span class="mrBody"><b>${esc(f.nick)}</b>
+      <small>${f.status==='pending'?(f.incoming?'⏳ طلب صداقة جايلك':'⏳ طلب مرسل'):(f.online?'🟢 متصل دلوقتي':'⚪ غير متصل')} · ${esc(f.rankDisplay||'')}</small></span></button>
+      <span class="${f.online?'onDot':'offDot'}"></span>
+      ${f.status==='pending'&&f.incoming?`<span class="friendAct"><button class="ok" onclick="friendTabAct('accept','${esc(f.nick)}')">قبول</button><button onclick="friendTabAct('reject','${esc(f.nick)}')">رفض</button></span>`:''}
+    </div>`).join('')||'<p class="drawerEmpty">🤝 لسه مافيش أصدقاء<br>روح خانة الأعضاء واضغط على عضو واطلب صداقته</p>';
+}
+async function friendTabAct(action,nick){
+  try{await api('/api/friends',{action,targetNick:nick});friendsCache=null;renderFriendsTab()}catch(e){alert(e.message)}
 }
 function renderMembers(){
   const q=(($('memberSearch')||{}).value||'').trim();
   let list=[{nick:'ميلو 🤖',rankLabel:'بوت',rankDisplay:'بوت الشات',badge:'🤖',level:50,room:curRoom,statusText:'نادي عليا في الغرفة'},...members];
-  if(memberTab==='person')list=list.filter(u=>u.nick===(me&&me.nick));
   if(q)list=list.filter(u=>u.nick.includes(q));
   const cc=$('connectedCount');if(cc)cc.textContent=members.length+1;
   $('membersList').innerHTML=list.map(u=>`
@@ -1276,7 +1320,7 @@ function giftMenu(nick){
     `<button class="btn2" onclick="closeModal('memberModal')">إلغاء</button></div>`;
 }
 function sendGift(gift,to){ws.send(JSON.stringify({type:'gift',gift,to}));closeModal('memberModal')}
-function openGifts(){toggleDrawer('membersDrawer',true);alert('اختار عضو من المتصلين واضغط عليه وبعدين إرسال هدية دهب')}
+function openGifts(){openPeople('members');alert('اختار عضو من المتصلين واضغط عليه وبعدين إرسال هدية دهب')}
 function setTarget(kind,nick){
   target={kind,nick};if(kind==='private')setPrivHead(nick);closeModal('memberModal');toggleDrawer('membersDrawer',false);
   const b=$('targetBar');b.style.display='block';
@@ -1586,7 +1630,7 @@ async function openAccount(tab){
     if(!acctData){try{acctData=await api('/api/profile-view',{nick:me.nick})}catch(e){acctData={gifts:[]}}}
     body=`<p style="font-size:18px">رصيد الدهب: 🪙 <b>${goldTxt(me)}</b> · الجواهر: 💎 <b>${gemsTxt(me)}</b> · النقاط: <b>${me.points}</b> · المستوى: <b>${me.level}</b></p>
       <p style="color:#666">${me.rank==='malik'?'👑 انت المالك وكنزك ∞ لا ينتهي: ابعت هدايا وامنح دهب للأعضاء براحتك ومش هيتخصم منك حاجة أبدا.':'بتاخد دهب هدية دخول كل يوم، والهدايا اللي توصلك بتزود رصيدك.'}</p>
-      <button class="btn2" onclick="closeModal('accountModal');toggleDrawer('membersDrawer',true)">اختيار عضو لإهدائه 🎁</button>
+      <button class="btn2" onclick="closeModal('accountModal');openPeople('members')">اختيار عضو لإهدائه 🎁</button>
       <h4>🎁 هدايا مرسلة ومستلمة</h4>
       ${acctData.gifts&&acctData.gifts.length?acctData.gifts.map(g=>`<div class="notifItem">${esc(g.icon)} ${esc(g.from)} ← ${esc(g.to)} · ${esc(g.name)} <small class="meta">${new Date(g.ts).toLocaleString('ar-EG')}</small></div>`).join(''):'<p style="color:#888">لسه مافيش هدايا</p>'}`;
   }else{
@@ -2747,7 +2791,7 @@ async function saveWelcomeVideo(){
   }catch(e){alert(e.message)}
 }
 
-/* ===== v3.4.0 قائمة جانبية وأخبار وطلبات وألعاب ===== */
+/* ===== v3.4.1 قائمة جانبية وأخبار وطلبات وألعاب ===== */
 function openSideMenu(){
   const r=rooms.find(x=>x.id===curRoom)||{name:'العامة'};
   const staff=me&&['malik','owner','super','admin','mod'].includes(me.rank);
@@ -2756,7 +2800,8 @@ function openSideMenu(){
     <div class="smHead">${roomThumbHtml(r)}<span><small>الغرفة الحالية</small><b>${esc(r.name)}</b></span>
       <button class="x" style="margin-inline-start:auto;font-size:22px" onclick="closeDrawers()">✕</button></div>
     ${row('🛍️','المتجر','openShop()')}
-    ${row('🏠','قائمة الرومات',"toggleDrawer('roomsDrawer',true)")}
+    ${row('👥','الأعضاء والأصدقاء والرومات',"openPeople('members')")}
+    ${row('🏠','قائمة الرومات',"openPeople('rooms')")}
     ${row('📡','حائط الأصدقاء','openWall()')}
     ${row('📰','الأخبار','openNews()')}
     ${row('🎮','سجل اللعبة','openGameLog()')}
