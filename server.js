@@ -1,4 +1,4 @@
-// فلاشوو شات v3.2 — مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.3 — مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -19,8 +19,20 @@ const RANKS = {
   member: { label: 'عضو',        power: 10,   badge: '🎖️', color: '#263238' },
   guest:  { label: 'زائر',       power: 1,    badge: '👤', color: '#757575' },
 };
-const DEFAULT_ROOMS = ['العامة','أسياد الفوضى','مصر','سوريا','فلسطين','العراق','فضفضة','السهرة']
-  .map((name, i) => ({ id: 'r' + (i + 1), name, topic: 'أهلا بيكم في ' + name, passHash: '', passSalt: '' }));
+const ROOM_DESCS = {
+  'العامة':'الغرفة الرئيسية، كل الحبايب هنا كلام وهزار وترحيب طول اليوم',
+  'أسياد الفوضى':'غرفة القفشات والترفيه، ضحك ومناكفة وجو مجنون حلو',
+  'السعودية والخليج':'أهل السعودية والخليج، سوالف وقهوة وطيب على أصوله',
+  'مصر':'أم الدنيا هنا، إفيهات وجدعنة وكلام من القلب',
+  'سوريا':'أهل الشام والذوق، حكي حلو وصحبة دافية',
+  'فلسطين':'أهل فلسطين الصامدين، محبة وكرامة ولمة حلوة',
+  'العراق':'أهل العراق والكرم، سوالف وطيبة ما تخلصش',
+  'المغرب العربي':'المغرب والجزائر وتونس وليبيا، لهجات جميلة وصحبة أجمل',
+  'فضفضة':'فضفض براحتك، كلام هادي وسماع من غير أحكام',
+  'السهرة':'سهرة الليل والأغاني والمسابقات مع ميلو صاحب السهرة',
+};
+const DEFAULT_ROOMS = Object.keys(ROOM_DESCS)
+  .map((name, i) => ({ id: 'r' + (i + 1), name, topic: 'أهلا بيكم في ' + name, desc: ROOM_DESCS[name], passHash: '', passSalt: '' }));
 
 function freshDb() {
   return { users: [], rooms: DEFAULT_ROOMS.map(r=>({...r,closed:false})), messages: [], privates: [], announcement: '',
@@ -120,7 +132,7 @@ function publicUser(u) {
     achievements: u.achievements || [], streak: u.streak || 0,
     gems: gemsOf(u), gemsInfinite: isMalik(u), gemsLabel: isMalik(u)?'∞ كنز لا ينتهي':String(u.gems||0),
     cover: u.cover||'', profileSong: u.profileSong||null, likesCount:(u.likes||[]).length,
-    equipped: u.equipped||{}, title: u.title||'', premium: isPremium(u) };
+    equipped: u.equipped||{}, title: u.title||'', premium: isPremium(u), age: u.age||null, gender: u.gender||'' };
 }
 function privateUser(u) {
   return { ...publicUser(u), email: u.email || '', nameColor: u.nameColor || '',
@@ -238,7 +250,9 @@ function captureConn(u, req) {
 }
 function cleanNick(n) { return String(n || '').trim().slice(0, 30); }
 function publicRooms() {
-  return db.rooms.map(r => ({ id: r.id, name: r.name, topic: r.topic || '', locked: !!r.passHash, closed: !!r.closed, theme:r.theme||'default', slowMode:r.slowMode||0, pinned:(db.pinned||{})[r.id]||null }));
+  return db.rooms.map(r => ({ id: r.id, name: r.name, topic: r.topic || '', desc: r.desc || ROOM_DESCS[r.name] || 'غرفة دردشة عربية، نورتنا بوجودك',
+    online: [...clients].filter(c => c.user && c.room === r.id).length,
+    locked: !!r.passHash, closed: !!r.closed, theme:r.theme||'default', slowMode:r.slowMode||0, pinned:(db.pinned||{})[r.id]||null }));
 }
 function notify(userId, kind, text) {
   if (!userId || String(userId).startsWith('guest-')) return;
@@ -268,7 +282,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 app.get('/api/bootstrap', (req, res) => {
   res.json({ ownerExists: db.users.some(u => u.rank === 'malik'), ownerNick: OWNER_NICK,
-    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.2',
+    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.3',
     allowGuests: !db.settings || db.settings.allowGuests!==false, welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null });
 });
 
@@ -290,6 +304,8 @@ app.post('/api/register', (req, res) => {
   if (!nick || pass.length < 4) return res.status(400).json({ error: 'اكتب اسم وكلمة سر 4 حروف على الأقل' });
   if (db.users.some(u => u.nick === nick)) return res.status(400).json({ error: 'الاسم ده مستخدم، اختار غيره' });
   const u = newUser(nick, pass, 'member');
+  const age = Number(req.body.age); if (age) { if (!(age>=18&&age<=99)) return res.status(400).json({error:'العمر لازم يكون من 18 إلى 99، الموقع للبالغين 18+ فقط'}); u.age=age; }
+  if (['male','female'].includes(req.body.gender)) u.gender=req.body.gender;
   captureConn(u, req);
   db.users.push(u); const daily=dailyCheck(u); save();
   res.json({ token: issueToken(u.id), user: privateUser(u), daily });
@@ -298,7 +314,7 @@ app.post('/api/register', (req, res) => {
 app.post('/api/login', (req, res) => {
   const nick = cleanNick(req.body.nick);
   const pass = String(req.body.password || '');
-  const u = db.users.find(x => x.nick === nick);
+  const u = db.users.find(x => x.nick === nick || (x.email && x.email.toLowerCase() === nick.toLowerCase()));
   if (!u || hashPass(pass, u.salt) !== u.passHash) return res.status(401).json({ error: 'الاسم أو كلمة السر غلط' });
   if (u.banned) return res.status(403).json({ error: 'حسابك محظور من الإدارة' });
   captureConn(u, req); const daily=dailyCheck(u); save();
@@ -310,12 +326,16 @@ app.post('/api/guest', (req, res) => {
     return res.status(403).json({ error: 'دخول الزوار مقفول من الإدارة دلوقتي، سجل عضوية' });
   const nick = cleanNick(req.body.nick);
   if (!nick) return res.status(400).json({ error: 'اكتب اسمك' });
+  const age = Number(req.body.age);
+  if (!(age>=18 && age<=99)) return res.status(400).json({ error: 'اختار عمرك من 18 إلى 99، الموقع للبالغين 18+ فقط' });
+  const gender = req.body.gender;
+  if (!['male','female'].includes(gender)) return res.status(400).json({ error: 'اختار النوع ذكر أو أنثى' });
   const ip = String(req.headers['x-forwarded-for']||'').split(',')[0].trim() || req.socket?.remoteAddress || '';
   if ((db.guestBans||[]).some(b=>b.nick===nick || (b.ip && ip && b.ip===ip)))
     return res.status(403).json({ error: 'انت محظور من الشات' });
   if (db.users.some(u => u.nick === nick)) return res.status(400).json({ error: 'الاسم ده عضوية مسجلة، سجل دخول أو غير الاسم' });
   const g = { id: 'guest-' + crypto.randomUUID(), nick, rank: 'guest', points: 0, gold: 0,
-    color: '', avatar: '', bio: '', country: '', statusText: '', fontColor: '', fontSize: 16 };
+    color: '', avatar: '', bio: '', country: '', statusText: '', fontColor: '', fontSize: 16, age, gender };
   captureConn(g, req);
   guests.set(g.id, g);
   res.json({ token: issueToken(g.id), user: publicUser(g) });
@@ -1100,6 +1120,21 @@ function miloSay(room, text) {
 function miloReply(room, toNick) {
   setTimeout(() => miloSay(room, miloLine(toNick)), 700);
 }
+const MILO_VIDEO_IDEAS = [
+  'فيلم قصير رومانسي: اتنين اتعرفوا في شات، وأول لقاء على كورنيش النيل وقت الغروب 🎬',
+  'مشهد كوميدي: واحد بيحاول يبهر حبيبته بطبخة، والمطبخ بيقلب سيرك 😂',
+  'فيديو تحدي: مين يكسب مسابقة ميلو وياخد التاج الدهبي 👑',
+  'قصة خيال علمي: رسالة من المستقبل وصلت لفلاشوو قبل ما تحصل بيوم 🚀',
+  'كليب أغنية: سهرة في الغرفة العامة وكل عضو بيغني سطر 🎵',
+  'فيلم غموض قصير: مين سرق دهب المتجر؟ وكل الأعضاء متهمين 🔎',
+  'مشهد فرح مصري: زفة ورقص وطبل بلدي لحد الفجر 🥁',
+  'فيديو سفر: جولة في غرف الدول، كل غرفة تحكي حكاية من بلدها 🌍',
+];
+let miloIdeaIdx = 0;
+function miloVideoIdea(room, toNick) {
+  const idea = MILO_VIDEO_IDEAS[miloIdeaIdx++ % MILO_VIDEO_IDEAS.length];
+  setTimeout(() => miloSay(room, '🎬 فكرة فيديو ليك يا ' + toNick + ': ' + idea + ' — لو عايز فكرة تانية اكتب فكرة فيديو'), 600);
+}
 
 // مسابقة ميلو
 const QUIZ = [
@@ -1350,6 +1385,9 @@ wss.on('connection', (ws, req) => {
           setTimeout(() => miloSay(ws.room, `🎉 صح يا ${me.nick}! الإجابة ${quiz.answerText} وكسبت 20 نقطة`), 400);
           broadcastPresence();
         } else if ((!db.settings || db.settings.miloEnabled!==false) &&
+                   /فكره فيديو|افكار فيديو|فكرة فيديو|أفكار فيديو|فيديو جديد/.test(normAnswer(text)+' '+text)) {
+          miloVideoIdea(ws.room, me.nick);
+        } else if ((!db.settings || db.settings.miloEnabled!==false) &&
                    (normAnswer(text) === 'مسابقه' || text.trim() === 'مسابقة' || text.includes('سؤال اليوم'))) {
           startQuiz(ws.room, me.nick);
         } else if ((!db.settings || db.settings.miloEnabled!==false) && text.includes('ميلو')) {
@@ -1418,7 +1456,9 @@ wss.on('connection', (ws, req) => {
 function normalizeDb(){
   db.settings = Object.assign({allowGuests:true,miloEnabled:true}, db.settings||{});
   db.sessions = db.sessions||[]; db.guestBans = db.guestBans||[]; db.stories=db.stories||[]; db.giftLog=db.giftLog||[]; db.recentJoiners=db.recentJoiners||[]; db.pinned=db.pinned||{}; pruneStories();
-  db.rooms.forEach(r=>{ if(r.closed===undefined) r.closed=false; });
+  db.rooms.forEach(r=>{ if(r.closed===undefined) r.closed=false; if(!r.desc) r.desc=ROOM_DESCS[r.name]||''; });
+  for (const dr of DEFAULT_ROOMS) if (!db.rooms.some(r=>r.name===dr.name))
+    db.rooms.push({...dr, id:'r'+Date.now().toString(36)+Math.floor(Math.random()*999), closed:false});
   const now=Date.now();
   db.sessions = db.sessions.filter(x=>x.expires>now);
   db.users.forEach(u=>{ u.achievements=u.achievements||[]; u.streak=u.streak||0;
@@ -1426,5 +1466,5 @@ function normalizeDb(){
     u.stats=u.stats||{quizWins:0,songs:0,rpsWins:0,logins:0}; u.gems=u.gems??5; u.cover=u.cover||''; u.profileSong=u.profileSong||null; u.likes=u.likes||[]; u.inventory=u.inventory||[]; u.equipped=u.equipped||{}; u.premiumUntil=u.premiumUntil||0; u.title=u.title||''; u.favStickers=u.favStickers||[]; u.recentStickers=u.recentStickers||[]; });
 }
 loadDb().then(() => { normalizeDb();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.2.1 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.3 شغال على بورت ' + PORT));
 });
