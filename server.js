@@ -10,15 +10,19 @@ const PORT = process.env.PORT || 3000;
 const OWNER_NICK = process.env.OWNER_NICKNAME || 'فلاشوو';
 const DB_FILE = path.join(__dirname, 'data.json');
 
+// الرنك مهم: المالك فوق الكل من غير رقم، الإدارة ليها رنكها والأعضاء ليهم رنكهم
 const RANKS = {
-  malik:  { label: 'مالك',       power: 1000, badge: '👑', color: '#b8860b' },
-  owner:  { label: 'اونر 100',   power: 100,  badge: '👑', color: '#d4a017' },
-  super:  { label: 'سوبر ادمن 99', power: 99, badge: '🛡️', color: '#8e24aa' },
-  admin:  { label: 'ادمن 90',    power: 90,   badge: '🛡️', color: '#6a1b9a' },
-  mod:    { label: 'مشرف 80',    power: 80,   badge: '⭐', color: '#1565c0' },
-  member: { label: 'عضو',        power: 10,   badge: '🎖️', color: '#263238' },
-  guest:  { label: 'زائر',       power: 1,    badge: '👤', color: '#757575' },
+  malik:  { label: 'مالك الموقع', rankNo: null, power: 1000, badge: '👑', color: '#b8860b' },
+  owner:  { label: 'اونر',        rankNo: 100, power: 100,  badge: '🥇', color: '#d4a017' },
+  super:  { label: 'سوبر ادمن',   rankNo: 99,  power: 99,   badge: '🛡️', color: '#8e24aa' },
+  admin:  { label: 'ادمن',        rankNo: 90,  power: 90,   badge: '⚔️', color: '#6a1b9a' },
+  mod:    { label: 'مشرف',        rankNo: 80,  power: 80,   badge: '⭐', color: '#1565c0' },
+  pro:    { label: 'عضو محترف',   rankNo: 65,  power: 65,   badge: '🎖️', color: '#00897b' },
+  vip:    { label: 'عضو ماسي',    rankNo: 50,  power: 50,   badge: '💎', color: '#c2185b' },
+  member: { label: 'عضو',         rankNo: null, power: 10,  badge: '🔰', color: '#263238' },
+  guest:  { label: 'زائر',        rankNo: null, power: 1,   badge: '👤', color: '#757575' },
 };
+function rankOf(u){return RANKS[u&&u.rank]||RANKS.member}
 const ROOM_DESCS = {
   'العامة':'الغرفة الرئيسية، كل الحبايب هنا كلام وهزار وترحيب طول اليوم',
   'أسياد الفوضى':'غرفة القفشات والترفيه، ضحك ومناكفة وجو مجنون حلو',
@@ -112,8 +116,9 @@ function spendGems(u,price){if(!isMalik(u))u.gems=(u.gems||0)-price}
 function isPremium(u){return isMalik(u)||(u.premiumUntil||0)>Date.now()}
 function level(u) { return Math.min(100, Math.floor(Math.sqrt((u.points || 0) / 10)) + 1); }
 function rankDisplay(u) {
-  if (u.rank === 'malik') return 'مالك';
-  if (['owner','super','admin','mod'].includes(u.rank)) return RANKS[u.rank].label;
+  const r=rankOf(u);
+  if (u.rank === 'malik') return '👑 مالك الموقع';
+  if (r.rankNo) return r.label + ' · رتبة ' + r.rankNo;
   if (u.rank === 'guest') return 'زائر';
   return 'عضو · مستوى ' + level(u);
 }
@@ -121,10 +126,17 @@ function flagEmoji(cc) {
   if (!cc || cc.length !== 2) return '';
   return String.fromCodePoint(...[...cc.toUpperCase()].map(c => 127397 + c.charCodeAt(0)));
 }
+function ytIdOf(v){
+  const t=String(v||'').trim();
+  if(/^[\w-]{11}$/.test(t))return t;
+  const m=t.match(/(?:youtube\.com\/(?:watch\?[^#]*v=|shorts\/|live\/|embed\/|v\/)|music\.youtube\.com\/watch\?[^#]*v=|youtu\.be\/)([\w-]{6,20})/);
+  return m?m[1]:'';
+}
 function publicUser(u) {
-  return { id: u.id, nick: u.nick, rank: u.rank, rankLabel: RANKS[u.rank].label,
-    rankDisplay: rankDisplay(u), badge: RANKS[u.rank].badge,
-    color: u.nameColor || u.color || RANKS[u.rank].color,
+  return { id: u.id, nick: u.nick, rank: RANKS[u.rank]?u.rank:'member', rankLabel: rankOf(u).label,
+    rankNo: rankOf(u).rankNo, rankPower: rankOf(u).power,
+    rankDisplay: rankDisplay(u), badge: rankOf(u).badge,
+    color: u.nameColor || u.color || rankOf(u).color,
     points: u.points || 0, gold: goldOf(u), goldInfinite: isMalik(u),
     goldLabel: isMalik(u) ? '∞ كنز لا ينتهي' : String(u.gold || 0), level: level(u), avatar: u.avatar || '',
     bio: u.bio || '', country: u.country || '', city: u.city || '', countryCode: u.countryCode || '',
@@ -288,8 +300,8 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 app.get('/api/bootstrap', (req, res) => {
   res.json({ ownerExists: db.users.some(u => u.rank === 'malik'), ownerNick: OWNER_NICK,
-    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.3',
-    allowGuests: !db.settings || db.settings.allowGuests!==false, welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null });
+    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.3.4',
+    allowGuests: !db.settings || db.settings.allowGuests!==false, welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null, voiceRooms:voiceList() });
 });
 
 app.post('/api/claim-owner', (req, res) => {
@@ -394,8 +406,7 @@ app.post('/api/profile', (req, res) => {
   if (b.profileSong !== undefined){
     if(!b.profileSong)me.profileSong=null;
     else{const url=String(b.profileSong.url||'').slice(0,300);
-      const mm=url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|live\/)|youtu\.be\/)([\w-]{6,20})/);
-      const id=String(b.profileSong.id||(mm?mm[1]:'')).slice(0,20);
+      const id=ytIdOf(b.profileSong.id)||ytIdOf(url);
       if(!/^[\w-]{6,20}$/.test(id))return res.status(400).json({error:'حط رابط يوتيوب صح لأغنية البروفايل'});
       me.profileSong={id,title:String(b.profileSong.title||'أغنية البروفايل').slice(0,120),url:'https://www.youtube.com/watch?v='+id};}}
   save(); broadcastPresence();
@@ -498,7 +509,8 @@ app.post('/api/songs', (req, res) => {
     if(me.rank!=='guest'){ me.stats=me.stats||{}; me.stats.songs=(me.stats.songs||0)+1;
       if(me.stats.songs>=5)grantAchievement(me,'song_star');
       completeChallenge(me,'song',null); }
-    db.songs.push({ id: crypto.randomUUID(), title: title || url, url, from: me.nick, played: false, ts: Date.now() });
+    const yid=ytIdOf(url)||ytIdOf(req.body.ytId||'');
+    db.songs.push({ id: crypto.randomUUID(), title: title || url, url: yid?'https://www.youtube.com/watch?v='+yid:url, ytId:yid, from: me.nick, played: false, ts: Date.now() });
     save(); broadcastAll({ type: 'songs', songs: db.songs.slice(-30) });
   } else if (action === 'played' || action === 'remove') {
     const s = db.songs.find(x => x.id === req.body.id);
@@ -835,6 +847,30 @@ function sanitizeFormat(f){
   return (out.bold||out.italic||out.underline||out.color||out.size!==16)?out:null;
 }
 const radioState=new Map(); // room -> {on,index,by}
+// بث صوتي WebRTC أصلي (من غير Jitsi اللي بيطلب تسجيل دخول المذيع)
+const voiceRooms=new Map(); // roomId -> {roomId,title,host,chatRoom,participants:Set(nick),speakers:Set,hands:Set,ts}
+function voicePublic(v){return {roomId:v.roomId,title:v.title,host:v.host,chatRoom:v.chatRoom,
+  participants:[...v.participants],speakers:[...v.speakers],hands:[...v.hands],ts:v.ts}}
+function voiceList(){return [...voiceRooms.values()].map(voicePublic)}
+function broadcastVoiceRooms(){broadcastAll({type:'voiceRooms',rooms:voiceList()})}
+function sendVoiceState(v){for(const c of clients)if(c.user&&v.participants.has(c.user.nick))
+  send(c,{type:'voiceState',room:voicePublic(v)})}
+function leaveVoice(ws,quiet){
+  for(const v of [...voiceRooms.values()]){
+    if(!v.participants.has(ws.user.nick))continue;
+    v.participants.delete(ws.user.nick);v.speakers.delete(ws.user.nick);v.hands.delete(ws.user.nick);
+    if(v.host===ws.user.nick||!v.participants.size){
+      voiceRooms.delete(v.roomId);
+      if(!quiet)for(const c of clients)if(c.user)send(c,{type:'voiceEnded',roomId:v.roomId,by:ws.user.nick});
+    }else if(!quiet)sendVoiceState(v);
+  }
+  if(!quiet)broadcastVoiceRooms();
+}
+function radioQueue(){
+  const all=(db.songs||[]).map(x=>({...x,ytId:x.ytId||ytIdOf(x.url)})).filter(x=>x.ytId);
+  const fresh=all.filter(x=>!x.played);
+  return fresh.length?fresh:all;
+}
 
 // نسخة احتياطية للمالك
 app.get('/api/backup', (req, res) => {
@@ -940,8 +976,7 @@ app.post('/api/admin', (req, res) => {
   if (action === 'setWelcomeVideo') {
     if (me.rank!=='malik') return res.status(403).json({error:'فيديو الترحيب للمالك بس'});
     db.settings=db.settings||{};
-    const url=String(req.body.url||''); const mm=url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|live\/)|youtu\.be\/)([\w-]{6,20})/);
-    const id=String(req.body.id||(mm?mm[1]:'')).slice(0,20);
+    const id=ytIdOf(req.body.id)||ytIdOf(req.body.url||'');
     const enabled=!!req.body.enabled;
     if(enabled&&!/^[\w-]{6,20}$/.test(id))return res.status(400).json({error:'حط رابط يوتيوب صح لفيديو الترحيب'});
     db.settings.welcomeVideo={enabled,id,title:String(req.body.title||'').slice(0,120),
@@ -1201,7 +1236,7 @@ wss.on('connection', (ws, req) => {
   ws.room = (db.rooms.find(r => !r.passHash) || db.rooms[0]).id;
   clients.add(ws);
   send(ws, { type: 'welcome', user: user.rank === 'guest' ? publicUser(user) : privateUser(user),
-    rooms: publicRooms(), announcement: db.announcement || '', songs: db.songs.slice(-30), stories:(pruneStories(),db.stories.slice().reverse().slice(0,50)), welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null });
+    rooms: publicRooms(), announcement: db.announcement || '', songs: db.songs.slice(-30), stories:(pruneStories(),db.stories.slice().reverse().slice(0,50)), welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null, voiceRooms:voiceList() });
   send(ws, { type: 'history', room: ws.room, messages: db.messages.filter(m => m.room === ws.room).slice(-50) });
   sysMsg(ws.room, `${user.nick} : [ ${rankDisplay(user)} ] has joined the room`);
   db.recentJoiners=db.recentJoiners||[]; db.recentJoiners.push({nick:user.nick,rank:user.rank,room:ws.room,ts:Date.now()});
@@ -1242,8 +1277,43 @@ wss.on('connection', (ws, req) => {
     }
     if (m.type === 'typing') { broadcastRoom(ws.room, { type: 'typing', nick: me.nick }); return; }
     if (m.type === 'voice') {
-      broadcastAll({ type: 'voice', action: String(m.action || ''), roomId: String(m.roomId || ''),
-        title: String(m.title || '').slice(0, 80), target: cleanNick(m.target), from: me.nick, ts: Date.now() });
+      const action=String(m.action||'');
+      const roomId=String(m.roomId||'').slice(0,120);
+      if(action==='start'){
+        if(!roomId)return;
+        leaveVoice(ws,true);
+        const v={roomId,title:String(m.title||'بث صوتي').slice(0,80),host:me.nick,chatRoom:ws.room,
+          participants:new Set([me.nick]),speakers:new Set([me.nick]),hands:new Set(),ts:Date.now()};
+        voiceRooms.set(roomId,v);
+        sysMsg(ws.room,'🎙️ '+me.nick+' بدأ بث صوتي: '+v.title+' — دوس غرفة الصوت وادخل اسمع');
+        sendVoiceState(v);broadcastVoiceRooms();return;
+      }
+      const v=voiceRooms.get(roomId);
+      if(action==='list'){send(ws,{type:'voiceRooms',rooms:voiceList()});return;}
+      if(!v){send(ws,{type:'error',text:'البث الصوتي ده خلص أو مش موجود'});broadcastVoiceRooms();return;}
+      if(action==='join'){leaveVoice(ws,true);v.participants.add(me.nick);sendVoiceState(v);broadcastVoiceRooms();return;}
+      if(action==='leave'){leaveVoice(ws);return;}
+      if(action==='raise'){if(v.participants.has(me.nick)&&!v.speakers.has(me.nick)){v.hands.add(me.nick);sendVoiceState(v)}return;}
+      if(action==='approve'||action==='demote'){
+        if(v.host!==me.nick){send(ws,{type:'error',text:'المذيع بس اللي يقبل أو ينزل متحدث'});return;}
+        const target=cleanNick(m.target);
+        if(action==='approve'){v.speakers.add(target);v.hands.delete(target);}
+        else if(target!==v.host)v.speakers.delete(target);
+        sendVoiceState(v);broadcastVoiceRooms();return;
+      }
+      if(action==='end'){
+        if(v.host!==me.nick&&RANKS[me.rank].power<80){send(ws,{type:'error',text:'المذيع أو الإدارة بس يقفلوا البث'});return;}
+        const parts=[...v.participants];voiceRooms.delete(roomId);
+        for(const c of clients)if(c.user&&parts.includes(c.user.nick))send(c,{type:'voiceEnded',roomId,by:me.nick});
+        broadcastVoiceRooms();return;
+      }
+      if(action==='signal'){
+        const target=cleanNick(m.target);
+        if(!v.participants.has(me.nick)||!v.participants.has(target))return;
+        for(const c of clients)if(c.user&&c.user.nick===target)
+          send(c,{type:'voiceSignal',roomId,from:me.nick,data:m.data});
+        return;
+      }
       return;
     }
     if (m.type === 'live') {
@@ -1351,12 +1421,17 @@ wss.on('connection', (ws, req) => {
     }
     if (m.type === 'radio') {
       let st=radioState.get(ws.room)||{on:false,index:0,by:''};
+      const queue=radioQueue();
       if(m.action==='toggle'){st.on=!st.on;st.by=me.nick;}
-      if(m.action==='next')st.index=(st.index+1);
+      if(m.action==='play'){st.on=true;st.by=me.nick;}
+      if(m.action==='stop'){st.on=false;st.by=me.nick;}
+      if(m.action==='next'){st.on=true;st.index=queue.length?(st.index+1)%queue.length:0;st.by=me.nick;}
+      if(m.action==='prev'){st.on=true;st.index=queue.length?(st.index-1+queue.length)%queue.length:0;st.by=me.nick;}
+      if(queue.length)st.index=((st.index%queue.length)+queue.length)%queue.length;
       radioState.set(ws.room,st);
-      const queue=(db.songs||[]).filter(x=>x.url);
-      const cur=queue.length?queue[st.index%queue.length]:null;
-      broadcastRoom(ws.room,{type:'radio',room:ws.room,on:st.on,by:st.by,song:cur});
+      const cur=queue.length?queue[st.index]:null;
+      broadcastRoom(ws.room,{type:'radio',room:ws.room,on:st.on,by:st.by,index:st.index,total:queue.length,
+        song:cur?{id:cur.id,title:cur.title,from:cur.from,url:cur.url,ytId:cur.ytId}:null});
       return;
     }
     if (['msg', 'whisper', 'private', 'gift'].includes(m.type)) {
@@ -1472,7 +1547,7 @@ wss.on('connection', (ws, req) => {
     }
   });
 
-  ws.on('close', () => { clients.delete(ws); broadcastPresence(); });
+  ws.on('close', () => { leaveVoice(ws); clients.delete(ws); broadcastPresence(); });
 });
 
 function normalizeDb(){
@@ -1483,11 +1558,11 @@ function normalizeDb(){
     db.rooms.push({...dr, id:'r'+Date.now().toString(36)+Math.floor(Math.random()*999), closed:false});
   const now=Date.now();
   db.sessions = db.sessions.filter(x=>x.expires>now);
-  db.users.forEach(u=>{ u.achievements=u.achievements||[]; u.streak=u.streak||0;
+  db.users.forEach(u=>{ if(!RANKS[u.rank])u.rank='member'; u.achievements=u.achievements||[]; u.streak=u.streak||0;
     u.weeklyPoints=u.weeklyPoints||0; u.weekKey=u.weekKey||'';
     u.stats=u.stats||{quizWins:0,songs:0,rpsWins:0,logins:0}; u.gems=u.gems??5; u.cover=u.cover||''; u.profileSong=u.profileSong||null; u.likes=u.likes||[]; u.inventory=u.inventory||[]; u.equipped=u.equipped||{}; u.premiumUntil=u.premiumUntil||0; u.title=u.title||''; u.favStickers=u.favStickers||[]; u.recentStickers=u.recentStickers||[]; u.city=u.city||'';
     for(const k of ['showLastSeen','showFriends','showGifts','acceptWhisper','acceptCalls','acceptFriendReq','notifEnabled']) if(u[k]===undefined)u[k]=true; });
 }
 loadDb().then(() => { normalizeDb();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.3.3 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.3.4 شغال على بورت ' + PORT));
 });
