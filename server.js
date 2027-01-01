@@ -90,7 +90,8 @@ function newUser(nick, pass, rank) {
     id: crypto.randomUUID(), nick, rank, salt, passHash: hashPass(pass, salt),
     points: 0, gold: 20, banned: false, mutedUntil: 0, created: Date.now(),
     lastDaily: '', lastMsgAt: 0, color: '', avatar: '',
-    bio: '', country: '', statusText: '', email: '',
+    bio: '', country: '', city: '', statusText: '', email: '', age: null, gender: '',
+    showLastSeen: true, showFriends: true, showGifts: true, acceptWhisper: true, acceptCalls: true, acceptFriendReq: true, notifEnabled: true,
     nameColor: '', fontColor: '', fontSize: 16, hidden: false,
     privateMode: 'all', autoWelcome: '', sounds: true, dark: false,
     ip: '', countryCode: '', device: '', lastSeen: Date.now(),
@@ -126,7 +127,8 @@ function publicUser(u) {
     color: u.nameColor || u.color || RANKS[u.rank].color,
     points: u.points || 0, gold: goldOf(u), goldInfinite: isMalik(u),
     goldLabel: isMalik(u) ? '∞ كنز لا ينتهي' : String(u.gold || 0), level: level(u), avatar: u.avatar || '',
-    bio: u.bio || '', country: u.country || '', countryCode: u.countryCode || '',
+    bio: u.bio || '', country: u.country || '', city: u.city || '', countryCode: u.countryCode || '',
+    lastSeen: u.showLastSeen===false?null:(u.lastSeen||null),
     flag: flagEmoji(u.countryCode), statusText: u.statusText || '',
     fontColor: u.fontColor || '', fontSize: u.fontSize || 16,
     achievements: u.achievements || [], streak: u.streak || 0,
@@ -138,6 +140,9 @@ function privateUser(u) {
   return { ...publicUser(u), email: u.email || '', nameColor: u.nameColor || '',
     hidden: !!u.hidden, privateMode: u.privateMode || 'all',
     autoWelcome: u.autoWelcome || '', sounds: u.sounds !== false, dark: !!u.dark,
+    showLastSeen: u.showLastSeen!==false, showFriends: u.showFriends!==false, showGifts: u.showGifts!==false,
+    acceptWhisper: u.acceptWhisper!==false, acceptCalls: u.acceptCalls!==false,
+    acceptFriendReq: u.acceptFriendReq!==false, notifEnabled: u.notifEnabled!==false,
     dailyChallenge: u.dailyChallenge || null, stats: u.stats || {}, weeklyPoints: u.weeklyPoints || 0,
     inventory: u.inventory||[], favStickers:u.favStickers||[], recentStickers:u.recentStickers||[], premiumUntil:u.premiumUntil||0 };
 }
@@ -256,6 +261,7 @@ function publicRooms() {
 }
 function notify(userId, kind, text) {
   if (!userId || String(userId).startsWith('guest-')) return;
+  const _nu=db.users.find(u=>u.id===userId); if(_nu&&_nu.notifEnabled===false)return;
   const n = { id: crypto.randomUUID(), userId, kind, text, read: false, ts: Date.now() };
   db.notifications.push(n);
   if (db.notifications.length > 3000) db.notifications = db.notifications.slice(-3000);
@@ -365,6 +371,12 @@ app.post('/api/profile', (req, res) => {
   }
   if (b.bio !== undefined) me.bio = String(b.bio).slice(0, 200);
   if (b.country !== undefined) me.country = String(b.country).slice(0, 40);
+  if (b.city !== undefined) me.city = String(b.city).slice(0, 40);
+  if (b.countryCode !== undefined) me.countryCode = /^[A-Za-z]{2}$/.test(String(b.countryCode).trim()) ? String(b.countryCode).trim().toUpperCase() : me.countryCode;
+  if (b.gender !== undefined) me.gender = ['male','female'].includes(b.gender) ? b.gender : me.gender;
+  if (b.age !== undefined) { const a=Number(b.age); if(a>=18&&a<=99) me.age=a; }
+  for (const k of ['showLastSeen','showFriends','showGifts','acceptWhisper','acceptCalls','acceptFriendReq','notifEnabled'])
+    if (b[k] !== undefined) me[k] = !!b[k];
   if (b.statusText !== undefined) me.statusText = String(b.statusText).slice(0, 80);
   if (b.email !== undefined) me.email = String(b.email).slice(0, 120);
   if (b.nameColor !== undefined) me.nameColor = /^#[0-9a-f]{6}$/i.test(b.nameColor) ? b.nameColor : '';
@@ -421,6 +433,7 @@ app.post('/api/friends', (req, res) => {
   if (!target) return res.status(404).json({ error: 'العضو مش موجود' });
   if (target.id === me.id) return res.status(400).json({ error: 'ما ينفعش مع نفسك' });
   if (action === 'request') {
+    if (target.acceptFriendReq===false) return res.status(403).json({ error: 'العضو قافل طلبات الصداقة' });
     if (isBlocked(target.id, me.id)) return res.status(403).json({ error: 'العضو ده حاظرك' });
     if (db.friends.some(f => (f.a === me.id && f.b === target.id) || (f.a === target.id && f.b === me.id)))
       return res.status(400).json({ error: 'في طلب أو صداقة موجودة بالفعل' });
@@ -747,9 +760,10 @@ app.post('/api/profile-view',(req,res)=>{
       if(u.likes.length>=10)grantAchievement(u,'liked');}
     save();
   }
-  const friends=db.friends.filter(f=>f.status==='accepted'&&(f.a===u.id||f.b===u.id))
+  const _selfOrMalik = me.id===u.id || me.rank==='malik';
+  const friends=(!_selfOrMalik&&u.showFriends===false)?[]:db.friends.filter(f=>f.status==='accepted'&&(f.a===u.id||f.b===u.id))
     .map(f=>db.users.find(x=>x.id===(f.a===u.id?f.b:f.a))).filter(Boolean).map(publicUser);
-  const gifts=(db.giftLog||[]).filter(g=>g.to===u.nick||g.from===u.nick).slice(-50).reverse();
+  const gifts=(!_selfOrMalik&&u.showGifts===false)?[]:(db.giftLog||[]).filter(g=>g.to===u.nick||g.from===u.nick).slice(-50).reverse();
   res.json({user:publicUser(u),likedByMe:(u.likes||[]).includes(me.id),friends,gifts,
     achievements:(u.achievements||[]).map(id=>({id,...ACHIEVEMENTS[id]})),
     badges:(u.achievements||[]).map(id=>ACHIEVEMENTS[id]).filter(Boolean),
@@ -896,12 +910,14 @@ app.post('/api/admin', (req, res) => {
     return res.json({ ok: true, room: publicRooms().find(r => r.id === room.id) });
   }
   if (action === 'deleteRoom') {
+    if (me.rank !== 'malik' && me.rank !== 'owner') return res.status(403).json({ error: 'حذف الغرف للمالك والأونر بس' });
     if (db.rooms.length <= 1) return res.status(400).json({ error: 'لازم تفضل غرفة واحدة على الأقل' });
     db.rooms = db.rooms.filter(r => r.id !== value); save();
     broadcastAll({ type: 'rooms', rooms: publicRooms() });
     return res.json({ ok: true });
   }
   if (action === 'setRoomTopic') {
+    if (myPower < 90) return res.status(403).json({ error: 'دي للادمن فأعلى' });
     const room = db.rooms.find(r => r.id === value);
     if (!room) return res.status(404).json({ error: 'الغرفة مش موجودة' });
     room.topic = String(req.body.topic || '').slice(0, 200); save();
@@ -1310,6 +1326,9 @@ wss.on('connection', (ws, req) => {
     }
     if (m.type === 'call') {
       const targetNick=cleanNick(m.to);
+      const _ct=db.users.find(u=>u.nick===targetNick);
+      if(_ct&&_ct.acceptCalls===false&&RANKS[me.rank].power<80){send(ws,{type:'error',text:targetNick+' قافل المكالمات'});return;}
+      if(_ct&&isBlocked(_ct.id,me.id)){send(ws,{type:'error',text:targetNick+' حاظرك'});return;}
       const roomId='flashoo-call-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);
       const payload={type:'call',from:me.nick,to:targetNick,roomId,video:!!m.video,ts:Date.now()};
       let delivered=false;
@@ -1417,6 +1436,9 @@ wss.on('connection', (ws, req) => {
       const targetNick = cleanNick(m.to);
       const tUser = db.users.find(u => u.nick === targetNick);
       if (tUser && isBlocked(tUser.id, me.id)) { send(ws, { type: 'error', text: targetNick + ' حاظرك' }); return; }
+      if (m.type === 'whisper' && tUser && tUser.acceptWhisper===false && RANKS[me.rank].power<80) {
+        send(ws, { type: 'error', text: targetNick + ' قافل الهمس' }); return;
+      }
       if (m.type === 'private' && tUser) {
         if (tUser.privateMode === 'closed' && RANKS[me.rank].power < 80) {
           send(ws, { type: 'error', text: targetNick + ' قافل الرسائل الخاصة' }); return;
@@ -1463,8 +1485,9 @@ function normalizeDb(){
   db.sessions = db.sessions.filter(x=>x.expires>now);
   db.users.forEach(u=>{ u.achievements=u.achievements||[]; u.streak=u.streak||0;
     u.weeklyPoints=u.weeklyPoints||0; u.weekKey=u.weekKey||'';
-    u.stats=u.stats||{quizWins:0,songs:0,rpsWins:0,logins:0}; u.gems=u.gems??5; u.cover=u.cover||''; u.profileSong=u.profileSong||null; u.likes=u.likes||[]; u.inventory=u.inventory||[]; u.equipped=u.equipped||{}; u.premiumUntil=u.premiumUntil||0; u.title=u.title||''; u.favStickers=u.favStickers||[]; u.recentStickers=u.recentStickers||[]; });
+    u.stats=u.stats||{quizWins:0,songs:0,rpsWins:0,logins:0}; u.gems=u.gems??5; u.cover=u.cover||''; u.profileSong=u.profileSong||null; u.likes=u.likes||[]; u.inventory=u.inventory||[]; u.equipped=u.equipped||{}; u.premiumUntil=u.premiumUntil||0; u.title=u.title||''; u.favStickers=u.favStickers||[]; u.recentStickers=u.recentStickers||[]; u.city=u.city||'';
+    for(const k of ['showLastSeen','showFriends','showGifts','acceptWhisper','acceptCalls','acceptFriendReq','notifEnabled']) if(u[k]===undefined)u[k]=true; });
 }
 loadDb().then(() => { normalizeDb();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.3.1 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.3.3 شغال على بورت ' + PORT));
 });
