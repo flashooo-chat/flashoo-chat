@@ -408,6 +408,56 @@ body.dark .tabs button.on{background:#ffd54f;color:#000}
 .commentItem .avatar{width:32px;height:32px;flex:none}
 .wallPost{border:1px solid #e0e0e0;border-radius:14px;padding:12px;margin-bottom:12px;background:#fff}
 .dark .wallPost{background:#1c1c1c;border-color:#333}
+
+/* ===== v3.3.6 العام مدمج زي شات سوريا: كلام أصغر ومن غير إيموشنات تحت الرسالة ===== */
+.bar{min-height:46px;padding:3px 6px}
+.bar button{font-size:19px;padding:3px 6px}
+.bar .lbl{font-size:9.5px}
+.topLogo{font-size:17px}
+#meChip .avatar{width:36px;height:36px}
+#roomHead{padding:5px 10px}
+#roomHead .rhName{font-size:15px}
+#roomHead small{font-size:12.5px}
+#storiesBar{padding:4px 8px}
+#msgs{background:#ececec}
+.row{gap:7px;padding:4px 8px;align-items:flex-start}
+.row .avatar{width:40px;height:40px;font-size:17px}
+.row .body{font-size:14.5px;line-height:1.45}
+.nick{font-size:14.5px;font-weight:800}
+.medal{font-size:13px}
+.meta{font-size:10px}
+.msgMenu{font-size:17px;padding:0 2px}
+.msgTools{gap:0}
+.msgTools button{font-size:13px;padding:1px 2px}
+.sys{font-size:13.5px;padding:6px 8px}
+.giftRow{font-size:15px}
+.sticker{font-size:44px}
+.bannerStk{font-size:19px;padding:8px 14px}
+#typing{height:17px;font-size:12px}
+#composer{gap:4px;padding:5px 6px calc(5px + env(safe-area-inset-bottom))}
+#composer .pill{padding:0 2px 0 8px}
+#text{font-size:15px;padding:8px 5px}
+#send{width:42px;height:42px;font-size:18px}
+.iconBtn{font-size:22px;padding:2px 3px}
+.bottomBar{padding:2px 2px calc(2px + env(safe-area-inset-bottom))}
+.bottomBar button{font-size:19px;padding:3px 2px}
+.bottomBar .lbl{font-size:9.5px}
+.memberItem,.roomItem{padding:7px 6px}
+.memberItem .avatar{width:38px;height:38px}
+.roomItem b,.memberItem b{font-size:14.5px}
+@media(max-width:640px){
+ .topLogo{font-size:15px}
+ .bar button{font-size:17px;padding:3px 4px}
+ .bar .lbl{font-size:9px}
+ .row{padding:4px 7px;gap:6px}
+ .row .avatar{width:38px;height:38px}
+ .row .body{font-size:14px;line-height:1.45}
+ .nick{font-size:14px}
+ .bottomBar button{font-size:18px;padding:3px 1px}
+ .bottomBar .lbl{font-size:9px}
+ .iconBtn{font-size:21px}
+ #send{width:40px;height:40px}
+}
 </style>
 </head>
 <body>
@@ -520,7 +570,7 @@ body.dark .tabs button.on{background:#ffd54f;color:#000}
         <button id="fmtBold" onclick="toggleFmt('bold')"><b>B عريض</b></button>
         <button id="fmtItalic" onclick="toggleFmt('italic')"><i>I مائل</i></button>
         <button id="fmtUnderline" onclick="toggleFmt('underline')"><u>U تسطير</u></button>
-        <label>الحجم <input type="range" id="fmtSize" min="12" max="28" value="16" style="width:80px"></label>
+        <label>الحجم <input type="range" id="fmtSize" min="12" max="20" value="16" style="width:80px"></label>
         <label>اللون <input type="color" id="fmtColor" value="#111111"></label>
         <button onclick="clearFmt()">بدون تنسيق</button>
       </div>
@@ -1089,22 +1139,17 @@ function richText(text){
 }
 function msgHtml(m){
   const f=m.from||{};
-  const reacts=m.reactions||{};
-  const reactBtns=['❤️','😂','👍','😮','😢','🔥'].map(e=>{
-    const list=reacts[e]||[];
-    return `<button class="${list.includes(me.nick)?'mine':''}" title="${esc(list.join('، '))}"
-      onclick="ws.send(JSON.stringify({type:'react',msgId:'${m.id}',emoji:'${e}'}))">${e}${list.length?' '+list.length:''}</button>`;
-  }).join('');
+  // v3.3.6: مافيش إيموشنات تحت كلام العام زي شات سوريا
   const own=f.id&&me&&f.id===me.id;
   const staff=me&&['malik','owner','super','admin','mod'].includes(me.rank);
   const tools=m.id?`<span class="msgTools">
-    ${own&&!m.deleted?`<button onclick="editMsg('${m.id}')">✏️ تعديل</button>`:''}
-    ${(own||staff)&&!m.deleted?`<button style="color:#c62828;font-weight:800" onclick="if(confirm('حذف الرسالة دي من العام؟'))ws.send(JSON.stringify({type:'delete',msgId:'${m.id}'}))">🗑️ حذف</button>`:''}
+    ${own&&!m.deleted?`<button title="تعديل" onclick="editMsg('${m.id}')">✏️</button>`:''}
+    ${(own||staff)&&!m.deleted?`<button style="color:#c62828;font-weight:800" onclick="if(confirm('حذف الرسالة دي من العام؟'))ws.send(JSON.stringify({type:'delete',msgId:'${m.id}'}))" title="حذف">🗑️</button>`:''}
     ${!own?`<button onclick="reportMember('${esc(f.nick||'')}','${m.id}')">🚩</button>`:''}
-    <button onclick="ws.send(JSON.stringify({type:'pin',msgId:'${m.id}'}))">📌 تثبيت</button></span>`:'';
+    <button title="تثبيت" onclick="ws.send(JSON.stringify({type:'pin',msgId:'${m.id}'}))">📌</button></span>`:'';
   const fm=m.format||{};
   const fmtStyle=(fm.bold?'font-weight:900;':'')+(fm.italic?'font-style:italic;':'')+(fm.underline?'text-decoration:underline;':'')
-    +(fm.color?'color:'+esc(fm.color)+';':(f.fontColor?'color:'+esc(f.fontColor)+';':''))+'font-size:'+(fm.size||f.fontSize||16)+'px';
+    +(fm.color?'color:'+esc(fm.color)+';':(f.fontColor?'color:'+esc(f.fontColor)+';':''))+'font-size:'+Math.min(17,Math.max(13,14+(((fm.size||f.fontSize||16)-16)*0.35))).toFixed(1)+'px';
   const isBanner=m.sticker&&String(m.sticker).length>4;
   const body=m.deleted?'<i style="color:#999">تم حذف الرسالة</i>'
     :`${m.prefix?esc(m.prefix):''}${m.sticker?(isBanner?`<span class="bannerStk">${esc(m.sticker)}</span>`:`<span class="sticker">${esc(m.sticker)}</span>`):''}
@@ -1116,7 +1161,7 @@ function msgHtml(m){
     <div class="body"><span class="nick ${(f.equipped&&f.equipped.glow)?'glowName':''}" title="اضغط للمنشن في خانة الكتابة" data-nick="${esc(f.nick||'')}" onclick="mentionNick(this.dataset.nick)" style="color:${esc(f.gender==='female'&&!f.nameColor?'#e91e63':(f.color||'#111'))}"><span class="medal">${esc(f.badge||'')}</span> ${esc(f.nick||'')} ${esc(f.flag||'')} ${f.title?esc(f.title):''} ${f.premium?'💎':''}</span>
     <span class="meta">${esc(f.rankDisplay||f.rankLabel||'')} · ${new Date(m.ts||Date.now()).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})}</span>
     <div>${body}</div>
-    ${m.id&&!m.deleted?`<div class="reacts">${reactBtns}</div>`:''}</div>
+</div>
     ${tools}<button class="msgMenu" title="القائمة" data-nick="${esc(f.nick||'')}" onclick="memberMenu(this.dataset.nick)">···</button></div>`;
 }
 function addMsg(m){
@@ -1335,7 +1380,7 @@ async function openAccount(tab){
     '<div class="setGroup">🎨 الشكل</div>'+
     row('🎨','لون اسم المستخدم',`<input type="color" id="setNameColor" value="${esc(me.nameColor||'#263238')}">`)+
     row('✏️','لون الخط',`<input type="color" id="setFontColor" value="${esc(me.fontColor||'#111111')}">`)+
-    row('🔠','حجم الخط',`<input type="range" id="setFontSize" min="12" max="24" value="${me.fontSize||16}">`)+
+    row('🔠','حجم الخط',`<input type="range" id="setFontSize" min="12" max="20" value="${me.fontSize||16}">`)+
     row('🌙','الستايل الداكن',chk('setDark',me.dark))+
     '<div class="setGroup">🔒 الخصوصية والطلبات</div>'+
     row('👻','اخفاء الدخول',chk('setHidden',me.hidden))+
