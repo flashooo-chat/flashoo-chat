@@ -259,6 +259,7 @@ audio.voiceMsg{display:block;margin-top:6px;max-width:280px}
 .moreGrid button span{display:block;font-size:30px;margin-bottom:5px}
 .plusList{display:grid;gap:8px}
 .plusList button{background:#f5f5f5;border-radius:12px;padding:14px;font-weight:800;text-align:start;font-size:16px}
+#extraBox .welcomeBox{margin:-16px}
 .welcomeBox{background:linear-gradient(165deg,#0a2415,#14532d 60%,#1b6b3a);color:#fff;border-radius:20px;padding:22px 18px;text-align:center;box-shadow:inset 0 0 0 2px #ffd54f55}
 .welcomeBox .wvThumb{position:relative;cursor:pointer;border-radius:14px;overflow:hidden}
 .welcomeBox .wvThumb img{width:100%;display:block}
@@ -277,6 +278,102 @@ body.dark .moreGrid button,body.dark .plusList button{background:#2a2a2a;color:#
  .row{padding:6px 8px;gap:7px}.row .avatar{width:40px;height:40px}
  .iconBtn{font-size:23px}
 }
+
+/* ===== v3.3.2 إصلاح تخطيط الجوال ===== */
+html,body{width:100%;max-width:100vw;overflow-x:hidden}
+body{height:100dvh}
+#app{width:100%;max-width:100vw;min-width:0;overflow:hidden}
+#main{width:100%;min-width:0;overflow:hidden}
+#chatCol{width:100%;min-width:0}
+#msgs{overflow-x:hidden;min-width:0}
+.row{max-width:100%}
+.row .body{overflow-wrap:anywhere;word-break:break-word}
+.sys{overflow-wrap:anywhere;white-space:normal}
+.bar{max-width:100vw;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.bar::-webkit-scrollbar{display:none}
+.bar>*{flex:none}
+#meChip{flex:none}
+.bottomBar{width:100%;max-width:100vw;overflow:hidden;flex:none}
+.bottomBar button{flex:1 1 0;min-width:0}
+.bottomBar .lbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#composer{width:100%;max-width:100vw}
+#composer .pill{min-width:0}
+#text{min-width:0;width:100%}
+#roomHead{max-width:100vw;overflow:hidden}
+#roomHead small{min-width:0}
+#storiesBar{max-width:100vw}
+.storyItem .avatar{width:44px!important;height:44px!important}
+#drawerBackdrop{position:fixed;inset:0;background:#0009;z-index:39;display:none}
+#drawerBackdrop.open{display:block}
+.drawer{z-index:41;max-width:88vw}
+.drawer h3{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.drawerClose{color:#fff;background:#e53935;width:38px;height:38px;border-radius:50%;font-size:19px;font-weight:900;flex:none;line-height:1}
+.sheet{max-width:100vw}
+.modal .box{max-width:min(760px,calc(100vw - 24px))}
+.msgImg,.yt,audio.voiceMsg{max-width:100%}
+@media(max-width:640px){
+ .topLogo{font-size:15px;padding:0 2px}
+ .bar{gap:0;padding:5px 4px}
+ .bar button{font-size:18px;padding:4px 4px}
+ .bottomBar button{font-size:20px;padding:5px 2px}
+ .bottomBar .lbl{font-size:9.5px}
+ #composer{gap:3px;padding-inline:5px}
+ .iconBtn{font-size:22px;padding:2px}
+ #send{width:44px;height:44px}
+ .drawer{width:min(320px,86vw)}
+}
+/* ===== v3.3.3 لوحة المالك ظاهرة ===== */
+.bar button.adminBtn{display:none;background:linear-gradient(135deg,#b8860b,#ffd54f);color:#231a00;font-weight:900;border:2px solid #fff3b0;border-radius:12px;box-shadow:0 0 10px #ffd54f88}
+.bar button.adminBtn.show{display:block}
+.bar button.adminBtn .lbl{color:#231a00;font-weight:900}
+.bottomBar button.adminBtn{flex:1.25 1 0}
+.welcomeAdmin{border:2px solid #ffd54f;background:#fff8e1;border-radius:14px;padding:14px;margin-bottom:14px}
+body.dark .welcomeAdmin{background:#2a2410}
+@media(max-width:640px){.bar button.adminBtn{font-size:19px;padding:4px 6px}.bar button.adminBtn .lbl{font-size:9px}}
+
+/* ===== v3.3.3 ملف شخصي زي شات سوريا + توحيد الشاشات الداخلية ===== */
+#accountModal,#extraModal,#memberModal{align-items:flex-end;padding:0}
+#accountBox,#extraBox,#memberBox{width:100%;max-width:560px;max-height:96dvh;border-radius:20px 20px 0 0;padding:16px;overflow-x:hidden}
+#accountBox:has(.profHead),#extraBox:has(.profHead),#memberBox:has(.profHead){padding:0 0 18px}
+@media(min-width:641px){#accountModal,#extraModal,#memberModal{align-items:center;padding:12px}#accountBox,#extraBox,#memberBox{border-radius:18px}}
+.profCover{width:100%;height:150px;object-fit:cover;display:block;background:linear-gradient(120deg,#000,#3a2c00 55%,#b8860b)}
+.profHead{background:#000;color:#fff;padding:0 16px 14px;text-align:center;position:relative}
+.profHead .avatar{width:104px!important;height:104px!important;font-size:44px;margin:-52px auto 6px;border:4px solid #ffd54f;background:#222;display:flex}
+.profName{font-size:23px;font-weight:900}
+.profRank{color:#ffd54f;font-weight:800;margin:2px 0}
+.profStatus{opacity:.9;font-size:14px}
+.profPills{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0 2px}
+.profPills span{background:#1d1d1d;border:1px solid #ffd54f66;color:#ffe082;border-radius:99px;padding:5px 13px;font-weight:800;font-size:13.5px}
+.profClose{position:absolute;top:10px;inset-inline-end:12px;width:38px;height:38px;border-radius:50%;background:#e53935;color:#fff;font-size:18px;font-weight:900;z-index:3}
+.profSong{margin:12px 16px 0;background:#f5f5f5;border-radius:14px;padding:12px;text-align:center}
+body.dark .profSong{background:#242424}
+.profTabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;background:#f0f0f0;border-radius:0;padding:6px;margin:14px 0 4px}
+.profTabs::-webkit-scrollbar{display:none}
+.profTabs button{flex:none;padding:9px 14px;border-radius:10px;font-weight:800;background:transparent}
+.profTabs button.on{background:#000;color:#ffd54f}
+body.dark .profTabs{background:#242424}body.dark .profTabs button{color:#eee}
+.profBody{padding:4px 16px}
+.setGroup{font-weight:900;margin:16px 0 2px;color:#b8860b}
+.setRow input[type=checkbox]{width:22px;height:22px;accent-color:#b8860b;flex:none}
+.setRow input[type=text],.setRow input[type=email],.setRow select{min-width:0}
+/* توحيد باقي الشاشات: أدراج وقوائم ومتجر وبث */
+.drawer h3{background:#000;color:#ffd54f;margin:-14px -14px 10px;padding:14px;border-radius:0}
+.sheet{border-top:3px solid #ffd54f}
+.modal .box{overflow-x:hidden}
+.moreGrid button,.plusList button{border:1px solid #eee}
+body.dark .moreGrid button,body.dark .plusList button{border-color:#333}
+.shopItem{border-radius:16px}
+#memberBox .btn,#memberBox .btn2{width:100%}
+@media(max-width:640px){.profCover{height:120px}.profHead .avatar{width:92px!important;height:92px!important;margin-top:-46px}.setRow{flex-wrap:wrap}.setRow input[type=text],.setRow input[type=email],.setRow select{max-width:100%;flex:1}}
+/* عناوين النوافذ الداخلية موحدة أسود/ذهبي */
+.modal .box>h3{background:#000;color:#ffd54f;margin:-16px -16px 14px;padding:14px 16px;border-radius:16px 16px 0 0}
+#extraBox:has(.profHead)>h3{margin:0}
+.sheet>b:first-child{display:block;background:#000;color:#ffd54f;margin:-12px -12px 10px;padding:12px;border-radius:18px 18px 0 0}
+.tabs button.on{background:#000;color:#ffd54f}
+body.dark .tabs button.on{background:#ffd54f;color:#000}
+.roomItem b,.memberItem b{font-size:15.5px}
+#privateSheet .notifItem,#friendsBox .notifItem,#notifBox .notifItem{border-radius:10px;padding-inline:8px}
+@media(max-width:640px){.modal{padding:6px}.modal .box{max-height:96dvh}.shopGrid{grid-template-columns:repeat(auto-fill,minmax(128px,1fr))}}
 </style>
 </head>
 <body>
@@ -368,6 +465,7 @@ body.dark .moreGrid button,body.dark .plusList button{background:#2a2a2a;color:#
 <div id="app">
   <div class="bar">
     <div class="topLogo">💬 شات <b>فلاشووو</b></div>
+    <button id="adminBtnTop" class="adminBtn" onclick="openAdmin()" title="لوحة المالك">👑<span class="lbl" id="adminLblTop">لوحة المالك</span></button>
     <button onclick="location.reload()" title="تحديث">🔄<span class="lbl">تحديث</span></button>
     <button onclick="openStories()" title="Story Wall">📸<span class="lbl">القصص</span></button>
     <button onclick="openPrivate()" title="التحدث">💬<span class="lbl">التحدث</span><span class="badge-dot" id="privBadge" style="display:none">0</span></button>
@@ -402,17 +500,20 @@ body.dark .moreGrid button,body.dark .plusList button{background:#2a2a2a;color:#
         </div>
         <button id="send" onclick="sendMsg()" title="إرسال">➤</button>
       </div>
+    </div>
   </div>
   <div class="bar bottomBar">
+    <button id="adminBtnBottom" class="adminBtn" onclick="openAdmin()" title="لوحة المالك">👑<span class="lbl" id="adminLblBottom">لوحة المالك</span></button>
     <button onclick="toggleRadio()">📻<span class="lbl">راديو</span></button>
     <button onclick="openLive('voice')">🎙️<span class="lbl">غرفة الصوت</span></button>
     <button onclick="openWelcome()">👋<span class="lbl">رحب بالزوار</span></button>
     <button onclick="toggleDrawer('membersDrawer')">👥<span class="lbl">الأعضاء</span></button>
     <button onclick="openRandom()">🎲<span class="lbl">شريك عشوائي</span></button>
   </div>
-
-<div class="drawer" id="roomsDrawer"><h3>💬 الغرف</h3><div class="drawerBody"><div id="roomsList"></div></div></div>
-<div class="drawer" id="membersDrawer"><h3>👥 المتصلون الآن</h3><div class="drawerBody"><div id="membersList"></div>
+</div>
+<div id="drawerBackdrop" onclick="closeDrawers()" aria-hidden="true"></div>
+<div class="drawer" id="roomsDrawer"><h3>💬 الغرف<button class="drawerClose" onclick="closeDrawers()" aria-label="إغلاق">✕</button></h3><div class="drawerBody"><div id="roomsList"></div></div></div>
+<div class="drawer" id="membersDrawer"><h3>👥 المتصلون الآن<button class="drawerClose" onclick="closeDrawers()" aria-label="إغلاق">✕</button></h3><div class="drawerBody"><div id="membersList"></div>
 <p style="color:#888;font-size:13px">اضغط على الاسم للمنشن، وعلى الصورة أو ··· للقائمة</p></div></div>
 
 <div class="sheet" id="stickerSheet">
@@ -605,6 +706,10 @@ function beep(){if(me&&me.sounds===false)return;try{const ctx=window._ac||(windo
   o.frequency.value=880;g.gain.value=.06;o.start();o.stop(ctx.currentTime+.15)}catch(e){}}
 function goldTxt(u){return (u&&(u.goldInfinite||u.rank==='malik'))?'∞ كنز لا ينتهي':(u?u.gold:0)}
 function updateMe(){
+  const staff=me&&['malik','owner','super','admin','mod'].includes(me.rank);
+  const lbl=me&&me.rank==='malik'?'لوحة المالك':'لوحة الإدارة';
+  ['adminBtnTop','adminBtnBottom'].forEach(id=>{const b=$(id);if(b){b.classList.toggle('show',!!staff);b.title=lbl}});
+  ['adminLblTop','adminLblBottom'].forEach(id=>{const e=$(id);if(e)e.textContent=lbl});
   $('meInfo').textContent=`${me.badge} ${me.nick} · ${me.rankDisplay||me.rankLabel} · 🪙 ${goldTxt(me)} · 💎 ${gemsTxt(me)}`;
   $('meAvatar').outerHTML=avatarHtml(me).replace('class="avatar"','class="avatar" id="meAvatar"');
   document.body.classList.toggle('dark',!!me.dark);
@@ -716,15 +821,8 @@ function memberMenu(nick){
     <button class="btn2" onclick="modAct('forceLogout','${esc(nick)}')">🚪 تسجيل خروجه</button>
     <button class="btn2" style="color:#c62828" onclick="if(confirm('حذف عضوية ${esc(nick)} نهائيا؟'))modAct('deleteMember','${esc(nick)}')">🗑️ حذف العضوية</button>`:''}
   </div>`:'';
-  $('memberBox').innerHTML=`
-    <div style="background:#000;color:#fff;border-radius:14px;padding:16px;display:flex;gap:12px;align-items:center">
-      ${avatarHtml(u).replace('class="avatar"','class="avatar" style="width:72px;height:72px;font-size:32px"')}
-      <div><b style="font-size:20px;color:${esc(u.color||'#fff')}">${esc(u.badge||'')} ${esc(nick)} ${esc(u.flag||'')}</b>
-      <div>${esc(u.rankDisplay||u.rankLabel||'')} · مستوى ${u.level||1} · نقاط ${u.points||0}</div>
-      ${u.country?`<div>📍 ${esc(u.country)}</div>`:''}
-      ${u.statusText?`<div>💬 ${esc(u.statusText)}</div>`:''}
-      ${u.bio?`<div style="opacity:.85">${esc(u.bio)}</div>`:''}</div></div>
-    <div style="display:grid;gap:8px;margin-top:14px">
+  $('memberBox').innerHTML=profileHeadHtml(u,"closeModal('memberModal')")+
+    `<div style="display:grid;gap:8px;margin:14px 16px 0">
     <button class="btn" onclick="openProfileView('${esc(nick)}')">👤 عرض الملف الشخصي</button>
     <button class="btn" onclick="setTarget('whisper','${esc(nick)}')">🤫 همس في الغرفة</button>
     <button class="btn2" onclick="startCall('${esc(nick)}',false)">📞 مكالمة صوتية</button>
@@ -1109,52 +1207,105 @@ function sendStickerId(id,locked){
 }
 async function favSticker(id){await api('/api/stickers',{action:'fav',id});renderStickers()}
 const _oldToggleSheet=toggleSheet;
+function syncDrawerBackdrop(){const any=document.querySelector('.drawer.open');const b=$('drawerBackdrop');if(b)b.classList.toggle('open',!!any)}
+function closeDrawers(){document.querySelectorAll('.drawer.open').forEach(x=>x.classList.remove('open'));syncDrawerBackdrop()}
 function toggleDrawer(id,force){const d=$(id);
   document.querySelectorAll('.drawer').forEach(x=>{if(x.id!==id)x.classList.remove('open')});
-  d.classList.toggle('open',force!==undefined?force:!d.classList.contains('open'))}
+  d.classList.toggle('open',force!==undefined?force:!d.classList.contains('open'));syncDrawerBackdrop()}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawers()});
 function toggleSheet(id,force){const d=$(id);
   d.classList.toggle('open',force!==undefined?force:!d.classList.contains('open'))}
 function closeModal(id){$(id).classList.remove('open')}
 function openPrivate(){privCount=0;$('privBadge').style.display='none';toggleSheet('privateSheet',true)}
 
-let acctTab='account';
-function openAccount(tab){
+let acctTab='account', acctData=null;
+function profileHeadHtml(u,closeFn,likeHtml){
+  const nameColor=u.color&&u.color!=='#111111'?u.color:(u.gender==='female'?'#ff8fab':'#fff');
+  return `${u.cover?`<img class="profCover" src="${u.cover}" alt="">`:`<div class="profCover"></div>`}
+  <div class="profHead">
+    <button class="profClose" onclick="${closeFn}" aria-label="إغلاق">✕</button>
+    ${avatarHtml(u)}
+    <div class="profName" style="color:${esc(nameColor)}">${esc(u.badge||'')} ${esc(u.nick)} ${esc(u.flag||'')} ${u.title?esc(u.title):''} ${u.premium?'💎':''}</div>
+    <div class="profRank">${esc(u.rankDisplay||u.rankLabel||'')} · مستوى ${u.level||1}</div>
+    ${u.statusText?`<div class="profStatus">💬 ${esc(u.statusText)}</div>`:''}
+    ${(u.country||u.city)?`<div class="profStatus">📍 ${esc(u.flag||'')} ${esc(u.country||'')}${u.city?' · '+esc(u.city):''}</div>`:''}
+    ${u.lastSeen?`<div class="profStatus">🕐 آخر ظهور ${new Date(u.lastSeen).toLocaleString('ar-EG')}</div>`:''}
+    <div class="profPills"><span>❤️ إعجاب ${u.likesCount||0}</span><span>🪙 دهب ${goldTxt(u)}</span><span>💎 جواهر ${gemsTxt(u)}</span><span>⭐ نقاط ${u.points||0}</span></div>
+    ${likeHtml||''}
+  </div>
+  ${u.profileSong?`<div class="profSong"><b>🎵 أغنية البروفايل</b><div>${esc(u.profileSong.title||'')}</div>
+    <div id="profileSongBox"><button class="btn" style="margin-top:8px" onclick="document.getElementById('profileSongBox').innerHTML='<iframe class=yt src=https://www.youtube-nocookie.com/embed/${esc(u.profileSong.id)}?autoplay=1 allow=autoplay allowfullscreen></iframe>'">▶️ شغل الأغنية</button></div></div>`:''}`;
+}
+async function openAccount(tab){
   acctTab=tab||'account';
   const row=(ic,label,control)=>`<div class="setRow"><span class="ic">${ic}</span><label>${label}</label>${control}</div>`;
+  const chk=(id,val)=>`<input type="checkbox" id="${id}" ${val?'checked':''}>`;
   let body='';
-  if(acctTab==='account'){
-    body=
+  if(['about','friends','badges','ach','log'].includes(acctTab)){
+    if(!acctData){try{acctData=await api('/api/profile-view',{nick:me.nick})}catch(e){acctData={friends:[],gifts:[],badges:[],achievements:[],log:[],stats:{}}}}
+    const d=acctData;
+    if(acctTab==='about')body=`<p>${esc(me.bio||'لسه ما كتبتش نبذة')}</p>
+      ${(me.country||me.city)?`<p>📍 ${esc(me.flag||'')} ${esc(me.country||'')}${me.city?' · '+esc(me.city):''}</p>`:''}
+      ${me.statusText?`<p>💬 ${esc(me.statusText)}</p>`:''}
+      <p>نقاط ${me.points} · مستوى ${me.level} · سلسلة دخول ${me.streak||0} يوم</p>`;
+    else if(acctTab==='friends')body=d.friends.length?d.friends.map(f=>`<div class="notifItem">${avatarHtml(f)} <b>${esc(f.nick)}</b> ${esc(f.flag||'')} ${esc(f.rankDisplay||'')}</div>`).join(''):'<p style="color:#888">لسه مافيش أصدقاء</p>';
+    else if(acctTab==='badges')body=d.badges.length?d.badges.map(b=>`<span class="banner" style="margin:4px;display:inline-block">${b.icon} ${esc(b.name)}</span>`).join(''):'<p style="color:#888">لسه مافيش أوسمة</p>';
+    else if(acctTab==='ach')body=(d.achievements.length?d.achievements.map(a=>`<div class="notifItem">${a.icon} <b>${esc(a.name)}</b></div>`).join(''):'<p style="color:#888">لسه مافيش إنجازات</p>')
+      +`<p>مسابقات كسبتها ${d.stats.quizWins||0} · أغاني طلبتها ${d.stats.songs||0} · تحديات كسبتها ${d.stats.rpsWins||0}</p>`;
+    else body=d.log.length?d.log.map(g=>`<div class="notifItem">${esc(g.icon)} ${esc(g.from)} ← ${esc(g.to)} · ${esc(g.name)} <small class="meta">${new Date(g.ts).toLocaleString('ar-EG')}</small></div>`).join(''):'<p style="color:#888">السجل فاضي</p>';
+  }else if(acctTab==='account'){
+    body='<div class="setGroup">🖼️ الصورة والغلاف والأغنية</div>'+
     row('🖼️','الصورة الشخصية',`<button class="btn2" onclick="document.getElementById('avatarFile').click()">رفع صورة</button>
       <input type="file" id="avatarFile" accept="image/jpeg,image/png,image/webp,image/gif" style="display:none" onchange="uploadAvatar(this)">`)+
     row('🌄','صورة الغلاف',`<button class="btn2" onclick="document.getElementById('coverFile').click()">رفع غلاف</button>
       <input type="file" id="coverFile" accept="image/jpeg,image/png,image/webp,image/gif" style="display:none" onchange="uploadCover(this)">`)+
     row('🎵','أغنية البروفايل',`<input type="text" id="setSongUrl" value="${esc(me.profileSong?me.profileSong.url:'')}" placeholder="رابط يوتيوب أو ابحث بالاسم">
       <button class="btn2" onclick="searchProfileSong()">بحث 📺</button>`)+
+    '<div class="setGroup">📝 بياناتي</div>'+
     row('📝','نبذة عني',`<input type="text" id="setBio" value="${esc(me.bio||'')}" placeholder="اكتب حاجة عنك">`)+
-    row('🌍','الدولة',`<input type="text" id="setCountry" value="${esc(me.country||'')}" placeholder="مصر / السعودية..">`)+
     row('💬','الحالة',`<input type="text" id="setStatus" value="${esc(me.statusText||'')}" placeholder="متاح للدردشة">`)+
+    row('🌍','الدولة',`<input type="text" id="setCountry" value="${esc(me.country||'')}" placeholder="مصر / السعودية..">`)+
+    row('🏳️','علم الدولة (رمز)',`<input type="text" id="setCountryCode" value="${esc(me.countryCode||'')}" placeholder="EG / SA / SY / PS" maxlength="2" style="text-transform:uppercase">`)+
+    row('🏙️','المدينة',`<input type="text" id="setCity" value="${esc(me.city||'')}" placeholder="مدينتك">`)+
+    row('🎂','العمر',`<input type="number" id="setAge" min="18" max="99" value="${me.age||''}" placeholder="18-99">`)+
+    row('⚧️','النوع',`<select id="setGender"><option value="" ${!me.gender?'selected':''}>اختر</option>
+      <option value="male" ${me.gender==='male'?'selected':''}>♂ ذكر</option>
+      <option value="female" ${me.gender==='female'?'selected':''}>♀ أنثى</option></select>`)+
+    row('📧','البريد الإلكتروني',`<input type="email" id="setEmail" value="${esc(me.email||'')}" placeholder="اختياري">`)+
+    '<div class="setGroup">🎨 الشكل</div>'+
     row('🎨','لون اسم المستخدم',`<input type="color" id="setNameColor" value="${esc(me.nameColor||'#263238')}">`)+
     row('✏️','لون الخط',`<input type="color" id="setFontColor" value="${esc(me.fontColor||'#111111')}">`)+
     row('🔠','حجم الخط',`<input type="range" id="setFontSize" min="12" max="24" value="${me.fontSize||16}">`)+
-    row('👻','اخفاء الدخول',`<input type="checkbox" id="setHidden" ${me.hidden?'checked':''}>`)+
+    row('🌙','الستايل الداكن',chk('setDark',me.dark))+
+    '<div class="setGroup">🔒 الخصوصية والطلبات</div>'+
+    row('👻','اخفاء الدخول',chk('setHidden',me.hidden))+
+    row('🕐','إظهار آخر ظهور',chk('setShowLastSeen',me.showLastSeen!==false))+
+    row('🤝','إظهار الأصدقاء',chk('setShowFriends',me.showFriends!==false))+
+    row('🎁','إظهار الهدايا',chk('setShowGifts',me.showGifts!==false))+
     row('✉️','طلبات التحدث (الخاص)',`<select id="setPrivateMode">
       <option value="all" ${me.privateMode==='all'?'selected':''}>الكل</option>
       <option value="friends" ${me.privateMode==='friends'?'selected':''}>الأصدقاء فقط</option>
       <option value="closed" ${me.privateMode==='closed'?'selected':''}>مغلق</option></select>`)+
+    row('🤫','قبول الهمس',chk('setAcceptWhisper',me.acceptWhisper!==false))+
+    row('📞','قبول المكالمات',chk('setAcceptCalls',me.acceptCalls!==false))+
+    row('🤝','قبول طلبات الصداقة',chk('setAcceptFriendReq',me.acceptFriendReq!==false))+
     row('✋','الترحيب الآلي',`<input type="text" id="setWelcome" value="${esc(me.autoWelcome||'')}" placeholder="سلام عليكم يا جماعة">`)+
-    row('🔊','الأصوات',`<input type="checkbox" id="setSounds" ${me.sounds!==false?'checked':''}>`)+
-    row('🌙','الستايل الداكن',`<input type="checkbox" id="setDark" ${me.dark?'checked':''}>`)+
-    row('📧','البريد الإلكتروني',`<input type="email" id="setEmail" value="${esc(me.email||'')}" placeholder="اختياري">`)+
+    row('🔊','الأصوات',chk('setSounds',me.sounds!==false))+
+    row('🔔','الإشعارات',chk('setNotif',me.notifEnabled!==false))+
     `<button class="btn" style="width:100%;margin-top:14px" onclick="saveProfile()">حفظ الإعدادات ✅</button>`;
   }else if(acctTab==='gifts'){
-    body=`<p style="font-size:20px">رصيد الدهب: 🪙 <b>${goldTxt(me)}</b> · الجواهر: 💎 <b>${gemsTxt(me)}</b> · النقاط: <b>${me.points}</b> · المستوى: <b>${me.level}</b></p>
-      <p style="color:#666">${me.rank==='malik'?'👑 انت المالك وكنزك ∞ لا ينتهي: ابعت هدايا وامنح دهب للأعضاء براحتك ومش هيتخصم منك حاجة أبدا.':'بتاخد دهب هدية دخول كل يوم، والهدايا اللي توصلك بتزود رصيدك.'} ابعت هدية من قائمة المتصلين بالضغط على العضو.</p>
-      <button class="btn2" onclick="closeModal('accountModal');toggleDrawer('membersDrawer',true)">اختيار عضو لإهدائه 🎁</button>`;
+    if(!acctData){try{acctData=await api('/api/profile-view',{nick:me.nick})}catch(e){acctData={gifts:[]}}}
+    body=`<p style="font-size:18px">رصيد الدهب: 🪙 <b>${goldTxt(me)}</b> · الجواهر: 💎 <b>${gemsTxt(me)}</b> · النقاط: <b>${me.points}</b> · المستوى: <b>${me.level}</b></p>
+      <p style="color:#666">${me.rank==='malik'?'👑 انت المالك وكنزك ∞ لا ينتهي: ابعت هدايا وامنح دهب للأعضاء براحتك ومش هيتخصم منك حاجة أبدا.':'بتاخد دهب هدية دخول كل يوم، والهدايا اللي توصلك بتزود رصيدك.'}</p>
+      <button class="btn2" onclick="closeModal('accountModal');toggleDrawer('membersDrawer',true)">اختيار عضو لإهدائه 🎁</button>
+      <h4>🎁 هدايا مرسلة ومستلمة</h4>
+      ${acctData.gifts&&acctData.gifts.length?acctData.gifts.map(g=>`<div class="notifItem">${esc(g.icon)} ${esc(g.from)} ← ${esc(g.to)} · ${esc(g.name)} <small class="meta">${new Date(g.ts).toLocaleString('ar-EG')}</small></div>`).join(''):'<p style="color:#888">لسه مافيش هدايا</p>'}`;
   }else{
     body=
     row('🤝','إدارة أصدقاء',`<button class="btn2" onclick="closeModal('accountModal');openFriends()">فتح</button>`)+
     row('🚫','إدارة التجاهل والحظر',`<button class="btn2" onclick="closeModal('accountModal');openFriends()">فتح</button>`)+
     row('🔔','الإشعارات',`<button class="btn2" onclick="closeModal('accountModal');openNotifs()">فتح</button>`)+
+    row('🛍️','المتجر والإطارات والتيجان',`<button class="btn2" onclick="closeModal('accountModal');openShop()">فتح</button>`)+
     `<h4>تغيير الباسوورد 🔑</h4>
     <input type="password" id="oldPass" placeholder="كلمة السر الحالية" style="width:100%;margin-bottom:8px;padding:10px;border:1px solid #ccc;border-radius:8px">
     <input type="password" id="newPass" placeholder="كلمة السر الجديدة" style="width:100%;margin-bottom:8px;padding:10px;border:1px solid #ccc;border-radius:8px">
@@ -1163,19 +1314,10 @@ function openAccount(tab){
     <button class="btn2" onclick="logout()">خيارات الخروج 🚪</button>
     ${me.rank!=='malik'?`<button class="btn2" style="color:#c62828" onclick="deleteMyAccount()">حذف عضوية 🗑️</button>`:''}`;
   }
-  $('accountBox').innerHTML=`
-    <div style="background:#000;color:#fff;border-radius:14px;padding:16px;display:flex;gap:12px;align-items:center">
-      ${avatarHtml(me).replace('class="avatar"','class="avatar" style="width:72px;height:72px;font-size:32px"')}
-      <div><b style="font-size:20px">${esc(me.badge)} ${esc(me.nick)} ${esc(me.flag||'')}</b>
-      <div>${esc(me.rankDisplay||me.rankLabel)} · نقاط ${me.points} · دهب 🪙 ${goldTxt(me)} · جواهر 💎 ${gemsTxt(me)}</div>
-      ${me.statusText?`<div>💬 ${esc(me.statusText)}</div>`:''}</div>
-      <button style="margin-inline-start:auto;color:#fff;font-size:22px" onclick="closeModal('accountModal')">✕</button></div>
-    <div class="tabs">
-      <button class="${acctTab==='account'?'on':''}" onclick="openAccount('account')">حساب</button>
-      <button class="${acctTab==='gifts'?'on':''}" onclick="openAccount('gifts')">الهدايا</button>
-      <button class="${acctTab==='more'?'on':''}" onclick="openAccount('more')">المزيد</button>
-    </div>
-    ${body}`;
+  const tabs=[['account','حساب'],['about','نبذة'],['gifts','الهدايا'],['friends','الأصدقاء'],['badges','الأوسمة'],['ach','الإنجازات'],['log','السجل'],['more','المزيد']];
+  $('accountBox').innerHTML=profileHeadHtml(me,"closeModal('accountModal')")+
+    `<div class="profTabs">${tabs.map(t=>`<button class="${acctTab===t[0]?'on':''}" onclick="openAccount('${t[0]}')">${t[1]}</button>`).join('')}</div>
+    <div class="profBody">${body}</div>`;
   $('accountModal').classList.add('open');
 }
 function uploadAvatar(input){
@@ -1191,13 +1333,19 @@ function uploadAvatar(input){
 async function saveProfile(){
   try{
     const d=await api('/api/profile',{
-      bio:$('setBio').value,country:$('setCountry').value,statusText:$('setStatus').value,
+      bio:$('setBio').value,country:$('setCountry').value,city:$('setCity').value,
+      countryCode:$('setCountryCode').value.trim().toUpperCase(),age:Number($('setAge').value)||null,
+      gender:$('setGender').value,statusText:$('setStatus').value,
+      showLastSeen:$('setShowLastSeen').checked,showFriends:$('setShowFriends').checked,
+      showGifts:$('setShowGifts').checked,acceptWhisper:$('setAcceptWhisper').checked,
+      acceptCalls:$('setAcceptCalls').checked,acceptFriendReq:$('setAcceptFriendReq').checked,
+      notifEnabled:$('setNotif').checked,
       nameColor:$('setNameColor').value,fontColor:$('setFontColor').value,
       fontSize:Number($('setFontSize').value),hidden:$('setHidden').checked,
       privateMode:$('setPrivateMode').value,autoWelcome:$('setWelcome').value,
       sounds:$('setSounds').checked,dark:$('setDark').checked,email:$('setEmail').value,
       profileSong:$('setSongUrl').value.trim()?{url:$('setSongUrl').value.trim(),title:'أغنية '+me.nick}:null});
-    me=d.user;updateMe();alert('اتحفظت إعداداتك ✅');
+    me=d.user;acctData=null;updateMe();openAccount('account');alert('اتحفظت إعداداتك ✅');
   }catch(e){alert(e.message)}
 }
 async function changePass(){try{
@@ -1215,30 +1363,47 @@ async function openAdmin(){
   try{
     const d=await api('/api/admin',{action:'list'});
     const ranks=[['owner','اونر 100'],['super','سوبر ادمن 99'],['admin','ادمن 90'],['mod','مشرف 80'],['member','عضو']];
-    $('adminBox').innerHTML=`<h3>👑 لوحة تحكم الإدارة</h3>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+    $('adminBox').innerHTML=`<h3>👑 ${me.rank==='malik'?'لوحة المالك':'لوحة الإدارة'}</h3>
+      ${me.rank==='malik'?`<div class="welcomeAdmin">
+        <h4>🕌 فيديو الترحيب (قرآن أو دعاء)</h4>
+        <p style="color:#666">أي حد يدخل يلاقي الفيديو اللي انت مختاره. ابحث بالاسم أو الصق رابط يوتيوب.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <input type="text" id="wvQuery" placeholder="ابحث: سورة الكهف / دعاء.." style="flex:1;min-width:160px">
+          <button class="btn2" onclick="searchWelcomeVideo()">بحث 📺</button>
+        </div>
+        <div id="wvResults"></div>
+        <input type="text" id="wvUrl" value="${welcomeVideo&&welcomeVideo.id?'https://youtu.be/'+esc(welcomeVideo.id):''}" placeholder="رابط يوتيوب فيديو الترحيب" style="width:100%;margin:8px 0;padding:10px;border:1px solid #ccc;border-radius:8px">
+        <input type="text" id="wvText" value="${esc((welcomeVideo&&welcomeVideo.text)||'')}" placeholder="نص الترحيب: أهلا بيكم في فلاشوو شات" style="width:100%;margin-bottom:8px;padding:10px;border:1px solid #ccc;border-radius:8px">
+        <label><input type="checkbox" id="wvEnabled" ${welcomeVideo&&welcomeVideo.enabled?'checked':''}> تفعيل فيديو الترحيب</label>
+        <label style="margin-inline-start:14px"><input type="checkbox" id="wvEvery" ${welcomeVideo&&welcomeVideo.everyEntry?'checked':''}> يظهر كل دخول (مش مرة واحدة)</label>
+        <input type="hidden" id="wvTitle" value="${esc((welcomeVideo&&welcomeVideo.title)||'')}">
+        <div style="margin:10px 0;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="saveWelcomeVideo()">حفظ فيديو الترحيب 🕌</button>
+        <button class="btn2" onclick="previewWelcomeVideo()">👁️ معاينة زي ما العضو هيشوفه</button></div>
+        ${welcomeVideo&&welcomeVideo.enabled?'<p style="color:#1b6b3a;font-weight:800">✅ فيديو الترحيب مفعّل دلوقتي'+(welcomeVideo.title?': '+esc(welcomeVideo.title):'')+'</p>':'<p style="color:#c62828;font-weight:800">⚠️ فيديو الترحيب مش مفعّل لسه</p>'}
+      </div>`:''}
+      ${['malik','owner'].includes(me.rank)?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
         <input type="text" id="annText" placeholder="إعلان لكل الغرف" style="flex:1;min-width:180px">
         <button class="btn" onclick="adminAct('announce',null,document.getElementById('annText').value)">نشر إعلان 📢</button>
         <input type="text" id="roomName" placeholder="اسم غرفة جديدة" style="flex:1;min-width:120px">
         <input type="text" id="roomTopic" placeholder="موضوع الغرفة" style="flex:1;min-width:120px">
         <input type="text" id="roomPass" placeholder="كلمة سر الغرفة (اختياري)" style="flex:1;min-width:120px">
         <button class="btn2" onclick="createRoomAdmin()">إنشاء غرفة</button>
-      </div>
-      <div style="margin-bottom:12px;display:flex;gap:14px;flex-wrap:wrap">
+      </div>`:''}
+      ${['malik','owner'].includes(me.rank)?`<div style="margin-bottom:12px;display:flex;gap:14px;flex-wrap:wrap">
         <label><input type="checkbox" ${(!d.settings||d.settings.allowGuests!==false)?'checked':''}
           onchange="adminSettings({allowGuests:this.checked})"> دخول الزوار مسموح</label>
         <label><input type="checkbox" ${(!d.settings||d.settings.miloEnabled!==false)?'checked':''}
           onchange="adminSettings({miloEnabled:this.checked})"> ميلو شغالة 🤖</label>
-      </div>
+      </div>`:''}
       <div style="margin-bottom:12px"><b>إدارة الغرف:</b>
       ${(d.rooms||rooms).map(r=>`<div class="setRow"><span style="flex:1"><b>${r.locked?'🔒 ':''}${esc(r.name)}</b>${r.closed?' <span style="color:#c62828">(مقفولة مؤقتا)</span>':''}
         <small class="meta">${esc(r.topic||'')}</small></span>
-        <button class="btn2" onclick="roomAdmin('renameRoom','${r.id}',{name:prompt('اسم الغرفة الجديد؟','${esc(r.name)}')})">✏️ تسمية</button>
+        ${['malik','owner','super','admin'].includes(me.rank)?`<button class="btn2" onclick="roomAdmin('renameRoom','${r.id}',{name:prompt('اسم الغرفة الجديد؟','${esc(r.name)}')})">✏️ تسمية</button>
         <button class="btn2" onclick="roomAdmin('setRoomTopic','${r.id}',{topic:prompt('موضوع الغرفة؟')})">📝 موضوع</button>
         <button class="btn2" onclick="roomAdmin('setRoomPassword','${r.id}',{password:prompt('كلمة سر الغرفة (فاضي = إلغاء القفل)')})">🔒 كلمة سر</button>
         <button class="btn2" onclick="roomAdmin('toggleRoomClosed','${r.id}',{})">${r.closed?'🔓 فتح':'🚪 قفل مؤقت'}</button>
-        <button class="btn2" onclick="if(confirm('مسح كل رسائل غرفة ${esc(r.name)}؟'))roomAdmin('clearRoom','${r.id}',{})">🧹 مسح الرسائل</button>
-        <button class="btn2" style="color:#c62828" onclick="if(confirm('حذف غرفة ${esc(r.name)}؟'))adminAct('deleteRoom',null,'${r.id}')">🗑️ حذف</button>
+        <button class="btn2" onclick="if(confirm('مسح كل رسائل غرفة ${esc(r.name)}؟'))roomAdmin('clearRoom','${r.id}',{})">🧹 مسح الرسائل</button>`:''}
+        ${['malik','owner'].includes(me.rank)?`<button class="btn2" style="color:#c62828" onclick="if(confirm('حذف غرفة ${esc(r.name)}؟'))adminAct('deleteRoom',null,'${r.id}')">🗑️ حذف</button>`:''}
       </div>`).join('')}</div>
       ${(d.onlineGuests&&d.onlineGuests.length)?`<h4>👤 زوار متصلون</h4>`+d.onlineGuests.map(g=>
         `<div class="setRow"><span style="flex:1"><b>${esc(g.nick)}</b> (زائر)${g.muted?' 🔇':''}${g.ip?' · '+esc(g.ip):''}</span>
@@ -1255,21 +1420,6 @@ async function openAdmin(){
         <textarea id="bannedWords" rows="3" style="width:100%;margin:6px 0;padding:8px;border:1px solid #ccc;border-radius:8px">${esc((d.bannedWords||[]).join('\n'))}</textarea>
         <button class="btn2" onclick="adminAct('setBannedWords',null,document.getElementById('bannedWords').value)">حفظ الكلمات المحظورة</button>
         <a class="btn2" style="text-decoration:none;display:inline-block" href="/api/backup?token=${token}" download>⬇️ نسخة احتياطية</a>
-        <h4>🕌 فيديو الترحيب (قرآن أو دعاء)</h4>
-        <p style="color:#666">أي حد يدخل يلاقي الفيديو اللي انت مختاره. ابحث بالاسم أو الصق رابط يوتيوب.</p>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <input type="text" id="wvQuery" placeholder="ابحث: سورة الكهف / دعاء.." style="flex:1;min-width:160px">
-          <button class="btn2" onclick="searchWelcomeVideo()">بحث 📺</button>
-        </div>
-        <div id="wvResults"></div>
-        <input type="text" id="wvUrl" value="${welcomeVideo&&welcomeVideo.id?'https://youtu.be/'+esc(welcomeVideo.id):''}" placeholder="رابط يوتيوب فيديو الترحيب" style="width:100%;margin:8px 0;padding:10px;border:1px solid #ccc;border-radius:8px">
-        <input type="text" id="wvText" value="${esc((welcomeVideo&&welcomeVideo.text)||'')}" placeholder="نص الترحيب: أهلا بيكم في فلاشوو شات" style="width:100%;margin-bottom:8px;padding:10px;border:1px solid #ccc;border-radius:8px">
-        <label><input type="checkbox" id="wvEnabled" ${welcomeVideo&&welcomeVideo.enabled?'checked':''}> تفعيل فيديو الترحيب</label>
-        <label style="margin-inline-start:14px"><input type="checkbox" id="wvEvery" ${welcomeVideo&&welcomeVideo.everyEntry?'checked':''}> يظهر كل دخول (مش مرة واحدة)</label>
-        <input type="hidden" id="wvTitle" value="${esc((welcomeVideo&&welcomeVideo.title)||'')}">
-        <div style="margin:10px 0;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="saveWelcomeVideo()">حفظ فيديو الترحيب 🕌</button>
-        <button class="btn2" onclick="previewWelcomeVideo()">👁️ معاينة زي ما العضو هيشوفه</button></div>
-        ${welcomeVideo&&welcomeVideo.enabled?'<p style="color:#1b6b3a;font-weight:800">✅ فيديو الترحيب مفعّل دلوقتي'+(welcomeVideo.title?': '+esc(welcomeVideo.title):'')+'</p>':'<p style="color:#c62828;font-weight:800">⚠️ فيديو الترحيب مش مفعّل لسه</p>'}
         <h4>🎨 ثيم الغرفة والوضع البطيء</h4>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           <select id="themeRoom">${rooms.map(r=>`<option value="${r.id}">${esc(r.name)}</option>`).join('')}</select>
@@ -1493,7 +1643,7 @@ function openMore(){
     <button onclick="extraClose();openShop()"><span>🛍️</span>المتجر</button>
     <button onclick="extraClose();openGifts()"><span>🎁</span>الهدايا</button>
     <button onclick="extraClose();openAccount()"><span>👤</span>حسابي</button>
-    ${me&&['malik','owner','super','admin','mod'].includes(me.rank)?`<button onclick="extraClose();openAdmin()"><span>👑</span>الإدارة</button>`:''}
+    ${me&&['malik','owner','super','admin','mod'].includes(me.rank)?`<button onclick="extraClose();openAdmin()"><span>👑</span>${me.rank==='malik'?'لوحة المالك':'لوحة الإدارة'}</button>`:''}
     <button onclick="extraClose();logout()"><span>🚪</span>خروج</button>
   </div>`);
 }
@@ -1710,20 +1860,13 @@ async function openProfileView(nick,tab,action){
     else if(profileTab==='ach')body=(profileData.achievements.length?profileData.achievements.map(a=>`<div class="notifItem">${a.icon} <b>${esc(a.name)}</b></div>`).join(''):'<p style="color:#888">لسه مافيش إنجازات</p>')
       +`<p>مسابقات كسبها ${profileData.stats.quizWins||0} · أغاني طلبها ${profileData.stats.songs||0} · تحديات كسبها ${profileData.stats.rpsWins||0}</p>`;
     else body=profileData.log.length?profileData.log.map(g=>`<div class="notifItem">${esc(g.icon)} ${esc(g.from)} ← ${esc(g.to)} · ${esc(g.name)} <small class="meta">${new Date(g.ts).toLocaleString('ar-EG')}</small></div>`).join(''):'<p style="color:#888">السجل فاضي</p>';
-    extra(`
-    ${u.cover?`<img class="coverImg" src="${u.cover}">`:''}
-    <div style="background:#000;color:#fff;border-radius:14px;padding:16px;display:flex;gap:12px;align-items:center">
-      ${avatarHtml(u).replace('class="avatar"','class="avatar" style="width:76px;height:76px;font-size:34px"')}
-      <div><b style="font-size:21px;color:${esc(u.color||'#fff')}">${esc(u.badge||'')} ${esc(u.nick)} ${esc(u.flag||'')} ${u.title?esc(u.title):''} ${u.premium?'💎':''}</b>
-      <div>${esc(u.rankDisplay||'')} · 🪙 ${u.goldInfinite?'∞':u.gold} · 💎 ${u.gemsInfinite?'∞':u.gems}</div>
-      <button class="btn2" onclick="openProfileView('${esc(u.nick)}',profileTab,'like')">❤️ ${u.likesCount||0} ${profileData.likedByMe?'(أعجبت)':'إعجاب'}</button></div></div>
-    ${u.profileSong?`<h4>🎵 أغنية البروفايل: ${esc(u.profileSong.title)}</h4>
-      <div id="profileSongBox"><button class="btn" onclick="document.getElementById('profileSongBox').innerHTML='<iframe class=yt src=https://www.youtube-nocookie.com/embed/${esc(u.profileSong.id)}?autoplay=1 allow=autoplay allowfullscreen></iframe>'">▶️ شغل الأغنية</button></div>`:''}
-    <div class="tabs" style="flex-wrap:wrap">
+    extra(profileHeadHtml(u,"extraClose()",
+      `<div style="margin-top:10px"><button class="btn2" onclick="openProfileView('${esc(u.nick)}',profileTab,'like')">❤️ ${u.likesCount||0} ${profileData.likedByMe?'(أعجبت)':'إعجاب'}</button></div>`)+
+    `<div class="profTabs">
       ${[['about','نبذة'],['gifts','الهدايا'],['friends','الأصدقاء'],['badges','الأوسمة'],['ach','الإنجازات'],['log','السجل']]
         .map(t=>`<button class="${profileTab===t[0]?'on':''}" onclick="openProfileView('${esc(u.nick)}','${t[0]}')">${t[1]}</button>`).join('')}
-    </div>${body}
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+    </div><div class="profBody">${body}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 16px 0">
       <button class="btn" onclick="extraClose();setTarget('private','${esc(u.nick)}')">✉️ خاص</button>
       <button class="btn2" onclick="startCall('${esc(u.nick)}',false)">📞 مكالمة</button>
       <button class="btn2" onclick="openShop('${esc(u.nick)}')">🎁 هدية من المتجر</button>
