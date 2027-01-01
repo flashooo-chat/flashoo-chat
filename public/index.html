@@ -643,6 +643,47 @@ body.dark .syRow,body.dark .roomRow,body.dark .memberRow{border-color:#333}
 body.dark #msgCtx,body.dark #msgCtx button{background:#222}
 body.dark #msgCtx .ctxT{color:#eee}
 body.dark #privateList{background:#1b1b1b}
+
+/* ===== v3.5.1 لوحة الإيموشنات زي اسكرينات احمد بالظبط: ورقة بيضا فوق خانة الكتابة، ✕ شمال، تبويبات أيقونات يمين بنفس الترتيب ===== */
+#stickerSheet{bottom:calc(104px + env(safe-area-inset-bottom));max-height:min(48dvh,400px);padding:0;border-radius:14px 14px 0 0;border-top:0;z-index:65;overflow:hidden;flex-direction:column;background:#fff;color:#111}
+#stickerSheet.open{display:flex}
+#stickerSheet.forPrivate{bottom:calc(68px + env(safe-area-inset-bottom));z-index:72}
+.stkHead{display:flex;align-items:center;gap:2px;padding:5px 6px 0;background:#fff;flex:none}
+#stkTabs{display:flex;gap:2px;overflow-x:auto;padding:0;scrollbar-width:none;flex:1}
+#stkTabs button{width:54px;height:50px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:7px;background:transparent;padding:2px}
+#stkTabs button.on{background:#e9e9e9;box-shadow:inset 0 -3px 0 #f9a825}
+#stkTabs svg{width:42px;height:42px;filter:drop-shadow(1px 1px 0 #0002)}
+.stkX{margin-inline-start:auto;font-size:25px;width:42px;height:48px;color:#111;flex:none}
+.stkTools{display:flex;gap:6px;align-items:center;padding:2px 10px 6px;flex:none;background:#fff}
+.stkTools input{flex:1;min-width:0;border:1px solid #eee;border-radius:999px;padding:5px 11px;font-size:13px;color:#111;background:#fafafa}
+.stkTools>button,.stkTools select{font-size:13.5px;background:#f5f5f5;border-radius:999px;padding:5px 9px;color:#111;flex:none}
+.stkTools>button.on{background:#000;color:#ffd54f}
+#stkPreview{font-size:24px;line-height:1;flex:none}
+#stickerGrid{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:2px 4px;overflow-y:auto;padding:6px 10px 12px;max-height:none;flex:1;align-content:start;background:#fff}
+#stickerGrid .stkWrap{position:relative;background:transparent;border:0;border-radius:8px;text-align:center;padding:2px 0;min-height:42px;display:flex;align-items:center;justify-content:center}
+#stickerGrid .stkWrap:active{background:#fff3e0}
+#stickerGrid .stkWrap>button:first-child{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+#stickerGrid .stk{font-size:32px;line-height:1.1;display:inline-block;filter:saturate(1.4) contrast(1.1) drop-shadow(1px 1px 0 #0003);image-rendering:pixelated}
+#stickerGrid .favBtn{position:absolute;top:-3px;inset-inline-end:0;font-size:11px;opacity:.5;color:#f9a825;z-index:2;padding:2px}
+#stickerGrid .spanFull{grid-column:1/-1;min-height:40px}
+#stickerGrid .span4{grid-column:span 4}
+#stickerGrid .span3{grid-column:span 3}
+.wideStk{font-size:23px;font-weight:900;white-space:nowrap;filter:saturate(1.4) drop-shadow(1px 1px 0 #0003)}
+.bannerStk{display:inline-block;border:0;background:transparent;padding:2px 8px;font-weight:900;font-size:23px;line-height:1.25;white-space:nowrap;animation:pulse 1.6s infinite;filter:drop-shadow(1px 1px 0 #0002)}
+.bannerStk.bn0{background:linear-gradient(90deg,#ffd54f,#ffecb3,#ffd54f);color:#111;border-radius:6px;letter-spacing:1px}
+.bannerStk.bn1{color:#e91e63;text-shadow:1px 1px 0 #f8bbd0}
+.bannerStk.bn2{color:#c62828;text-shadow:1px 1px 0 #ffcdd2}
+.bannerStk.bn3{color:#6d4c00;background:linear-gradient(135deg,#fff8e1,#ffe082);border-radius:10px}
+@keyframes heartbeat{0%,100%{transform:scale(1)}25%{transform:scale(1.22)}45%{transform:scale(1.05)}60%{transform:scale(1.18)}}
+@keyframes danceSway{0%,100%{transform:rotate(-9deg) translateY(0)}50%{transform:rotate(9deg) translateY(-5px)}}
+@keyframes danceSpin{0%{transform:rotate(0) translateY(0)}50%{transform:rotate(14deg) translateY(-6px) scale(1.12)}100%{transform:rotate(0) translateY(0)}}
+.stkLove{animation:heartbeat .95s infinite}
+.stkDance{animation:danceSway .7s infinite}
+.stkDance2{animation:danceSpin .9s infinite}
+.sticker{font-size:calc(var(--stk-size,44px)*.78);line-height:1.15;filter:saturate(1.35) contrast(1.08) drop-shadow(1px 1px 0 #0003);image-rendering:pixelated}
+.msgBanner{font-size:clamp(20px,6vw,28px)}
+@media(max-width:380px){#stickerGrid{grid-template-columns:repeat(8,minmax(0,1fr))}#stkTabs button{width:47px;height:46px}#stkTabs svg{width:37px;height:37px}}
+body.dark #stickerSheet,body.dark .stkHead,body.dark .stkTools,body.dark #stickerGrid{background:#fff;color:#111}
 </style>
 </head>
 <body>
@@ -761,7 +802,7 @@ body.dark #privateList{background:#1b1b1b}
       <div id="composer">
         <button id="send" onclick="sendMsg()" title="إرسال">➤</button>
         <div class="pill">
-          <button class="iconBtn" onclick="toggleSheet('stickerSheet')" title="إيموشنات">😊</button>
+          <button class="iconBtn" onclick="openStickers(false)" title="إيموشنات">😊</button>
           <input id="text" placeholder="اكتب هنا..." onkeydown="if(event.key==='Enter')sendMsg()" oninput="onTyping();mentionAutocomplete()">
         </div>
         <button class="iconBtn" onclick="voiceNote()" title="تسجيل مقطع صوتي" id="micBtn">🎤</button>
@@ -802,20 +843,22 @@ body.dark #privateList{background:#1b1b1b}
   <div id="drawerRooms" style="display:none"><div id="roomsTabList"></div></div>
 </div>
 
-<div class="sheet" id="stickerSheet">
-  <div style="display:flex;justify-content:space-between;align-items:center"><b>إيموشنات وملصقات متحركة</b>
-  <button onclick="toggleSheet('stickerSheet')" style="font-size:22px">✕</button></div>
-  <div style="display:flex;gap:8px;margin:8px 0;align-items:center"><input type="text" id="stkSearch" placeholder="🔎 ابحث: قلب، وردة، صباح الخير.." style="flex:1" oninput="renderStickers()">
-  <span id="stkPreview" title="معاينة الحجم" style="font-size:44px;line-height:1">😀</span>
-  <select id="stkSize" onchange="setStkSize(this.value)" title="حجم الإيموجي الكبير">
-    <option value="44">حجم عادي</option><option value="64">كبير</option><option value="88">عملاق</option></select></div>
-  <div class="tabs" id="stkTabs"></div>
+<div class="sheet" id="stickerSheet" aria-label="إيموشنات وملصقات متحركة">
+  <div class="stkHead"><div class="tabs" id="stkTabs" role="tablist" aria-label="أقسام الإيموشنات"></div>
+  <button class="stkX" onclick="toggleSheet('stickerSheet',false)" aria-label="إغلاق">✕</button></div>
+  <div class="stkTools">
+    <button id="stkRecentBtn" onclick="stkGo('الأخيرة')" title="الأخيرة">🕐</button>
+    <button id="stkFavBtn" onclick="stkGo('المفضلة')" title="المفضلة">⭐</button>
+    <input type="text" id="stkSearch" placeholder="🔎 ابحث: قلب، رقص، سلام.." oninput="renderStickers()">
+    <span id="stkPreview" title="معاينة الحجم">😀</span>
+    <select id="stkSize" onchange="setStkSize(this.value)" title="حجم الإيموجي في الرسالة">
+      <option value="38">عادي</option><option value="54">كبير</option><option value="76">عملاق</option></select>
+  </div>
   <div class="grid" id="stickerGrid"></div>
-  <hr>
-  <div style="display:flex;gap:8px;flex-wrap:wrap">
-    <input type="text" id="gifUrl" placeholder="الصق رابط GIF هنا" style="flex:1;min-width:180px">
-    <button class="btn" onclick="sendGifUrl()">إرسال GIF</button>
-    <button class="btn2" onclick="document.getElementById('gifFile').click()">رفع GIF من جهازك</button>
+  <div class="stkTools">
+    <input type="text" id="gifUrl" placeholder="الصق رابط GIF هنا">
+    <button onclick="sendGifUrl()">إرسال GIF</button>
+    <button onclick="document.getElementById('gifFile').click()">رفع GIF</button>
   </div>
 </div>
 
@@ -1464,7 +1507,7 @@ function msgHtml(m){
     +(fm.color?'color:'+esc(fm.color)+';':(f.fontColor?'color:'+esc(f.fontColor)+';':''))+'font-size:'+Math.min(17,Math.max(13,14+(((fm.size||f.fontSize||16)-16)*0.35))).toFixed(1)+'px';
   const isBanner=m.sticker&&String(m.sticker).length>4;
   const body=(m.quote?`<div class="quoteBox"><b>${esc(m.quote.nick)}</b> : ${esc(m.quote.text)}</div>`:'')+(m.deleted?'<i style="color:#999">تم حذف الرسالة</i>'
-    :`${m.prefix?esc(m.prefix):''}${m.sticker?(isBanner?`<span class="bannerStk">${esc(m.sticker)}</span>`:`<span class="sticker">${esc(m.sticker)}</span>`):''}
+    :`${m.prefix?esc(m.prefix):''}${m.sticker?stickerHtml(m.sticker):''}
       <span style="${fmtStyle}">${richText(m.text||'')}</span>
       ${m.image?`<img class="msgImg" src="${m.image}">`:''}
       ${m.audio?`<audio class="voiceMsg" controls src="${m.audio}"></audio>`:''}
@@ -1512,7 +1555,7 @@ function addPrivate(m,history){
   const f=m.from||{};
   const d=document.createElement('div');d.className='row';d.dataset.mid=m.id||'';
   d.innerHTML=`<button class="avatarBtn" data-nick="${esc(f.nick||'')}" onclick="memberMenu(this.dataset.nick)">${avatarHtml(f)}</button>
-    <div class="body"><span class="medal">${esc(f.badge||'🎖️')}</span> <span class="nick" data-nick="${esc(f.nick||'')}" onclick="mentionNick(this.dataset.nick)" style="color:${esc(f.gender==='female'&&!f.nameColor?'#e91e63':(f.color||'#111'))}">${esc(f.nick||'')}</span><span class="colon">:</span> ${m.quote?`<div class="quoteBox"><b>${esc(m.quote.nick)}</b> : ${esc(m.quote.text)}</div>`:''}${m.sticker?`<span class="sticker">${esc(m.sticker)}</span>`:''}${richText(m.text||'')}${m.audio?`<audio class="voiceMsg" controls src="${m.audio}"></audio>`:''}</div>
+    <div class="body"><span class="medal">${esc(f.badge||'🎖️')}</span> <span class="nick" data-nick="${esc(f.nick||'')}" onclick="mentionNick(this.dataset.nick)" style="color:${esc(f.gender==='female'&&!f.nameColor?'#e91e63':(f.color||'#111'))}">${esc(f.nick||'')}</span><span class="colon">:</span> ${m.quote?`<div class="quoteBox"><b>${esc(m.quote.nick)}</b> : ${esc(m.quote.text)}</div>`:''}${m.sticker?stickerHtml(m.sticker):''}${richText(m.text||'')}${m.audio?`<audio class="voiceMsg" controls src="${m.audio}"></audio>`:''}</div>
     <button class="msgMenu" title="القائمة" data-mid="${m.id||''}" onclick="msgOptions(event,this.dataset.mid,'private')">···</button>`;
   list.appendChild(d);
   list.scrollTop=list.scrollHeight;
@@ -1524,7 +1567,7 @@ function sendPrivate(){
   ws.send(JSON.stringify({type:'private',to:privPartner,text,quoteId:q}));
   $('privText').value='';clearQuote();
 }
-function privEmoji(){window._stkPrivate=true;toggleSheet('stickerSheet',true);renderStickers()}
+function privEmoji(){openStickers(true)}
 let _privRec=null,_privChunks=[];
 async function privMic(){
   if(_privRec){_privRec.stop();return}
@@ -1633,32 +1676,51 @@ function currentFormat(){
   if(!fmt.bold&&!fmt.italic&&!fmt.underline&&size===16&&(!color||color==='#111111'))return null;
   return {...fmt,size,color:color==='#111111'?'':color};
 }
-/* ملصقات v3.2: مكتبة ضخمة بتبويبات وبحث ومفضلة وأخيرة */
+/* ملصقات v3.5.1: لوحة زي اسكرينات احمد — تبويبات أيقونات بنفس الترتيب + حب ورقص، رسومات SVG أصلية */
 let stkCatalog=null,stkTab='وجوه';
+const STK_TABS=[
+ {id:'وجوه',label:'وجوه',svg:'<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="19" fill="#ffeb3b" stroke="#f9a825" stroke-width="2"/><circle cx="17" cy="20" r="2.6" fill="#333"/><circle cx="31" cy="20" r="2.6" fill="#333"/><path d="M15 29q9 8 18 0" fill="none" stroke="#333" stroke-width="2.6" stroke-linecap="round"/><circle cx="12" cy="27" r="3.4" fill="#ffab91" opacity=".8"/><circle cx="36" cy="27" r="3.4" fill="#ffab91" opacity=".8"/></svg>'},
+ {id:'عربية',label:'ملصقات عربية ولافتات',svg:'<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" fill="#111"/><path d="M33 15a13 13 0 1 0 0 18" fill="none" stroke="#29b6f6" stroke-width="6" stroke-linecap="round"/></svg>'},
+ {id:'احتفال',label:'احتفال ولعب',svg:'<svg viewBox="0 0 48 48"><path d="M17 30l-4 14 8-4 3 6 3-15z" fill="#3949ab"/><path d="M31 30l4 14-8-4-3 6-3-15z" fill="#e53935"/><circle cx="24" cy="19" r="15" fill="#cd7f32" stroke="#8d5524" stroke-width="2.5"/><circle cx="24" cy="19" r="10.5" fill="none" stroke="#f5c98a" stroke-width="2"/><text x="24" y="26" text-anchor="middle" font-size="17" font-weight="900" fill="#fff3e0">3</text></svg>'},
+ {id:'تيجان',label:'تيجان',svg:'<svg viewBox="0 0 48 48"><path d="M6 36l3-20 9 8 6-14 6 14 9-8 3 20z" fill="#ffd54f" stroke="#c49000" stroke-width="2" stroke-linejoin="round"/><rect x="6" y="36" width="36" height="6" rx="2" fill="#ffb300" stroke="#c49000" stroke-width="1.6"/><circle cx="24" cy="30" r="3.6" fill="#e53935"/><circle cx="13" cy="32" r="2.6" fill="#26a69a"/><circle cx="35" cy="32" r="2.6" fill="#5e35b1"/><circle cx="9" cy="14" r="3" fill="#4db6ac"/><circle cx="24" cy="8" r="3.2" fill="#4db6ac"/><circle cx="39" cy="14" r="3" fill="#4db6ac"/></svg>'},
+ {id:'حب',label:'حب',svg:'<svg viewBox="0 0 48 48"><path d="M24 42S5 29 5 16.5C5 9 10.5 5 16 5c3.8 0 6.8 2 8 4.6C25.2 7 28.2 5 32 5c5.5 0 11 4 11 11.5C43 29 24 42 24 42z" fill="#e53935" stroke="#b71c1c" stroke-width="2"/><ellipse cx="16" cy="14" rx="4.5" ry="3" fill="#fff" opacity=".55" transform="rotate(-24 16 14)"/></svg>'},
+ {id:'رقص',label:'رقص',svg:'<svg viewBox="0 0 48 48"><circle cx="27" cy="7" r="4.4" fill="#ffccbc" stroke="#8d5524" stroke-width="1.4"/><path d="M27 12l-3 9 8 4-6 3 3 13-5 1-4-12-7 5-2-4 8-7 1-9z" fill="#e91e63" stroke="#ad1457" stroke-width="1.6" stroke-linejoin="round"/><path d="M25 14L14 7M29 15l9-6" stroke="#8d5524" stroke-width="3" stroke-linecap="round"/><text x="5" y="40" font-size="13" fill="#5e35b1">♪</text><text x="37" y="44" font-size="12" fill="#00897b">♫</text></svg>'},
+];
+function stkGo(t){stkTab=t;renderStickers()}
+function openStickers(priv){window._stkPrivate=!!priv;$('stickerSheet').classList.toggle('forPrivate',!!priv);toggleSheet('stickerSheet',true);renderStickers()}
+function stickerHtml(content){
+  const s=String(content||'');
+  if(s.length<=4)return `<span class="sticker">${esc(s)}</span>`;
+  let h=0;for(const ch of s)h=(h+ch.codePointAt(0))%4;
+  if(s.includes('❤️❤️')||s.includes('🐧'))return `<span class="wideStk">${esc(s)}</span>`;
+  return `<span class="bannerStk msgBanner bn${h}">${esc(s)}</span>`;
+}
 async function loadStickers(){
   if(stkCatalog)return stkCatalog;
   stkCatalog=await api('/api/stickers',{});
-  const icons={'الأخيرة':'🕐','المفضلة':'⭐','وجوه':'😀','قلوب وورود':'❤️🌹','احتفال ولعب':'🎉','ملصقات عربية':'✍️','لافتات ترحيب':'🎊','تيجان':'👑'};
-  const tabs=['الأخيرة','المفضلة',...stkCatalog.tabs];
-  $('stkTabs').innerHTML=tabs.map(t=>`<button class="${t===stkTab?'on':''}" onclick="stkTab='${t}';loadStickers().then(renderStickers)">${icons[t]||'😊'} ${t}</button>`).join('');
-  const sz=localStorage.getItem('flashoo_stk_size')||'44'; if($('stkSize'))$('stkSize').value=sz; setStkSize(sz,true);
+  $('stkTabs').innerHTML=STK_TABS.map(t=>`<button role="tab" data-tab="${t.id}" title="${t.label}" aria-label="${t.label}" class="${t.id===stkTab?'on':''}" onclick="stkGo('${t.id}')">${t.svg}</button>`).join('');
+  const sz=localStorage.getItem('flashoo_stk_size')||'38'; if($('stkSize'))$('stkSize').value=['38','54','76'].includes(sz)?sz:'38'; setStkSize($('stkSize').value,true);
   return stkCatalog;
 }
 async function renderStickers(){
   const d=await loadStickers();
-  document.querySelectorAll('#stkTabs button').forEach(b=>b.classList.toggle('on',b.textContent===stkTab));
+  document.querySelectorAll('#stkTabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===stkTab));
+  const rb=$('stkRecentBtn'),fb=$('stkFavBtn');
+  if(rb)rb.classList.toggle('on',stkTab==='الأخيرة'); if(fb)fb.classList.toggle('on',stkTab==='المفضلة');
   const q=$('stkSearch').value.trim();
   const r=await api('/api/stickers',{tab:q?'':stkTab,q});
   stkCatalog.favStickers=r.favStickers;
-  const sz=Number(localStorage.getItem('flashoo_stk_size')||44);
   $('stickerGrid').innerHTML=r.stickers.slice(0,400).map((st,idx)=>{
     const locked=st.premium&&!r.premium&&!['malik','owner','super','admin','mod'].includes(me.rank);
     const fav=(r.favStickers||[]).includes(st.id);
-    const inner=st.type==='banner'?`<span class="bannerStk" style="font-size:17px">${esc(st.content)}</span>`
-      :`<span class="stk stkA${idx%4} ${locked?'locked':''}" style="display:inline-block;font-size:${sz}px;line-height:1.15">${esc(st.content)}${locked?'🔒':''}</span>`;
-    return `<span class="stkWrap" style="${st.type==='banner'?'grid-column:span 3':''}"><button title="${esc(st.name)}${locked?' — مميز: محتاج عضوية مميزة':''}" data-content="${esc(st.content)}" onmouseenter="stkPreview(this.dataset.content)" onclick="sendStickerId('${st.id}',${locked},this.dataset.content)">${inner}</button>
+    const anim=st.cat==='حب'?'stkLove':st.cat==='رقص'?(idx%2?'stkDance2':'stkDance'):'stkA'+(st.anim??idx%4);
+    const inner=st.type==='banner'?`<span class="bannerStk bn${idx%4}">${esc(st.content)}</span>`
+      :st.type==='wide'?`<span class="wideStk ${anim}" style="display:inline-block">${esc(st.content)}</span>`
+      :`<span class="stk ${anim} ${locked?'locked':''}">${esc(st.content)}${locked?'🔒':''}</span>`;
+    const spanCls=st.span==='full'?'spanFull':st.span===4?'span4':st.span===3?'span3':'';
+    return `<span class="stkWrap ${spanCls}"><button title="${esc(st.name)}${locked?' — مميز: محتاج عضوية مميزة':''}" data-content="${esc(st.content)}" onmouseenter="stkPreview(this.dataset.content)" onclick="sendStickerId('${st.id}',${locked},this.dataset.content)">${inner}</button>
       <button class="favBtn" title="مفضلة" onclick="favSticker('${st.id}')">${fav?'⭐':'☆'}</button></span>`;
-  }).join('')||'<p style="color:#888">مافيش ملصقات هنا لسه، جرب تبويب تاني أو ابحث</p>';
+  }).join('')||'<p style="color:#888;grid-column:1/-1;text-align:center;padding:18px">مافيش ملصقات هنا لسه، جرب تبويب تاني أو ابحث</p>';
 }
 function sendStickerId(id,locked,content){
   if(locked){alert('👑 الملصق ده مميز: اشتري عضوية مميزة من المتجر 🛍️ عشان تفتحه');return}
@@ -1666,7 +1728,7 @@ function sendStickerId(id,locked,content){
     ws.send(JSON.stringify({type:'private',to:privPartner,text:'',stickerId:id,sticker:content||'😊',quoteId:(quoteCtx&&quoteCtx.scope==='private')?quoteCtx.id:''}));clearQuote();
     window._stkPrivate=false;
   } else ws.send(JSON.stringify({type:'msg',stickerId:id,text:'',quoteId:quoteCtx?quoteCtx.id:''}));
-  toggleSheet('stickerSheet',false);
+  window._stkPrivate=false;toggleSheet('stickerSheet',false);
 }
 async function favSticker(id){await api('/api/stickers',{action:'fav',id});renderStickers()}
 function setStkSize(v,quiet){localStorage.setItem('flashoo_stk_size',String(v));document.documentElement.style.setProperty('--stk-size',v+'px');
@@ -1681,7 +1743,8 @@ function toggleDrawer(id,force){const d=$(id);
   d.classList.toggle('open',force!==undefined?force:!d.classList.contains('open'));syncDrawerBackdrop()}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawers()});
 function toggleSheet(id,force){const d=$(id);
-  d.classList.toggle('open',force!==undefined?force:!d.classList.contains('open'))}
+  d.classList.toggle('open',force!==undefined?force:!d.classList.contains('open'));
+  if(id==='stickerSheet'&&!d.classList.contains('open'))d.classList.remove('forPrivate')}
 function closeModal(id){$(id).classList.remove('open')}
 function openPrivate(){privCount=0;$('privBadge').style.display='none';toggleSheet('privateSheet',true)}
 
@@ -2322,7 +2385,7 @@ function openPlus(){
     <button onclick="extraClose();document.getElementById('gifFile').click()">🖼️ رفع صورة / GIF</button>
     <button onclick="extraClose();openSongs(true)">📺 يوتيوب — ابحث باسم الأغنية</button>
     <button onclick="extraClose();toggleFormat()">T تنسيق النص (عريض / مائل / لون)</button>
-    <button onclick="extraClose();toggleSheet('stickerSheet',true)">😊 إيموشنات وملصقات متحركة</button>
+    <button onclick="extraClose();openStickers(false)">😊 إيموشنات وملصقات متحركة</button>
     <button onclick="extraClose();openGifts()">🎁 إرسال هدية</button>
     <button onclick="extraClose();openSongs()">🎵 طلب أغنية</button>
   </div>`);
