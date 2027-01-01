@@ -1,4 +1,4 @@
-// فلاشوو شات v3.10.18 — إيموشنات كابلز وحب ووجوه وشخصيات متحركة كتير 💑 · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.10.19 — إيموشنات كابلز وحب ووجوه وشخصيات متحركة كتير 💑 · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -43,7 +43,7 @@ const DEFAULT_ROOMS = Object.keys(ROOM_DESCS)
 function freshDb() {
   return { users: [], rooms: DEFAULT_ROOMS.map(r=>({...r,closed:false})), messages: [], privates: [], announcement: '',
     friends: [], blocks: [], talkRequests: [], reports: [], saraha: [], sarahaBlocks: [], bannedWords: [], notifications: [], songs: [], modLog: [],
-    sessions: [], guestBans: [], vpnBans: [], vpnLog: [], detection: [], geoCache: {}, imageQueue: [], gameLog: [], stories: [], newsPosts: [], reels: [], tiktoks: [], wallPosts: [], giftLog: [], recentJoiners: [], pinned: {}, quizBoard: {}, miloMemory: {}, settings: { allowGuests: true, allowRegistration: true, miloEnabled: true, site:{name:'شات فلاشووو',logo:'💬',color:'#d4a017',tagline:'غرفتك.. ناسك.. حكايتك 👑'}, maintenance:{enabled:false,message:'الشات في صيانة قصيرة دلوقتي، ارجع بعد شوية يا بطل 🛠️'}, antiSpam:{enabled:true,maxPer5s:6,slowSec:0,blockDuplicates:true,blockLinks:false}, features:{live:true,calls:true,games:true,shop:true,tiktok:true,ludo:true,xo:true}, boardGames:{xoGold:20,ludoGold:100,xoComputerGold:5,ludoComputerGold:25}, nameStyles:{enabled:true,priceGold:300,priceGems:25,freeForVip:true,allowFonts:true,allowGradient:true,allowGlow:true,allowBold:true,allowDecorations:true,neonEnabled:true,neonAllowAnimated:true,neonFree:["neon-pink", "neon-cyan", "neon-lime", "neon-yellow", "neon-purple", "neon-orange", "neon-red", "neon-blue"],neonPrices:{"neon-mint": 120, "neon-magenta": 120, "neon-violet": 150, "neon-teal": 150, "neon-gold": 200, "neon-rose": 200, "neon-sky": 200, "neon-green": 200, "neon-sunset": 350, "neon-ocean": 350, "neon-candy": 400, "neon-fire": 400, "neon-galaxy": 450, "neon-rainbow": 500, "neon-royal": 600, "neon-ice": 450, "neon-lava": 500, "neon-aurora": 550, "neon-diamond": 700, "neon-flashoo": 1000}}, perks:{enabled:true,priceGold:500,priceGems:40,durationDays:30,quizBonusPct:50,dailyBoostGold:25,items:{vipBadge:true,nameGlow:true,exclusiveStickers:true,pinMessage:true,noSlowMode:true,songPriority:true,quizBonus:true,dailyBoost:true,vipEntrance:true}}, entrance:{enabled:true,sound:true,cooldownSec:90,prices:{royal:800,fire:600,neon:500,diamond:1000}}, fun:{battles:true,reactions:true,voiceCard:true,dailyTitles:true,radioPoints:true,roast:true,art:true,summary:true,exchange:true,secretGifts:true,groupGifts:true,soundboard:true,giftPrices:{rose:5,balloon:20,cake:30,heart:10,crown:50,diamond:100,car:200,rocket:300,palace:500},groupGiftMultiplier:3,soundboardCooldownSec:10,soundboardPriceGold:0,invisiblePriceGold:400,battlePoints:50,radioRequestPoints:10,radioListenPoints:2,exchangePointsPerGold:10,exchangePointsPerGem:100,exchangeDailyCap:500}, ai: {enabled:true,instructions:''}, quiz: {enabled:true,auto:true,intervalSec:45,questionSec:30,gold:50,gems:2,points:20,category:'الكل',difficulty:'الكل'}, welcomeVideo: {enabled:false,id:'',title:'',text:'أهلا بيكم في فلاشوو شات',everyEntry:false}, detection:{enabled:true,minPower:90,geoIp:true,retentionDays:180}, vpn:{enabled:true,blockHosting:true}, flags:{public:false,list:true}, images:{maxKb:650,moderation:false}, profileBackgrounds:{enabled:true,uploadEnabled:true,uploadPriceGold:500,uploadFreeForVip:true,free:["bg-royal","bg-night","bg-ocean","bg-rose","bg-forest","bg-sunset"],disabled:[],prices:{"bg-neon":250,"bg-galaxy":350,"bg-fire":350,"bg-diamond":500,"bg-candy":300,"bg-ice":300,"bg-lava":450,"bg-aurora":450,"bg-rainbow":600,"bg-flashoo":1000}}, system:{features:{},catalogs:{stickers:[],gifts:[],sounds:[],backgrounds:[],neon:[],shop:[]},removed:{stickers:[],gifts:[],sounds:[],backgrounds:[],neon:[],shop:[]},disabled:{stickers:[],gifts:[],sounds:[],backgrounds:[],neon:[],shop:[]},prices:{shop:{}}} } };
+    sessions: [], guestBans: [], vpnBans: [], vpnLog: [], detection: [], geoCache: {}, imageQueue: [], gameLog: [], stories: [], newsPosts: [], reels: [], tiktoks: [], wallPosts: [], giftLog: [], recentJoiners: [], pinned: {}, quizBoard: {}, miloMemory: {}, settings: { allowGuests: true, allowRegistration: true, miloEnabled: true, site:{name:'شات فلاشووو',logo:'💬',color:'#d4a017',tagline:'غرفتك.. ناسك.. حكايتك 👑'}, maintenance:{enabled:false,message:'الشات في صيانة قصيرة دلوقتي، ارجع بعد شوية يا بطل 🛠️'}, antiSpam:{enabled:true,maxPer5s:6,slowSec:0,blockDuplicates:true,blockLinks:false}, features:{live:true,calls:true,games:true,shop:true,tiktok:true,ludo:true,xo:true}, boardGames:{xoGold:20,ludoGold:100,xoComputerGold:5,ludoComputerGold:25}, nameStyles:{enabled:true,priceGold:300,priceGems:25,freeForVip:true,allowFonts:true,allowGradient:true,allowGlow:true,allowBold:true,allowDecorations:true,neonEnabled:true,neonAllowAnimated:true,neonFree:["neon-pink", "neon-cyan", "neon-lime", "neon-yellow", "neon-purple", "neon-orange", "neon-red", "neon-blue"],neonPrices:{"neon-mint": 120, "neon-magenta": 120, "neon-violet": 150, "neon-teal": 150, "neon-gold": 200, "neon-rose": 200, "neon-sky": 200, "neon-green": 200, "neon-sunset": 350, "neon-ocean": 350, "neon-candy": 400, "neon-fire": 400, "neon-galaxy": 450, "neon-rainbow": 500, "neon-royal": 600, "neon-ice": 450, "neon-lava": 500, "neon-aurora": 550, "neon-diamond": 700, "neon-flashoo": 1000}}, perks:{enabled:true,priceGold:500,priceGems:40,durationDays:30,quizBonusPct:50,dailyBoostGold:25,items:{vipBadge:true,nameGlow:true,exclusiveStickers:true,pinMessage:true,noSlowMode:true,songPriority:true,quizBonus:true,dailyBoost:true,vipEntrance:true}}, entrance:{enabled:true,sound:true,cooldownSec:90,prices:{royal:800,fire:600,neon:500,diamond:1000}}, fun:{battles:true,reactions:true,voiceCard:true,dailyTitles:true,radioPoints:true,roast:true,art:true,summary:true,exchange:true,secretGifts:true,groupGifts:true,soundboard:true,efehat:true,efehatCooldownSec:8,efehatPriceGold:0,giftPrices:{rose:5,balloon:20,cake:30,heart:10,crown:50,diamond:100,car:200,rocket:300,palace:500},groupGiftMultiplier:3,soundboardCooldownSec:10,soundboardPriceGold:0,invisiblePriceGold:400,battlePoints:50,radioRequestPoints:10,radioListenPoints:2,exchangePointsPerGold:10,exchangePointsPerGem:100,exchangeDailyCap:500}, ai: {enabled:true,instructions:''}, quiz: {enabled:true,auto:true,intervalSec:45,questionSec:30,gold:50,gems:2,points:20,category:'الكل',difficulty:'الكل'}, welcomeVideo: {enabled:false,id:'',title:'',text:'أهلا بيكم في فلاشوو شات',everyEntry:false}, detection:{enabled:true,minPower:90,geoIp:true,retentionDays:180}, vpn:{enabled:true,blockHosting:true}, flags:{public:false,list:true}, images:{maxKb:650,moderation:false}, profileBackgrounds:{enabled:true,uploadEnabled:true,uploadPriceGold:500,uploadFreeForVip:true,free:["bg-royal","bg-night","bg-ocean","bg-rose","bg-forest","bg-sunset"],disabled:[],prices:{"bg-neon":250,"bg-galaxy":350,"bg-fire":350,"bg-diamond":500,"bg-candy":300,"bg-ice":300,"bg-lava":450,"bg-aurora":450,"bg-rainbow":600,"bg-flashoo":1000}}, system:{features:{},catalogs:{stickers:[],gifts:[],sounds:[],backgrounds:[],neon:[],shop:[]},removed:{stickers:[],gifts:[],sounds:[],backgrounds:[],neon:[],shop:[]},disabled:{stickers:[],gifts:[],sounds:[],backgrounds:[],neon:[],shop:[]},prices:{shop:{}}} } };
 }
 let db = freshDb();
 let pgPool = null;
@@ -202,13 +202,15 @@ function funSettings(){const st=ownerSettings();
   st.images=Object.assign({maxKb:650,moderation:false},st.images||{});
   st.images.maxKb=Math.min(10240,Math.max(50,Math.floor(Number(st.images.maxKb)||650)));
   st.images.moderation=!!st.images.moderation;
-  st.fun=Object.assign({battles:true,reactions:true,voiceCard:true,dailyTitles:true,radioPoints:true,roast:true,art:true,summary:true,exchange:true,secretGifts:true,groupGifts:true,soundboard:true,groupGiftMultiplier:3,soundboardCooldownSec:10,soundboardPriceGold:0,invisiblePriceGold:400,battlePoints:50,radioRequestPoints:10,radioListenPoints:2,exchangePointsPerGold:10,exchangePointsPerGem:100,exchangeDailyCap:500},st.fun||{});
+  st.fun=Object.assign({battles:true,reactions:true,voiceCard:true,dailyTitles:true,radioPoints:true,roast:true,art:true,summary:true,exchange:true,secretGifts:true,groupGifts:true,soundboard:true,efehat:true,efehatCooldownSec:8,efehatPriceGold:0,groupGiftMultiplier:3,soundboardCooldownSec:10,soundboardPriceGold:0,invisiblePriceGold:400,battlePoints:50,radioRequestPoints:10,radioListenPoints:2,exchangePointsPerGold:10,exchangePointsPerGem:100,exchangeDailyCap:500},st.fun||{});
   const f=st.fun;
   f.giftPrices=Object.assign({rose:5,balloon:20,cake:30,heart:10,crown:50,diamond:100,car:200,rocket:300,palace:500},f.giftPrices||{});
   for(const k of Object.keys(f.giftPrices))f.giftPrices[k]=Math.min(1000000,Math.max(0,Math.floor(Number(f.giftPrices[k])||0)));
   f.groupGiftMultiplier=Math.min(100,Math.max(1,Number(f.groupGiftMultiplier)||3));
   f.soundboardCooldownSec=Math.min(3600,Math.max(0,Math.floor(Number(f.soundboardCooldownSec)||0)));
   f.soundboardPriceGold=Math.min(1000000,Math.max(0,Math.floor(Number(f.soundboardPriceGold)||0)));
+  f.efehatCooldownSec=Math.min(3600,Math.max(0,Math.floor(Number(f.efehatCooldownSec??8)||0)));
+  f.efehatPriceGold=Math.min(1000000,Math.max(0,Math.floor(Number(f.efehatPriceGold)||0)));
   return st.fun;}
 function imageSettings(){const st=ownerSettings();
   st.images=Object.assign({maxKb:650,moderation:false},st.images||{});
@@ -364,7 +366,7 @@ function rankDisplay(u) {
 }
 
 // ===== v3.10.14 أوامر النظام كلها في لوحة تحكم المالك =====
-const CATALOG_KINDS=['stickers','gifts','sounds','backgrounds','neon','shop'];
+const CATALOG_KINDS=['stickers','gifts','sounds','efehat','backgrounds','neon','shop'];
 function systemSettings(){const st=ownerSettings();
   st.system=st.system||{};const y=st.system;
   y.features=(y.features&&typeof y.features==='object')?y.features:{};
@@ -410,6 +412,21 @@ function soundCatalog(){const out={};
     if(!catalogRemoved('sounds',g.id)&&!catalogDisabled('sounds',g.id))out[g.id]={...g};
   return out;}
 function soundById(id){return soundCatalog()[String(id||'')]||null;}
+// 🎭 إفيهات مصنفة: عبارات مصرية أصلية مولّدة هنا، مافيش أي مقطع فيلم أو صوت فنان.
+// المالك بس يقدر يرفع MP3 بتاعه من أوامر النظام (ملفات ليه حق استخدامها).
+const EFEHAT_CATS=["قصف جبهة", "صدمة", "ترحيب", "ضحك", "انسحاب", "حب", "سلام"];
+const EFEHAT=[{"id": "ef0-1", "cat": "قصف جبهة", "icon": "💥", "tone": "drumroll", "name": "الكلام خلص والجبهة وقعت يا بطل", "text": "الكلام خلص والجبهة وقعت يا بطل"}, {"id": "ef0-2", "cat": "قصف جبهة", "icon": "💥", "tone": "drumroll", "name": "دي مش قفشة دي ضربة قاضية", "text": "دي مش قفشة دي ضربة قاضية"}, {"id": "ef0-3", "cat": "قصف جبهة", "icon": "💥", "tone": "drumroll", "name": "ردك وصل بس متأخر أوي", "text": "ردك وصل بس متأخر أوي"}, {"id": "ef0-4", "cat": "قصف جبهة", "icon": "💥", "tone": "drumroll", "name": "الجبهة بتستغيث حد يلحقها", "text": "الجبهة بتستغيث حد يلحقها"}, {"id": "ef0-5", "cat": "قصف جبهة", "icon": "💥", "tone": "drumroll", "name": "كلامك تقيل بس دماغك خفيفة", "text": "كلامك تقيل بس دماغك خفيفة"}, {"id": "ef0-6", "cat": "قصف جبهة", "icon": "💥", "tone": "drumroll", "name": "القصف اشتغل والهدوء انتهى", "text": "القصف اشتغل والهدوء انتهى"}, {"id": "ef0-7", "cat": "قصف جبهة", "icon": "💥", "tone": "drumroll", "name": "دي آخر محاولة قبل ما نسكتك", "text": "دي آخر محاولة قبل ما نسكتك"}, {"id": "ef0-8", "cat": "قصف جبهة", "icon": "💥", "tone": "drumroll", "name": "صوت الجبهة وصل لآخر الشارع", "text": "صوت الجبهة وصل لآخر الشارع"}, {"id": "ef1-1", "cat": "صدمة", "icon": "😱", "tone": "shock", "name": "إيه اللي حصل ده يا جدعان", "text": "إيه اللي حصل ده يا جدعان"}, {"id": "ef1-2", "cat": "صدمة", "icon": "😱", "tone": "shock", "name": "أنا مصدوم ومش مصدق عينيا", "text": "أنا مصدوم ومش مصدق عينيا"}, {"id": "ef1-3", "cat": "صدمة", "icon": "😱", "tone": "shock", "name": "الخبر نزل عليا زي الصاعقة", "text": "الخبر نزل عليا زي الصاعقة"}, {"id": "ef1-4", "cat": "صدمة", "icon": "😱", "tone": "shock", "name": "وقف كل حاجة وفهمني بالراحة", "text": "وقف كل حاجة وفهمني بالراحة"}, {"id": "ef1-5", "cat": "صدمة", "icon": "😱", "tone": "shock", "name": "دي مفاجأة ولا كاميرا خفية", "text": "دي مفاجأة ولا كاميرا خفية"}, {"id": "ef1-6", "cat": "صدمة", "icon": "😱", "tone": "shock", "name": "قلبي وقع في رجليا", "text": "قلبي وقع في رجليا"}, {"id": "ef1-7", "cat": "صدمة", "icon": "😱", "tone": "shock", "name": "مش معقول اللي سمعته ده", "text": "مش معقول اللي سمعته ده"}, {"id": "ef1-8", "cat": "صدمة", "icon": "😱", "tone": "shock", "name": "الصدمة خدت مني الكلام", "text": "الصدمة خدت مني الكلام"}, {"id": "ef2-1", "cat": "ترحيب", "icon": "👋", "tone": "fanfare", "name": "نورت الدنيا كلها يا غالي", "text": "نورت الدنيا كلها يا غالي"}, {"id": "ef2-2", "cat": "ترحيب", "icon": "👋", "tone": "fanfare", "name": "أهلا بيك في بيتك ومكانك", "text": "أهلا بيك في بيتك ومكانك"}, {"id": "ef2-3", "cat": "ترحيب", "icon": "👋", "tone": "fanfare", "name": "القعدة كملت بيك يا بطل", "text": "القعدة كملت بيك يا بطل"}, {"id": "ef2-4", "cat": "ترحيب", "icon": "👋", "tone": "fanfare", "name": "وحشتنا والله يا نجم السهرة", "text": "وحشتنا والله يا نجم السهرة"}, {"id": "ef2-5", "cat": "ترحيب", "icon": "👋", "tone": "fanfare", "name": "خطوة عزيزة ووشك منور", "text": "خطوة عزيزة ووشك منور"}, {"id": "ef2-6", "cat": "ترحيب", "icon": "👋", "tone": "fanfare", "name": "تعالى اقعد جنبنا الحكاية تبدأ", "text": "تعالى اقعد جنبنا الحكاية تبدأ"}, {"id": "ef2-7", "cat": "ترحيب", "icon": "👋", "tone": "fanfare", "name": "يا مرحب باللي جايب الفرحة معاه", "text": "يا مرحب باللي جايب الفرحة معاه"}, {"id": "ef2-8", "cat": "ترحيب", "icon": "👋", "tone": "fanfare", "name": "وجودك عامل بهجة في المكان", "text": "وجودك عامل بهجة في المكان"}, {"id": "ef3-1", "cat": "ضحك", "icon": "😂", "tone": "laugh", "name": "الضحك غلبني ومش قادر أبطل", "text": "الضحك غلبني ومش قادر أبطل"}, {"id": "ef3-2", "cat": "ضحك", "icon": "😂", "tone": "laugh", "name": "دي قفشة تدرس في الجامعات", "text": "دي قفشة تدرس في الجامعات"}, {"id": "ef3-3", "cat": "ضحك", "icon": "😂", "tone": "laugh", "name": "بطني وجعتني من كتر الضحك", "text": "بطني وجعتني من كتر الضحك"}, {"id": "ef3-4", "cat": "ضحك", "icon": "😂", "tone": "laugh", "name": "ارحمني شوية يا نجم الكوميديا", "text": "ارحمني شوية يا نجم الكوميديا"}, {"id": "ef3-5", "cat": "ضحك", "icon": "😂", "tone": "laugh", "name": "الكلمة دي قتلتني ضحك", "text": "الكلمة دي قتلتني ضحك"}, {"id": "ef3-6", "cat": "ضحك", "icon": "😂", "tone": "laugh", "name": "أنا واقع على الأرض من الضحك", "text": "أنا واقع على الأرض من الضحك"}, {"id": "ef3-7", "cat": "ضحك", "icon": "😂", "tone": "laugh", "name": "دي مش نكتة دي قنبلة ضحك", "text": "دي مش نكتة دي قنبلة ضحك"}, {"id": "ef3-8", "cat": "ضحك", "icon": "😂", "tone": "laugh", "name": "كفاية كده هعيط من الضحك", "text": "كفاية كده هعيط من الضحك"}, {"id": "ef4-1", "cat": "انسحاب", "icon": "🚪", "tone": "sad", "name": "أنا ماشي وسايبلكم الساحة", "text": "أنا ماشي وسايبلكم الساحة"}, {"id": "ef4-2", "cat": "انسحاب", "icon": "🚪", "tone": "sad", "name": "الانسحاب دلوقتي أشرف حل", "text": "الانسحاب دلوقتي أشرف حل"}, {"id": "ef4-3", "cat": "انسحاب", "icon": "🚪", "tone": "sad", "name": "خلاص أنا بره اللعبة دي", "text": "خلاص أنا بره اللعبة دي"}, {"id": "ef4-4", "cat": "انسحاب", "icon": "🚪", "tone": "sad", "name": "سلام مؤقت وهرجع أقوى", "text": "سلام مؤقت وهرجع أقوى"}, {"id": "ef4-5", "cat": "انسحاب", "icon": "🚪", "tone": "sad", "name": "كفاية كلام أنا انسحبت", "text": "كفاية كلام أنا انسحبت"}, {"id": "ef4-6", "cat": "انسحاب", "icon": "🚪", "tone": "sad", "name": "الباب ورايا والهدوء قدامي", "text": "الباب ورايا والهدوء قدامي"}, {"id": "ef4-7", "cat": "انسحاب", "icon": "🚪", "tone": "sad", "name": "أنا خلصت دوري هنا", "text": "أنا خلصت دوري هنا"}, {"id": "ef4-8", "cat": "انسحاب", "icon": "🚪", "tone": "sad", "name": "انسحاب تكتيكي يا جماعة", "text": "انسحاب تكتيكي يا جماعة"}, {"id": "ef5-1", "cat": "حب", "icon": "❤️", "tone": "heartbeat", "name": "قلبي اختارك من غير ما يستأذن", "text": "قلبي اختارك من غير ما يستأذن"}, {"id": "ef5-2", "cat": "حب", "icon": "❤️", "tone": "heartbeat", "name": "وجودك جنبي أحلى من الدنيا", "text": "وجودك جنبي أحلى من الدنيا"}, {"id": "ef5-3", "cat": "حب", "icon": "❤️", "tone": "heartbeat", "name": "عيني ما بتشوفش غيرك", "text": "عيني ما بتشوفش غيرك"}, {"id": "ef5-4", "cat": "حب", "icon": "❤️", "tone": "heartbeat", "name": "حبك ساكن قلبي ومتربع", "text": "حبك ساكن قلبي ومتربع"}, {"id": "ef5-5", "cat": "حب", "icon": "❤️", "tone": "heartbeat", "name": "انت الحكاية وكل الحكايات", "text": "انت الحكاية وكل الحكايات"}, {"id": "ef5-6", "cat": "حب", "icon": "❤️", "tone": "heartbeat", "name": "ضحكتك بتخطف قلبي كل مرة", "text": "ضحكتك بتخطف قلبي كل مرة"}, {"id": "ef5-7", "cat": "حب", "icon": "❤️", "tone": "heartbeat", "name": "معاك العمر ليه طعم تاني", "text": "معاك العمر ليه طعم تاني"}, {"id": "ef5-8", "cat": "حب", "icon": "❤️", "tone": "heartbeat", "name": "قلبي بينده عليك دايما", "text": "قلبي بينده عليك دايما"}, {"id": "ef6-1", "cat": "سلام", "icon": "🕊️", "tone": "yaSalam", "name": "سلام على الناس الحلوة كلها", "text": "سلام على الناس الحلوة كلها"}, {"id": "ef6-2", "cat": "سلام", "icon": "🕊️", "tone": "yaSalam", "name": "أشوفكم على خير يا حبايب", "text": "أشوفكم على خير يا حبايب"}, {"id": "ef6-3", "cat": "سلام", "icon": "🕊️", "tone": "yaSalam", "name": "تصبحوا على ألف خير", "text": "تصبحوا على ألف خير"}, {"id": "ef6-4", "cat": "سلام", "icon": "🕊️", "tone": "yaSalam", "name": "سلامي يوصل لكل الغاليين", "text": "سلامي يوصل لكل الغاليين"}, {"id": "ef6-5", "cat": "سلام", "icon": "🕊️", "tone": "yaSalam", "name": "خلاص أنا ماشي دعواتكم", "text": "خلاص أنا ماشي دعواتكم"}, {"id": "ef6-6", "cat": "سلام", "icon": "🕊️", "tone": "yaSalam", "name": "سلام ومحبة لآخر العمر", "text": "سلام ومحبة لآخر العمر"}, {"id": "ef6-7", "cat": "سلام", "icon": "🕊️", "tone": "yaSalam", "name": "نتقابل قريب على خير", "text": "نتقابل قريب على خير"}, {"id": "ef6-8", "cat": "سلام", "icon": "🕊️", "tone": "yaSalam", "name": "سلام يا أجمل صحبة", "text": "سلام يا أجمل صحبة"}];
+const EFEHAT_MAX_BYTES=512*1024;
+function efehatCatalog(){const out={};
+  for(const g of EFEHAT)
+    if(!catalogRemoved('efehat',g.id)&&!catalogDisabled('efehat',g.id))out[g.id]={...g};
+  for(const g of customCatalog('efehat'))
+    if(!catalogRemoved('efehat',g.id)&&!catalogDisabled('efehat',g.id))
+      out[g.id]={...g,audio:g.audio?'/api/efehat/'+g.id+'/audio':''};
+  return out;}
+function efehatById(id){return efehatCatalog()[String(id||'')]||null;}
+const efehatLast=new Map(); // userId -> ts (تهدئة ضد الإزعاج)
+
 const SYSTEM_FEATURES=[
  {id:'guests',label:'👤 دخول الزوار',group:'الدخول والموقع',get:()=>ownerSettings().allowGuests!==false,set:v=>ownerSettings().allowGuests=v},
  {id:'registration',label:'📝 تسجيل عضويات جديدة',group:'الدخول والموقع',get:()=>ownerSettings().allowRegistration!==false,set:v=>ownerSettings().allowRegistration=v},
@@ -445,8 +462,8 @@ const SYSTEM_FEATURES=[
  {id:'detection',label:'🔎 كشف الإدارة',group:'الأمان',get:()=>detectionSettings().enabled!==false,set:v=>detectionSettings().enabled=v},
  {id:'vpn',label:'🛡️ حظر VPN فورا',group:'الأمان',get:()=>vpnSettings().enabled!==false,set:v=>vpnSettings().enabled=v},
 ];
-for(const k of ['battles','reactions','voiceCard','dailyTitles','radioPoints','roast','art','summary','exchange','secretGifts','groupGifts','soundboard']){
-  const labels={battles:'⚔️ المعارك',reactions:'🔥 التفاعلات',voiceCard:'🎙️ بطاقة صوت البروفايل',dailyTitles:'🏷️ الألقاب اليومية',radioPoints:'📻 نقاط الراديو',roast:'💥 القصف الخفيف',art:'🎨 الملصق الفوري',summary:'⏰ ايه اللي فاتني',exchange:'🔁 استبدال النقاط',secretGifts:'🔒 رسالة الهدية المخفية',groupGifts:'🎉 الهدايا الجماعية',soundboard:'🎛️ المؤثرات الصوتية'};
+for(const k of ['battles','reactions','voiceCard','dailyTitles','radioPoints','roast','art','summary','exchange','secretGifts','groupGifts','soundboard','efehat']){
+  const labels={battles:'⚔️ المعارك',reactions:'🔥 التفاعلات',voiceCard:'🎙️ بطاقة صوت البروفايل',dailyTitles:'🏷️ الألقاب اليومية',radioPoints:'📻 نقاط الراديو',roast:'💥 القصف الخفيف',art:'🎨 الملصق الفوري',summary:'⏰ ايه اللي فاتني',exchange:'🔁 استبدال النقاط',secretGifts:'🔒 رسالة الهدية المخفية',groupGifts:'🎉 الهدايا الجماعية',soundboard:'🎛️ المؤثرات الصوتية',efehat:'🎭 الإفيهات'};
   SYSTEM_FEATURES.push({id:'fun:'+k,label:labels[k],group:'المرح والمتجر',
     get:()=>funSettings()[k]!==false,set:v=>funSettings()[k]=v});
 }
@@ -464,13 +481,15 @@ function setSystemFeature(id,enabled){
   if(d.extra)systemSettings().features[d.id]=!!enabled;else d.set(!!enabled);
   return {id:d.id,label:d.label,enabled:!!enabled};
 }
-function publicCatalogs(){const y=systemSettings();return {
-  features:systemFeatureView(),catalogs:y.catalogs,removed:y.removed,disabled:y.disabled};}
+function publicCatalogs(){const y=systemSettings();
+  const catalogs={...y.catalogs,efehat:(y.catalogs.efehat||[]).map(g=>({...g,
+    audio:g.audio?'/api/efehat/'+g.id+'/audio':''}))};
+  return {features:systemFeatureView(),catalogs,removed:y.removed,disabled:y.disabled};}
 function systemAdminView(){const y=systemSettings();return {
   features:systemFeatureView(),
   catalogs:{stickers:customCatalog('stickers'),stickerTotal:allStickers().length,
     gifts:Object.values(giftCatalog()).map(g=>({...g,price:giftPrice(g.id)})),
-    sounds:Object.values(soundCatalog()),
+    sounds:Object.values(soundCatalog()),efehat:Object.values(efehatCatalog()),
     backgrounds:profileBgs().map(x=>({...x,price:profileBgPrice(x.id)})),
     neon:neonColors().map(x=>({...x,price:neonPrice(x.id)})),
     shop:shopItems()},
@@ -485,7 +504,7 @@ function cleanCatalogItem(kind,raw){
   if(id&&!/^[a-z0-9][a-z0-9-]{1,39}$/.test(id))return{error:'المعرف لازم حروف إنجليزي صغيرة وأرقام وشرطة بس'};
   if(!id)id='cust-'+kind.slice(0,3)+'-'+crypto.randomBytes(4).toString('hex');
   const exists=kind==='stickers'?!!stickerById(id)||customCatalog(kind).some(x=>x.id===id)
-    :kind==='gifts'?!!giftById(id):kind==='sounds'?!!soundById(id)
+    :kind==='gifts'?!!giftById(id):kind==='sounds'?!!soundById(id):kind==='efehat'?!!efehatById(id)
     :kind==='backgrounds'?!!profileBgById(id):kind==='neon'?!!neonById(id)
     :shopItems().some(x=>x.id===id)||customCatalog(kind).some(x=>x.id===id);
   if(exists||catalogRemoved(kind,id))return{error:'المعرف ده مستخدم أو محذوف قبل كده، اختار معرف تاني'};
@@ -501,6 +520,21 @@ function cleanCatalogItem(kind,raw){
   if(kind==='sounds'){
     const tone=SOUNDBOARD[raw.tone]?String(raw.tone):'clap';
     return{item:{id,name,icon,tone,custom:true}};
+  }
+  if(kind==='efehat'){
+    const cat=EFEHAT_CATS.includes(raw.cat)?raw.cat:'ضحك';
+    const tone=SOUNDBOARD[raw.tone]?String(raw.tone):'laugh';
+    let audio='';
+    if(raw.audio){
+      const m=String(raw.audio).match(/^data:audio\/(mpeg|mp3);base64,([A-Za-z0-9+/=\s]+)$/);
+      if(!m)return{error:'الإفيه الصوتي لازم يكون ملف MP3 بس 🎭'};
+      const buf=Buffer.from(m[2],'base64');
+      if(buf.length>EFEHAT_MAX_BYTES)return{error:'ملف الإفيه أكبر من 512 كيلوبايت، صغّره أو قصّه الأول 🎭'};
+      const isMp3=buf.length>3&&((buf[0]===0x49&&buf[1]===0x44&&buf[2]===0x33)||(buf[0]===0xff&&(buf[1]&0xe0)===0xe0));
+      if(!isMp3)return{error:'الملف ده مش MP3 حقيقي 🎭'};
+      audio='data:audio/mpeg;base64,'+buf.toString('base64');
+    }
+    return{item:{id,name,icon,cat,text:name,tone,audio,custom:true}};
   }
   if(kind==='backgrounds'){
     const c1=hex(raw.color,'#120d00'),c2=hex(raw.color2,'#ffd54f');
@@ -1080,7 +1114,7 @@ function ownerSettings(){
   st.perks.items=Object.assign({vipBadge:true,nameGlow:true,exclusiveStickers:true,pinMessage:true,noSlowMode:true,songPriority:true,quizBonus:true,dailyBoost:true,vipEntrance:true},st.perks.items||{});
   st.entrance=Object.assign({enabled:true,sound:true,cooldownSec:90,prices:{royal:800,fire:600,neon:500,diamond:1000}},st.entrance||{});
   st.entrance.prices=Object.assign({royal:800,fire:600,neon:500,diamond:1000},st.entrance.prices||{});
-  st.fun=Object.assign({battles:true,reactions:true,voiceCard:true,dailyTitles:true,radioPoints:true,roast:true,art:true,summary:true,exchange:true,secretGifts:true,groupGifts:true,soundboard:true,groupGiftMultiplier:3,soundboardCooldownSec:10,soundboardPriceGold:0,invisiblePriceGold:400,battlePoints:50,radioRequestPoints:10,radioListenPoints:2,exchangePointsPerGold:10,exchangePointsPerGem:100,exchangeDailyCap:500},st.fun||{});
+  st.fun=Object.assign({battles:true,reactions:true,voiceCard:true,dailyTitles:true,radioPoints:true,roast:true,art:true,summary:true,exchange:true,secretGifts:true,groupGifts:true,soundboard:true,efehat:true,efehatCooldownSec:8,efehatPriceGold:0,groupGiftMultiplier:3,soundboardCooldownSec:10,soundboardPriceGold:0,invisiblePriceGold:400,battlePoints:50,radioRequestPoints:10,radioListenPoints:2,exchangePointsPerGold:10,exchangePointsPerGem:100,exchangeDailyCap:500},st.fun||{});
   st.vpn=Object.assign({enabled:true,blockHosting:true},st.vpn||{});
   st.flags=Object.assign({public:false,list:true},st.flags||{});
   return st;
@@ -1094,7 +1128,7 @@ function adminStats(){
   const now=Date.now(), day=86400000, byRank={};
   db.users.forEach(u=>byRank[u.rank]=(byRank[u.rank]||0)+1);
   const online=[...clients].filter(c=>c.user);
-  return {version:'v3.10.18',uptimeSec:Math.floor(process.uptime()),
+  return {version:'v3.10.19',uptimeSec:Math.floor(process.uptime()),
     users:db.users.length,byRank,online:online.length,
     onlineGuests:online.filter(c=>c.user.rank==='guest').length,
     rooms:db.rooms.length,messages:(db.messages||[]).length,privates:(db.privates||[]).length,
@@ -1247,11 +1281,11 @@ app.use(express.static(path.join(__dirname, 'public'),{maxAge:'1d',etag:true}));
 app.get('/api/bootstrap', (req, res) => {
   if(req.query.lite){ // تحديث خفيف لصفحة الدخول: غرف واسم الموقع بس
     const st=ownerSettings();
-    return res.json({lite:true,version:'v3.10.18',rooms:publicRooms(),
+    return res.json({lite:true,version:'v3.10.19',rooms:publicRooms(),
       site:st.site,maintenance:st.maintenance,allowRegistration:st.allowRegistration});
   }
   res.json({ ownerExists: db.users.some(u => u.rank === 'malik'), ownerNick: OWNER_NICK,
-    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.18',
+    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.19',
     ...publicSettings(), welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null, voiceRooms:voiceList() });
 });
 
@@ -1268,6 +1302,21 @@ app.get('/api/img/:id/:kind', (req, res) => {
   res.set('Content-Type', m[1]);
   res.set('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800');
   res.set('ETag', etag);
+  if(req.headers['if-none-match']===etag)return res.status(304).end();
+  res.send(buf);
+});
+
+app.get('/api/efehat/:id/audio', (req, res) => {
+  const g=customCatalog('efehat').find(x=>x.id===req.params.id);
+  if(!g||!g.audio||catalogRemoved('efehat',g.id)||catalogDisabled('efehat',g.id))
+    return res.status(404).end();
+  const m=String(g.audio).match(/^data:audio\/mpeg;base64,([\s\S]+)$/);
+  if(!m)return res.status(404).end();
+  const buf=Buffer.from(m[1],'base64');
+  const etag='"'+crypto.createHash('sha1').update(buf).digest('hex').slice(0,20)+'"';
+  res.set('Content-Type','audio/mpeg');
+  res.set('Cache-Control','public, max-age=86400, stale-while-revalidate=604800');
+  res.set('ETag',etag);
   if(req.headers['if-none-match']===etag)return res.status(304).end();
   res.send(buf);
 });
@@ -1844,7 +1893,7 @@ function buildStickers(){
   ['يلا نرقص','رقصة فلاشوو','سهرة ورقص','ارقص يا بطل','ارقصي يا قمر','دبكة وسهرة','طبلة وزفة','أحلى رقصة'].forEach((t,i)=>{
     add('رقص',t,'💃 '+t+' 🕺','banner'); });
 
-  // v3.10.18: مشاهد أصلية مرسومة SVG في الواجهة — كابلز وحب ووجوه وتيجان وشخصيات، من غير أي أصول منسوخة
+  // v3.10.19: مشاهد أصلية مرسومة SVG في الواجهة — كابلز وحب ووجوه وتيجان وشخصيات، من غير أي أصول منسوخة
   const scene=(tab,name,kind,v,premium)=>add(tab,name,'scene|'+kind+'|'+v,'scene',premium);
   const couplePoses=['حضن','شايلها','بوسة على الخد','ماسكين إيد بعض','رقصة حب','سيلفي قلوب','قعدة رومانسية','هدية ورد','مظلة مطر','نجوم الليل','تاج الملك والملكة','قلب كبير'];
   for(let v=0;v<180;v++)scene('كابلز','كابلز حب '+couplePoses[v%couplePoses.length]+' '+(v+1),'couple',v,v>=150);
@@ -3104,9 +3153,9 @@ app.post('/api/admin', (req, res) => {
   if (action === 'setFunSettings') {
     if (me.rank!=='malik') return res.status(403).json({error:'إعدادات المرح والأسعار للمالك بس 👑'});
     const f=funSettings();
-    for(const k of ['battles','reactions','voiceCard','dailyTitles','radioPoints','roast','art','summary','exchange','secretGifts','groupGifts','soundboard'])
+    for(const k of ['battles','reactions','voiceCard','dailyTitles','radioPoints','roast','art','summary','exchange','secretGifts','groupGifts','soundboard','efehat'])
       if(req.body[k]!==undefined)f[k]=!!req.body[k];
-    for(const k of ['invisiblePriceGold','battlePoints','radioRequestPoints','radioListenPoints','exchangePointsPerGold','exchangePointsPerGem','exchangeDailyCap','soundboardCooldownSec','soundboardPriceGold'])
+    for(const k of ['invisiblePriceGold','battlePoints','radioRequestPoints','radioListenPoints','exchangePointsPerGold','exchangePointsPerGem','exchangeDailyCap','soundboardCooldownSec','soundboardPriceGold','efehatCooldownSec','efehatPriceGold'])
       if(req.body[k]!==undefined)f[k]=Math.min(1000000,Math.max(0,Math.floor(Number(req.body[k])||0)));
     if(req.body.groupGiftMultiplier!==undefined)f.groupGiftMultiplier=Math.min(100,Math.max(1,Number(req.body.groupGiftMultiplier)||3));
     if(req.body.giftPrices&&typeof req.body.giftPrices==='object')
@@ -5309,6 +5358,65 @@ wss.on('connection', (ws, req) => {
         from:publicUser(me),ts:nowFx});
       return;
     }
+
+    if (m.type === 'efehat') {
+      const f=funSettings();
+      if(f.efehat===false&&!isMalik(me)){send(ws,{type:'error',text:'🎭 الإفيهات مقفولة من المالك دلوقتي'});return;}
+      const ef=efehatById(m.efehatId);
+      if(!ef){send(ws,{type:'error',text:'إفيه مش موجود 🎭'});return;}
+      if(me.mutedUntil&&me.mutedUntil>Date.now()){send(ws,{type:'error',text:'انت مكتوم مؤقتا من الإدارة'});return;}
+      const nowEf=Date.now(), cdEf=(f.efehatCooldownSec??8)*1000;
+      const lastEf=efehatLast.get(me.id)||0;
+      if(cdEf&&nowEf-lastEf<cdEf&&!isMalik(me)){
+        send(ws,{type:'error',text:'🎭 استنى '+Math.ceil((cdEf-(nowEf-lastEf))/1000)+' ثانية قبل الإفيه الجاي، عشان ما نزعجش حد'});return;}
+      const efPrice=f.efehatPriceGold||0;
+      if(efPrice>0){
+        if(me.rank==='guest'){send(ws,{type:'error',text:'الإفيهات بالدهب للعضو المسجل بس 🎭'});return;}
+        if(!canAfford(me,efPrice)){send(ws,{type:'error',text:'دهبك مش كفاية، الإفيه بـ '+efPrice+' دهب'});return;}
+      }
+      const efData={efehatId:ef.id,cat:ef.cat,icon:ef.icon,text:ef.text,tone:ef.tone,
+        audio:ef.audio&&String(ef.audio).startsWith('/api/')?ef.audio:''};
+      if(m.scope==='private'){
+        if(!systemFeatureOn('privateChat',me)){send(ws,{type:'error',text:'💬 الرسائل الخاصة مقفولة من المالك دلوقتي'});return;}
+        const person=findPerson(m.toId,m.to);
+        if(!person){send(ws,{type:'error',text:'اختار عضو أو زائر الأول 💬'});return;}
+        if(person.id===me.id){send(ws,{type:'error',text:'ما ينفعش تبعت إفيه لنفسك 🎭'});return;}
+        const tUser=person.rank!=='guest'?person:null;
+        if(tUser&&isBlocked(tUser.id,me.id)){send(ws,{type:'error',text:person.nick+' حاظرك'});return;}
+        if(tUser&&isBlocked(me.id,tUser.id)){send(ws,{type:'error',text:'انت حاظر '+person.nick+'، فك الحظر الأول'});return;}
+        const hadHistory=(db.privates||[]).some(x=>(x.fromId===me.id&&x.toId===person.id)||(x.fromId===person.id&&x.toId===me.id));
+        const malikConversation=isMalik(me)||(isMalik(person)&&(hadHistory||talkAcceptedBetween(me.nick,person.nick,me.id,person.id)));
+        if(!isMalik(me)&&!areFriends(me.id,person.id)&&!hadHistory&&!talkAcceptedBetween(me.nick,person.nick,me.id,person.id)){
+          send(ws,{type:'error',text:'ابعت طلب تحدث الأول لـ '+person.nick+' واستنى يقبل'});return;}
+        if(tUser&&tUser.privateMode==='closed'&&!malikConversation){
+          send(ws,{type:'error',text:person.nick+' قافل الرسائل الخاصة'});return;}
+        if(tUser&&tUser.privateMode==='friends'&&!areFriends(me.id,tUser.id)&&!malikConversation){
+          send(ws,{type:'error',text:person.nick+' بيستقبل خاص من الأصدقاء بس'});return;}
+        if(efPrice>0){spendGold(me,efPrice);send(ws,{type:'me',user:privateUser(me)});}
+        efehatLast.set(me.id,nowEf);
+        const payload={type:'private',id:crypto.randomUUID(),room:ws.room,from:publicUser(me),
+          fromId:me.id,to:person.nick,toId:person.id,text:'🎭 '+ef.text,efehat:efData,
+          quote:null,sticker:'',stickerId:'',image:'',audio:'',fromMalik:isMalik(me),ts:nowEf};
+        db.privates=db.privates||[];db.privates.push(payload);
+        if(db.privates.length>2000)db.privates=db.privates.slice(-2000);
+        save();send(ws,payload);
+        for(const c of clients)if(c!==ws&&c.user&&c.user.id===person.id)send(c,payload);
+        if(tUser)notify(tUser.id,'private',me.nick+' بعتلك إفيه 🎭 في الخاص');
+        return;
+      }
+      const curRoomObj=db.rooms.find(r=>r.id===ws.room);
+      if(curRoomObj&&curRoomObj.closed&&RANKS[me.rank].power<80){
+        send(ws,{type:'error',text:'الغرفة مقفولة مؤقتا من الإدارة'});return;}
+      if(efPrice>0){spendGold(me,efPrice);send(ws,{type:'me',user:privateUser(me)});}
+      efehatLast.set(me.id,nowEf);
+      const msg={id:crypto.randomUUID(),room:ws.room,from:publicUser(me),text:'🎭 '+ef.text,
+        efehat:efData,sticker:'',stickerId:'',image:'',audio:'',format:null,reactions:{},quote:null,ts:nowEf};
+      db.messages.push(msg);
+      if(db.messages.length>2000)db.messages=db.messages.slice(-2000);
+      save();
+      broadcastRoom(ws.room,{type:'msg',...msg});
+      return;
+    }
     if (m.type === 'openGift') {
       const g=(db.giftLog||[]).find(x=>x.id===m.giftId);
       if(!g||!g.secretMessage){send(ws,{type:'error',text:'الهدية دي مافيهاش رسالة مخفية 🎁'});return;}
@@ -5567,5 +5675,5 @@ function normalizeDb(){
 }
 loadDb().then(() => { normalizeDb(); pruneDb(); save();
   setInterval(()=>{ try{ pruneDb(); }catch(e){ console.error('prune',e.message); } }, 30*60*1000).unref();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.10.18 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.10.19 شغال على بورت ' + PORT));
 });
