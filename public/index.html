@@ -849,6 +849,18 @@ body.dark #privateList .row:nth-child(even){background:#242424}
 .stkLove{animation:heartbeat .95s infinite}
 .stkDance{animation:danceSway .7s infinite}
 .stkDance2{animation:danceSpin .9s infinite}
+/* v3.10.18 مشاهد SVG أصلية خفيفة */
+#stickerGrid .stkWrap{content-visibility:auto;contain-intrinsic-size:44px}
+.sceneStk{width:40px;height:40px;display:inline-block;vertical-align:middle}
+.sceneStk svg{width:100%;height:100%;overflow:visible}
+.stickerScene{width:92px;height:92px}
+.stickerScene svg{width:100%;height:100%;overflow:visible}
+.sceneBob{animation:sceneBob 1.15s ease-in-out infinite;transform-origin:50% 85%}
+.sceneSway{animation:danceSway 1.3s ease-in-out infinite;transform-origin:50% 85%}
+.scenePulse{animation:heartbeat 1s ease-in-out infinite;transform-origin:50% 55%}
+@keyframes sceneBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@media(prefers-reduced-motion:reduce){.sceneBob,.sceneSway,.scenePulse{animation:none!important}}
+
 .sticker{font-size:calc(var(--stk-size,44px)*.78);line-height:1.15;filter:saturate(1.35) contrast(1.08) drop-shadow(1px 1px 0 #0003);image-rendering:pixelated}
 .msgBanner{font-size:clamp(20px,6vw,28px)}
 @media(max-width:380px){#stickerGrid{grid-template-columns:repeat(8,minmax(0,1fr))}#stkTabs button{width:47px;height:46px}#stkTabs svg{width:37px;height:37px}}
@@ -1317,7 +1329,7 @@ body.dark .missedPrivateLock{color:#ffd54f}
   <div class="stkTools">
     <button id="stkRecentBtn" onclick="stkGo('الأخيرة')" title="الأخيرة">🕐</button>
     <button id="stkFavBtn" onclick="stkGo('المفضلة')" title="المفضلة">⭐</button>
-    <input type="text" id="stkSearch" placeholder="🔎 ابحث: قلب، رقص، سلام.." oninput="renderStickers()">
+    <input type="text" id="stkSearch" placeholder="🔎 ابحث: كابلز، حب، وجه، تاج، رقص.." oninput="renderStickers()">
     <span id="stkPreview" title="معاينة الحجم">😀</span>
     <select id="stkSize" onchange="setStkSize(this.value)" title="حجم الإيموجي في الرسالة">
       <option value="38">عادي</option><option value="54">كبير</option><option value="76">عملاق</option></select>
@@ -2423,7 +2435,7 @@ function playYtIn(el,id){
   el.innerHTML=`<iframe class="yt" style="width:100%" src="https://www.youtube-nocookie.com/embed/${esc(id)}?autoplay=1&rel=0&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
   <div style="margin-top:6px"><a href="https://www.youtube.com/watch?v=${esc(id)}" target="_blank" rel="noopener">لو ما اشتغلش هنا افتحه في يوتيوب ↗</a></div>`;
 }
-/* v3.10.17: رابط الصورة/GIF يظهر صورة بس، الرابط نفسه ما يظهرش */
+/* v3.10.18: رابط الصورة/GIF يظهر صورة بس، الرابط نفسه ما يظهرش */
 const IMG_URL_RE=/https?:\/\/[^\s<>"']+?\.(?:gif|png|jpe?g|webp|avif)(?:\?[^\s<>"']*)?/gi;
 function cleanImgUrl(u){
   u=String(u||'').replace(/[)\].,!?؛،]+$/,'');
@@ -2740,14 +2752,65 @@ const STK_TABS=[
  {id:'تيجان',label:'تيجان',svg:'<svg viewBox="0 0 48 48"><path d="M6 36l3-20 9 8 6-14 6 14 9-8 3 20z" fill="#ffd54f" stroke="#c49000" stroke-width="2" stroke-linejoin="round"/><rect x="6" y="36" width="36" height="6" rx="2" fill="#ffb300" stroke="#c49000" stroke-width="1.6"/><circle cx="24" cy="30" r="3.6" fill="#e53935"/><circle cx="13" cy="32" r="2.6" fill="#26a69a"/><circle cx="35" cy="32" r="2.6" fill="#5e35b1"/><circle cx="9" cy="14" r="3" fill="#4db6ac"/><circle cx="24" cy="8" r="3.2" fill="#4db6ac"/><circle cx="39" cy="14" r="3" fill="#4db6ac"/></svg>'},
  {id:'حب',label:'حب',svg:'<svg viewBox="0 0 48 48"><path d="M24 42S5 29 5 16.5C5 9 10.5 5 16 5c3.8 0 6.8 2 8 4.6C25.2 7 28.2 5 32 5c5.5 0 11 4 11 11.5C43 29 24 42 24 42z" fill="#e53935" stroke="#b71c1c" stroke-width="2"/><ellipse cx="16" cy="14" rx="4.5" ry="3" fill="#fff" opacity=".55" transform="rotate(-24 16 14)"/></svg>'},
  {id:'رقص',label:'رقص',svg:'<svg viewBox="0 0 48 48"><circle cx="27" cy="7" r="4.4" fill="#ffccbc" stroke="#8d5524" stroke-width="1.4"/><path d="M27 12l-3 9 8 4-6 3 3 13-5 1-4-12-7 5-2-4 8-7 1-9z" fill="#e91e63" stroke="#ad1457" stroke-width="1.6" stroke-linejoin="round"/><path d="M25 14L14 7M29 15l9-6" stroke="#8d5524" stroke-width="3" stroke-linecap="round"/><text x="5" y="40" font-size="13" fill="#5e35b1">♪</text><text x="37" y="44" font-size="12" fill="#00897b">♫</text></svg>'},
+ {id:'كابلز',label:'كابلز',svg:'<svg viewBox="0 0 48 48"><circle cx="17" cy="18" r="8" fill="#ffccbc"/><circle cx="32" cy="18" r="8" fill="#ffe0b2"/><path d="M9 42c1-9 5-13 8-13s7 4 8 13z" fill="#26a69a"/><path d="M24 42c1-9 5-13 8-13s7 4 8 13z" fill="#e91e63"/><path d="M24 13c-2-4-9-3-9 2 0 4 5 6 9 9 4-3 9-5 9-9 0-5-7-6-9-2z" fill="#e53935"/></svg>'},
+ {id:'شخصيات',label:'شخصيات وتيجان',svg:'<svg viewBox="0 0 48 48"><path d="M12 18l3-10 6 6 3-9 3 9 6-6 3 10z" fill="#ffd54f" stroke="#c49000" stroke-width="2"/><circle cx="24" cy="31" r="13" fill="#fff3e0" stroke="#8d5524" stroke-width="2"/><circle cx="19" cy="30" r="1.8" fill="#333"/><circle cx="29" cy="30" r="1.8" fill="#333"/><path d="M19 36q5 4 10 0" fill="none" stroke="#333" stroke-width="2" stroke-linecap="round"/></svg>'},
 ];
 function stkGo(t){stkTab=t;renderStickers()}
 function openStickers(priv){
   const sh=$('stickerSheet');
   if(sh.classList.contains('open')&&window._stkPrivate===!!priv){toggleSheet('stickerSheet',false);return}
   window._stkPrivate=!!priv;sh.classList.toggle('forPrivate',!!priv);toggleSheet('stickerSheet',true);renderStickers()}
+
+function sceneHtml(content,anim,large){
+  const parts=String(content||'').split('|'); if(parts[0]!=='scene')return '';
+  const kind=parts[1]||'face', v=Math.abs(parseInt(parts[2],10)||0);
+  const skins=['#ffd7ba','#f2b98a','#c68642','#8d5524','#ffe0bd','#e8b08a'];
+  const hairs=['#263238','#5d4037','#8e24aa','#ef6c00','#1565c0','#c2185b','#2e7d32','#f9a825'];
+  const clothes=['#e91e63','#00acc1','#7b1fa2','#fb8c00','#43a047','#1e88e5','#d81b60','#00897b'];
+  const bg=['#fff1f2','#e0f2fe','#fef3c7','#ede9fe','#dcfce7','#ffe4e6'];
+  const sk=skins[v%skins.length], sk2=skins[(v+2)%skins.length], hr=hairs[v%hairs.length], hr2=hairs[(v+3)%hairs.length];
+  const c1=clothes[v%clothes.length], c2=clothes[(v+4)%clothes.length], b=bg[v%bg.length], pose=v%12;
+  const heart=(x,y,s,col)=>`<path transform="translate(${x} ${y}) scale(${s})" d="M0 3C-1 0-6-1-6 2c0 3 3 4 6 7 3-3 6-4 6-7 0-3-5-2-6-1z" fill="${col||'#e53935'}"/>`;
+  const crown=(x,y,s)=>`<path transform="translate(${x} ${y}) scale(${s})" d="M-8 4l2-9 5 5 3-8 3 8 5-5 2 9z" fill="#ffd54f" stroke="#c49000" stroke-width="1.2"/><rect x="${x-8*s}" y="${y+4*s}" width="${16*s}" height="${3*s}" rx="1" fill="#ffb300"/>`;
+  const face=(x,y,r,skin,hair,girl,expr)=>{
+    const eyes=expr%4===1?`<path d="M${x-r*.42} ${y-r*.08}q${r*.16} ${-r*.18} ${r*.32} 0M${x+r*.1} ${y-r*.08}q${r*.16} ${-r*.18} ${r*.32} 0" stroke="#263238" stroke-width="1.7" fill="none" stroke-linecap="round"/>`
+      :`<circle cx="${x-r*.32}" cy="${y-r*.08}" r="${r*.11}" fill="#263238"/><circle cx="${x+r*.32}" cy="${y-r*.08}" r="${r*.11}" fill="#263238"/>`;
+    const mouth=expr%4===2?`<circle cx="${x}" cy="${y+r*.34}" r="${r*.16}" fill="#ad1457"/>`:`<path d="M${x-r*.28} ${y+r*.28}q${r*.28} ${r*.28} ${r*.56} 0" stroke="#ad1457" stroke-width="1.8" fill="none" stroke-linecap="round"/>`;
+    const hairShape=girl?`<path d="M${x-r} ${y+r*.75}c-${r*.25}-${r*1.25} ${r*.25}-${r*1.55} ${r}-${r*1.55}s${r*1.25} ${r*.3} ${r} ${r*1.55}c-${r*.45}-${r*.35}-${r*.55}-${r*.8}-${r}-${r*.85}s-${r*.55} ${r*.5}-${r} ${r*.85}z" fill="${hair}"/>`
+      :`<path d="M${x-r*.92} ${y-r*.35}c0-${r*.85} ${r*.5}-${r*1.15} ${r*.92}-${r*1.1} ${r*.65} .05 ${r*.95} ${r*.45} ${r*.92} ${r*1.1}c-${r*.35}-${r*.42}-${r*.75}-${r*.55}-${r*.92}-${r*.5}c-${r*.3} .1-${r*.62} .28-${r*.92} .5z" fill="${hair}"/>`;
+    return `<circle cx="${x}" cy="${y}" r="${r}" fill="${skin}"/>${hairShape}${eyes}${mouth}<circle cx="${x-r*.58}" cy="${y+r*.22}" r="${r*.18}" fill="#ff8a80" opacity=".65"/><circle cx="${x+r*.58}" cy="${y+r*.22}" r="${r*.18}" fill="#ff8a80" opacity=".65"/>`;
+  };
+  let art='';
+  if(kind==='couple'){
+    const lift=pose===1?-5:0, tilt=pose===4?7:pose===2?-5:0;
+    art=`<circle cx="32" cy="32" r="29" fill="${b}"/>${heart(12,10,.75)}${heart(52,8,.6,'#ec407a')}${heart(50,48,.5,'#ab47bc')}
+    <g transform="rotate(${tilt} 32 38)"><path d="M18 58c1-13 5-19 10-19s9 6 10 19z" fill="${c1}"/><path d="M27 58c1-13 5-19 10-19s9 6 10 19z" fill="${c2}"/>
+    ${face(28,27,11,sk,hr,false,v)}${face(40,27+lift,11,sk2,hr2,true,v+1)}
+    <path d="M34 43q4 4 8 1" stroke="${sk}" stroke-width="4" fill="none" stroke-linecap="round"/>
+    ${pose===7?'<circle cx="32" cy="48" r="5" fill="#e53935"/><path d="M32 53v7" stroke="#2e7d32" stroke-width="2"/>':''}
+    ${pose===10?crown(28,12,.65)+crown(40,12,.65):''}${pose===11?heart(32,39,1.15,'#d81b60'):''}</g>`;
+  }else if(kind==='love'){
+    art=`<circle cx="32" cy="32" r="29" fill="${b}"/>${heart(11,12,.55)}${heart(53,14,.5,'#ec407a')}
+    <path d="M32 56S10 42 10 27c0-8 6-13 12-13 5 0 8 2 10 6 2-4 5-6 10-6 6 0 12 5 12 13 0 15-22 29-22 29z" fill="${c1}"/>
+    <circle cx="25" cy="29" r="2.4" fill="#263238"/><circle cx="39" cy="29" r="2.4" fill="#263238"/><path d="M26 37q6 5 12 0" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    <circle cx="20" cy="35" r="3" fill="#ff8a80" opacity=".8"/><circle cx="44" cy="35" r="3" fill="#ff8a80" opacity=".8"/>
+    ${pose%4===0?crown(32,8,.8):pose%4===1?'<circle cx="18" cy="14" r="4" fill="#f48fb1"/><circle cx="46" cy="14" r="4" fill="#ce93d8"/>':pose%4===2?heart(32,45,.8,'#fff'):''}`;
+  }else if(kind==='char'){
+    const ears=pose%4===1?'<path d="M16 22l-3-12 11 7M48 22l3-12-11 7" fill="'+c2+'"/>':pose%4===2?'<ellipse cx="20" cy="13" rx="5" ry="12" fill="'+c2+'"/><ellipse cx="44" cy="13" rx="5" ry="12" fill="'+c2+'"/>':'';
+    art=`<circle cx="32" cy="34" r="27" fill="${b}"/>${ears}<circle cx="32" cy="36" r="19" fill="${sk}"/>
+    <circle cx="25" cy="34" r="2.5" fill="#263238"/><circle cx="39" cy="34" r="2.5" fill="#263238"/>
+    <ellipse cx="32" cy="41" rx="4" ry="3" fill="#f48fb1"/><path d="M27 46q5 4 10 0" stroke="#ad1457" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <circle cx="20" cy="41" r="3.4" fill="#ff8a80" opacity=".7"/><circle cx="44" cy="41" r="3.4" fill="#ff8a80" opacity=".7"/>${crown(32,12,.95)}${heart(52,48,.55)}`;
+  }else{
+    art=`<circle cx="32" cy="32" r="29" fill="${b}"/>${face(32,33,21,['#ffec8b','#ffd7ba','#c8f7dc','#e3d7ff'][v%4],hr,v%3===0,v)}
+    ${pose%5===0?crown(32,7,.85):pose%5===1?heart(51,12,.7):pose%5===2?'<text x="48" y="18" font-size="13" fill="#f9a825">★</text>':''}`;
+  }
+  const cls=anim||(kind==='love'?'scenePulse':kind==='couple'?'sceneSway':'sceneBob');
+  return `<span class="${large?'stickerScene':'sceneStk'} ${cls}" role="img" aria-label="ملصق متحرك"><svg viewBox="0 0 64 64" aria-hidden="true">${art}</svg></span>`;
+}
 function stickerHtml(content){
   const s=String(content||'');
+  if(s.startsWith('scene|'))return sceneHtml(s,'',true);
   if(s.length<=4)return `<span class="sticker">${esc(s)}</span>`;
   let h=0;for(const ch of s)h=(h+ch.codePointAt(0))%4;
   if(s.includes('❤️❤️')||s.includes('🐧'))return `<span class="wideStk">${esc(s)}</span>`;
@@ -2779,7 +2842,7 @@ async function renderStickers(more){
     const locked=st.premium&&!r.premium&&!['malik','owner','super','admin','mod'].includes(me.rank);
     const fav=(r.favStickers||[]).includes(st.id);
     const anim=st.cat==='حب'?'stkLove':st.cat==='رقص'?(idx%2?'stkDance2':'stkDance'):'stkA'+(st.anim??idx%4);
-    const inner=st.type==='banner'?`<span class="bannerStk bn${idx%4}">${esc(st.content)}</span>`
+    const inner=st.type==='scene'?sceneHtml(st.content,anim):st.type==='banner'?`<span class="bannerStk bn${idx%4}">${esc(st.content)}</span>`
       :st.type==='wide'?`<span class="wideStk ${anim}" style="display:inline-block">${esc(st.content)}</span>`
       :`<span class="stk ${anim} ${locked?'locked':''}">${esc(st.content)}${locked?'🔒':''}</span>`;
     const spanCls=st.span==='full'?'spanFull':st.span===4?'span4':st.span===3?'span3':'';
@@ -3630,7 +3693,7 @@ function sysAddForm(kind){
   const tones=[['clap','تصفيق'],['shock','صدمة'],['laugh','ضحكة'],['tabla','طبلة'],['zaghrouta','زغروطة'],['fanfare','سلام ملكي'],['heartbeat','دقة قلب']];
   const extra={
     stickers:`<input id="sys_stickers_content" placeholder="المحتوى إيموجي أو عبارة">
-      <select id="sys_stickers_cat"><option>وجوه</option><option>عربية</option><option>احتفال</option><option>تيجان</option><option>حب</option><option>رقص</option></select>
+      <select id="sys_stickers_cat"><option>وجوه</option><option>عربية</option><option>احتفال</option><option>تيجان</option><option>حب</option><option>رقص</option><option>كابلز</option><option>شخصيات</option></select>
       <label><input type="checkbox" id="sys_stickers_premium"> مميز VIP 👑</label>`,
     gifts:`<input id="sys_gifts_icon" placeholder="الأيقونة 🎁"><input type="number" id="sys_gifts_price" placeholder="السعر دهب">`,
     sounds:`<input id="sys_sounds_icon" placeholder="الأيقونة 🎛️">
