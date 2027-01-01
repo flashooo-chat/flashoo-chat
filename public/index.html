@@ -1507,6 +1507,49 @@ const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},
   del(k){try{localStorage.removeItem(k)}catch(e){}}};
 let pendingRoom='';
 function flagSettingsClient(){return (siteSettings&&siteSettings.flags)||{public:false,list:true}}
+
+/* v3.10.16 تغيير الدولة أو إخفاؤها: اختيار العضو منفصل عن دولة الاتصال في الكشف */
+const COUNTRY_CODES_CLIENT='AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW'.split(' ');
+const COUNTRY_PRIORITY=['EG','SA','SY','PS','IQ','JO','LB','YE','AE','KW','QA','OM','BH','DZ','MA','TN','LY','SD'];
+const COUNTRY_NAME_OVERRIDE={PS:'فلسطين',SA:'السعودية',AE:'الإمارات',GB:'بريطانيا',US:'أمريكا'};
+let _countryNames=null;
+function countryNameClient(code){code=String(code||'').toUpperCase();
+  if(COUNTRY_NAME_OVERRIDE[code])return COUNTRY_NAME_OVERRIDE[code];
+  try{if(!_countryNames)_countryNames=new Intl.DisplayNames(['ar'],{type:'region'});
+    return _countryNames.of(code)||code}catch(e){return code}}
+function flagOfClient(code){code=String(code||'').toUpperCase();
+  return /^[A-Z]{2}$/.test(code)?String.fromCodePoint(...[...code].map(c=>127397+c.charCodeAt(0))):''}
+function countryListClient(){const pri=COUNTRY_PRIORITY.filter(c=>COUNTRY_CODES_CLIENT.includes(c));
+  const rest=COUNTRY_CODES_CLIENT.filter(c=>!pri.includes(c))
+    .sort((a,b)=>countryNameClient(a).localeCompare(countryNameClient(b),'ar'));
+  return [...pri,...rest]}
+function countryOptionsHtml(selected,query){
+  const q=String(query||'').trim().toLowerCase();const sel=String(selected||'AUTO').toUpperCase();
+  let out='';
+  if(!q||'تلقائي من الاتصال auto'.includes(q))
+    out+=`<option value="AUTO" ${sel==='AUTO'?'selected':''}>🌐 تلقائي من الاتصال</option>`;
+  for(const c of countryListClient()){const name=countryNameClient(c);
+    if(q&&!name.toLowerCase().includes(q)&&!c.toLowerCase().includes(q))continue;
+    out+=`<option value="${c}" ${sel===c?'selected':''}>${flagOfClient(c)} ${esc(name)} (${c})</option>`}
+  return out||'<option value="AUTO">🌐 مافيش دولة مطابقة، امسح البحث</option>'}
+function filterCountryPick(searchId,selectId,previewId){
+  const inp=$(searchId),sel=$(selectId);if(!inp||!sel)return;
+  const cur=sel.value||'AUTO';sel.innerHTML=countryOptionsHtml(cur,inp.value);
+  if(![...sel.options].some(o=>o.value===cur)&&sel.options.length)sel.selectedIndex=0;
+  if(previewId)previewCountryPick(selectId,previewId)}
+function previewCountryPick(selectId,previewId,hideId){
+  const sel=$(selectId),box=$(previewId);if(!sel||!box)return;
+  const hide=hideId&&$(hideId)&&$(hideId).checked;
+  if(hide){box.textContent='🙈 دولتك وعلمك مخفيين من العام والقائمة والبروفايل';return}
+  const v=sel.value||'AUTO';
+  box.textContent=v==='AUTO'
+    ?'🌐 هتظهر دولة اتصالك تلقائيا'+(me&&me.detectedCountry?' ('+flagOfClient(me.detectedCountryCode)+' '+me.detectedCountry+')':'')
+    :'هيظهر: '+flagOfClient(v)+' '+countryNameClient(v)}
+async function saveMemberCountry(id){
+  const sel=$('countryPick-'+id),hide=$('countryHide-'+id);if(!sel)return;
+  try{await api('/api/admin',{action:'setMemberCountry',targetId:id,
+    displayCountryCode:sel.value,hideCountry:!!(hide&&hide.checked)});
+    alert('اتحفظت دولة العضو 🌍');openAdmin()}catch(e){alert(e.message)}}
 function publicFlagHtml(u){return flagSettingsClient().public&&u&&u.flag?' <span class="countryFlag" title="علم الدولة">'+esc(u.flag)+'</span>':''}
 function listFlagHtml(u){return flagSettingsClient().list&&u&&u.flag?esc(u.flag):''}
 
@@ -2076,7 +2119,7 @@ function memberMenu(nick,id){
       <div style="position:relative">${avatarHtml(u)}
       <div class="syName ${nickClass(u)}" style="${nickStyleAttr(u)}">${decoratedNick(u)}</div>
       <div class="sySub">${u.age?esc(u.age)+' سنوات · ':''}${gTxt}${esc(u.rankDisplay||'')}</div>
-      <div class="syFlag">${esc(u.flag||'🌐')}</div></div>
+      ${u.flag?`<div class="syFlag">${esc(u.flag)}</div>`:''}</div>
     </div>
     <div class="syRows">
       <button class="syRow" data-nick="${esc(nick)}" data-id="${esc(u.id||'')}" onclick="openProfileView(this.dataset.nick,'about','',this.dataset.id)"><span class="ic">👤</span>عرض الملف الشخصي</button>
@@ -2922,8 +2965,19 @@ async function openAccount(tab){
     '<div class="setGroup">📝 بياناتي</div>'+
     row('📝','نبذة عني',`<input type="text" id="setBio" value="${esc(me.bio||'')}" placeholder="اكتب حاجة عنك">`)+
     row('💬','الحالة',`<input type="text" id="setStatus" value="${esc(me.statusText||'')}" placeholder="متاح للدردشة">`)+
-    row('🌍','الدولة',`<input type="text" id="setCountry" value="${esc(me.country||'')}" placeholder="مصر / السعودية..">`)+
-    row('🏳️','علم الدولة (رمز)',`<input type="text" id="setCountryCode" value="${esc(me.countryCode||'')}" placeholder="EG / SA / SY / PS" maxlength="2" style="text-transform:uppercase">`)+
+    '<div class="setGroup">🌍 دولتي وعلمي — تغيير الدولة أو إخفاؤها</div>'+
+    `<div style="display:grid;gap:8px;padding:4px 0 10px">
+      <input type="search" id="countrySearch" placeholder="🔎 ابحث عن دولتك بالاسم أو الرمز.."
+        oninput="filterCountryPick('countrySearch','setCountryCode','countryPreview')">
+      <select id="setCountryCode" size="6" style="width:100%;padding:8px;border-radius:10px"
+        onchange="previewCountryPick('setCountryCode','countryPreview','setHideCountry')">${countryOptionsHtml(me.displayCountryCode||'AUTO')}</select>
+      <label style="display:flex;gap:8px;align-items:center;font-weight:800">
+        <input type="checkbox" id="setHideCountry" ${me.hideCountry?'checked':''}
+          onchange="previewCountryPick('setCountryCode','countryPreview','setHideCountry')">
+        🙈 إخفاء دولتي وعلمي من العام والقائمة والبروفايل</label>
+      <div id="countryPreview" class="meta" style="font-weight:800"></div>
+      <small class="meta">اختار دولتك بنفسك أو سيبها تلقائي من الاتصال. الإخفاء بيخفي الدولة والعلم عن الأعضاء، ولسه المالك يقدر يظهر أو يخفي العلم في العام والقائمة من لوحته.</small>
+    </div>`+
     row('🏙️','المدينة',`<input type="text" id="setCity" value="${esc(me.city||'')}" placeholder="مدينتك">`)+
     row('🎂','العمر',`<input type="number" id="setAge" min="18" max="99" value="${me.age||''}" placeholder="18-99">`)+
     row('⚧️','النوع',`<select id="setGender"><option value="" ${!me.gender?'selected':''}>اختر</option>
@@ -3020,6 +3074,7 @@ async function openAccount(tab){
     `<div class="profTabs">${tabs.map(t=>`<button class="${acctTab===t[0]?'on':''}" onclick="openAccount('${t[0]}')">${t[1]}</button>`).join('')}</div>
     <div class="profBody">${body}</div>`;
   $('accountModal').classList.add('open');scrollProfTabs();
+  if($('setCountryCode'))previewCountryPick('setCountryCode','countryPreview','setHideCountry');
 }
 async function uploadAvatar(input){
   const f=input.files[0];input.value='';if(!f)return;
@@ -3179,8 +3234,9 @@ async function saveProfile(){
     }
     if(songUrl&&ytIdOf(songUrl)!==songId){songId=ytIdOf(songUrl);if(!songTitle)songTitle='أغنية '+me.nick}
     const d=await api('/api/profile',{
-      bio:$('setBio').value,country:$('setCountry').value,city:$('setCity').value,
-      countryCode:$('setCountryCode').value.trim().toUpperCase(),age:Number($('setAge').value)||null,
+      bio:$('setBio').value,city:$('setCity').value,
+      displayCountryCode:$('setCountryCode').value,hideCountry:$('setHideCountry').checked,
+      age:Number($('setAge').value)||null,
       gender:$('setGender').value,statusText:$('setStatus').value,
       showLastSeen:$('setShowLastSeen').checked,showFriends:$('setShowFriends').checked,
       showGifts:$('setShowGifts').checked,whisperMode:$('setWhisperMode').value,acceptSaraha:$('setAcceptSaraha').checked,
@@ -3482,7 +3538,7 @@ function adminActionLabel(a){
   revokeNameStyle:'سحب تشكيل نيم',grantNeon:'منح لون نيون',revokeNeon:'سحب ألوان نيون',setProfileBgSettings:'حفظ خلفيات البروفايل',grantProfileBg:'منح خلفية بروفايل',revokeProfileBg:'سحب خلفيات بروفايل',grantEntrance:'منح دخول ملكي',
   revokeEntrance:'سحب دخول ملكي',clearRoom:'مسح رسائل غرفة',deleteRoom:'حذف غرفة',renameRoom:'تسمية غرفة',setRoomTopic:'تغيير موضوع غرفة',
   setRoomPassword:'تغيير كلمة سر غرفة',toggleRoomClosed:'فتح أو قفل غرفة',setRoomTheme:'تغيير ثيم غرفة',setSlowMode:'تغيير الوضع البطيء',
-  setBannedWords:'حفظ الكلمات المحظورة',announce:'نشر إعلان',resolveReport:'معالجة بلاغ',vpnBan:'حظر VPN تلقائي',vpnUnban:'فك حظر VPN',setVpnSettings:'حفظ إعدادات حظر VPN',setFlagSettings:'حفظ إعدادات علم الدولة'};
+  setBannedWords:'حفظ الكلمات المحظورة',announce:'نشر إعلان',resolveReport:'معالجة بلاغ',vpnBan:'حظر VPN تلقائي',vpnUnban:'فك حظر VPN',setVpnSettings:'حفظ إعدادات حظر VPN',setFlagSettings:'حفظ إعدادات علم الدولة',setMemberCountry:'تغيير دولة عضو أو إخفاؤها'};
   if(a.startsWith('reviewImage:'))return a.endsWith('approve')?'الموافقة على صورة':'رفض صورة';
   return m[a]||'إجراء إدارة';
 }
@@ -3964,7 +4020,8 @@ async function openAdmin(){
           <div><b>الرتبة</b>${esc(u.badge||'')} ${esc(u.rankDisplay||u.rankLabel)}</div>
           <div><b>الدهب</b>🪙 ${goldTxt(u)}</div>
           ${me.rank==='malik'?`<div><b>الآي بي</b><span dir="ltr">${esc(u.ip||'غير معروف')}</span></div>
-          <div><b>الدولة</b>${esc(u.flag||'')} ${esc(u.countryName||'غير معروف')}</div>
+          <div><b>الدولة الظاهرة</b>${u.hideCountry?'🙈 مخفية':esc(u.flag||'')+' '+esc(u.country||'تلقائي')}</div>
+          <div><b>دولة الاتصال</b>${esc(u.detectedFlag||'')} ${esc(u.detectedCountryName||'غير معروف')}</div>
           <div><b>الجهاز</b>${esc(u.device||'غير معروف')}</div>
           <div><b>آخر ظهور</b>${u.lastSeen?new Date(u.lastSeen).toLocaleString('ar-EG'):'-'}</div>`:''}
         </div>
@@ -3975,7 +4032,14 @@ async function openAdmin(){
         <button onclick="adminAct('unmute','${u.id}')">فك كتم</button>
         <button onclick="adminAct('kick','${u.id}')">طرد</button>
         <button onclick="adminAct('${u.banned?'unban':'ban'}','${u.id}')">${u.banned?'فك حظر':'حظر'}</button>`:'<button disabled>🔒 رتبة زيك أو أعلى منك</button>'}
-        ${me.rank==='malik'?`<button onclick="adminAct('grantGold','${u.id}',prompt('كام دهب؟','100'))">منح دهب</button>
+        ${me.rank==='malik'?`<span style="display:grid;gap:6px;grid-column:1/-1">
+          <b>🌍 دولة العضو الظاهرة</b>
+          <input type="search" id="countrySearch-${u.id}" placeholder="🔎 ابحث عن دولة.."
+            oninput="filterCountryPick('countrySearch-${u.id}','countryPick-${u.id}')">
+          <select id="countryPick-${u.id}" style="width:100%;padding:8px;border-radius:10px">${countryOptionsHtml(u.displayCountryCode||'AUTO')}</select>
+          <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="countryHide-${u.id}" ${u.hideCountry?'checked':''}> 🙈 إخفاء دولة العضو وعلمه</label>
+          <button onclick="saveMemberCountry('${u.id}')">🌍 حفظ دولة العضو</button></span>
+        <button onclick="adminAct('grantGold','${u.id}',prompt('كام دهب؟','100'))">منح دهب</button>
         <button onclick="adminAct('grantGems','${u.id}',prompt('كام جوهرة؟','10'))">منح جواهر</button>
         <button onclick="adminAct('grantVip','${u.id}',prompt('منح VIP كام يوم؟','30'))">💎 منح VIP</button>
         ${u.vip?`<button style="color:#c62828" onclick="if(confirm('سحب VIP من ${esc(u.nick)}؟'))adminAct('revokeVip','${u.id}')">سحب VIP</button>`:''}
