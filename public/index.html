@@ -1019,6 +1019,28 @@ body.dark .adminMemberActions button,body.dark .adminMemberActions select{backgr
  #adminBox input[type=text],#adminBox input[type=number],#adminBox select{flex:1 1 130px}
 }
 @media(max-width:380px){.adminMemberActions{grid-template-columns:1fr}.adminMemberCard{padding:10px}}
+
+/* ===== v3.10.7 الغلاف والصورة: مكان وقص + تبويبات بروفايل من غير قص ===== */
+.avatar{overflow:hidden}
+.avatar img{object-position:50% 35%}
+.profCoverWrap{width:100%;height:150px;overflow:hidden;position:relative;background:linear-gradient(120deg,#000,#3a2c00 55%,#b8860b)}
+.profCoverWrap .profCover{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+@media(max-width:640px){.profCoverWrap{height:128px}}
+.profTabs{max-width:100%;box-sizing:border-box;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;scroll-padding-inline:12px;padding:6px 12px;touch-action:pan-x pan-y;overscroll-behavior-x:contain}
+.profTabs button{white-space:nowrap;scroll-snap-align:start;min-height:42px}
+#cropModal{position:fixed;inset:0;background:#000c;z-index:10001;display:none;align-items:center;justify-content:center;padding:12px}
+#cropModal.open{display:flex}
+.cropBox{background:#fff;color:#111;border-radius:18px;padding:16px;width:min(94vw,540px);max-height:94dvh;overflow-y:auto;box-sizing:border-box}
+body.dark .cropBox{background:#1c1c1c;color:#eee}
+.cropFrame{margin:10px auto;overflow:hidden;position:relative;background:#222;touch-action:none;cursor:grab}
+.cropFrame:active{cursor:grabbing}
+.cropFrame.cover{width:100%;aspect-ratio:3/1;border-radius:14px}
+.cropFrame.avatar{width:min(64vw,250px);aspect-ratio:1;border-radius:50%;border:4px solid #ffd54f}
+.cropFrame img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;user-select:none;-webkit-user-drag:none}
+.cropRow{display:flex;align-items:center;gap:8px;margin:8px 0;font-weight:800}
+.cropRow input[type=range]{flex:1;min-width:0;accent-color:#b8860b;height:34px}
+.cropBtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.cropBtns .btn{flex:1}
 </style>
 </head>
 <body>
@@ -1473,9 +1495,13 @@ function enter(d,freshLogin){
   updateMe();
   connect();
 }
+function cleanPosClient(p,defY){p=(p&&typeof p==='object')?p:{};const cl=(n,d,lo,hi)=>{n=Number(n);return Number.isFinite(n)?Math.min(hi,Math.max(lo,n)):d};
+  return {x:cl(p.x,50,0,100),y:cl(p.y,defY,0,100),zoom:cl(p.zoom,1,1,3)}}
+function imgPosStyle(p,defY){const q=cleanPosClient(p,defY);return `object-position:${q.x}% ${q.y}%;transform:scale(${q.zoom});transform-origin:${q.x}% ${q.y}%`}
+function scrollProfTabs(){setTimeout(()=>{document.querySelectorAll('.profTabs button.on').forEach(b=>{try{b.scrollIntoView({block:'nearest',inline:'nearest'})}catch(e){}})},60)}
 function avatarHtml(u,cls){
   const fr=(u&&u.equipped&&u.equipped.frame)?' '+u.equipped.frame:'';
-  if(u&&u.avatar)return `<span class="avatar ${cls||''}${fr}"><img src="${u.avatar}" alt=""></span>`;
+  if(u&&u.avatar)return `<span class="avatar ${cls||''}${fr}"><img src="${u.avatar}" alt="" style="${imgPosStyle(u.avatarPos,35)}"></span>`;
   return `<span class="avatar ${cls||''}${fr}">${esc(((u&&u.nick)||'؟').trim()[0]||'؟')}</span>`;
 }
 function gemsTxt(u){return (u&&(u.gemsInfinite||u.rank==='malik'))?'∞ كنز لا ينتهي':(u?(u.gems??0):0)}
@@ -1754,7 +1780,7 @@ function memberMenu(nick,id){
   $('memberBox').innerHTML=`
     <div class="syCard">
       <button class="profClose" onclick="closeModal('memberModal')" aria-label="إغلاق">✕</button>
-      ${u.cover?`<img src="${u.cover}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.35">`:''}
+      ${u.cover?`<img src="${u.cover}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.35;${imgPosStyle(u.coverPos,30)}">`:''}
       <div style="position:relative">${avatarHtml(u)}
       <div class="syName ${nickClass(u)}" style="${nickStyleAttr(u)}">${decoratedNick(u)}</div>
       <div class="sySub">${u.age?esc(u.age)+' سنوات · ':''}${gTxt}${esc(u.rankDisplay||'')}</div>
@@ -2432,7 +2458,7 @@ function handleTalk(m){
 let acctTab='account', acctData=null;
 function profileHeadHtml(u,closeFn,likeHtml){
   const nameColor=u.color&&u.color!=='#111111'?u.color:(u.gender==='female'?'#ff8fab':'#fff');
-  return `${u.cover?`<img class="profCover" src="${u.cover}" alt="">`:`<div class="profCover"></div>`}
+  return `${u.cover?`<div class="profCoverWrap"><img class="profCover" src="${u.cover}" alt="" style="${imgPosStyle(u.coverPos,30)}"></div>`:`<div class="profCoverWrap"></div>`}
   <div class="profHead">
     <button class="profClose" onclick="${closeFn}" aria-label="إغلاق">✕</button>
     ${avatarHtml(u)}
@@ -2477,11 +2503,11 @@ async function openAccount(tab){
   }else if(acctTab==='account'){
     body='<div class="setGroup">🖼️ الصورة والغلاف والأغنية</div>'+
     row('🖼️','الصورة الشخصية',`<button class="btn2" onclick="document.getElementById('avatarFile').click()">رفع صورة</button>
-      ${me.avatar?'<button class="btn2" style="color:#c62828" onclick="removeMyImage(\'avatar\')">شيل الصورة 🗑️</button>':''}
+      ${me.avatar?'<button class="btn2" onclick="adjustMyImage(\'avatar\')">ظبط مكان الصورة 🎯</button><button class="btn2" style="color:#c62828" onclick="removeMyImage(\'avatar\')">شيل الصورة 🗑️</button>':''}
       <input type="file" id="avatarFile" accept="image/*,.heic,.heif" style="display:none" onchange="uploadAvatar(this)">
       <small class="meta">أقصى حجم ${imageLimitText()} — الصورة الكبيرة بتتضغط لوحدها${imageModerationText()}</small>`)+
     row('🌄','صورة الغلاف',`<button class="btn2" onclick="document.getElementById('coverFile').click()">رفع غلاف</button>
-      ${me.cover?'<button class="btn2" style="color:#c62828" onclick="removeMyImage(\'cover\')">شيل الغلاف 🗑️</button>':''}
+      ${me.cover?'<button class="btn2" onclick="adjustMyImage(\'cover\')">ظبط مكان الغلاف 🎯</button><button class="btn2" style="color:#c62828" onclick="removeMyImage(\'cover\')">شيل الغلاف 🗑️</button>':''}
       <input type="file" id="coverFile" accept="image/*,.heic,.heif" style="display:none" onchange="uploadCover(this)">
       <small class="meta">أقصى حجم ${imageLimitText()} — الغلاف الكبير بيتضغط لوحده${imageModerationText()}</small>`)+
     row('🎵','أغنية البروفايل',`<input type="text" id="setSongUrl" value="${esc(me.profileSong?me.profileSong.url:'')}" placeholder="اسم الأغنية أو رابط يوتيوب">
@@ -2594,15 +2620,13 @@ async function openAccount(tab){
   $('accountBox').innerHTML=profileHeadHtml(me,"closeModal('accountModal')")+
     `<div class="profTabs">${tabs.map(t=>`<button class="${acctTab===t[0]?'on':''}" onclick="openAccount('${t[0]}')">${t[1]}</button>`).join('')}</div>
     <div class="profBody">${body}</div>`;
-  $('accountModal').classList.add('open');
+  $('accountModal').classList.add('open');scrollProfTabs();
 }
 async function uploadAvatar(input){
   const f=input.files[0];input.value='';if(!f)return;
   try{showToast('بنجهز صورتك ونضغطها لحد '+imageLimitText()+' ⏳');
     const image=await compressStoryImage(f);
-    const d=await api('/api/profile',{avatar:image});
-    me=d.user;updateMe();openAccount('account');
-    alert(d.pendingMessage||('اتغيرت صورتك ✅ ('+dataUrlKb(image)+' كيلوبايت)'));
+    openCropEditor('avatar',image,cleanPosClient(me.avatarPos,35),true);
   }catch(e){alert(e.message)}
 }
 async function removeMyImage(kind){
@@ -3886,7 +3910,7 @@ function nextVipEntrance(){
   if(!m){vipShowing=false;box.style.display='none';box.innerHTML='';return}
   vipShowing=true;
   const style=['malik','royal','fire','neon','diamond'].includes(m.style)?m.style:'royal';
-  const ava=m.avatar?`<img src="${esc(m.avatar)}" alt="">`:esc((m.nick||'؟').trim()[0]||'؟');
+  const ava=m.avatar?`<img src="${esc(m.avatar)}" alt="" style="${imgPosStyle(m.avatarPos,35)}">`:esc((m.nick||'؟').trim()[0]||'؟');
   box.innerHTML=`<div class="vipBanner vip-${style}"><span class="vipSpark">${ENTRANCE_SPARK[style]}</span>
     <span class="vipAva">${ava}</span>
     <span><div class="vipName">${esc(m.badge||'')} ${esc(m.nick)}${m.title?' '+esc(m.title):''}</div>
@@ -3898,7 +3922,7 @@ function nextVipEntrance(){
 }
 function previewEntrance(style){
   unlockAudio();
-  showVipEntrance({nick:me?me.nick:'فلاشوو',avatar:me?me.avatar:'',badge:me?me.badge:'👑',
+  showVipEntrance({nick:me?me.nick:'فلاشوو',avatar:me?me.avatar:'',avatarPos:me?me.avatarPos:null,badge:me?me.badge:'👑',
     rankDisplay:me?(me.rankDisplay||me.rankLabel):'مالك الموقع',title:me?me.title:'',
     style:style||(me&&me.entranceStyle)||'royal',sound:true});
 }
@@ -5011,16 +5035,67 @@ async function openProfileView(nick,tab,action,id){
       <button class="btn2" onclick="openShop('${esc(u.nick)}')">🎁 هدية من المتجر</button>
       <button class="btn2" onclick="extraClose()">قفل</button>
     </div>`);
+    scrollProfTabs();
     if(u.voiceCard)setTimeout(playVoiceCard,350);
   }catch(e){showToast(e.message)}
 }
+
+let cropState=null;
+function adjustMyImage(kind){
+  const img=kind==='avatar'?me.avatar:me.cover;
+  if(!img){showToast(kind==='avatar'?'ارفع صورة شخصية الأول 🖼️':'ارفع غلاف الأول 🌄');return}
+  openCropEditor(kind,img,cleanPosClient(kind==='avatar'?me.avatarPos:me.coverPos,kind==='avatar'?35:30),false);
+}
+function openCropEditor(kind,image,pos,isNew){
+  cropState={kind,image,pos:{...pos},isNew:!!isNew};
+  let m=document.getElementById('cropModal');
+  if(!m){m=document.createElement('div');m.id='cropModal';document.body.appendChild(m)}
+  const isCover=kind==='cover';
+  m.innerHTML=`<div class="cropBox" role="dialog" aria-label="ظبط مكان الصورة">
+    <h3 style="margin:0">${isCover?'🌄 ظبط مكان الغلاف':'🖼️ ظبط مكان صورتك'}</h3>
+    <p class="meta">اسحب الصورة بصباعك لحد ما الجزء المهم يبان، وكبّر أو صغّر بالشريط. ده نفس شكلها في البروفايل بالظبط.</p>
+    <div class="cropFrame ${isCover?'cover':'avatar'}" id="cropFrame"><img id="cropImg" src="${image}" alt=""></div>
+    <div class="cropRow"><span>↔️ يمين وشمال</span><input type="range" id="cropX" min="0" max="100" step="1" oninput="cropSet('x',this.value)"></div>
+    <div class="cropRow"><span>↕️ فوق وتحت</span><input type="range" id="cropY" min="0" max="100" step="1" oninput="cropSet('y',this.value)"></div>
+    <div class="cropRow"><span>🔍 تكبير</span><input type="range" id="cropZoom" min="100" max="300" step="5" oninput="cropSet('zoom',this.value/100)"></div>
+    <div class="cropBtns">
+      <button class="btn" id="cropSave" onclick="saveCropEditor()">حفظ ✅</button>
+      <button class="btn2" onclick="cropReset()">رجوع للوسط 🎯</button>
+      <button class="btn2" onclick="closeCropEditor()">إلغاء ✖️</button>
+    </div></div>`;
+  m.classList.add('open');
+  const frame=document.getElementById('cropFrame');let drag=null;
+  frame.addEventListener('pointerdown',e=>{drag={id:e.pointerId,x:e.clientX,y:e.clientY,pos:{...cropState.pos}};frame.setPointerCapture(e.pointerId)});
+  frame.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;
+    const r=frame.getBoundingClientRect();
+    cropState.pos.x=Math.min(100,Math.max(0,drag.pos.x-(e.clientX-drag.x)/Math.max(1,r.width)*100));
+    cropState.pos.y=Math.min(100,Math.max(0,drag.pos.y-(e.clientY-drag.y)/Math.max(1,r.height)*100));
+    cropPaint();});
+  const end=e=>{if(drag&&e.pointerId===drag.id)drag=null};
+  frame.addEventListener('pointerup',end);frame.addEventListener('pointercancel',end);
+  cropPaint();
+}
+function cropPaint(){if(!cropState)return;const p=cropState.pos,img=document.getElementById('cropImg');if(!img)return;
+  img.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:cover;'+imgPosStyle(p,cropState.kind==='avatar'?35:30);
+  const x=document.getElementById('cropX'),y=document.getElementById('cropY'),z=document.getElementById('cropZoom');
+  if(x)x.value=Math.round(p.x);if(y)y.value=Math.round(p.y);if(z)z.value=Math.round(p.zoom*100);}
+function cropSet(k,v){if(!cropState)return;cropState.pos[k]=Number(v);cropPaint()}
+function cropReset(){if(!cropState)return;cropState.pos={x:50,y:cropState.kind==='avatar'?35:30,zoom:1};cropPaint()}
+function closeCropEditor(){const m=document.getElementById('cropModal');if(m){m.classList.remove('open');m.innerHTML=''}cropState=null}
+async function saveCropEditor(){
+  if(!cropState)return;const {kind,image,pos,isNew}=cropState;
+  const btn=document.getElementById('cropSave');if(btn){btn.disabled=true;btn.textContent='بنحفظ ⏳'}
+  try{const body={};if(isNew)body[kind]=image;body[kind+'Pos']={x:Math.round(pos.x),y:Math.round(pos.y),zoom:Math.round(pos.zoom*100)/100};
+    const d=await api('/api/profile',body);me=d.user;updateMe();closeCropEditor();openAccount('account');
+    showToast(d.pendingMessage||(kind==='avatar'?'اتظبطت صورتك وبقت باينة في كل حتة ✅':'اتظبط الغلاف ✅'));
+  }catch(e){if(btn){btn.disabled=false;btn.textContent='حفظ ✅'}alert(e.message)}
+}
+
 async function uploadCover(input){
   const f=input.files[0];input.value='';if(!f)return;
   try{showToast('بنجهز الغلاف ونضغطه لحد '+imageLimitText()+' ⏳');
     const image=await compressStoryImage(f);
-    const d=await api('/api/profile',{cover:image});
-    me=d.user;updateMe();openAccount('account');
-    alert(d.pendingMessage||('اتغير الغلاف ✅ ('+dataUrlKb(image)+' كيلوبايت)'));
+    openCropEditor('cover',image,cleanPosClient(me.coverPos,30),true);
   }catch(e){alert(e.message)}
 }
 function playProfileSong(el){
