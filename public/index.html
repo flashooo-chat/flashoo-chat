@@ -262,6 +262,32 @@ body.neon input,body.neon select{background:#2a0a5e;color:#fff;border-color:#7b1
 .efGrid button:active{transform:scale(.95)}
 .efHead{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#000;color:#ffd54f;font-weight:900}
 .efHead .x{margin-inline-start:auto;background:none;border:0;color:#fff;font-size:18px;cursor:pointer}
+
+/* v3.10.26 كومكس مصري أصلي SVG/CSS — خفيف وبيتحمل عند الفتح بس */
+#comicsSheet{bottom:calc(104px + env(safe-area-inset-bottom));max-height:min(82dvh,700px);padding:0;z-index:66;overflow:hidden;flex-direction:column;background:#fff;color:#111}
+#comicsSheet.open{display:flex}
+#comicsSheet.forPrivate{bottom:calc(68px + env(safe-area-inset-bottom));z-index:73;width:min(560px,96vw);inset-inline:auto;left:50%;transform:translateX(-50%)}
+.cmHead{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#111;color:#ffd54f;font-weight:900;flex:0 0 auto}
+.cmHead small{color:#ddd;font-weight:400}
+.cmHead .x{margin-inline-start:auto;background:#c62828;border:0;color:#fff;font-size:18px;font-weight:900;cursor:pointer;width:36px;height:36px;border-radius:50%;flex:0 0 auto}
+.cmTabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:8px;background:#263238;flex:0 0 auto}
+.cmTabs button{white-space:nowrap;flex:none;padding:8px 12px;border-radius:999px;border:0;background:#455a64;color:#fff;font-weight:800;cursor:pointer}
+.cmTabs button.on{background:#ffd54f;color:#111}
+.cmTools{display:flex;gap:6px;padding:8px;background:#fff8e1;border-bottom:1px solid #ffe082;flex:0 0 auto}
+.cmTools input{flex:1;min-width:0;padding:9px 12px;border:1px solid #ffca28;border-radius:999px;font:inherit}
+.cmGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:9px;padding:10px;overflow-y:auto;min-height:90px;flex:1 1 auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.cmCard{border:2px solid #111;border-radius:14px;background:#fff;padding:5px;cursor:pointer;color:#111;box-shadow:2px 3px 0 #1113;content-visibility:auto;contain-intrinsic-size:150px 170px;text-align:center}
+.cmCard:active{transform:scale(.96)}
+.cmCard svg{display:block;width:100%;height:auto;border-radius:9px}
+.cmCard b{display:block;font-size:13px;line-height:1.35;padding:5px 2px 2px}
+.cmMore{margin:0 10px 10px;padding:11px;border:0;border-radius:999px;background:#111;color:#ffd54f;font-weight:900;cursor:pointer;flex:0 0 auto}
+.cmEmpty{grid-column:1/-1;text-align:center;color:#777;padding:24px 8px}
+.comicMsg{display:inline-block;max-width:min(260px,72vw);vertical-align:middle;border:2px solid #111;border-radius:14px;background:#fff;padding:5px;box-shadow:2px 3px 0 #1113;text-align:center}
+.comicMsg svg{display:block;width:100%;height:auto;border-radius:9px}
+.comicMsg small{display:block;color:#6d4c00;font-weight:800;font-size:11px;padding-top:4px}
+.comicMsg b{display:block;color:#111;line-height:1.4;padding:2px}
+@media(max-width:640px){#comicsSheet{max-height:calc(100dvh - 118px - env(safe-area-inset-bottom))}#comicsSheet.forPrivate{max-height:calc(100dvh - 82px - env(safe-area-inset-bottom))}.cmGrid{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}}
+@media(prefers-reduced-motion:reduce){.cmCard:active{transform:none}}
 .extraCloseX{position:sticky;top:0;float:left;z-index:5;width:40px;height:40px;border-radius:50%;
  border:0;background:#c62828;color:#fff;font-size:19px;font-weight:900;cursor:pointer;
  box-shadow:0 3px 10px #0005;display:flex;align-items:center;justify-content:center}
@@ -1346,6 +1372,7 @@ body.dark .zoomFontPreview,body.neon .zoomFontPreview{background:#2a2205;color:#
         <div class="pill">
           <button class="iconBtn" onclick="openStickers(false)" title="إيموشنات">😊</button>
           <button class="iconBtn" onclick="openEfehat(false)" title="إفيهات" aria-label="إفيهات">🎭</button>
+          <button class="iconBtn" onclick="openComics(false)" title="كومكس مصري مضحك" aria-label="كومكس مصري مضحك">🗯️</button>
           <input id="text" placeholder="اكتب هنا..." onkeydown="if(event.key==='Enter')sendMsg()" oninput="onTyping();mentionAutocomplete()">
         </div>
         <button class="iconBtn" onclick="voiceNote()" title="تسجيل مقطع صوتي" id="micBtn">🎤</button>
@@ -1412,6 +1439,15 @@ body.dark .zoomFontPreview,body.neon .zoomFontPreview{background:#2a2205;color:#
   <div id="efAudioFolder"></div>
   <div class="efGrid" id="efGrid"></div>
 </div>
+
+<div class="sheet" id="comicsSheet" aria-label="كومكس مصري مضحك">
+  <div class="cmHead"><span>🗯️ كومكس مصري</span><small>صور كوميدية أصلية، اختار تصنيف ودوس على الصورة تبعتها</small>
+  <button class="x" onclick="toggleSheet('comicsSheet',false)" aria-label="إغلاق الكومكس">✕</button></div>
+  <div class="cmTabs" id="cmTabs" role="tablist" aria-label="تصنيفات الكومكس"></div>
+  <div class="cmTools"><input id="cmSearch" type="search" placeholder="🔎 ابحث في الكومكس: ضحك، صدمة، جبهة.." oninput="cmShown=12;renderComics()"></div>
+  <div class="cmGrid" id="cmGrid"><p class="cmEmpty">🗯️ دوس على أيقونة الكومكس عشان تحمل الصور</p></div>
+  <button class="cmMore" id="cmMore" style="display:none" onclick="cmShown+=12;renderComics()">عرض المزيد 🗯️</button>
+</div>
 <div class="sheet" id="privateSheet">
   <div class="privHead">
     <button id="privAvatar" onclick="if(privPartner)memberMenu(privPartner,privPartnerId)" title="ملف العضو" aria-label="ملف العضو"><span class="avatar">💬</span></button><b id="privName">الرسائل الخاصة</b>
@@ -1430,6 +1466,7 @@ body.dark .zoomFontPreview,body.neon .zoomFontPreview{background:#2a2205;color:#
     <div class="pill">
       <button class="iconBtn" onclick="privEmoji()" title="إيموشنات" aria-label="إيموشنات">😊</button>
       <button class="iconBtn" onclick="openEfehat(true)" title="إفيهات" aria-label="إفيهات">🎭</button>
+      <button class="iconBtn" onclick="openComics(true)" title="كومكس مصري مضحك" aria-label="كومكس مصري مضحك">🗯️</button>
       <input id="privText" placeholder="اكتب هنا..." onkeydown="if(event.key==='Enter')sendPrivate()">
     </div>
     <button class="iconBtn" id="privMicBtn" onclick="privMic()" title="مقطع صوتي" aria-label="مقطع صوتي">🎤</button>
@@ -1750,6 +1787,7 @@ function applyCatalogs(st){
     if(!window._baseCatalogs)window._baseCatalogs={neon:NEON_COLORS.slice(),bg:PROFILE_BGS.slice(),
       gifts:GIFT_CATALOG.slice(),sounds:SOUNDBOARD_CLIENT.slice(),efehat:EFEHAT_CLIENT.slice()};
     const sys=st&&st.system; if(!sys)return;
+    if(sys.comicsVersion&&!window._comicsVersion)window._comicsVersion=sys.comicsVersion;
     const base=window._baseCatalogs,cat=sys.catalogs||{},rem=sys.removed||{},dis=sys.disabled||{};
     const keep=(kind,x)=>!(rem[kind]||[]).includes(x.id)&&!(dis[kind]||[]).includes(x.id);
     NEON_COLORS=[...base.neon,...(cat.neon||[])].filter(x=>keep('neon',x));
@@ -1762,6 +1800,9 @@ function applyCatalogs(st){
       .filter(g=>keep('sounds',{id:g[0]}));
     EFEHAT_CLIENT=[...base.efehat,...(cat.efehat||[])].filter(g=>keep('efehat',g));
     if($('efehatSheet')&&$('efehatSheet').classList.contains('open'))renderEfehat();
+    if(sys.comicsVersion&&window._comicsVersion&&sys.comicsVersion!==window._comicsVersion){
+      COMICS_CLIENT=[];COMICS_CATS_CLIENT=[];window._comicsVersion=sys.comicsVersion;
+      if($('comicsSheet')&&$('comicsSheet').classList.contains('open'))loadComics(true);}
     try{stkCache={}}catch(e){}
   }catch(e){}
 }
@@ -2041,7 +2082,7 @@ function openEfehat(priv){
   const sh=$('efehatSheet');
   if(sh.classList.contains('open')&&efPrivate===!!priv){toggleSheet('efehatSheet',false);return}
   efPrivate=!!priv;sh.classList.toggle('forPrivate',!!priv);
-  toggleSheet('stickerSheet',false);toggleSheet('efehatSheet',true);renderEfehat();
+  toggleSheet('stickerSheet',false);toggleSheet('comicsSheet',false);toggleSheet('efehatSheet',true);renderEfehat();
 }
 function renderEfehat(){
   const folder='📁 Audio Folder';
@@ -2118,6 +2159,109 @@ function sendEfehat(id){
 function efehatBubbleHtml(ef){
   if(!ef)return '';
   return `<span class="efehatBubble"><small>${ef.folder?'📁 Audio Folder · ':''}🎭 ${esc(ef.cat||'إفيه')}</small>${esc(ef.icon||'🎭')} ${esc(ef.text||'')}</span>`;
+}
+
+/* 🗯️ كومكس مصري مضحك: مشاهد أصلية SVG/CSS بتترسم هنا، مافيش صور فنانين أو لقطات أفلام.
+   الكتالوج بيتحمل مرة عند أول فتح بس، واللوحة بتعرض 12 كل مرة عشان النت الضعيف. */
+let COMICS_CLIENT=[],COMICS_CATS_CLIENT=[],cmCat='',cmPrivate=false,cmShown=12,cmLoading=false;
+const COMICS_PALETTE_CLIENT={sunny:['#fff3c4','#ffb300','#ef6c00'],candy:['#ffe4f3','#ff5da2','#7b1fa2'],
+  mint:['#dcfff2','#00bfa5','#00695c'],sky:['#dff4ff','#29b6f6','#1565c0'],
+  royal:['#fff8e1','#ffd54f','#6a1b9a'],fire:['#ffe0d6','#ff7043','#b71c1c']};
+const COMICS_PROP_CLIENT={tea:'☕',phone:'📱',heart:'❤️',star:'⭐',door:'🚪',mic:'🎤',ball:'⚽',money:'💸'};
+function comicSvg(cm){
+  cm=cm||{};const pal=COMICS_PALETTE_CLIENT[cm.palette]||COMICS_PALETTE_CLIENT.sunny;
+  const scene=['burst','shock','laugh','wave','love','run','facepalm','thumbs','sleep','dance','angry','wink'].includes(cm.scene)?cm.scene:'laugh';
+  const character=['boy','girl','cat','robot','penguin','king'].includes(cm.character)?cm.character:'boy';
+  const prop=COMICS_PROP_CLIENT[cm.prop]||'⭐';
+  const skin=character==='robot'?'#cfd8dc':character==='penguin'?'#263238':character==='cat'?'#ffb74d':'#ffcc9e';
+  const clothes=character==='girl'?'#ec407a':character==='king'?'#7b1fa2':character==='cat'?'#fb8c00':character==='penguin'?'#37474f':'#1e88e5';
+  const mouth=scene==='shock'?'<ellipse cx="100" cy="82" rx="8" ry="11" fill="#5d1600"/>'
+    :scene==='laugh'||scene==='dance'?'<path d="M82 76 Q100 98 118 76 Q100 86 82 76" fill="#fff" stroke="#5d1600" stroke-width="3"/>'
+    :scene==='angry'?'<path d="M84 88 Q100 76 116 88" fill="none" stroke="#5d1600" stroke-width="4" stroke-linecap="round"/>'
+    :scene==='sleep'?'<ellipse cx="100" cy="84" rx="6" ry="4" fill="#5d1600"/>'
+    :'<path d="M84 78 Q100 92 116 78" fill="none" stroke="#5d1600" stroke-width="4" stroke-linecap="round"/>';
+  const eyes=scene==='wink'?'<circle cx="84" cy="62" r="4" fill="#111"/><path d="M108 62 h16" stroke="#111" stroke-width="4" stroke-linecap="round"/>'
+    :scene==='sleep'||scene==='facepalm'?'<path d="M74 62 q10 7 20 0M106 62 q10 7 20 0" fill="none" stroke="#111" stroke-width="4" stroke-linecap="round"/>'
+    :scene==='love'?'<text x="72" y="70" font-size="22">❤️</text><text x="104" y="70" font-size="22">❤️</text>'
+    :'<circle cx="84" cy="62" r="4.5" fill="#111"/><circle cx="116" cy="62" r="4.5" fill="#111"/>';
+  const brows=scene==='angry'?'<path d="M72 50 l22 8M128 50 l-22 8" stroke="#111" stroke-width="5" stroke-linecap="round"/>'
+    :scene==='shock'?'<path d="M72 48 q12-8 24 0M104 48 q12-8 24 0" fill="none" stroke="#111" stroke-width="4" stroke-linecap="round"/>':'';
+  const arms=scene==='wave'?'<path d="M72 116 L42 84M128 116 L158 72" stroke="'+clothes+'" stroke-width="15" stroke-linecap="round"/><circle cx="160" cy="68" r="10" fill="'+skin+'"/>'
+    :scene==='run'?'<path d="M72 116 L40 132M128 116 L160 100" stroke="'+clothes+'" stroke-width="15" stroke-linecap="round"/>'
+    :scene==='facepalm'?'<path d="M72 118 L48 140M128 116 L112 82" stroke="'+clothes+'" stroke-width="15" stroke-linecap="round"/><circle cx="108" cy="76" r="13" fill="'+skin+'"/>'
+    :scene==='thumbs'?'<path d="M72 118 L48 140M128 116 L156 96" stroke="'+clothes+'" stroke-width="15" stroke-linecap="round"/><text x="146" y="96" font-size="30">👍</text>'
+    :'<path d="M72 116 L44 140M128 116 L156 140" stroke="'+clothes+'" stroke-width="15" stroke-linecap="round"/>';
+  const legs=scene==='run'?'<path d="M88 154 L62 178M112 154 L140 174" stroke="#263238" stroke-width="13" stroke-linecap="round"/>'
+    :scene==='dance'?'<path d="M88 154 L66 176M112 154 L136 170" stroke="#263238" stroke-width="13" stroke-linecap="round"/>'
+    :'<path d="M88 154 L84 180M112 154 L116 180" stroke="#263238" stroke-width="13" stroke-linecap="round"/>';
+  const top=character==='king'?'<path d="M72 34 L84 12 L100 32 L116 12 L128 34 Z" fill="#ffd54f" stroke="#b8860b" stroke-width="3"/>'
+    :character==='cat'?'<path d="M68 42 L62 16 L88 30M132 42 L138 16 L112 30" fill="'+skin+'" stroke="#e65100" stroke-width="3"/>'
+    :character==='girl'?'<path d="M62 70 Q58 18 100 16 Q142 18 138 70 L126 70 Q130 34 100 32 Q70 34 74 70Z" fill="#4e2600"/>'
+    :character==='robot'?'<path d="M100 28 V10" stroke="#607d8b" stroke-width="5"/><circle cx="100" cy="8" r="6" fill="#ff5252"/>'
+    :character==='penguin'?'<ellipse cx="100" cy="76" rx="25" ry="31" fill="#fff"/>'
+    :'<path d="M66 48 Q78 18 104 24 Q132 18 134 48 Q116 32 100 38 Q80 32 66 48" fill="#263238"/>';
+  const burst=scene==='burst'||scene==='shock'||scene==='angry'
+    ?'<path d="M100 4 L116 34 L150 14 L146 50 L184 44 L160 70 L194 88 L160 102 L186 132 L148 128 L154 166 L122 142 L104 178 L88 142 L54 166 L58 128 L18 134 L42 104 L6 88 L42 70 L16 42 L54 50 L50 14 L84 36Z" fill="'+pal[1]+'" opacity=".55"/>':'';
+  const dots=Array.from({length:18},(_,i)=>'<circle cx="'+(12+(i%6)*36)+'" cy="'+(14+Math.floor(i/6)*58)+'" r="3" fill="'+pal[2]+'" opacity=".22"/>').join('');
+  const extra=scene==='sleep'?'<text x="138" y="48" font-size="30" font-weight="900" fill="'+pal[2]+'">Z z</text>'
+    :scene==='love'?'<text x="18" y="48" font-size="28">💖</text><text x="150" y="58" font-size="24">💗</text>'
+    :scene==='laugh'?'<text x="14" y="52" font-size="28">😂</text><text x="150" y="52" font-size="24">✨</text>'
+    :scene==='run'?'<path d="M8 112 h42M2 132 h48M12 152 h38" stroke="'+pal[2]+'" stroke-width="5" stroke-linecap="round" opacity=".65"/>':'';
+  return '<svg viewBox="0 0 200 190" role="img" aria-label="كومكس" loading="lazy"><rect width="200" height="190" fill="'+pal[0]+'"/>'+dots+burst+extra
+    +'<ellipse cx="100" cy="184" rx="58" ry="7" fill="#000" opacity=".14"/>'+legs
+    +'<rect x="68" y="104" width="64" height="56" rx="20" fill="'+clothes+'"/>'+arms
+    +'<circle cx="100" cy="66" r="39" fill="'+skin+'" stroke="#111" stroke-width="3"/>'+top+eyes+brows+mouth
+    +'<circle cx="72" cy="78" r="7" fill="#ff8a80" opacity=".65"/><circle cx="128" cy="78" r="7" fill="#ff8a80" opacity=".65"/>'
+    +'<text x="158" y="176" font-size="34">'+prop+'</text></svg>';
+}
+function comicHtml(cm){
+  if(!cm)return '';
+  return '<span class="comicMsg">'+comicSvg(cm)+'<small>🗯️ '+esc(cm.cat||'كومكس مصري')+'</small><b>'+esc(cm.caption||cm.text||'')+'</b></span>';
+}
+async function loadComics(force){
+  if(cmLoading)return;
+  if(COMICS_CLIENT.length&&!force){renderComics();return}
+  cmLoading=true;renderComics();
+  try{
+    const d=await api('/api/comics',null,'GET');
+    COMICS_CLIENT=Array.isArray(d.items)?d.items:[];
+    COMICS_CATS_CLIENT=Array.isArray(d.categories)?d.categories:[...new Set(COMICS_CLIENT.map(x=>x.cat))];
+    if(d.version)window._comicsVersion=d.version;
+    if(!COMICS_CATS_CLIENT.includes(cmCat))cmCat=COMICS_CATS_CLIENT[0]||'';
+  }catch(e){
+    $('cmGrid').innerHTML='<p class="cmEmpty">الكومكس ما اتحملش، النت ضعيف شوية. دوس 🗯️ تاني وحاول.</p>';
+  }finally{cmLoading=false;if($('comicsSheet').classList.contains('open'))renderComics()}
+}
+function openComics(priv){
+  const f=(siteSettings&&siteSettings.fun)||{};
+  if(f.comics===false&&!(me&&me.rank==='malik')){showToast('🗯️ الكومكس مقفول من المالك دلوقتي');return}
+  if(priv&&!privPartner){showToast('اختار عضو أو زائر الأول 💬');return}
+  const sh=$('comicsSheet');
+  if(sh.classList.contains('open')&&cmPrivate===!!priv){toggleSheet('comicsSheet',false);return}
+  cmPrivate=!!priv;cmShown=12;sh.classList.toggle('forPrivate',!!priv);
+  toggleSheet('stickerSheet',false);toggleSheet('efehatSheet',false);toggleSheet('comicsSheet',true);
+  loadComics(false);
+}
+function renderComics(){
+  const tabs=$('cmTabs'),grid=$('cmGrid'),more=$('cmMore');if(!tabs||!grid)return;
+  if(cmLoading&&!COMICS_CLIENT.length){
+    tabs.innerHTML='';grid.innerHTML='<p class="cmEmpty">⏳ بنحمل الكومكس الخفيف...</p>';
+    if(more)more.style.display='none';return;
+  }
+  const cats=COMICS_CATS_CLIENT.filter(c=>COMICS_CLIENT.some(x=>x.cat===c));
+  if(!cats.includes(cmCat))cmCat=cats[0]||'';
+  tabs.innerHTML=cats.map(c=>'<button role="tab" class="'+(c===cmCat?'on':'')+'" data-cat="'+esc(c)+'" onclick="cmCat=this.dataset.cat;cmShown=12;renderComics()">'+esc(c)+'</button>').join('');
+  const q=String(($('cmSearch')||{}).value||'').trim();
+  const list=COMICS_CLIENT.filter(x=>(q?String(x.caption||x.name||'').includes(q)||String(x.cat||'').includes(q):x.cat===cmCat));
+  const shown=list.slice(0,cmShown);
+  grid.innerHTML=shown.length?shown.map(x=>'<button class="cmCard" data-cm="'+esc(x.id)+'" onclick="sendComic(this.dataset.cm)" title="ابعت الكومكس">'+comicSvg(x)+'<b>'+esc(x.caption||x.name||'')+'</b></button>').join('')
+    :'<p class="cmEmpty">مافيش كومكس هنا دلوقتي 🗯️</p>';
+  if(more)more.style.display=list.length>shown.length?'':'none';
+}
+function sendComic(id){
+  if(cmPrivate)ws.send(JSON.stringify({type:'comics',comicId:id,scope:'private',to:privPartner,toId:privPartnerId}));
+  else ws.send(JSON.stringify({type:'comics',comicId:id,scope:'room'}));
+  toggleSheet('comicsSheet',false);
 }
 function playEfehat(ef){
   if(!ef||(me&&me.sounds===false))return;
@@ -2790,7 +2934,7 @@ function msgHtml(m){
   const isBanner=m.sticker&&String(m.sticker).length>4;
   const body=(m.quote?`<div class="quoteBox"><b>${esc(m.quote.nick)}</b> : ${esc(stripImageUrls(m.quote.text))}</div>`:'')+(m.deleted?'<i style="color:#999">تم حذف الرسالة</i>'
     :`${m.prefix?esc(m.prefix):''}${m.sticker?stickerHtml(m.sticker):''}
-      ${m.efehat?efehatBubbleHtml(m.efehat):`<span style="${fmtStyle}">${richText(m.text||'')}</span>`}${m.yt?ytPlayerHtml(m.yt):''}
+      ${m.comic?comicHtml(m.comic):m.efehat?efehatBubbleHtml(m.efehat):`<span style="${fmtStyle}">${richText(m.text||'')}</span>`}${m.yt?ytPlayerHtml(m.yt):''}
       ${m.image?extImgHtml(m.image):''}
       ${m.audio?`<audio class="voiceMsg" controls src="${m.audio}"></audio>`:''}
       ${m.edited?' <small class="meta">(تم التعديل)</small>':''}`);
@@ -2849,7 +2993,7 @@ function addPrivate(m,history){
   const f=m.from||{};
   const d=document.createElement('div');d.className='row';d.dataset.mid=m.id||'';
   d.innerHTML=`<button class="avatarBtn" data-nick="${esc(f.nick||'')}" data-id="${esc(f.id||'')}" onclick="memberMenu(this.dataset.nick,this.dataset.id)">${avatarHtml(f)}</button>
-    <div class="body"><span class="medal">${esc(f.badge||'🎖️')}</span> <span class="nick ${nickClass(f)}" data-nick="${esc(f.nick||'')}" onclick="mentionNick(this.dataset.nick)" style="${nickStyleAttr(f)}">${decoratedNick(f)}</span><span class="colon">:</span> ${(m.fromMalik||f.rank==='malik')?'<span class="malikPrivChip">👑 المالك</span> ':''}${m.quote?`<div class="quoteBox"><b>${esc(m.quote.nick)}</b> : ${esc(stripImageUrls(m.quote.text))}</div>`:''}${m.sticker?stickerHtml(m.sticker):''}${m.efehat?efehatBubbleHtml(m.efehat):richText(m.text||'')}${m.yt?ytPlayerHtml(m.yt):''}${m.image?extImgHtml(m.image):''}${m.audio?`<audio class="voiceMsg" controls src="${m.audio}"></audio>`:''}</div>
+    <div class="body"><span class="medal">${esc(f.badge||'🎖️')}</span> <span class="nick ${nickClass(f)}" data-nick="${esc(f.nick||'')}" onclick="mentionNick(this.dataset.nick)" style="${nickStyleAttr(f)}">${decoratedNick(f)}</span><span class="colon">:</span> ${(m.fromMalik||f.rank==='malik')?'<span class="malikPrivChip">👑 المالك</span> ':''}${m.quote?`<div class="quoteBox"><b>${esc(m.quote.nick)}</b> : ${esc(stripImageUrls(m.quote.text))}</div>`:''}${m.sticker?stickerHtml(m.sticker):''}${m.comic?comicHtml(m.comic):m.efehat?efehatBubbleHtml(m.efehat):richText(m.text||'')}${m.yt?ytPlayerHtml(m.yt):''}${m.image?extImgHtml(m.image):''}${m.audio?`<audio class="voiceMsg" controls src="${m.audio}"></audio>`:''}</div>
     <button class="msgMenu" title="القائمة" data-mid="${m.id||''}" onclick="msgOptions(event,this.dataset.mid,'private')">···</button>`;
   list.appendChild(d);
   list.scrollTop=list.scrollHeight;
@@ -2923,6 +3067,7 @@ function privPlus(){
     <button class="btn2" onclick="extraClose();openStories()">📸 القصص · Room wall${storiesBadgeHtml()}</button>
     <button class="btn2" onclick="extraClose();privEmoji()">😊 إيموشنات وملصقات متحركة</button>
     <button class="btn2" onclick="extraClose();openEfehat(true)">🎭 إفيهات مصنفة</button>
+    <button class="btn2" onclick="extraClose();openComics(true)">🗯️ كومكس مصري مضحك</button>
     <button class="btn2" onclick="extraClose();document.getElementById('privImageFile').click()">🖼️ صورة (أقصى حجم ${imageLimitText()})</button>
     <button class="btn2" onclick="extraClose();privMic()">🎤 مقطع صوتي</button>
     <button class="btn2" onclick="extraClose();privCall()">📞 مكالمة صوتية</button>
@@ -3176,12 +3321,13 @@ function toggleDrawer(id,force){const d=$(id);
   document.querySelectorAll('.drawer').forEach(x=>{if(x.id!==id)x.classList.remove('open')});
   d.classList.toggle('open',force!==undefined?force:!d.classList.contains('open'));syncDrawerBackdrop()}
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;
+  if($('comicsSheet')&&$('comicsSheet').classList.contains('open')){toggleSheet('comicsSheet',false);return}
   if($('efehatSheet')&&$('efehatSheet').classList.contains('open')){toggleSheet('efehatSheet',false);return}
   if($('extraModal')&&$('extraModal').classList.contains('open')){extraClose();return}
   closeDrawers()});
 function toggleSheet(id,force){const d=$(id);
   d.classList.toggle('open',force!==undefined?force:!d.classList.contains('open'));
-  if(id==='stickerSheet'&&!d.classList.contains('open'))d.classList.remove('forPrivate')}
+  if((id==='stickerSheet'||id==='comicsSheet')&&!d.classList.contains('open'))d.classList.remove('forPrivate')}
 function closeModal(id){$(id).classList.remove('open')}
 function openPrivate(){privCount=0;$('privBadge').style.display='none';toggleSheet('privateSheet',true);
   const list=$('privateList');setTimeout(()=>{list.scrollTop=list.scrollHeight},60)}
@@ -3992,6 +4138,7 @@ function sysAddSend(kind,audio){
   const g=id=>{const e=$('sys_'+kind+'_'+id);return e?e.value.trim():''};
   const item={id:g('id'),name:g('name'),icon:g('icon'),content:g('content'),cat:g('cat'),
     tone:g('tone'),color:g('color'),color2:g('color2'),kind:g('kind'),value:g('value'),
+    caption:g('caption')||g('name'),scene:g('scene'),character:g('character'),prop:g('prop'),palette:g('palette'),
     price:Number(g('price'))||0,gold:Number(g('price'))||0,audio:audio||'',audioUrl:g('audioUrl'),
     premium:!!($('sys_'+kind+'_premium')||{}).checked,
     animated:!!($('sys_'+kind+'_animated')||{}).checked};
@@ -4003,7 +4150,7 @@ function sysItemHtml(kind,x,priced){
   return `<div class="sysItem"><b>${esc(x.icon||x.content||'')}</b> <b>${esc(x.name||x.id)}</b>
     <div class="meta" dir="ltr">${esc(x.id)}</div>
     ${priced?`<div class="meta">السعر: ${esc(price)} دهب</div>`:''}
-    ${x.cat?'<div class="meta">التصنيف: '+esc(x.cat)+(x.audioUrl?' · 📁 Audio Folder MP3':x.audio?' · 🔊 MP3 مرفوع':'')+'</div>':''}
+    ${x.cat?'<div class="meta">التصنيف: '+esc(x.cat)+(x.audioUrl?' · 📁 Audio Folder MP3':x.audio?' · 🔊 MP3 مرفوع':'')+(x.caption?' · 🗯️ '+esc(x.caption):'')+'</div>':''}
     ${x.custom?'<div class="meta">عنصر ضفته انت 👑</div>':''}
     <div class="sysBtns">
       ${priced?`<button onclick="sysPrice('${kind}','${esc(x.id)}',${Number(x.price??x.gold)||0})">🪙 السعر</button>`:''}
@@ -4026,6 +4173,12 @@ function sysAddForm(kind){
       <input id="sys_efehat_audioUrl" dir="ltr" placeholder="📁 Audio Folder: رابط MP3 مباشر https://.../sound.mp3">
       <label style="font-size:12px">أو ارفع MP3 بتاعك انت (اختياري، لحد 512 كيلوبايت، ملفات ليك حق استخدامها بس)
       <input type="file" id="sys_efehat_file" accept="audio/mpeg,.mp3"></label>`,
+    comics:`<input id="sys_comics_caption" placeholder="كلام الكومكس بالمصري">
+      <select id="sys_comics_cat">${['قصف وردح خفيف','صدمة ودهشة','ضحك وقفشات','ترحيب وسلام','حب ودلع','انسحاب وهروب'].map(c=>`<option>${c}</option>`).join('')}</select>
+      <select id="sys_comics_scene">${[['burst','انفجار قصف'],['shock','صدمة'],['laugh','ضحك'],['wave','ترحيب'],['love','حب'],['run','هروب'],['facepalm','كسوف'],['thumbs','تمام'],['sleep','نوم'],['dance','رقص'],['angry','غضب'],['wink','غمزة']].map(x=>`<option value="${x[0]}">مشهد ${x[1]}</option>`).join('')}</select>
+      <select id="sys_comics_character">${[['boy','ولد'],['girl','بنت'],['cat','قطة'],['robot','روبوت'],['penguin','بطريق'],['king','ملك']].map(x=>`<option value="${x[0]}">شخصية ${x[1]}</option>`).join('')}</select>
+      <select id="sys_comics_prop">${[['tea','شاي'],['phone','موبايل'],['heart','قلب'],['star','نجمة'],['door','باب'],['mic','مايك'],['ball','كورة'],['money','فلوس']].map(x=>`<option value="${x[0]}">معاه ${x[1]}</option>`).join('')}</select>
+      <select id="sys_comics_palette">${[['sunny','أصفر'],['candy','بينك'],['mint','نعناعي'],['sky','سماوي'],['royal','ملكي'],['fire','ناري']].map(x=>`<option value="${x[0]}">ألوان ${x[1]}</option>`).join('')}</select>`,
     backgrounds:`<input type="color" id="sys_backgrounds_color" value="#120d00">
       <input type="color" id="sys_backgrounds_color2" value="#ffd54f">
       <input type="number" id="sys_backgrounds_price" placeholder="السعر دهب">`,
@@ -4050,7 +4203,7 @@ function systemControlHtml(d){
   const groups={};
   (sys.features||[]).forEach(f=>{(groups[f.group]=groups[f.group]||[]).push(f)});
   const cats=[['stickers','😀 الملصقات',false],['gifts','🎁 الهدايا',true],
-    ['sounds','🎛️ المؤثرات الصوتية',false],['efehat','🎭 الإفيهات',false],['backgrounds','🖼️ خلفيات البروفايل',true],
+    ['sounds','🎛️ المؤثرات الصوتية',false],['efehat','🎭 الإفيهات',false],['comics','🗯️ الكومكس المصري',false],['backgrounds','🖼️ خلفيات البروفايل',true],
     ['neon','🌈 ألوان النيون',true],['shop','🛍️ منتجات المتجر',true]];
   const removedHtml=cats.map(([kind,label])=>{
     const rem=(sys.removed&&sys.removed[kind])||[],dis=(sys.disabled&&sys.disabled[kind])||[];
@@ -4063,7 +4216,7 @@ function systemControlHtml(d){
     </div>`}).join('');
   return `<div class="welcomeAdmin sysPanel" id="sysPanel">
     <h4>🎛️ أوامر النظام — كل حاجة في لوحة التحكم</h4>
-    <p style="color:#666">شغّل أو اقفل أي ميزة، وضيف أو احذف أو عطّل أي عنصر في الملصقات والهدايا والأصوات والخلفيات والنيون والمتجر، وغيّر الأسعار. الحذف بيطلب تأكيد وبيتسجل في سجل الإدارة، وتقدر تسترجع المحذوف من تحت. الغرف والرتب والأسعار والكلمات المحظورة والإعلانات موجودة في أقسام اللوحة تحت.</p>
+    <p style="color:#666">شغّل أو اقفل أي ميزة، وضيف أو احذف أو عطّل أي عنصر في الملصقات والهدايا والأصوات والإفيهات والكومكس والخلفيات والنيون والمتجر، وغيّر الأسعار. الحذف بيطلب تأكيد وبيتسجل في سجل الإدارة، وتقدر تسترجع المحذوف من تحت. الغرف والرتب والأسعار والكلمات المحظورة والإعلانات موجودة في أقسام اللوحة تحت.</p>
     <input class="sysSearch" type="search" placeholder="🔎 ابحث في أوامر النظام: ميزة، هدية، نيون، صوت.."
       oninput="filterSysPanel(this.value)">
     ${Object.entries(groups).map(([g,items])=>`<details class="sysGroup" open>
@@ -4256,7 +4409,7 @@ async function openAdmin(){
         <h4>🎉 المرح والمعارك والأسعار — انت المتحكم</h4>
         <p style="color:#666">معارك 1 ضد 1، تفاعلات نار وضحك وقصف وتاج، بطاقة صوت البروفايل، ألقاب يومية، نقاط الراديو، القصف الخفيف، الملصق الفوري، ملخص اللي فاتك، استبدال النقاط، هدايا برسالة مخفية وجماعية، ومؤثرات صوتية مولّدة.</p>
         <div style="display:flex;gap:12px;flex-wrap:wrap;margin:8px 0">
-          ${[['battles','⚔️ المعارك'],['reactions','🔥 التفاعلات'],['voiceCard','🎙️ بطاقة الصوت'],['dailyTitles','🏷️ الألقاب اليومية'],['radioPoints','📻 نقاط الراديو'],['roast','💥 القصف الخفيف'],['art','🎨 الملصق الفوري'],['summary','⏰ اللي فاتني'],['exchange','🔁 استبدال النقاط'],['secretGifts','🔒 رسالة الهدية المخفية'],['groupGifts','🎉 الهدايا الجماعية'],['soundboard','🎛️ المؤثرات الصوتية'],['efehat','🎭 الإفيهات']]
+          ${[['battles','⚔️ المعارك'],['reactions','🔥 التفاعلات'],['voiceCard','🎙️ بطاقة الصوت'],['dailyTitles','🏷️ الألقاب اليومية'],['radioPoints','📻 نقاط الراديو'],['roast','💥 القصف الخفيف'],['art','🎨 الملصق الفوري'],['summary','⏰ اللي فاتني'],['exchange','🔁 استبدال النقاط'],['secretGifts','🔒 رسالة الهدية المخفية'],['groupGifts','🎉 الهدايا الجماعية'],['soundboard','🎛️ المؤثرات الصوتية'],['efehat','🎭 الإفيهات'],['comics','🗯️ الكومكس المصري']]
             .map(x=>`<label><input type="checkbox" id="fun_${x[0]}" ${!d.funSettings||d.funSettings[x[0]]!==false?'checked':''}> ${x[1]}</label>`).join('')}
         </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
@@ -4272,6 +4425,8 @@ async function openAdmin(){
           <label>🎛️ سعر الصوت دهب <input type="number" id="funSndPrice" value="${d.funSettings?d.funSettings.soundboardPriceGold:0}" style="width:80px"></label>
           <label>🎭 تهدئة الإفيه بالثانية <input type="number" id="funEfCd" value="${d.funSettings?(d.funSettings.efehatCooldownSec??8):8}" style="width:80px"></label>
           <label>🎭 سعر الإفيه دهب <input type="number" id="funEfPrice" value="${d.funSettings?d.funSettings.efehatPriceGold||0:0}" style="width:80px"></label>
+          <label>🗯️ تهدئة الكومكس بالثانية <input type="number" id="funCmCd" value="${d.funSettings?(d.funSettings.comicsCooldownSec??5):5}" style="width:80px"></label>
+          <label>🗯️ سعر الكومكس دهب <input type="number" id="funCmPrice" value="${d.funSettings?d.funSettings.comicsPriceGold||0:0}" style="width:80px"></label>
         </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0">
           <b>🎁 أسعار الهدايا بالدهب:</b>
@@ -4527,9 +4682,9 @@ async function saveFunSettings(){try{
     radioListenPoints:Number($('funRadioListen').value),exchangePointsPerGold:Number($('funExGold').value),
     exchangePointsPerGem:Number($('funExGem').value),exchangeDailyCap:Number($('funExCap').value),
     groupGiftMultiplier:Number($('funGroupMult').value),soundboardCooldownSec:Number($('funSndCd').value),
-    soundboardPriceGold:Number($('funSndPrice').value),efehatCooldownSec:Number($('funEfCd').value),efehatPriceGold:Number($('funEfPrice').value),
+    soundboardPriceGold:Number($('funSndPrice').value),efehatCooldownSec:Number($('funEfCd').value),efehatPriceGold:Number($('funEfPrice').value),comicsCooldownSec:Number($('funCmCd').value),comicsPriceGold:Number($('funCmPrice').value),
     giftPrices:Object.fromEntries(GIFT_CATALOG.map(g=>[g[0],Number($('giftPrice_'+g[0]).value)||0]))};
-  ['battles','reactions','voiceCard','dailyTitles','radioPoints','roast','art','summary','exchange','secretGifts','groupGifts','soundboard','efehat']
+  ['battles','reactions','voiceCard','dailyTitles','radioPoints','roast','art','summary','exchange','secretGifts','groupGifts','soundboard','efehat','comics']
     .forEach(k=>body[k]=$('fun_'+k).checked);
   await api('/api/admin',body);
   alert('اتحفظت إعدادات المرح والأسعار 🎉');openAdmin()}catch(e){alert(e.message)}}
@@ -5177,6 +5332,7 @@ function openPlus(){
     <button onclick="extraClose();openGifts()">🎁 إرسال هدية</button>
     <button onclick="extraClose();openSoundboard()">🎛️ مؤثرات صوتية (تصفيق وضحك وطبلة)</button>
     <button onclick="extraClose();openEfehat(false)">🎭 إفيهات مصنفة</button>
+    <button onclick="extraClose();openComics(false)">🗯️ كومكس مصري مضحك</button>
     <button onclick="extraClose();openSongs()">🎵 طلب أغنية</button>
     <button onclick="extraClose();artPrompt()">🎨 ملصق/صورة فورية من ميلو</button>
     <button onclick="extraClose();requestMissedSummary()">⏰ ايه اللي فاتني آخر 10 دقايق</button>
