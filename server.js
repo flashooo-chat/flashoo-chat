@@ -1,4 +1,4 @@
-// فلاشوو شات v3.10.31 — قفشات سينما أصلية بتصنيفات وبحث وإدارة للمالك والأونر · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.10.32 — قفشات سينما أصلية بتصنيفات وبحث وإدارة للمالك والأونر · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -474,22 +474,10 @@ function comicsVersion(){return crypto.createHash('sha1')
   .update(JSON.stringify(Object.values(comicsCatalog()))).digest('hex').slice(0,16);}
 const comicsLast=new Map(); // userId -> ts (تهدئة ضد الإزعاج)
 
-// 😍 v3.10.30 فيسات متحركة أصلية بنفس روح الفيسات الكيوت، مرسومة SVG/CSS هنا.
-// مافيش أي صورة منسوخة من Pinterest أو غيره؛ الإضافة برابط/رفع للمالك والأونر بس.
+// 😍 أداة الفيسات المتحركة فاضية من v3.10.32: مافيش عناصر جاهزة، المالك والأونر يضيفوا من عندهم برابط/رفع بس.
 const ANIMATED_FACE_CATS=['ضحك','حب ودلع','صدمة ودهشة','كسوف وخجل','نوم وكسل','احتفال وفرحة'];
 const ANIMATED_FACE_ICONS={'ضحك':'😂','حب ودلع':'😍','صدمة ودهشة':'😱','كسوف وخجل':'🥺','نوم وكسل':'😴','احتفال وفرحة':'🥳'};
-const ANIMATED_FACE_NAMES={
- 'ضحك':['ضحكة من القلب','كركرة','ضحكة عيون مقفلة','فم مفتوح ضحك','ضحكة خدود وردي','ضحكة دموع فرح'],
- 'حب ودلع':['عيون قلوب','بوسة طايرة','خجل حب','قلب بيطير','دلع وغمزة','حضن قلوب'],
- 'صدمة ودهشة':['إيه ده','عيون واسعة','فم مفتوح صدمة','نجوم دهشة','وش مصدوم','دهشة كيوت'],
- 'كسوف وخجل':['خدود وردي','عيون لتحت','كسوف وابتسامة','وش مكسوف','خجل وقلوب','ابتسامة صغيرة'],
- 'نوم وكسل':['نعسان','بيتثاءب','نوم عميق','عيون تقيلة','كسلان كيوت','حلم ونجوم'],
- 'احتفال وفرحة':['فرحة وكونفيتي','نجمة سعيدة','بالونات فرح','رقصة وش','تاج فرحة','ألعاب نارية']};
-const ANIMATED_FACES=ANIMATED_FACE_CATS.flatMap((cat,ci)=>
-  Array.from({length:24},(_,i)=>{const v=ci*24+i;return {
-    id:'faceanim-'+(ci+1)+'-'+(i+1),tab:'فيسات متحركة',cat:'فيسات متحركة',subcat:cat,
-    name:'فيس متحرك '+ANIMATED_FACE_NAMES[cat][i%6]+' '+(i+1),icon:ANIMATED_FACE_ICONS[cat],
-    content:'scene|faceanim|'+v+'|'+ci,type:'scene',span:1,anim:v%6,premium:i>=20,custom:false};}));
+const ANIMATED_FACES=[]; // v3.10.32: اتشالت الفيسات الجاهزة، الأداة فاضية لإضافة المالك والأونر من عندهم
 const ANIMATED_FACE_MAX_BYTES=512*1024;
 function safeAnimatedFace(x){const y={...x};const uploaded=!!y.imageData;delete y.imageData;
   if(uploaded){y.image='/api/animated-faces/'+y.id+'/image';y.content=y.image;y.type='image';}
@@ -538,21 +526,10 @@ function cleanAnimatedFaceMedia(raw,current){
   }
   return{imageData,imageUrl,source,sizeBytes};}
 
-// 🎬 v3.10.31 قفشات وردود وقصف سينما: عبارات مصرية أصلية ومشاهد SVG/CSS هنا.
-// مافيش أي صورة منسوخة من حزمة ملصقات أو لقطة فيلم؛ الإضافة برابط/رفع للمالك والأونر بس.
+// 🎬 أداة قفشات السينما فاضية من v3.10.32: مافيش عناصر جاهزة، المالك والأونر يضيفوا من عندهم برابط/رفع بس.
 const CINEMA_CATS=['قفشات','ردود سريعة','قصف جبهة','صدمة','ضحك','انسحاب'];
 const CINEMA_ICONS={'قفشات':'🎬','ردود سريعة':'⚡','قصف جبهة':'💥','صدمة':'😱','ضحك':'😂','انسحاب':'🚪'};
-const CINEMA_PHRASES={
- 'قفشات':['دي قفشة ولا إعلان فيلم','المشهد ده محتاج إعادة','الكاميرا جابتك وانت بتضحك','دي لقطة تتعلق في الصالة','المخرج قال أكشن وانت نايم','القفشة وصلت قبل التتر','دي مش صدفة دي كتابة حلوة','المشهد قلب كوميدي فجأة','الجمهور كله وقف يسقف','دي لقطة من آخر الفيلم','القفشة دي ليها جزء تاني','السيناريو اتغير في آخر لحظة','دي حركة نجم شباك','المشهد محتاج موسيقى تصويرية','القفشة عدت من الرقابة','دي نهاية سعيدة على مزاجي'],
- 'ردود سريعة':['الرد وصل قبل ما تخلص','كلامك اتسجل واترد عليه','دي إجابة من أول مرة','استنى الرد جاي في الطريق','الرد ده محتاج ترجمة','أنا سمعتك ورديت خلاص','دي سرعة نجم أكشن','الرد قصير بس تقيل','خلصت كلامك ولا لسه','دي إجابة تقفل المشهد','الرد عندي جاهز من بدري','كلامك وصل والرد رجع','دي مش إجابة دي قفشة','الرد ده يتصور ويتذاع','أنا حاضر والرد حاضر','دي آخر كلمة في المشهد'],
- 'قصف جبهة':['الجبهة وقعت والمشهد خلص','القصف اشتغل والهدوء هرب','دي ضربة تقفل الحوار','ردك محتاج إسعاف سريع','الجبهة بتطلب هدنة','القصف وصل لآخر الصالة','دي قفشة تقيلة على القلب','الكلام خلص والجبهة سكتت','دي آخر محاولة قبل الصمت','القصف ده محتاج تصريح','الجبهة وقعت من أول جملة','دي ضربة من غير إنذار','الرد ده عمل دوشة كبيرة','القصف خلص والجمهور سقف','دي جبهة محتاجة صيانة','الكلمة دي قفلت المشهد'],
- 'صدمة':['إيه اللي حصل في المشهد ده','الصدمة جت من غير إعلان','أنا مصدوم ومش مصدق عينيا','وقف الفيلم وفهمني بالراحة','دي مفاجأة ولا كاميرا خفية','قلبي عمل إعادة تشغيل','المشهد قلب فجأة يا جدعان','دي صدمة آخر الفيلم','عينيا شافت ومش مصدقة','الخبر نزل زي الصاعقة','دي لقطة تخض بجد','أنا محتاج أعيد المشهد','الصدمة خدت مني الكلام','دي نهاية ما حدش توقعها','المخرج فاجئنا كلنا','إيه ده يا نجم السينما'],
- 'ضحك':['الضحك غلبني ومش قادر أبطل','دي قفشة تقتل من الضحك','بطني وجعتني يا جدعان','ارحمني شوية يا نجم الكوميديا','الكلمة دي قنبلة ضحك','أنا واقع على الأرض ضحك','ضحكتي سبقت كلامي','كفاية هعيط من الضحك','دي نكتة ولا سحر أسود','المشهد ده ضحكني غصب عني','الجمهور كله بيضحك معايا','دي لقطة كوميدية أصلية','الضحك وصل لآخر الصالة','أنا مش قادر أمسك نفسي','دي قفشة تدرس في الجامعة','الضحك خلص على الكلام'],
- 'انسحاب':['أنا ماشي قبل التتر','انسحاب تكتيكي يا جماعة','الباب ورايا والهدوء قدامي','خلاص أنا بره المشهد','سلام مؤقت وهرجع أقوى','كفاية كلام أنا انسحبت','أنا خلصت دوري هنا','الهروب نص الجدعنة دلوقتي','المشهد خلص وأنا ماشي','دي آخر لقطة ليا النهاردة','انسحبت قبل ما الدوشة تكبر','سلام يا أجمل جمهور','أنا خارج الصالة بهدوء','الانسحاب أشرف حل دلوقتي','خلص الفيلم وخلص الكلام','أشوفكم في الجزء الجاي']};
-const CINEMA_STICKERS=CINEMA_CATS.flatMap((cat,ci)=>CINEMA_PHRASES[cat].map((phrase,i)=>({
-  id:'cinema-'+(ci+1)+'-'+(i+1),tab:'قفشات سينما',cat:'قفشات سينما',subcat:cat,
-  name:phrase,text:phrase,phrase,icon:CINEMA_ICONS[cat],
-  content:'scene|cinema|'+(ci*16+i)+'|'+ci+'|'+encodeURIComponent(phrase),type:'scene',span:3,anim:(ci+i)%6,premium:i>=12,custom:false})));
+const CINEMA_STICKERS=[]; // v3.10.32: اتشالت قفشات السينما الجاهزة، الأداة فاضية لإضافة المالك والأونر من عندهم
 function safeCinemaSticker(x){const y={...x};const uploaded=!!y.imageData;delete y.imageData;
   if(uploaded){y.image='/api/cinema-stickers/'+y.id+'/image';y.content=y.image;y.type='image';}
   else if(y.imageUrl){y.image=y.imageUrl;y.content=y.imageUrl;y.type='image';}
@@ -570,7 +547,7 @@ function cinemaStickerById(id){id=String(id||'');
 function cinemaStickersVersion(){return crypto.createHash('sha1')
   .update(JSON.stringify(cinemaStickersCatalog())).digest('hex').slice(0,16);}
 
-// 🌐 v3.10.31 بحث صور/كومكس على النت من مصادر مرخصة بس:
+// 🌐 v3.10.32 بحث صور/كومكس على النت من مصادر مرخصة بس:
 // Wikimedia Commons + Openverse (CC BY / CC BY-SA / CC0 / Public domain).
 // مافيش سحب لقطات أفلام أو حزم فنانين من مواقع غير مرخصة، وكل نتيجة شايلة مصدرها وترخيصها وصاحبها.
 const externalComicCache=new Map(); // resultId -> {item,expires}
@@ -1661,7 +1638,7 @@ function adminStats(){
   const now=Date.now(), day=86400000, byRank={};
   db.users.forEach(u=>byRank[u.rank]=(byRank[u.rank]||0)+1);
   const online=[...clients].filter(c=>c.user);
-  return {version:'v3.10.31',uptimeSec:Math.floor(process.uptime()),
+  return {version:'v3.10.32',uptimeSec:Math.floor(process.uptime()),
     users:db.users.length,byRank,online:online.length,
     onlineGuests:online.filter(c=>c.user.rank==='guest').length,
     rooms:db.rooms.length,messages:(db.messages||[]).length,privates:(db.privates||[]).length,
@@ -1814,11 +1791,11 @@ app.use(express.static(path.join(__dirname, 'public'),{maxAge:'1d',etag:true}));
 app.get('/api/bootstrap', (req, res) => {
   if(req.query.lite){ // تحديث خفيف لصفحة الدخول: غرف واسم الموقع بس
     const st=ownerSettings();
-    return res.json({lite:true,version:'v3.10.31',rooms:publicRooms(),
+    return res.json({lite:true,version:'v3.10.32',rooms:publicRooms(),
       site:st.site,maintenance:st.maintenance,allowRegistration:st.allowRegistration});
   }
   res.json({ ownerExists: db.users.some(u => u.rank === 'malik'), ownerNick: OWNER_NICK,
-    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.31',
+    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.32',
     ...publicSettings(), welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null, voiceRooms:voiceList() });
 });
 
@@ -2553,7 +2530,7 @@ app.post('/api/stickers',(req,res)=>{
   const subcat=String(req.body.subcat||'');
   if(subcat)list=list.filter(x=>x.subcat===subcat);
   if(q){const nq=normLoose(q),terms=nq.split(' ').filter(Boolean);list=list.filter(x=>{const hay=normLoose(x.name+' '+x.cat+' '+x.tab+' '+(x.subcat||''));return terms.every(t=>hay.includes(t))||normLoose(x.content).includes(nq)||x.content.includes(q)});}
-  const tabOrder=['وجوه','فيسات متحركة','قفشات سينما','عربية','احتفال','تيجان','حب','كابلز','شخصيات','رقص'];
+  const tabOrder=['وجوه',...(animatedFacesCatalog().length?['فيسات متحركة']:[]),...(cinemaStickersCatalog().length?['قفشات سينما']:[]),'عربية','احتفال','تيجان','حب','كابلز','شخصيات','رقص'];
   res.json({total:allStickers().length,tabs:tabOrder,tabCounts:Object.fromEntries(tabOrder.map(t=>[t,allStickers().filter(x=>x.cat===t).length])),stickers:list.slice(Math.max(0,Math.floor(Number(req.body.offset)||0)),Math.max(0,Math.floor(Number(req.body.offset)||0))+Math.min(400,Math.max(24,Math.floor(Number(req.body.limit)||120)))),listTotal:list.length,
     animatedFaceCats:ANIMATED_FACE_CATS,
     animatedFaceCatCounts:Object.fromEntries(ANIMATED_FACE_CATS.map(c=>[c,animatedFacesCatalog().filter(x=>x.subcat===c).length])),
@@ -6394,5 +6371,5 @@ function normalizeDb(){
 }
 loadDb().then(() => { normalizeDb(); pruneDb(); save();
   setInterval(()=>{ try{ pruneDb(); }catch(e){ console.error('prune',e.message); } }, 30*60*1000).unref();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.10.31 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.10.32 شغال على بورت ' + PORT));
 });
