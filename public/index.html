@@ -1329,6 +1329,18 @@ body.dark .zoomFontPreview,body.neon .zoomFontPreview{background:#2a2205;color:#
 .zoomStep{width:48px;height:48px;flex:none;border-radius:50%;background:#111;color:#ffd54f;font-size:25px;font-weight:900}
 .zoomVal{min-width:58px;text-align:center;background:#111;color:#ffd54f;border-radius:999px;padding:7px 8px}
 .zoomFontActions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+/* 📝 v3.10.37 أيقونة تسجيل عضوية واضحة تحت للزائر */
+.bottomBar #registerBottomBtn{display:none;background:linear-gradient(180deg,#ffd54f,#f9a825);color:#231a00;border:2px solid #fff3c4;border-radius:14px;box-shadow:0 0 14px #ffd54f88;font-weight:900}
+.bottomBar #registerBottomBtn.show{display:block}
+.bottomBar #registerBottomBtn .lbl{color:#231a00;font-weight:900}
+#registerModal{z-index:90}
+#registerModal .box{max-width:440px}
+.registerForm input,#registerModal select{width:100%;box-sizing:border-box;padding:13px;border:1px solid #c9d4e8;border-radius:12px;margin-bottom:11px;text-align:center;background:#fff;color:#16233c;font-size:16px}
+.registerForm .lpGender label{color:#16233c}
+.registerErr{color:#c62828;font-weight:900;min-height:24px;text-align:center;margin:4px 0 8px}
+.registerClosed{display:none;background:#fff3e0;border:2px solid #ffb74d;color:#7a3b00;border-radius:12px;padding:11px;font-weight:900;text-align:center;margin-bottom:12px;line-height:1.7}
+.lpTabs button{padding-inline:4px}
+@media(max-width:420px){.lpTabs button{font-size:14px}.bottomBar #registerBottomBtn{font-size:20px}}
 
 </style>
 </head>
@@ -1355,6 +1367,7 @@ body.dark .zoomFontPreview,body.neon .zoomFontPreview{background:#2a2205;color:#
     <div class="lpTabs">
       <button id="tabGuest" class="on" onclick="lpTab('guest')">دخول كضيف</button>
       <button id="tabMember" onclick="lpTab('member')">دخول الأعضاء</button>
+      <button id="tabRegister" onclick="lpTab('register')">📝 تسجيل عضوية</button>
     </div>
 
     <div id="guestPane">
@@ -1373,7 +1386,7 @@ body.dark .zoomFontPreview,body.neon .zoomFontPreview{background:#2a2205;color:#
       <input id="pass" type="password" placeholder="كلمة المرور" autocomplete="current-password">
       <button class="lpBig" onclick="doLogin()">تسجيل الدخول</button>
       <div class="lpSmallLinks">
-        <button id="registerBtn" onclick="doRegister()">عضوية جديدة</button>
+        <button id="registerBtn" onclick="lpTab('register')">📝 عضوية جديدة</button>
         <button id="claimLink" style="display:none" onclick="document.getElementById('claimBox').style.display='block'">إنشاء حساب المالك 👑</button>
       </div>
       <div id="claimBox" style="display:none;margin-top:14px">
@@ -1382,6 +1395,21 @@ body.dark .zoomFontPreview,body.neon .zoomFontPreview{background:#2a2205;color:#
         <input id="claimPass" type="password" placeholder="كلمة السر">
         <button class="lpBig" onclick="claimOwner()">إنشاء حساب المالك 👑</button>
       </div>
+    </div>
+
+    <div id="registerPane" class="registerForm" style="display:none">
+      <div class="registerClosed" id="registerClosedLanding">📝 التسجيل مقفول من المالك دلوقتي، تقدر تدخل كزائر أو تستنى يفتحه</div>
+      <input id="regNick" placeholder="اسم المستخدم الجديد" autocomplete="username">
+      <input id="regPass" type="password" placeholder="كلمة المرور" autocomplete="new-password">
+      <input id="regPass2" type="password" placeholder="تأكيد كلمة المرور" autocomplete="new-password">
+      <select id="regAge" aria-label="العمر"><option value="">اختر عمرك</option></select>
+      <div class="lpAgeNote">🔞 الموقع للبالغين 18+ فقط</div>
+      <div class="lpGender">
+        <label><input type="radio" name="regGender" value="male">♂ ذكر</label>
+        <label><input type="radio" name="regGender" value="female">♀ أنثى</label>
+      </div>
+      <button class="lpBig" id="regSubmit" onclick="doRegister('reg')">📝 إنشاء عضويتي ودخول الشات</button>
+      <div class="registerErr" id="regErr"></div>
     </div>
     <div class="err" id="loginErr"></div>
   </div></div>
@@ -1417,6 +1445,23 @@ body.dark .zoomFontPreview,body.neon .zoomFontPreview{background:#2a2205;color:#
   <h3 id="policyTitle"></h3>
   <div class="lpModalText" id="policyBody"></div>
   <p style="text-align:center"><button class="btn" onclick="closeModal('policyModal')">إغلاق</button></p>
+</div></div>
+
+<div class="modal" id="registerModal" role="dialog" aria-modal="true" aria-labelledby="registerTitle"><div class="box registerForm">
+  <h3 id="registerTitle">📝 تسجيل عضوية جديدة</h3>
+  <div class="registerClosed" id="registerClosedBottom">📝 التسجيل مقفول من المالك دلوقتي، تقدر تكمل كزائر أو تستنى يفتحه</div>
+  <input id="bottomRegNick" placeholder="اسم المستخدم الجديد" autocomplete="username">
+  <input id="bottomRegPass" type="password" placeholder="كلمة المرور" autocomplete="new-password">
+  <input id="bottomRegPass2" type="password" placeholder="تأكيد كلمة المرور" autocomplete="new-password">
+  <select id="bottomRegAge" aria-label="العمر"><option value="">اختر عمرك</option></select>
+  <div class="lpAgeNote">🔞 الموقع للبالغين 18+ فقط</div>
+  <div class="lpGender">
+    <label><input type="radio" name="bottomRegGender" value="male">♂ ذكر</label>
+    <label><input type="radio" name="bottomRegGender" value="female">♀ أنثى</label>
+  </div>
+  <button class="lpBig" id="bottomRegSubmit" onclick="doRegister('bottomReg')">📝 إنشاء عضويتي ودخول الشات</button>
+  <div class="registerErr" id="bottomRegErr"></div>
+  <p style="text-align:center"><button class="btn2" onclick="closeModal('registerModal')">إغلاق</button></p>
 </div></div>
 
 <div id="app">
@@ -1467,6 +1512,7 @@ body.dark .zoomFontPreview,body.neon .zoomFontPreview{background:#2a2205;color:#
     <button onclick="openMore()" title="التطبيق"><span class="androidIc">🤖</span><span class="lbl">تطبيق</span></button>
     <button onclick="openWelcome()" title="رحب بالزوار">👋</button>
     <button onclick="openLive('voice')" title="غرفة الصوت">📡</button>
+    <button id="registerBottomBtn" onclick="openRegister()" title="تسجيل عضوية جديدة" aria-label="تسجيل عضوية جديدة">📝<span class="lbl">تسجيل</span></button>
     <button class="playBtn" onclick="toggleRadio()" title="الراديو">▶</button>
   </div>
 </div>
@@ -1940,15 +1986,35 @@ function applySite(st){
   if(mb){const on=st.maintenance&&st.maintenance.enabled;
     mb.style.display=on?'block':'none';
     mb.textContent=on?'🛠️ '+(st.maintenance.message||'الشات في صيانة دلوقتي')+' (المالك بس يقدر يدخل)':'';}
-  const rb=$('registerBtn');
-  if(rb){rb.style.display=st.allowRegistration===false?'none':''}
+  const regClosed=st.allowRegistration===false;
+  ['registerClosedLanding','registerClosedBottom'].forEach(id=>{const e=$(id);if(e)e.style.display=regClosed?'block':'none'});
+  ['regSubmit','bottomRegSubmit'].forEach(id=>{const e=$(id);if(e){e.disabled=regClosed;e.style.opacity=regClosed?'.55':''}});
+  const rbb=$('registerBottomBtn');if(rbb)rbb.title=regClosed?'التسجيل مقفول من المالك دلوقتي':'تسجيل عضوية جديدة';
+}
+function fillRegisterForm(prefix){
+  const nickEl=$(prefix+'Nick'),ageEl=$(prefix+'Age');
+  const nick=(me&&me.rank==='guest'&&me.nick)||($('guestNick')&&$('guestNick').value.trim())||($('nick')&&$('nick').value.trim())||'';
+  if(nickEl&&!nickEl.value)nickEl.value=nick;
+  const age=(me&&me.age)||Number($('guestAge')&&$('guestAge').value)||Number(LS.get('flashoo_guest_age'))||'';
+  if(ageEl&&age)ageEl.value=String(age);
+  const gender=(me&&me.gender)||(document.querySelector('input[name=guestGender]:checked')||{}).value||LS.get('flashoo_guest_gender')||'';
+  if(gender){const r=document.querySelector('input[name='+prefix+'Gender][value='+gender+']');if(r)r.checked=true}
 }
 function lpTab(t){
   $('tabGuest').classList.toggle('on',t==='guest');
   $('tabMember').classList.toggle('on',t==='member');
+  $('tabRegister').classList.toggle('on',t==='register');
   $('guestPane').style.display=t==='guest'?'':'none';
   $('memberPane').style.display=t==='member'?'':'none';
+  $('registerPane').style.display=t==='register'?'':'none';
   $('loginErr').textContent='';
+  if(t==='register'){fillRegisterForm('reg');setTimeout(()=>{const e=$('regNick');if(e&&!e.value)e.focus()},80)}
+}
+function openRegister(){
+  fillRegisterForm('bottomReg');
+  $('bottomRegErr').textContent='';
+  $('registerModal').classList.add('open');
+  setTimeout(()=>{const e=$('bottomRegNick');if(e&&!e.value)e.focus()},80);
 }
 function renderLandingRooms(){
   const el=$('lpRooms'); if(!el)return;
@@ -1994,7 +2060,8 @@ function openPolicy(k){
 }
 async function boot(){
   const ageSel=$('guestAge');
-  for(let a=18;a<=99;a++){const o=document.createElement('option');o.value=a;o.textContent=a+' سنة';ageSel.appendChild(o)}
+  ['guestAge','regAge','bottomRegAge'].forEach(id=>{const sel=$(id);if(!sel)return;
+    for(let a=18;a<=99;a++){const o=document.createElement('option');o.value=a;o.textContent=a+' سنة';sel.appendChild(o)}});
   const savedAge=LS.get('flashoo_guest_age'); if(savedAge)ageSel.value=savedAge;
   const savedGender=LS.get('flashoo_guest_gender');
   if(savedGender){const r=document.querySelector('input[name=guestGender][value='+savedGender+']');if(r)r.checked=true}
@@ -2031,7 +2098,30 @@ async function claimOwner(){try{
   enter(d,true);
 }catch(e){$('loginErr').textContent=e.message}}
 async function doLogin(){try{enter(await api('/api/login',{nick:$('nick').value,password:$('pass').value}),true)}catch(e){$('loginErr').textContent=e.message}}
-async function doRegister(){try{enter(await api('/api/register',{nick:$('nick').value,password:$('pass').value}),true)}catch(e){$('loginErr').textContent=e.message}}
+async function doRegister(prefix){
+  prefix=prefix||'reg';
+  const err=$(prefix+'Err')||$('loginErr'),btn=$(prefix+'Submit');
+  const nick=$(prefix+'Nick').value.trim(),password=$(prefix+'Pass').value,confirmPassword=$(prefix+'Pass2').value;
+  const age=Number($(prefix+'Age').value);
+  const g=document.querySelector('input[name='+prefix+'Gender]:checked');
+  const fail=m=>{err.textContent=m};
+  err.textContent='';
+  if(!nick)return fail('اكتب اسم المستخدم الجديد');
+  if(password.length<4)return fail('كلمة المرور لازم تكون 4 حروف على الأقل');
+  if(password!==confirmPassword)return fail('تأكيد كلمة المرور مش زي كلمة المرور');
+  if(!(age>=18&&age<=99))return fail('اختار عمرك من 18 إلى 99، الموقع للبالغين 18+ فقط');
+  if(!g)return fail('اختار النوع ذكر أو أنثى');
+  if(btn){btn.disabled=true;btn.textContent='⏳ بنعمل عضويتك...'}
+  try{
+    const roomBefore=curRoom||pendingRoom||'';
+    const d=await api('/api/register',{nick,password,confirmPassword,age,gender:g.value});
+    if(roomBefore)pendingRoom=roomBefore;
+    closeModal('registerModal');
+    enter(d,true);
+    showToast('🎉 أهلا بيك يا '+d.user.nick+'، عضويتك اتعملت ودخلت بيها على طول');
+  }catch(e){fail(e.message)}
+  finally{if(btn){btn.disabled=!!(siteSettings&&siteSettings.allowRegistration===false);btn.textContent='📝 إنشاء عضويتي ودخول الشات'}}
+}
 async function doGuest(){
   const nick=$('guestNick').value.trim(), age=Number($('guestAge').value);
   const g=document.querySelector('input[name=guestGender]:checked');
@@ -2062,6 +2152,7 @@ function enter(d,freshLogin){
     (d.daily.challenge?'\n🏅 تحدي اليوم: '+d.daily.challenge.label:'' )),600);
   $('login').style.display='none'; $('app').style.display='flex';
   updateMe();
+  if(ws){const old=ws;ws=null;try{old.close()}catch(e){}}
   connect();
 }
 function cleanPosClient(p,defY){p=(p&&typeof p==='object')?p:{};const cl=(n,d,lo,hi)=>{n=Number(n);return Number.isFinite(n)?Math.min(hi,Math.max(lo,n)):d};
@@ -2603,6 +2694,7 @@ function updateMe(){ if(me&&Array.isArray(me.hiddenMsgs)){me.hiddenMsgs.forEach(
   const lbl=me&&me.rank==='malik'?'لوحة المالك':'لوحة الإدارة';
   ['adminBtnTop','adminBtnBottom'].forEach(id=>{const b=$(id);if(b){b.classList.toggle('show',!!staff);b.title=lbl}});
   ['adminLblTop','adminLblBottom'].forEach(id=>{const e=$(id);if(e)e.textContent=lbl});
+  const regBtn=$('registerBottomBtn');if(regBtn)regBtn.classList.toggle('show',!!me&&me.rank==='guest');
   $('meInfo').textContent=`${me.badge} ${me.nick} · ${me.rankDisplay||me.rankLabel} · 🪙 ${goldTxt(me)} · 💎 ${gemsTxt(me)}`;
   $('meAvatar').outerHTML=avatarHtml(me).replace('class="avatar"','class="avatar" id="meAvatar"');
   document.body.classList.toggle('dark',me.theme?me.theme==='dark':!!me.dark);
@@ -2611,15 +2703,16 @@ function updateMe(){ if(me&&Array.isArray(me.hiddenMsgs)){me.hiddenMsgs.forEach(
 }
 let reconnectDelay=2000;
 function connect(){
-  ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/?token='+token
+  const sock=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/?token='+token
     +'&tz='+encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone||'')
     +'&lang='+encodeURIComponent(navigator.language||''));
-  ws.onopen=()=>{if(window._wasOffline)setConnStatus('on');window._wasOffline=false;reconnectDelay=2000};
-  ws.onmessage=ev=>{const m=JSON.parse(ev.data); handle(m)};
-  ws.onclose=()=>{
-    if(window._leaving)return;
+  ws=sock;
+  sock.onopen=()=>{if(ws!==sock)return;if(window._wasOffline)setConnStatus('on');window._wasOffline=false;reconnectDelay=2000};
+  sock.onmessage=ev=>{if(ws!==sock)return;const m=JSON.parse(ev.data); handle(m)};
+  sock.onclose=()=>{
+    if(ws!==sock||window._leaving)return;
     window._wasOffline=true;setConnStatus('retry');
-    setTimeout(()=>{if(token)connect()},reconnectDelay);
+    setTimeout(()=>{if(token&&ws===sock)connect()},reconnectDelay);
     reconnectDelay=Math.min(30000,reconnectDelay*2);
   };
 }
