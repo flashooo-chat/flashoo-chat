@@ -1,4 +1,4 @@
-// فلاشوو شات v3.10.24 — Audio Folder زر الرفع ظاهر بعد اختيار MP3 · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.10.25 — تكبير وتصغير العام والخط للأعضاء · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -156,7 +156,7 @@ function newUser(nick, pass, rank) {
     lastDaily: '', lastMsgAt: 0, color: '', avatar: '',
     bio: '', country: '', displayCountryCode: '', hideCountry: false, city: '', statusText: '', email: '', age: null, gender: '',
     showLastSeen: true, showFriends: true, showGifts: true, acceptWhisper: true, acceptCalls: true, acceptFriendReq: true, notifEnabled: true, acceptSaraha: true,
-    nameColor: '', fontColor: '', fontSize: 16, hidden: false,
+    nameColor: '', fontColor: '', fontSize: 16, publicZoom: 100, publicFont: 'Cairo', publicFontSize: 15, hidden: false,
     privateMode: 'all', autoWelcome: '', sounds: true, dark: false, entranceFx: true, entranceSound: true, entranceOn: true, voiceCard: '', voiceCardDur: 0, theme: 'light', whisperMode: 'all', invisibleUntil: 0, dailyStats: null, exchangeDay: '', exchangeToday: 0,
     ip: '', countryCode: '', device: '', lastSeen: Date.now(),
     streak: 0, lastLoginDay: '', achievements: [], weeklyPoints: 0, weekKey: '',
@@ -624,7 +624,7 @@ function privateUser(u) {
     showLastSeen: u.showLastSeen!==false, showFriends: u.showFriends!==false, showGifts: u.showGifts!==false,
     acceptWhisper: u.acceptWhisper!==false, acceptCalls: u.acceptCalls!==false,
     acceptFriendReq: u.acceptFriendReq!==false, notifEnabled: u.notifEnabled!==false, acceptSaraha: u.acceptSaraha!==false,
-    dailyChallenge: u.dailyChallenge || null, stats: u.stats || {}, weeklyPoints: u.weeklyPoints || 0,
+    publicZoom: Math.min(160,Math.max(70,Math.round((Number(u.publicZoom)||100)/5)*5)), publicFont: NAME_FONTS.includes(u.publicFont)?u.publicFont:'Cairo', publicFontSize: Math.min(22,Math.max(12,Number(u.publicFontSize)||15)), dailyChallenge: u.dailyChallenge || null, stats: u.stats || {}, weeklyPoints: u.weeklyPoints || 0,
     theme: u.theme||'light', whisperMode: u.whisperMode||'all', invisibleUntil: u.invisibleUntil||0, voiceCard: u.voiceCard||'', voiceCardDur: u.voiceCardDur||0, dailyTitle: dailyTitle(u), entranceFx: u.entranceFx!==false, entranceSound: u.entranceSound!==false, entranceOn: u.entranceOn!==false, inventory: u.inventory||[], favStickers:u.favStickers||[], recentStickers:u.recentStickers||[], premiumUntil:u.premiumUntil||0, vipUntil:u.vipUntil||0, vipSource:u.vipSource||'', hiddenMsgs:u.hiddenMsgs||[], detectionAccess:canDetection(u), neonOwned:u.neonOwned||[] };
 }
 function dayKey(d=new Date()){
@@ -1137,7 +1137,7 @@ function adminStats(){
   const now=Date.now(), day=86400000, byRank={};
   db.users.forEach(u=>byRank[u.rank]=(byRank[u.rank]||0)+1);
   const online=[...clients].filter(c=>c.user);
-  return {version:'v3.10.24',uptimeSec:Math.floor(process.uptime()),
+  return {version:'v3.10.25',uptimeSec:Math.floor(process.uptime()),
     users:db.users.length,byRank,online:online.length,
     onlineGuests:online.filter(c=>c.user.rank==='guest').length,
     rooms:db.rooms.length,messages:(db.messages||[]).length,privates:(db.privates||[]).length,
@@ -1290,11 +1290,11 @@ app.use(express.static(path.join(__dirname, 'public'),{maxAge:'1d',etag:true}));
 app.get('/api/bootstrap', (req, res) => {
   if(req.query.lite){ // تحديث خفيف لصفحة الدخول: غرف واسم الموقع بس
     const st=ownerSettings();
-    return res.json({lite:true,version:'v3.10.24',rooms:publicRooms(),
+    return res.json({lite:true,version:'v3.10.25',rooms:publicRooms(),
       site:st.site,maintenance:st.maintenance,allowRegistration:st.allowRegistration});
   }
   res.json({ ownerExists: db.users.some(u => u.rank === 'malik'), ownerNick: OWNER_NICK,
-    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.24',
+    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.25',
     ...publicSettings(), welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null, voiceRooms:voiceList() });
 });
 
@@ -1395,7 +1395,7 @@ app.post('/api/guest', (req, res) => {
   if(_vpnMsg)return res.status(403).json({error:_vpnMsg});
   if (db.users.some(u => u.nick === nick)) return res.status(400).json({ error: 'الاسم ده عضوية مسجلة، سجل دخول أو غير الاسم' });
   const g = { id: 'guest-' + crypto.randomUUID(), nick, rank: 'guest', points: 0, gold: 0,
-    color: '', avatar: '', bio: '', country: '', statusText: '', fontColor: '', fontSize: 16, age, gender };
+    color: '', avatar: '', bio: '', country: '', statusText: '', fontColor: '', fontSize: 16, publicZoom: 100, publicFont: 'Cairo', publicFontSize: 15, age, gender };
   const _info=captureConn(g, req);
   g.deviceKey=_info?_info.deviceKey:''; guests.set(g.id, g); recordDetection(g,req,'guest',_info);
   res.json({ token: issueToken(g.id), user: publicUser(g) });
@@ -1439,6 +1439,9 @@ app.post('/api/profile', (req, res) => {
   if (b.nameColor !== undefined) me.nameColor = /^#[0-9a-f]{6}$/i.test(b.nameColor) ? b.nameColor : '';
   if (b.fontColor !== undefined) me.fontColor = /^#[0-9a-f]{6}$/i.test(b.fontColor) ? b.fontColor : '';
   if (b.fontSize !== undefined) me.fontSize = Math.min(20, Math.max(12, Number(b.fontSize) || 16));
+  if (b.publicZoom !== undefined) me.publicZoom = Math.min(160, Math.max(70, Math.round((Number(b.publicZoom) || 100) / 5) * 5));
+  if (b.publicFont !== undefined) me.publicFont = NAME_FONTS.includes(b.publicFont) ? b.publicFont : 'Cairo';
+  if (b.publicFontSize !== undefined) me.publicFontSize = Math.min(22, Math.max(12, Math.round(Number(b.publicFontSize) || 15)));
   if (b.hidden !== undefined) {
     if(b.hidden&&!isMalik(me)&&RANKS[me.rank].power<80&&!isVip(me)&&(me.invisibleUntil||0)<=Date.now())
       return res.status(403).json({error:'👻 وضع الإخفاء ميزة مميزة: اشتريه من المتجر أو فعّل VIP'});
@@ -5684,5 +5687,5 @@ function normalizeDb(){
 }
 loadDb().then(() => { normalizeDb(); pruneDb(); save();
   setInterval(()=>{ try{ pruneDb(); }catch(e){ console.error('prune',e.message); } }, 30*60*1000).unref();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.10.24 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.10.25 شغال على بورت ' + PORT));
 });
