@@ -954,7 +954,7 @@ body.dark #privateList .row:nth-child(even){background:#242424}
 #stkFaceCats button{flex:none;border-radius:999px;background:#fff3e0;color:#5d4037;padding:5px 10px;font-size:12.5px;font-weight:800}
 #stkFaceCats button.on{background:#111;color:#ffd54f}
 .faceAnimImg{width:42px;height:42px;object-fit:contain;display:inline-block;vertical-align:middle}
-.faceAnimMsg{width:min(128px,42vw);max-height:128px;object-fit:contain;display:inline-block;vertical-align:middle}
+.faceAnimMsg{width:auto;height:auto;max-width:min(180px,55vw);max-height:180px;object-fit:contain;display:inline-block;vertical-align:middle}
 body.light .faceAnimImg,body.light .sceneStk{animation:none!important}
 /* v3.10.31 قفشات سينما أصلية */
 .cinemaStk{display:flex;align-items:center;gap:5px;width:100%;min-height:44px;padding:3px 5px;border-radius:12px;background:linear-gradient(135deg,#fff8e1,#ffe0b2);border:1.5px solid #ffb300;color:#3e2723;box-sizing:border-box}
@@ -984,10 +984,17 @@ body.light .cinemaStk,body.light .cinemaMsg{background:#fff8e1}
 .stkPending small{display:block;color:#666;margin-top:4px}.stkPending button{margin-top:6px;color:#c62828;font-weight:900;padding:6px}
 .stkUploadSave{width:100%;min-height:50px;margin-top:10px;border-radius:12px;background:#00a651;color:#fff;font-size:17px;font-weight:900}
 .stkUploadSave:disabled{opacity:.55}
-.uploadedStkCard{display:flex;flex-direction:column;align-items:center;gap:3px;width:100%;padding:4px;box-sizing:border-box}
-.uploadedStkCard img{width:100%;height:58px;object-fit:contain}
+.stkBatchInfo{margin:8px 0;padding:10px;border-radius:11px;background:#e8f5e9;border:1.5px solid #00a651;color:#123;font-weight:900;text-align:center}
+.stkBatchBar{height:12px;border-radius:99px;background:#c8e6c9;overflow:hidden;margin-top:7px}.stkBatchBar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#00a651,#69f0ae);transition:width .25s}
+/* v3.10.35 الاستيكر المرفوع يظهر كامل: إلغاء حجز 44px بتاع الملصقات الصغيرة عن كروت الصور */
+#stickerGrid.uploadedGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;grid-auto-rows:max-content}
+#stickerGrid .uploadedWrap{grid-column:auto;content-visibility:visible;contain-intrinsic-size:auto;min-height:0;align-items:stretch;justify-content:flex-start}
+.uploadedStkCard{display:flex;flex-direction:column;align-items:center;gap:5px;width:100%;height:100%;padding:6px;box-sizing:border-box;background:#fff;border:1.5px solid #c8e6c9;border-radius:14px}
+.uploadedStkImgBox{width:100%;aspect-ratio:1/1;min-height:96px;max-height:150px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#fafafa;border-radius:10px}
+.uploadedStkCard img{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;display:block}
 .uploadedStkCard b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:#222}
-.stkCardBtns{display:flex;gap:4px;width:100%}.stkCardBtns button{flex:1;min-height:34px;border-radius:8px;background:#111;color:#fff;font-weight:900;padding:4px 2px}
+.stkCardBtns{display:flex;gap:4px;width:100%;margin-top:auto}.stkCardBtns button{flex:1;min-width:0;min-height:36px;border-radius:8px;background:#111;color:#fff;font-weight:900;padding:4px 2px;font-size:12.5px}
+@media(max-width:380px){#stickerGrid.uploadedGrid{grid-template-columns:repeat(3,minmax(0,1fr))}.uploadedStkImgBox{min-height:86px}}
 .stkCardBtns button:nth-child(2){background:#f9a825;color:#111}.stkCardBtns button:nth-child(3){background:#c62828}
 .sysUploadBig{width:100%;min-height:54px;margin:10px 0;border-radius:13px;background:linear-gradient(135deg,#00a651,#007a3d);color:#fff;font-size:18px;font-weight:900}
 
@@ -3603,6 +3610,7 @@ async function renderStickers(more){
       faceCats.innerHTML=`<button class="${!stkFaceCat?'on':''}" onclick="stkFaceGo('')">😍 الكل</button>`+
       ANIMATED_FACE_CATS_CLIENT.map(c=>`<button class="${stkFaceCat===c?'on':''}" onclick="stkFaceGo('${c}')">${c} (${counts[c]||0})</button>`).join('');}}
   window._stkItems=Object.fromEntries((r.stickers||[]).map(x=>[x.id,x]));
+  $('stickerGrid').classList.toggle('uploadedGrid',(r.stickers||[]).some(x=>x.kind==='uploadedStickers'));
   $('stickerGrid').innerHTML=r.stickers.slice(0,stkShown).map((st,idx)=>{
     const locked=st.premium&&!r.premium&&!['malik','owner','super','admin','mod'].includes(me.rank);
     const fav=(r.favStickers||[]).includes(st.id);
@@ -3612,8 +3620,8 @@ async function renderStickers(more){
       :`<span class="stk ${anim} ${locked?'locked':''}">${esc(st.content)}${locked?'🔒':''}</span>`;
     const spanCls=st.span==='full'?'spanFull':st.span===4?'span4':st.span===3?'span3':'';
     if(st.kind==='uploadedStickers'){
-      return `<span class="stkWrap span3"><span class="uploadedStkCard">
-        <img src="${esc(st.content)}" alt="${esc(st.name)}" loading="lazy" referrerpolicy="no-referrer">
+      return `<span class="stkWrap uploadedWrap"><span class="uploadedStkCard">
+        <span class="uploadedStkImgBox"><img src="${esc(st.content)}" alt="${esc(st.name)}" loading="lazy" referrerpolicy="no-referrer"></span>
         <b title="${esc(st.name)}">${esc(st.name)}</b>
         <span class="stkCardBtns">
           <button data-content="${esc(st.content)}" onclick="sendStickerId('${st.id}',${locked},this.dataset.content)">📤 إرسال</button>
@@ -3637,23 +3645,27 @@ function sendStickerId(id,locked,content){
 }
 async function favSticker(id){await api('/api/stickers',{action:'fav',id});stkCache={};renderStickers()}
 /* 📱 v3.10.33 رفع استيكرات للمالك والأونر بس: صورة واحدة أو كذا صورة، معاينة واسم وتصنيف */
-let stkPendingUploads=[],stkUploadBusy=false,stkEditingUploaded=null;
+let stkPendingUploads=[],stkUploadBusy=false,stkEditingUploaded=null,stkUploadProgress=null;
 function stickerUploadPanelHtml(){
   const editing=!!stkEditingUploaded;
   return `<div class="stkUploadHead"><b>${editing?'✏️ تعديل الاستيكر':'📱 رفع استيكرات من الهاتف'}</b>
     <button onclick="closeStickerUpload()" aria-label="إغلاق رفع الاستيكرات">✕</button></div>
-    <p style="margin:7px 0;color:#456">اختار صورة واحدة أو كذا صورة مرة واحدة. الصيغ: GIF وPNG وJPG وWebP. كل صورة لحد 512 كيلوبايت، والصورة الثابتة الكبيرة بتتصغر لوحدها مع الحفاظ على الشفافية.</p>
+    <p style="margin:7px 0;color:#456">اختار كذا صورة مرة واحدة وارفعهم كلهم دفعة واحدة بضغطة واحدة. الصيغ: GIF وPNG وJPG وWebP. كل صورة لحد 512 كيلوبايت، والصورة الثابتة الكبيرة بتتصغر لوحدها مع الحفاظ على الشفافية.</p>
     <div class="stkUploadControls">
       <label>تصنيف الاستيكرات<select id="stkUploadCat">${UPLOADED_STICKER_CATS_CLIENT.map(c=>`<option ${((stkEditingUploaded&&stkEditingUploaded.subcat)||stkUploadedCat||'استيكراتي')===c?'selected':''}>${c}</option>`).join('')}</select></label>
-      <button class="stkPickBtn" onclick="document.getElementById('stkUploadFiles').click()">${editing?'📱 اختار صورة بديلة من الهاتف (اختياري)':'📱 اختار الصور من الهاتف'}</button>
+      <button class="stkPickBtn" onclick="document.getElementById('stkUploadFiles').click()">${editing?'📱 اختار صورة بديلة من الهاتف (اختياري)':(stkPendingUploads.length?'📱 زود صور على نفس الدفعة':'📱 اختار الصور من الهاتف — كذا صورة مرة واحدة')}</button>
       <input id="stkUploadFiles" type="file" accept="image/gif,image/png,image/jpeg,image/webp,image/*,.heic,.heif" ${editing?'':'multiple'} style="display:none" onchange="chooseStickerUploadFiles(this)">
     </div>
     <div id="stkPendingBox">${stkPendingHtml()}</div>
-    <button class="stkUploadSave" id="stkUploadSaveBtn" onclick="saveStickerUploads()" ${stkUploadBusy?'disabled':''}>${stkUploadBusy?'⏳ بنحفظ الاستيكرات':editing?'💾 حفظ تعديل الاستيكر':'💾 حفظ الاستيكرات في اللوحة'}</button>`;
+    <button class="stkUploadSave" id="stkUploadSaveBtn" onclick="saveStickerUploads()" ${stkUploadBusy?'disabled':''}>${stkUploadBusy?(stkUploadProgress?'⏳ بنرفع الدفعة '+stkUploadProgress.done+' من '+stkUploadProgress.total:'⏳ بنحفظ الاستيكرات'):editing?'💾 حفظ تعديل الاستيكر':(stkPendingUploads.length?'⬆️ ارفع الكل دفعة واحدة ('+stkPendingUploads.length+' استيكر)':'⬆️ ارفع الكل دفعة واحدة')}</button>`;
 }
 function stkPendingHtml(){
-  if(!stkPendingUploads.length)return '<p style="color:#678;text-align:center;padding:10px">لسه ما اخترتش صور</p>';
-  return `<div class="stkPendingGrid">${stkPendingUploads.map((x,i)=>`<div class="stkPending">
+  const total=stkUploadProgress?stkUploadProgress.total:stkPendingUploads.length;
+  const done=stkUploadProgress?stkUploadProgress.done:0;
+  const kb=stkPendingUploads.reduce((a,x)=>a+(x.kb||0),0);
+  const info=total?`<div class="stkBatchInfo">📦 الدفعة: ${total} استيكر${kb?' · حوالي '+kb+' كيلوبايت':''}${stkUploadProgress?' · اترفع '+done+' من '+total:''}<div class="stkBatchBar"><i style="width:${total?Math.round(done*100/total):0}%"></i></div></div>`:'';
+  if(!stkPendingUploads.length)return info+'<p style="color:#678;text-align:center;padding:10px">لسه ما اخترتش صور</p>';
+  return info+`<div class="stkPendingGrid">${stkPendingUploads.map((x,i)=>`<div class="stkPending">
     <img src="${esc(x.preview)}" alt="${esc(x.name)}">
     <input value="${esc(x.name)}" maxlength="60" placeholder="اسم الاستيكر" oninput="stkPendingUploads[${i}].name=this.value">
     <small>${esc(x.fileName||'')} · ${x.kb||0} كيلوبايت</small>
@@ -3666,7 +3678,7 @@ function renderStickerUploadPanel(){
 }
 function openStickerUpload(){
   if(!canUploadStickers()){alert('رفع الاستيكرات للمالك والأونر 100 بس 👑');return}
-  stkEditingUploaded=null;stkPendingUploads=[];renderStickerUploadPanel();
+  stkEditingUploaded=null;stkPendingUploads=[];stkUploadProgress=null;renderStickerUploadPanel();
   setTimeout(()=>{const f=$('stkUploadFiles');if(f)f.click()},60);
 }
 function openStickerUploadFromSystem(){
@@ -3676,7 +3688,7 @@ function openStickerUploadFromSystem(){
   syncStickerUploadBtn();renderStickers();openStickerUpload();
 }
 function closeStickerUpload(){
-  stkPendingUploads=[];stkEditingUploaded=null;stkUploadBusy=false;
+  stkPendingUploads=[];stkEditingUploaded=null;stkUploadBusy=false;stkUploadProgress=null;
   const p=$('stkUploadPanel');if(p){p.classList.remove('open');p.innerHTML=''}
   const sh=$('stickerSheet');if(sh)sh.classList.remove('uploading');
 }
@@ -3716,8 +3728,9 @@ async function prepareStickerFile(f){
 }
 async function chooseStickerUploadFiles(input){
   const files=[...(input.files||[])];input.value='';if(!files.length)return;
-  if(files.length>60){alert('اختار لحد 60 صورة في المرة، وهنحفظهم على دفعات');return}
-  const box=$('stkPendingBox');if(box)box.innerHTML='<p style="text-align:center;padding:14px">⏳ بنجهز الصور للمعاينة</p>';
+  const room=stkEditingUploaded?1:60-stkPendingUploads.length;
+  if(files.length>room){alert('الدفعة الواحدة لحد 60 صورة، اخترت '+stkPendingUploads.length+' قبل كده وتقدر تزود '+Math.max(0,room)+' بس');return}
+  const box=$('stkPendingBox');if(box)box.innerHTML='<p style="text-align:center;padding:14px">⏳ بنجهز '+files.length+' صورة للمعاينة</p>';
   try{
     const prepared=[];
     for(const f of files){
@@ -3725,7 +3738,7 @@ async function chooseStickerUploadFiles(input){
       prepared.push({name:stkEditingUploaded?(stkEditingUploaded.name||'استيكر'):((f.name||'استيكر').replace(/\.[^.]+$/,'').slice(0,60)||'استيكر'),
         fileName:f.name||'',data:p.data,preview:p.preview,kb:p.kb});
     }
-    stkPendingUploads=stkEditingUploaded?prepared.slice(0,1):prepared;
+    stkPendingUploads=stkEditingUploaded?prepared.slice(0,1):[...stkPendingUploads,...prepared];
     renderStickerUploadPanel();
   }catch(e){alert(e.message);renderStickerUploadPanel()}
 }
@@ -3745,24 +3758,27 @@ async function saveStickerUploads(){
     }else{
       if(!stkPendingUploads.length)throw new Error('اختار صورة واحدة على الأقل من الهاتف 📱');
       if(stkPendingUploads.some(x=>!String(x.name||'').trim()))throw new Error('اكتب اسم لكل استيكر');
-      let saved=0;
+      const totalBatch=stkPendingUploads.length;let saved=0;
+      stkUploadProgress={done:0,total:totalBatch};renderStickerUploadPanel();
       while(stkPendingUploads.length){
         const batch=[];let bytes=0;
-        while(stkPendingUploads.length&&batch.length<8&&bytes<4500000){
+        while(stkPendingUploads.length&&batch.length<20&&bytes<9000000){
           const x=stkPendingUploads[0];batch.push(x);bytes+=x.data.length;stkPendingUploads.shift();
         }
         try{
-          await api('/api/admin',{action:'systemCatalogAddMany',kind:'uploadedStickers',
+          const r=await api('/api/admin',{action:'systemCatalogAddMany',kind:'uploadedStickers',subcat:cat,
             items:batch.map(x=>({name:x.name.trim(),subcat:cat,image:x.data}))});
-          saved+=batch.length;
-        }catch(e){stkPendingUploads=[...batch,...stkPendingUploads];throw e}
+          saved+=Number(r&&r.count)||batch.length;
+          stkUploadProgress={done:saved,total:totalBatch};renderStickerUploadPanel();
+        }catch(e){stkPendingUploads=[...batch,...stkPendingUploads];stkUploadProgress=null;throw e}
       }
-      showToast('اتحفظ '+saved+' استيكر في قسم استيكراتي 📱✅');
+      stkUploadProgress=null;
+      showToast('اترفع '+saved+' استيكر دفعة واحدة في تصنيف '+cat+' 📱✅');
     }
     stkUploadBusy=false;closeStickerUpload();
     stkCatalog=null;stkCache={};stkTab='استيكراتي';stkUploadedCat=cat;$('stkSearch').value='';
     await renderStickers();
-  }catch(e){stkUploadBusy=false;renderStickerUploadPanel();alert(e.message)}
+  }catch(e){stkUploadBusy=false;stkUploadProgress=null;renderStickerUploadPanel();alert(e.message)}
 }
 function editUploadedSticker(id){
   if(!canUploadStickers()){alert('تعديل الاستيكرات للمالك والأونر 100 بس 👑');return}
