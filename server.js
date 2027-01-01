@@ -1,4 +1,4 @@
-// فلاشوو شات v3.3.6 — مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.4.0 — مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -41,7 +41,7 @@ const DEFAULT_ROOMS = Object.keys(ROOM_DESCS)
 function freshDb() {
   return { users: [], rooms: DEFAULT_ROOMS.map(r=>({...r,closed:false})), messages: [], privates: [], announcement: '',
     friends: [], blocks: [], reports: [], bannedWords: [], notifications: [], songs: [], modLog: [],
-    sessions: [], guestBans: [], stories: [], reels: [], wallPosts: [], giftLog: [], recentJoiners: [], pinned: {}, settings: { allowGuests: true, miloEnabled: true, welcomeVideo: {enabled:false,id:'',title:'',text:'أهلا بيكم في فلاشوو شات',everyEntry:false} } };
+    sessions: [], guestBans: [], gameLog: [], stories: [], reels: [], wallPosts: [], giftLog: [], recentJoiners: [], pinned: {}, settings: { allowGuests: true, miloEnabled: true, welcomeVideo: {enabled:false,id:'',title:'',text:'أهلا بيكم في فلاشوو شات',everyEntry:false} } };
 }
 let db = freshDb();
 let pgPool = null;
@@ -321,7 +321,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 app.get('/api/bootstrap', (req, res) => {
   res.json({ ownerExists: db.users.some(u => u.rank === 'malik'), ownerNick: OWNER_NICK,
-    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.3.6',
+    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.4.0',
     allowGuests: !db.settings || db.settings.allowGuests!==false, welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null, voiceRooms:voiceList() });
 });
 
@@ -570,6 +570,41 @@ app.post('/api/leaderboard',(req,res)=>{
     me: me.rank==='guest'?null:{streak:me.streak||0,dailyChallenge:me.dailyChallenge||null,
       achievements:(me.achievements||[]).map(id=>({id,...ACHIEVEMENTS[id]})),
       weeklyPoints:me.weeklyPoints||0} });
+});
+
+
+// ألعاب القائمة الجانبية: بالحظ وKeno وسجل اللعبة
+app.post('/api/games', (req, res) => {
+  const me = memberOnly(req, res); if (!me) return;
+  db.gameLog = db.gameLog || [];
+  const action = req.body && req.body.action;
+  const logGame = text => { db.gameLog.unshift({ nick: me.nick, text, ts: Date.now() }); db.gameLog = db.gameLog.slice(0, 200); };
+  if (action === 'log') return res.json({ log: db.gameLog.slice(0, 40) });
+  if (action === 'luck') {
+    const today = dayKey();
+    if (me.lastLuckDay === today) return res.status(400).json({ error: 'لفيت عجلة الحظ النهارده خلاص، تعالى بكره 🎡' });
+    me.lastLuckDay = today;
+    const prize = [5,10,15,20,30,50,75,100][Math.floor(Math.random()*8)];
+    if (!isMalik(me)) me.gold = (me.gold || 0) + prize;
+    logGame('لف عجلة الحظ وكسب ' + prize + ' دهب 🎡');
+    save();
+    return res.json({ prize, gold: goldOf(me) });
+  }
+  if (action === 'keno') {
+    const picks = [...new Set((req.body.picks || []).map(Number).filter(n => n >= 1 && n <= 20))];
+    if (picks.length !== 3) return res.status(400).json({ error: 'اختار 3 أرقام من 1 ل20' });
+    if (Date.now() - (me.lastKenoAt || 0) < 10000) return res.status(400).json({ error: 'استنى ثواني بين كل سحب والتاني' });
+    me.lastKenoAt = Date.now();
+    const pool = Array.from({length:20},(_,i)=>i+1), draw = [];
+    while (draw.length < 5) draw.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
+    const matches = picks.filter(n => draw.includes(n)).length;
+    const prize = matches === 3 ? 100 : matches === 2 ? 30 : matches === 1 ? 5 : 0;
+    if (prize && !isMalik(me)) me.gold = (me.gold || 0) + prize;
+    logGame('لعب Keno بأرقام ' + picks.join('،') + ' وتطابق ' + matches + (prize ? ' وكسب ' + prize + ' دهب 🔢' : ''));
+    save();
+    return res.json({ draw: draw.sort((a,b)=>a-b), matches, prize, gold: goldOf(me) });
+  }
+  res.status(400).json({ error: 'أمر لعبة غير معروف' });
 });
 
 // بحث يوتيوب بالاسم من غير مفتاح API
@@ -1425,7 +1460,7 @@ wss.on('connection', (ws, req) => {
   send(ws, { type: 'welcome', user: user.rank === 'guest' ? publicUser(user) : privateUser(user),
     rooms: publicRooms(), announcement: db.announcement || '', songs: db.songs.slice(-30), stories:(pruneStories(),db.stories.slice().reverse().slice(0,50)), welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null, voiceRooms:voiceList() });
   send(ws, { type: 'history', room: ws.room, messages: db.messages.filter(m => m.room === ws.room).slice(-50) });
-  sysMsg(ws.room, `${user.nick} : [ ${rankDisplay(user)} ] has joined the room`);
+  sysMsg(ws.room, `${user.nick} : has joined the room [ ${rankDisplay(user)} ]`);
   db.recentJoiners=db.recentJoiners||[]; db.recentJoiners.push({nick:user.nick,rank:user.rank,room:ws.room,ts:Date.now()});
   db.recentJoiners=db.recentJoiners.slice(-100); save();
   broadcastRoom(ws.room,{type:'joinFx',nick:user.nick,rank:user.rank,rankDisplay:rankDisplay(user),badge:RANKS[user.rank].badge,premium:isPremium(user),title:user.title||''});
@@ -1457,7 +1492,7 @@ wss.on('connection', (ws, req) => {
       }
       ws.room = room.id;
       send(ws, { type: 'history', room: room.id, messages: db.messages.filter(x => x.room === room.id).slice(-50) });
-      sysMsg(room.id, `${me.nick} : [ ${rankDisplay(me)} ] has joined the room`);
+      sysMsg(room.id, `${me.nick} : has joined the room [ ${rankDisplay(me)} ]`);
       if (me.autoWelcome) sysMsg(room.id, '✋ ' + me.nick + ': ' + me.autoWelcome);
       broadcastPresence();
       return;
@@ -1751,5 +1786,5 @@ function normalizeDb(){
     for(const k of ['showLastSeen','showFriends','showGifts','acceptWhisper','acceptCalls','acceptFriendReq','notifEnabled']) if(u[k]===undefined)u[k]=true; });
 }
 loadDb().then(() => { normalizeDb();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.3.6 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.4.0 شغال على بورت ' + PORT));
 });
