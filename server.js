@@ -1,4 +1,4 @@
-// فلاشوو شات v3.10.9 — الغلاف والصورة بمكان وقص يظبطه العضو 🖼️🎯 · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.10.10 — «إيه اللي فاتني» خاص بالعضو اللي طلبه بس 🔒⏰ · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -810,7 +810,7 @@ function adminStats(){
   const now=Date.now(), day=86400000, byRank={};
   db.users.forEach(u=>byRank[u.rank]=(byRank[u.rank]||0)+1);
   const online=[...clients].filter(c=>c.user);
-  return {version:'v3.10.9',uptimeSec:Math.floor(process.uptime()),
+  return {version:'v3.10.10',uptimeSec:Math.floor(process.uptime()),
     users:db.users.length,byRank,online:online.length,
     onlineGuests:online.filter(c=>c.user.rank==='guest').length,
     rooms:db.rooms.length,messages:(db.messages||[]).length,privates:(db.privates||[]).length,
@@ -919,7 +919,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 app.get('/api/bootstrap', (req, res) => {
   res.json({ ownerExists: db.users.some(u => u.rank === 'malik'), ownerNick: OWNER_NICK,
-    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.9',
+    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.10',
     ...publicSettings(), welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null, settings:publicSettings(), voiceRooms:voiceList() });
 });
 
@@ -3568,7 +3568,8 @@ async function miloAiBrain(room, me, text) {
   } catch { return null; } finally { clearTimeout(to); }
 }
 const miloCooldown = new Map();
-async function miloRespond(room, me, text) {
+async function miloRespond(ws, room, me, text) {
+  if (isMissedSummaryRequest(text, true)) { summaryLast10(ws, me); return; }
   if (db.settings && db.settings.miloEnabled === false) return;
   const now = Date.now();
   if (now - (miloCooldown.get(me.id) || 0) < 2500) return; // حماية ضد الإزعاج
@@ -3580,7 +3581,8 @@ async function miloRespond(room, me, text) {
   save();
   setTimeout(() => miloSay(room, reply), 500);
 }
-async function miloRespondPrivate(me, text) {
+async function miloRespondPrivate(ws, me, text) {
+  if (isMissedSummaryRequest(text, true)) { summaryLast10(ws, me); return; }
   if (db.settings && db.settings.miloEnabled === false) return;
   const now = Date.now();
   if (now - (miloCooldown.get(me.id+':p') || 0) < 2500) return;
@@ -4457,21 +4459,41 @@ function handleArt(ws,me,text){
   broadcastRoom(ws.room,{type:'msg',...msg});
   return true;
 }
+// v3.10.10: «إيه اللي فاتني» خاص بالعضو اللي طلبه بس — الطلب نفسه ما يتنشرش في العام،
+// والملخص بيتبعت على سوكيت الطالب لوحده في لوحة خاصة، ومش بيتحفظ في رسائل الغرفة ولا الخاص.
+const missedSummaryLast = new Map();
+function isMissedSummaryRequest(text, miloContext){
+  let t = normAnswer(text); // مش normLoose عشان «اللي» ما تتحولش «لي»
+  if(!t) return false;
+  t = t.replace(/^(يا\s+)?ميلو\s+/, '').replace(/\s+(يا\s+)?ميلو$/, '').trim();
+  if(/^(ايه|اي|شو|شنو)?\s*(اللي\s+)?فاتني(\s+ايه)?$/.test(t)) return true;
+  if(/^فاتني\s+ايه$/.test(t)) return true;
+  if(/^(لخص|لخصي|ملخص)(\s+(الغرفه|القعده|الكلام|اخر\s+.*|اللي\s+فاتني))?$/.test(t)) return true;
+  if(/^ايه\s+اللي\s+حصل(\s+في\s+الغرفه)?$/.test(t)) return true;
+  // لما الكلام موجه لميلو أصلًا، أي طلب تلخيص واضح يتحول لخاص بدل ما يرد في العام.
+  if(miloContext && /(فاتني|لخص|ملخص|ايه اللي حصل)/.test(t)) return true;
+  return false;
+}
 function summaryLast10(ws,me){
   if(funSettings().summary===false){send(ws,{type:'error',text:'⏰ ملخص اللي فاتك مقفول من المالك دلوقتي'});return true;}
-  const cut=Date.now()-10*60000;
+  const now=Date.now(), last=missedSummaryLast.get(me.id)||0;
+  if(now-last<1200){send(ws,{type:'error',text:'⏰ استنى ثانية والملخص الخاص يجهز ليك'});return true;}
+  missedSummaryLast.set(me.id,now);
+  const cut=now-10*60000;
   const msgs=db.messages.filter(x=>x.room===ws.room&&x.ts>=cut);
   const by={}; msgs.forEach(x=>{const n=x.from&&x.from.nick;if(n)by[n]=(by[n]||0)+1;});
   const top=Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,4)
     .map(x=>x[0]+' ('+x[1]+')').join('، ')||'مافيش حد اتكلم';
   const mentions=msgs.filter(x=>String(x.text||'').includes(me.nick)).length;
-  const songs=msgs.filter(x=>/youtube|youtu\.be|🎵/.test(String(x.text||''))).length;
+  const songs=msgs.filter(x=>x.yt||/youtube|youtu\.be|🎵/.test(String(x.text||''))).length;
   const stickers=msgs.filter(x=>x.sticker).length;
-  const last=msgs.slice(-3).map(x=>(x.from&&x.from.nick)+': '+String(x.text||'ملصق').slice(0,50)).join(' | ');
-  send(ws,{type:'system',room:ws.room,ts:Date.now(),
-    text:'⏰ اللي فاتك آخر 10 دقايق يا '+me.nick+': '+msgs.length+' رسالة، أنشط ناس: '+top
+  const lastMsgs=msgs.slice(-3).map(x=>(x.from&&x.from.nick)+': '+String(x.text||'ملصق').slice(0,50)).join(' | ');
+  // send(ws) فقط: لا broadcastRoom ولا db.messages ولا db.privates.
+  send(ws,{type:'missedSummary',private:true,room:ws.room,ts:now,
+    title:'⏰ إيه اللي فاتني آخر 10 دقايق',
+    text:'اللي فاتك آخر 10 دقايق يا '+me.nick+': '+msgs.length+' رسالة، أنشط ناس: '+top
       +' · منشنات ليك: '+mentions+' · أغاني/روابط: '+songs+' · ملصقات: '+stickers
-      +(last?' · آخر كلام: '+last:' · الغرفة كانت هادية')});
+      +(lastMsgs?' · آخر كلام: '+lastMsgs:' · الغرفة كانت هادية')});
   return true;
 }
 wss.on('connection', (ws, req) => {
@@ -4668,6 +4690,7 @@ wss.on('connection', (ws, req) => {
         send(c, { type: 'privateDelete', msgId: p.id });
       return;
     }
+    if (m.type === 'missedSummary') { summaryLast10(ws, me); return; }
     if (m.type === 'call') { if(!featureOn('calls',me)){send(ws,{type:'error',text:'📞 المكالمات مقفولة من المالك دلوقتي'});return;} handleCallSignal(ws, me, m); return; }
     if (m.type === 'talk') { handleTalk(ws, me, m); return; }
     if (m.type === 'pin') {
@@ -4717,6 +4740,7 @@ wss.on('connection', (ws, req) => {
       return;
     }
     if (['msg', 'whisper', 'private', 'gift'].includes(m.type)) {
+      if (m.type === 'msg' && !m.sticker && !m.stickerId && !m.image && !m.audio && isMissedSummaryRequest(m.text)) { summaryLast10(ws, me); return; }
       if (me.mutedUntil && me.mutedUntil > Date.now()) { send(ws, { type: 'error', text: 'انت مكتوم مؤقتا من الإدارة' }); return; }
       const text = String(m.text || '').slice(0, 1000);
       const now = Date.now();
@@ -4773,7 +4797,6 @@ wss.on('connection', (ws, req) => {
         bumpDaily(me,'msgs');
         if(text&&handleRoast(ws,me,text))return;
         if(text&&handleArt(ws,me,text))return;
-        if(text&&/فاتني/.test(normLoose(text))){summaryLast10(ws,me);return;}
         // غرفة المسابقات: أوامر وإجابات بوت المسابقات
         const inQuizRoom = quizRoom() && ws.room === quizRoom().id;
         let handledByContest = false;
@@ -4791,7 +4814,7 @@ wss.on('connection', (ws, req) => {
           miloSongRequest(ws.room, me, parseMiloSongRequest(text).query, false, parseMiloSongRequest(text).kind);
         } else if (!handledByContest && (!db.settings || db.settings.miloEnabled!==false) &&
                    (text.includes('ميلو') || (msg.quote && String(msg.quote.nick||'').includes('ميلو')))) {
-          miloRespond(ws.room, me, text);
+          miloRespond(ws, ws.room, me, text);
         } else if (!handledByContest && (!db.settings || db.settings.miloEnabled!==false) &&
                    (normLoose(text) === 'مسابقه' || text.includes('سؤال اليوم'))) {
           startQuiz(ws.room, me.nick);
@@ -4841,13 +4864,14 @@ wss.on('connection', (ws, req) => {
       const hit = bannedHit(text);
       if (hit && m.type !== 'gift') { send(ws, { type: 'error', text: 'في كلمة محظورة في رسالتك وما اتبعتتش' }); return; }
       if ((m.type==='private'||m.type==='whisper') && (targetNick.includes('ميلو'))) {
+        if (isMissedSummaryRequest(text, true)) { summaryLast10(ws, me); return; }
         const payload0 = { type:m.type, id: crypto.randomUUID(), room: ws.room, from: publicUser(me),
           fromId: me.id, to: 'ميلو 🤖', toId:'milo', text, quote:null, sticker:'', audio:'', ts: now };
         db.privates=db.privates||[]; db.privates.push(payload0); save(); send(ws, payload0);
         const _songReq=parseMiloSongRequest(text.includes('ميلو')?text:('ميلو '+text));
         if(_songReq&&(!db.settings||db.settings.miloEnabled!==false))
           miloSongRequest(ws.room, me, _songReq.query, true, _songReq.kind);
-        else miloRespondPrivate(me, text);
+        else miloRespondPrivate(ws, me, text);
         return;
       }
       const targets = [...clients].filter(c => c.user && (person ? c.user.id === person.id : c.user.nick === targetNick));
@@ -4935,5 +4959,5 @@ function normalizeDb(){
 }
 loadDb().then(() => { normalizeDb(); pruneDb(); save();
   setInterval(()=>{ try{ pruneDb(); }catch(e){ console.error('prune',e.message); } }, 30*60*1000).unref();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.10.9 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.10.10 شغال على بورت ' + PORT));
 });
