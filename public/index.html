@@ -238,10 +238,15 @@ body.neon input,body.neon select{background:#2a0a5e;color:#fff;border-color:#7b1
 .efehatBubble{display:inline-block;background:linear-gradient(135deg,#fff8e1,#ffe0b2);border:2px solid #ffb300;
  border-radius:16px 16px 16px 4px;padding:6px 12px;font-weight:900;color:#4e2600;box-shadow:0 2px 8px #0002}
 .efehatBubble small{display:block;font-size:11px;color:#8d6e00;font-weight:700}
-#efehatSheet{bottom:calc(104px + env(safe-area-inset-bottom));max-height:min(52dvh,440px);padding:0;z-index:65;overflow:hidden;flex-direction:column;background:#fff;color:#111}
+#efehatSheet{bottom:calc(104px + env(safe-area-inset-bottom));max-height:min(80dvh,680px);padding:0;z-index:65;overflow:hidden;flex-direction:column;background:#fff;color:#111}
 #efehatSheet.open{display:flex}
-#efAudioFolder{padding:10px;border-bottom:1px solid #ddd;background:#fff8e1;display:none}
+#efehatSheet .efHead,#efehatSheet .efTabs{flex:0 0 auto}
+#efAudioFolder{padding:10px;border-bottom:1px solid #ddd;background:#fff8e1;display:none;overflow-y:auto;overscroll-behavior:contain;min-height:0;flex:0 1 auto;-webkit-overflow-scrolling:touch}
 #efAudioFolder.open{display:block}
+#efFolderAddBtn{position:sticky;bottom:0;z-index:3;width:100%;box-sizing:border-box;padding:14px;margin:6px 0 2px;border:0;border-radius:12px;background:#1b8a3c;color:#fff;font-size:17px;font-weight:900;cursor:pointer;box-shadow:0 -4px 14px #0003}
+#efFolderAddBtn:disabled{opacity:.65}
+.efUploadPreview b{overflow-wrap:anywhere;word-break:break-word}
+@media(max-width:640px){#efehatSheet{max-height:calc(100dvh - 118px - env(safe-area-inset-bottom))}#efehatSheet.forPrivate{max-height:calc(100dvh - 82px - env(safe-area-inset-bottom))}}
 #efAudioFolder input,#efAudioFolder select{width:100%;box-sizing:border-box;margin:4px 0;padding:9px;border:1px solid #ccc;border-radius:8px}
 .efPhoneBtn{width:100%;padding:13px;margin:6px 0;border:0;border-radius:12px;background:#111;color:#ffd54f;font-size:16px;font-weight:900;cursor:pointer}
 .efPhoneBtn:active{transform:scale(.98)}
@@ -252,7 +257,7 @@ body.neon input,body.neon select{background:#2a0a5e;color:#fff;border-color:#7b1
 .efTabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:8px;background:#111}
 .efTabs button{white-space:nowrap;flex:none;padding:8px 12px;border-radius:999px;border:0;background:#333;color:#fff;font-weight:800;cursor:pointer}
 .efTabs button.on{background:#ffd54f;color:#000}
-.efGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;padding:10px;overflow-y:auto}
+.efGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;padding:10px;overflow-y:auto;min-height:72px;flex:1 1 auto;-webkit-overflow-scrolling:touch}
 .efGrid button{padding:12px 8px;border-radius:14px;border:2px solid #ffb300;background:#fff8e1;font-weight:800;cursor:pointer;color:#4e2600}
 .efGrid button:active{transform:scale(.95)}
 .efHead{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#000;color:#ffd54f;font-weight:900}
@@ -1944,6 +1949,9 @@ async function pickAudioFolderFile(input){
     efFolderUpload={fileName:file.name,size:file.size,data};
     if(!efFolderDraft.name.trim())efFolderDraft.name=file.name.replace(/\.mp3$/i,'').slice(0,80);
     renderEfehat();
+    requestAnimationFrame(()=>{const box=$('efAudioFolder'),btn=$('efFolderAddBtn');
+      if(box)box.scrollTop=box.scrollHeight;
+      if(btn)btn.scrollIntoView({block:'nearest',behavior:'smooth'})});
   }catch(e){alert('ما قدرناش نقرا الملف من الهاتف، جرّب ملف MP3 تاني 📱')}
 }
 function clearAudioFolderFile(){efFolderUpload=null;renderEfehat()}
