@@ -1,4 +1,4 @@
-// فلاشوو شات v3.10.11 — هدايا برسالة مخفية وهدايا جماعية ومؤثرات صوتية 🎁🎛️ · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.10.12 — حظر VPN فورا وعلم الدولة بتحكم المالك 🛡️🏳️ · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -43,7 +43,7 @@ const DEFAULT_ROOMS = Object.keys(ROOM_DESCS)
 function freshDb() {
   return { users: [], rooms: DEFAULT_ROOMS.map(r=>({...r,closed:false})), messages: [], privates: [], announcement: '',
     friends: [], blocks: [], talkRequests: [], reports: [], saraha: [], sarahaBlocks: [], bannedWords: [], notifications: [], songs: [], modLog: [],
-    sessions: [], guestBans: [], detection: [], geoCache: {}, imageQueue: [], gameLog: [], stories: [], newsPosts: [], reels: [], tiktoks: [], wallPosts: [], giftLog: [], recentJoiners: [], pinned: {}, quizBoard: {}, miloMemory: {}, settings: { allowGuests: true, allowRegistration: true, miloEnabled: true, site:{name:'شات فلاشووو',logo:'💬',color:'#d4a017',tagline:'غرفتك.. ناسك.. حكايتك 👑'}, maintenance:{enabled:false,message:'الشات في صيانة قصيرة دلوقتي، ارجع بعد شوية يا بطل 🛠️'}, antiSpam:{enabled:true,maxPer5s:6,slowSec:0,blockDuplicates:true,blockLinks:false}, features:{live:true,calls:true,games:true,shop:true,tiktok:true,ludo:true,xo:true}, boardGames:{xoGold:20,ludoGold:100,xoComputerGold:5,ludoComputerGold:25}, nameStyles:{enabled:true,priceGold:300,priceGems:25,freeForVip:true,allowFonts:true,allowGradient:true,allowGlow:true,allowBold:true,allowDecorations:true,neonEnabled:true,neonAllowAnimated:true,neonFree:["neon-pink", "neon-cyan", "neon-lime", "neon-yellow", "neon-purple", "neon-orange", "neon-red", "neon-blue"],neonPrices:{"neon-mint": 120, "neon-magenta": 120, "neon-violet": 150, "neon-teal": 150, "neon-gold": 200, "neon-rose": 200, "neon-sky": 200, "neon-green": 200, "neon-sunset": 350, "neon-ocean": 350, "neon-candy": 400, "neon-fire": 400, "neon-galaxy": 450, "neon-rainbow": 500, "neon-royal": 600, "neon-ice": 450, "neon-lava": 500, "neon-aurora": 550, "neon-diamond": 700, "neon-flashoo": 1000}}, perks:{enabled:true,priceGold:500,priceGems:40,durationDays:30,quizBonusPct:50,dailyBoostGold:25,items:{vipBadge:true,nameGlow:true,exclusiveStickers:true,pinMessage:true,noSlowMode:true,songPriority:true,quizBonus:true,dailyBoost:true,vipEntrance:true}}, entrance:{enabled:true,sound:true,cooldownSec:90,prices:{royal:800,fire:600,neon:500,diamond:1000}}, fun:{battles:true,reactions:true,voiceCard:true,dailyTitles:true,radioPoints:true,roast:true,art:true,summary:true,exchange:true,secretGifts:true,groupGifts:true,soundboard:true,giftPrices:{rose:5,balloon:20,cake:30,heart:10,crown:50,diamond:100,car:200,rocket:300,palace:500},groupGiftMultiplier:3,soundboardCooldownSec:10,soundboardPriceGold:0,invisiblePriceGold:400,battlePoints:50,radioRequestPoints:10,radioListenPoints:2,exchangePointsPerGold:10,exchangePointsPerGem:100,exchangeDailyCap:500}, ai: {enabled:true,instructions:''}, quiz: {enabled:true,auto:true,intervalSec:45,questionSec:30,gold:50,gems:2,points:20,category:'الكل',difficulty:'الكل'}, welcomeVideo: {enabled:false,id:'',title:'',text:'أهلا بيكم في فلاشوو شات',everyEntry:false}, detection:{enabled:true,minPower:90,geoIp:true,retentionDays:180}, images:{maxKb:650,moderation:false}, profileBackgrounds:{enabled:true,uploadEnabled:true,uploadPriceGold:500,uploadFreeForVip:true,free:["bg-royal","bg-night","bg-ocean","bg-rose","bg-forest","bg-sunset"],disabled:[],prices:{"bg-neon":250,"bg-galaxy":350,"bg-fire":350,"bg-diamond":500,"bg-candy":300,"bg-ice":300,"bg-lava":450,"bg-aurora":450,"bg-rainbow":600,"bg-flashoo":1000}} } };
+    sessions: [], guestBans: [], vpnBans: [], vpnLog: [], detection: [], geoCache: {}, imageQueue: [], gameLog: [], stories: [], newsPosts: [], reels: [], tiktoks: [], wallPosts: [], giftLog: [], recentJoiners: [], pinned: {}, quizBoard: {}, miloMemory: {}, settings: { allowGuests: true, allowRegistration: true, miloEnabled: true, site:{name:'شات فلاشووو',logo:'💬',color:'#d4a017',tagline:'غرفتك.. ناسك.. حكايتك 👑'}, maintenance:{enabled:false,message:'الشات في صيانة قصيرة دلوقتي، ارجع بعد شوية يا بطل 🛠️'}, antiSpam:{enabled:true,maxPer5s:6,slowSec:0,blockDuplicates:true,blockLinks:false}, features:{live:true,calls:true,games:true,shop:true,tiktok:true,ludo:true,xo:true}, boardGames:{xoGold:20,ludoGold:100,xoComputerGold:5,ludoComputerGold:25}, nameStyles:{enabled:true,priceGold:300,priceGems:25,freeForVip:true,allowFonts:true,allowGradient:true,allowGlow:true,allowBold:true,allowDecorations:true,neonEnabled:true,neonAllowAnimated:true,neonFree:["neon-pink", "neon-cyan", "neon-lime", "neon-yellow", "neon-purple", "neon-orange", "neon-red", "neon-blue"],neonPrices:{"neon-mint": 120, "neon-magenta": 120, "neon-violet": 150, "neon-teal": 150, "neon-gold": 200, "neon-rose": 200, "neon-sky": 200, "neon-green": 200, "neon-sunset": 350, "neon-ocean": 350, "neon-candy": 400, "neon-fire": 400, "neon-galaxy": 450, "neon-rainbow": 500, "neon-royal": 600, "neon-ice": 450, "neon-lava": 500, "neon-aurora": 550, "neon-diamond": 700, "neon-flashoo": 1000}}, perks:{enabled:true,priceGold:500,priceGems:40,durationDays:30,quizBonusPct:50,dailyBoostGold:25,items:{vipBadge:true,nameGlow:true,exclusiveStickers:true,pinMessage:true,noSlowMode:true,songPriority:true,quizBonus:true,dailyBoost:true,vipEntrance:true}}, entrance:{enabled:true,sound:true,cooldownSec:90,prices:{royal:800,fire:600,neon:500,diamond:1000}}, fun:{battles:true,reactions:true,voiceCard:true,dailyTitles:true,radioPoints:true,roast:true,art:true,summary:true,exchange:true,secretGifts:true,groupGifts:true,soundboard:true,giftPrices:{rose:5,balloon:20,cake:30,heart:10,crown:50,diamond:100,car:200,rocket:300,palace:500},groupGiftMultiplier:3,soundboardCooldownSec:10,soundboardPriceGold:0,invisiblePriceGold:400,battlePoints:50,radioRequestPoints:10,radioListenPoints:2,exchangePointsPerGold:10,exchangePointsPerGem:100,exchangeDailyCap:500}, ai: {enabled:true,instructions:''}, quiz: {enabled:true,auto:true,intervalSec:45,questionSec:30,gold:50,gems:2,points:20,category:'الكل',difficulty:'الكل'}, welcomeVideo: {enabled:false,id:'',title:'',text:'أهلا بيكم في فلاشوو شات',everyEntry:false}, detection:{enabled:true,minPower:90,geoIp:true,retentionDays:180}, vpn:{enabled:true,blockHosting:true}, flags:{public:false,list:true}, images:{maxKb:650,moderation:false}, profileBackgrounds:{enabled:true,uploadEnabled:true,uploadPriceGold:500,uploadFreeForVip:true,free:["bg-royal","bg-night","bg-ocean","bg-rose","bg-forest","bg-sunset"],disabled:[],prices:{"bg-neon":250,"bg-galaxy":350,"bg-fire":350,"bg-diamond":500,"bg-candy":300,"bg-ice":300,"bg-lava":450,"bg-aurora":450,"bg-rainbow":600,"bg-flashoo":1000}} } };
 }
 let db = freshDb();
 let pgPool = null;
@@ -546,6 +546,20 @@ function detectionSettings(){
   st.detection.retentionDays=Math.min(730,Math.max(30,Number(st.detection.retentionDays)||180));
   return st.detection;
 }
+function vpnSettings(){
+  const st=ownerSettings();
+  st.vpn=Object.assign({enabled:true,blockHosting:true},st.vpn||{});
+  st.vpn.enabled=st.vpn.enabled!==false;
+  st.vpn.blockHosting=st.vpn.blockHosting!==false;
+  return st.vpn;
+}
+function flagSettings(){
+  const st=ownerSettings();
+  st.flags=Object.assign({public:false,list:true},st.flags||{});
+  st.flags.public=!!st.flags.public;
+  st.flags.list=st.flags.list!==false;
+  return st.flags;
+}
 function canDetection(u){
   if(!u)return false;
   if(isMalik(u))return true;
@@ -559,7 +573,10 @@ function clientInfo(req){
   const xff=String(h['x-forwarded-for']||'').split(',')[0].trim();
   const ip=normIp(xff||h['x-real-ip']||(req&&req.socket&&req.socket.remoteAddress)||'');
   let cc=String(h['cf-ipcountry']||h['x-country']||h['x-vercel-ip-country']||'').toUpperCase().slice(0,2);
+  const tor=cc==='T1';
   if(!/^[A-Z]{2}$/.test(cc)||cc==='XX'||cc==='T1')cc='';
+  const proxyHeaders=['via','x-proxy-id','x-bluecoat-via','proxy-connection','x-forwarded-server']
+    .filter(k=>h[k]);
   const ua=String(h['user-agent']||'').slice(0,300);
   const pc=parseClient(ua);
   const tzRaw=String(h['x-client-timezone']||q.tz||body.timezone||'').slice(0,60);
@@ -572,7 +589,7 @@ function clientInfo(req){
   return {ip,countryCode:cc,countryName:countryNameAr(cc),
     countrySource:cc?'ترويسة الاستضافة':(!ip?'غير متاح — السيرفر ما استلمش آي بي'
       :(!isPublicIp(ip)?'غير متاح — الآي بي محلي/خاص':'غير متاح لسه')),
-    userAgent:ua,...pc,timezone,language,deviceKey};
+    userAgent:ua,...pc,timezone,language,deviceKey,tor,proxyHeaders};
 }
 function captureConn(u, req) {
   if (!u || (u.rank === 'guest' && !u.id)) return null;
@@ -587,19 +604,21 @@ const geoPending=new Set();
 function geoLookup(ip){
   ip=normIp(ip);
   const d=detectionSettings();
-  if(!d.geoIp||process.env.GEOIP_ENABLED==='false'||!isPublicIp(ip)||geoPending.has(ip))return;
+  if(process.env.GEOIP_ENABLED==='false'||(!d.geoIp&&!vpnSettings().enabled)||!isPublicIp(ip)||geoPending.has(ip))return;
   db.geoCache=db.geoCache||{};
   const cached=db.geoCache[ip];
-  if(cached&&Date.now()-(cached.ts||0)<30*86400000){applyGeo(ip,cached);return;}
+  if(cached&&Date.now()-(cached.ts||0)<30*86400000&&cached.proxy!==undefined){applyGeo(ip,cached);return;}
   geoPending.add(ip);
   const ctrl=new AbortController(); const timer=setTimeout(()=>ctrl.abort(),2500);
   // GeoIP مجاني من غير مفتاح: بنبعت الآي بي العام بس عشان نعرف الدولة، والمصدر بيظهر في الكشف
-  fetch('http://ip-api.com/json/'+encodeURIComponent(ip)+'?fields=status,country,countryCode',
+  fetch('http://ip-api.com/json/'+encodeURIComponent(ip)+'?fields=status,country,countryCode,proxy,hosting,isp,org,as',
     {signal:ctrl.signal,headers:{'User-Agent':'flashoo-chat/3.10.3'}})
     .then(r=>r.json()).then(j=>{
       if(j&&j.status==='success'&&/^[A-Z]{2}$/.test(String(j.countryCode||''))){
         const rec={countryCode:String(j.countryCode).toUpperCase(),
           countryName:countryNameAr(j.countryCode)||String(j.country||''),
+          proxy:!!j.proxy,hosting:!!j.hosting,isp:String(j.isp||'').slice(0,80),
+          org:String(j.org||'').slice(0,80),as:String(j.as||'').slice(0,80),
           source:'GeoIP مجاني (ip-api.com)',ts:Date.now()};
         db.geoCache[ip]=rec;
         const keys=Object.keys(db.geoCache);
@@ -610,10 +629,85 @@ function geoLookup(ip){
 }
 function applyGeo(ip,rec){
   for(const r of (db.detection||[]))for(const dev of (r.devices||[]))
-    if(dev.ip===ip&&!dev.countryCode){
-      dev.countryCode=rec.countryCode; dev.countryName=rec.countryName;
-      dev.countrySource=rec.source||'GeoIP مجاني (ip-api.com)';
+    if(dev.ip===ip){
+      if(!dev.countryCode){dev.countryCode=rec.countryCode; dev.countryName=rec.countryName;
+        dev.countrySource=rec.source||'GeoIP مجاني (ip-api.com)';}
+      if(rec.proxy||rec.hosting)dev.vpnSource='GeoIP مجاني (ip-api.com)'+(rec.proxy?' · proxy':'')+(rec.hosting?' · hosting':'');
     }
+  enforceVpnByIp(ip,rec);
+}
+
+// 🛡️ حظر VPN/Proxy فورا (بإشارة حقيقية بس): Tor من ترويسة الاستضافة،
+// ترويسات بروكسي وصلت فعلا، أو proxy/hosting من GeoIP المجاني للآي بي العام.
+// الكشف مش كامل أبدا وممكن يغلط، فالحظر متسجل والمالك يقدر يفكه ويقفل الميزة.
+const VPN_BAN_MSG='🚫 اتحظرت من السيستم لأن الاتصال ظهر إنه VPN أو بروكسي. اقفل الـVPN وكلم الإدارة لو ده غلط عشان تفك الحظر';
+function vpnSignal(info){
+  if(!info)return null;
+  if(info.tor)return {source:'ترويسة الاستضافة',reason:'Tor (T1)'};
+  if(info.proxyHeaders&&info.proxyHeaders.length)
+    return {source:'ترويسات وصلت للسيرفر',reason:'proxy headers: '+info.proxyHeaders.join(', ')};
+  const rec=info.ip&&db.geoCache?db.geoCache[info.ip]:null;
+  if(rec&&(rec.proxy||(rec.hosting&&vpnSettings().blockHosting)))
+    return {source:'GeoIP مجاني (ip-api.com)',
+      reason:(rec.proxy?'proxy':'')+(rec.proxy&&rec.hosting?' + ':'')+(rec.hosting?'hosting/داتا سنتر':'')
+        +(rec.isp?' · '+rec.isp:'')};
+  return null;
+}
+function activeVpnBan(ip,userId){
+  return (db.vpnBans||[]).find(b=>b.active!==false&&
+    ((userId&&b.userId===userId)||(ip&&b.ip===ip)))||null;
+}
+function banForVpn(person,info,sig){
+  if(!person||person.rank==='malik')return null;
+  db.vpnBans=db.vpnBans||[]; db.vpnLog=db.vpnLog||[];
+  const kind=person.rank==='guest'?'guest':'member';
+  let ban=activeVpnBan(info&&info.ip,kind==='member'?person.id:'');
+  if(!ban){
+    ban={id:crypto.randomUUID(),kind,userId:kind==='member'?person.id:'',
+      nick:person.nick,ip:(info&&info.ip)||person.ip||'',
+      deviceKey:(info&&info.deviceKey)||person.deviceKey||'',
+      source:sig.source,reason:sig.reason,ts:Date.now(),active:true};
+    db.vpnBans.push(ban); if(db.vpnBans.length>1000)db.vpnBans=db.vpnBans.slice(-1000);
+  }
+  const log={id:crypto.randomUUID(),banId:ban.id,kind,userId:ban.userId,nick:person.nick,
+    ip:ban.ip,source:sig.source,reason:sig.reason,ts:Date.now()};
+  db.vpnLog.push(log); if(db.vpnLog.length>1000)db.vpnLog=db.vpnLog.slice(-1000);
+  if(kind==='member'){person.banned=true;person.vpnBan={ts:log.ts,source:sig.source,reason:sig.reason};}
+  else{
+    db.guestBans=db.guestBans||[];
+    if(!db.guestBans.some(b=>b.reason==='vpn'&&(b.ip===ban.ip||b.nick===person.nick)))
+      db.guestBans.push({id:crypto.randomUUID(),nick:person.nick,ip:ban.ip,
+        deviceKey:ban.deviceKey,by:'السيستم',reason:'vpn',ts:Date.now()});
+  }
+  modLog({nick:'السيستم'},'vpnBan',person.nick+' · '+sig.source+' · '+sig.reason);
+  save();
+  if(person.id)kickUser(person.id,VPN_BAN_MSG);
+  return ban;
+}
+// بيرجع رسالة الحظر لو الشخص/الآي بي محظور VPN أو الإشارة ظهرت دلوقتي، وإلا ''
+function vpnBlock(person,info){
+  if(!vpnSettings().enabled||!person||person.rank==='malik')return '';
+  if(activeVpnBan(info&&info.ip,person.rank==='guest'?'':person.id)){
+    // حظر قديم: طبّقه على العضو/الزائر الحالي كمان عشان ما يرجعش باسم جديد
+    banForVpn(person,info,{source:'حظر VPN سابق',reason:'نفس الآي بي أو العضوية'});
+    return VPN_BAN_MSG;
+  }
+  const sig=vpnSignal(info);
+  if(!sig)return '';
+  banForVpn(person,info,sig);
+  return VPN_BAN_MSG;
+}
+function enforceVpnByIp(ip,rec){
+  if(!vpnSettings().enabled||!rec||!(rec.proxy||(rec.hosting&&vpnSettings().blockHosting)))return;
+  const sig={source:'GeoIP مجاني (ip-api.com)',
+    reason:(rec.proxy?'proxy':'')+(rec.proxy&&rec.hosting?' + ':'')+(rec.hosting?'hosting/داتا سنتر':'')
+      +(rec.isp?' · '+rec.isp:'')};
+  const people=new Map();
+  for(const c of clients)if(c.user&&c.user.ip===ip)people.set(c.user.id,c.user);
+  for(const u of db.users)if(u.ip===ip&&!u.banned)people.set(u.id,u);
+  for(const g of guests.values())if(g.ip===ip)people.set(g.id,g);
+  for(const person of people.values())
+    if(person.rank!=='malik')banForVpn(person,{ip,deviceKey:person.deviceKey||''},sig);
 }
 function pruneDetection(){
   db.detection=db.detection||[];
@@ -668,7 +762,8 @@ function recordDetection(u,req,event,infoIn){
       countryCode:dev.countryCode||'',countrySource:dev.countrySource||''});
     if(rec.events.length>40)rec.events=rec.events.slice(-40);
   }
-  if(info.ip&&!dev.countryCode)geoLookup(info.ip);
+  const _sig=vpnSignal(info); if(_sig)dev.vpnSource=_sig.source+' · '+_sig.reason;
+  if(info.ip)geoLookup(info.ip);
   pruneDetection(); save();
   return rec;
 }
@@ -700,7 +795,7 @@ function detectionView(rec,onlineIds){
       flag:flagEmoji(d.countryCode),countrySource:d.countrySource||'غير متاح',
       device:d.device||'غير معروف',browser:d.browser||'غير معروف',os:d.os||'غير معروف',
       deviceType:d.deviceType||'غير معروف',timezone:d.timezone||'غير متاح',
-      language:d.language||'غير متاح',first:d.first||0,last:d.last||0,count:d.count||0})),
+      language:d.language||'غير متاح',vpnSource:d.vpnSource||'',first:d.first||0,last:d.last||0,count:d.count||0})),
     events:(rec.events||[]).slice(-15).reverse(),
     entries:rec.entries||0,logouts:rec.logouts||0,
     firstSeen:rec.firstSeen||0,lastSeen:rec.lastSeen||0,
@@ -717,7 +812,7 @@ function searchDetection(q,kind,limit){
   if(q)rows=rows.filter(r=>{
     const hay=[r.nick,r.rank,r.rankDisplay,
       ...(r.names||[]).map(n=>n.nick),
-      ...(r.devices||[]).flatMap(d=>[d.ip,d.countryCode,d.countryName,d.device,d.browser,d.os,d.timezone,d.language])]
+      ...(r.devices||[]).flatMap(d=>[d.ip,d.countryCode,d.countryName,d.device,d.browser,d.os,d.timezone,d.language,d.vpnSource])]
       .join(' ').toLowerCase();
     return hay.includes(q);});
   rows.sort((a,b)=>(b.online-a.online)||((b.lastSeen||0)-(a.lastSeen||0)));
@@ -779,7 +874,7 @@ function adminActionLabel(a){
   revokeNameStyle:'سحب تشكيل نيم',grantNeon:'منح لون نيون',revokeNeon:'سحب ألوان نيون',setProfileBgSettings:'حفظ خلفيات البروفايل',grantProfileBg:'منح خلفية بروفايل',revokeProfileBg:'سحب خلفيات بروفايل',grantEntrance:'منح دخول ملكي',
   revokeEntrance:'سحب دخول ملكي',clearRoom:'مسح رسائل غرفة',deleteRoom:'حذف غرفة',renameRoom:'تسمية غرفة',setRoomTopic:'تغيير موضوع غرفة',
   setRoomPassword:'تغيير كلمة سر غرفة',toggleRoomClosed:'فتح أو قفل غرفة',setRoomTheme:'تغيير ثيم غرفة',setSlowMode:'تغيير الوضع البطيء',
-  setBannedWords:'حفظ الكلمات المحظورة',announce:'نشر إعلان',resolveReport:'معالجة بلاغ'};
+  setBannedWords:'حفظ الكلمات المحظورة',announce:'نشر إعلان',resolveReport:'معالجة بلاغ',vpnBan:'حظر VPN تلقائي',vpnUnban:'فك حظر VPN',setVpnSettings:'حفظ إعدادات حظر VPN',setFlagSettings:'حفظ إعدادات علم الدولة'};
   if(a.startsWith('reviewImage:'))return a.endsWith('approve')?'الموافقة على صورة':'رفض صورة';
   return m[a]||'إجراء إدارة';
 }
@@ -806,10 +901,12 @@ function ownerSettings(){
   st.entrance=Object.assign({enabled:true,sound:true,cooldownSec:90,prices:{royal:800,fire:600,neon:500,diamond:1000}},st.entrance||{});
   st.entrance.prices=Object.assign({royal:800,fire:600,neon:500,diamond:1000},st.entrance.prices||{});
   st.fun=Object.assign({battles:true,reactions:true,voiceCard:true,dailyTitles:true,radioPoints:true,roast:true,art:true,summary:true,exchange:true,secretGifts:true,groupGifts:true,soundboard:true,groupGiftMultiplier:3,soundboardCooldownSec:10,soundboardPriceGold:0,invisiblePriceGold:400,battlePoints:50,radioRequestPoints:10,radioListenPoints:2,exchangePointsPerGold:10,exchangePointsPerGem:100,exchangeDailyCap:500},st.fun||{});
+  st.vpn=Object.assign({enabled:true,blockHosting:true},st.vpn||{});
+  st.flags=Object.assign({public:false,list:true},st.flags||{});
   return st;
 }
 function publicSettings(){const st=ownerSettings();profileBgSettings();return {site:st.site,maintenance:st.maintenance,
-  allowGuests:st.allowGuests,allowRegistration:st.allowRegistration,miloEnabled:st.miloEnabled,features:st.features,boardGames:st.boardGames,perks:st.perks,nameStyles:st.nameStyles,entrance:st.entrance,fun:st.fun,images:st.images,profileBackgrounds:st.profileBackgrounds};}
+  allowGuests:st.allowGuests,allowRegistration:st.allowRegistration,miloEnabled:st.miloEnabled,features:st.features,boardGames:st.boardGames,perks:st.perks,nameStyles:st.nameStyles,entrance:st.entrance,fun:st.fun,images:st.images,profileBackgrounds:st.profileBackgrounds,flags:flagSettings()};}
 function maintenanceBlock(u){const st=ownerSettings();
   return st.maintenance.enabled&&(!u||u.rank!=='malik')?st.maintenance.message:'';}
 function featureOn(name,u){return isMalik(u)||ownerSettings().features[name]!==false;}
@@ -817,7 +914,7 @@ function adminStats(){
   const now=Date.now(), day=86400000, byRank={};
   db.users.forEach(u=>byRank[u.rank]=(byRank[u.rank]||0)+1);
   const online=[...clients].filter(c=>c.user);
-  return {version:'v3.10.11',uptimeSec:Math.floor(process.uptime()),
+  return {version:'v3.10.12',uptimeSec:Math.floor(process.uptime()),
     users:db.users.length,byRank,online:online.length,
     onlineGuests:online.filter(c=>c.user.rank==='guest').length,
     rooms:db.rooms.length,messages:(db.messages||[]).length,privates:(db.privates||[]).length,
@@ -970,11 +1067,11 @@ app.use(express.static(path.join(__dirname, 'public'),{maxAge:'1d',etag:true}));
 app.get('/api/bootstrap', (req, res) => {
   if(req.query.lite){ // تحديث خفيف لصفحة الدخول: غرف واسم الموقع بس
     const st=ownerSettings();
-    return res.json({lite:true,version:'v3.10.11',rooms:publicRooms(),
+    return res.json({lite:true,version:'v3.10.12',rooms:publicRooms(),
       site:st.site,maintenance:st.maintenance,allowRegistration:st.allowRegistration});
   }
   res.json({ ownerExists: db.users.some(u => u.rank === 'malik'), ownerNick: OWNER_NICK,
-    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.11',
+    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.12',
     ...publicSettings(), welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null, voiceRooms:voiceList() });
 });
 
@@ -1016,6 +1113,9 @@ app.post('/api/register', (req, res) => {
   const pass = String(req.body.password || '');
   if (!nick || pass.length < 4) return res.status(400).json({ error: 'اكتب اسم وكلمة سر 4 حروف على الأقل' });
   if (db.users.some(u => u.nick === nick)) return res.status(400).json({ error: 'الاسم ده مستخدم، اختار غيره' });
+  const _vpnInfo=clientInfo(req);
+  const _vpnMsg=vpnBlock({nick,rank:'member',id:''},_vpnInfo);
+  if(_vpnMsg)return res.status(403).json({error:_vpnMsg});
   const u = newUser(nick, pass, 'member');
   const age = Number(req.body.age); if (age) { if (!(age>=18&&age<=99)) return res.status(400).json({error:'العمر لازم يكون من 18 إلى 99، الموقع للبالغين 18+ فقط'}); u.age=age; }
   if (['male','female'].includes(req.body.gender)) u.gender=req.body.gender;
@@ -1029,10 +1129,13 @@ app.post('/api/login', (req, res) => {
   const pass = String(req.body.password || '');
   const u = db.users.find(x => x.nick === nick || (x.email && x.email.toLowerCase() === nick.toLowerCase()));
   if (!u || hashPass(pass, u.salt) !== u.passHash) return res.status(401).json({ error: 'الاسم أو كلمة السر غلط' });
-  if (u.banned) return res.status(403).json({ error: 'حسابك محظور من الإدارة' });
+  if (u.banned) return res.status(403).json({ error: u.vpnBan?VPN_BAN_MSG:'حسابك محظور من الإدارة' });
   const maint=maintenanceBlock(u);
   if(maint)return res.status(503).json({error:'🛠️ '+maint});
-  const _info=captureConn(u, req); const daily=dailyCheck(u); recordDetection(u,req,'login',_info); save();
+  const _info=captureConn(u, req);
+  const _vpnMsg=vpnBlock(u,_info);
+  if(_vpnMsg)return res.status(403).json({error:_vpnMsg});
+  const daily=dailyCheck(u); recordDetection(u,req,'login',_info); save();
   res.json({ token: issueToken(u.id), user: privateUser(u), daily });
 });
 
@@ -1047,9 +1150,11 @@ app.post('/api/guest', (req, res) => {
   if (!(age>=18 && age<=99)) return res.status(400).json({ error: 'اختار عمرك من 18 إلى 99، الموقع للبالغين 18+ فقط' });
   const gender = req.body.gender;
   if (!['male','female'].includes(gender)) return res.status(400).json({ error: 'اختار النوع ذكر أو أنثى' });
-  const ip = String(req.headers['x-forwarded-for']||'').split(',')[0].trim() || req.socket?.remoteAddress || '';
+  const _vpnInfo=clientInfo(req); const ip=_vpnInfo.ip;
   if ((db.guestBans||[]).some(b=>b.nick===nick || (b.ip && ip && b.ip===ip)))
-    return res.status(403).json({ error: 'انت محظور من الشات' });
+    return res.status(403).json({ error: (db.guestBans||[]).some(b=>b.reason==='vpn'&&(b.nick===nick||(b.ip&&ip&&b.ip===ip)))?VPN_BAN_MSG:'انت محظور من الشات' });
+  const _vpnMsg=vpnBlock({nick,rank:'guest',id:''},_vpnInfo);
+  if(_vpnMsg)return res.status(403).json({error:_vpnMsg});
   if (db.users.some(u => u.nick === nick)) return res.status(400).json({ error: 'الاسم ده عضوية مسجلة، سجل دخول أو غير الاسم' });
   const g = { id: 'guest-' + crypto.randomUUID(), nick, rank: 'guest', points: 0, gold: 0,
     color: '', avatar: '', bio: '', country: '', statusText: '', fontColor: '', fontSize: 16, age, gender };
@@ -1188,7 +1293,10 @@ function meHandler(req,res){
   const me = auth(req,res); if(!me) return;
   const maint=maintenanceBlock(me);
   if(maint)return res.status(503).json({error:'🛠️ '+maint});
-  const _info=captureConn(me,req); recordDetection(me,req,'restore',_info);
+  const _info=captureConn(me,req);
+  const _vpnMsg=vpnBlock(me,_info);
+  if(_vpnMsg)return res.status(403).json({error:_vpnMsg});
+  recordDetection(me,req,'restore',_info);
   const daily=dailyCheck(me);
   res.json({ user: me.rank==='guest'?publicUser(me):privateUser(me), daily });
 }
@@ -2501,8 +2609,11 @@ app.post('/api/admin', (req, res) => {
       onlineGuests: [...guests.values()].filter(g=>[...clients].some(c=>c.user&&c.user.id===g.id))
         .map(g=>({id:g.id,nick:g.nick,rank:'guest',muted:(g.mutedUntil||0)>Date.now(),
           ...(me.rank==='malik'?{ip:g.ip||'غير معروف'}:{})})),
-      bannedUsers: db.users.filter(u=>u.banned).map(u=>({id:u.id,nick:u.nick,rank:u.rank})),
+      bannedUsers: db.users.filter(u=>u.banned).map(u=>({id:u.id,nick:u.nick,rank:u.rank,vpn:!!u.vpnBan})),
       guestBans: db.guestBans||[],
+      vpnSettings: vpnSettings(), flagSettings: flagSettings(),
+      vpnBans: me.rank==='malik'?(db.vpnBans||[]).filter(b=>b.active!==false).slice().reverse().slice(0,100):[],
+      vpnLog: me.rank==='malik'?(db.vpnLog||[]).slice().reverse().slice(0,100):[],
     });
   }
   if (action === 'detection') {
@@ -2862,6 +2973,34 @@ app.post('/api/admin', (req, res) => {
     else if (value==='next') { stopContest(me.nick); setTimeout(()=>startContest(me.nick),600); }
     return res.json({ok:true});
   }
+  if (action === 'setVpnSettings') {
+    if (me.rank!=='malik') return res.status(403).json({error:'إعدادات حظر VPN للمالك بس 👑'});
+    const v=vpnSettings();
+    if(req.body.enabled!==undefined)v.enabled=!!req.body.enabled;
+    if(req.body.blockHosting!==undefined)v.blockHosting=!!req.body.blockHosting;
+    modLog(me,'setVpnSettings',v.enabled?'on':'off'); save();
+    return res.json({ok:true,vpnSettings:v});
+  }
+  if (action === 'setFlagSettings') {
+    if (me.rank!=='malik') return res.status(403).json({error:'إعدادات علم الدولة للمالك بس 👑'});
+    const f=flagSettings();
+    if(req.body.public!==undefined)f.public=!!req.body.public;
+    if(req.body.list!==undefined)f.list=!!req.body.list;
+    modLog(me,'setFlagSettings','عام:'+(f.public?'ظاهر':'مخفي')+' قائمة:'+(f.list?'ظاهر':'مخفي')); save();
+    broadcastAll({type:'settings',settings:publicSettings()}); broadcastPresence();
+    return res.json({ok:true,flagSettings:f});
+  }
+  if (action === 'vpnUnban') {
+    if (me.rank!=='malik') return res.status(403).json({error:'فك حظر VPN للمالك بس 👑'});
+    const ban=(db.vpnBans||[]).find(b=>b.id===String(value||''));
+    if(!ban)return res.status(404).json({error:'حظر VPN ده مش موجود'});
+    ban.active=false; ban.unbannedAt=Date.now(); ban.unbannedBy=me.nick;
+    const u=db.users.find(x=>x.id===ban.userId);
+    if(u&&u.vpnBan){u.banned=false;delete u.vpnBan;}
+    db.guestBans=(db.guestBans||[]).filter(b=>!(b.reason==='vpn'&&(b.ip===ban.ip||b.nick===ban.nick)));
+    modLog(me,'vpnUnban',ban.nick); save(); broadcastPresence();
+    return res.json({ok:true});
+  }
   if (action === 'setSettings') {
     if (me.rank!=='malik' && me.rank!=='owner') return res.status(403).json({error:'دي للمالك والأونر بس'});
     const st=ownerSettings(); aiSettings(); quizSettings(); db.quizBoard=db.quizBoard||{}; db.miloMemory=db.miloMemory||{}; st.welcomeVideo=Object.assign({enabled:false,id:'',title:'',text:'أهلا بيكم في فلاشوو شات',everyEntry:false},st.welcomeVideo||{});
@@ -2887,6 +3026,8 @@ app.post('/api/admin', (req, res) => {
     return res.json({ok:true,settings:st});
   }
   if (action === 'unbanGuest') {
+    const _gb=(db.guestBans||[]).find(b=>b.id===value||b.nick===value);
+    if(_gb)(db.vpnBans||[]).forEach(b=>{if(b.ip===_gb.ip||b.nick===_gb.nick)b.active=false;});
     db.guestBans=(db.guestBans||[]).filter(b=>b.id!==value && b.nick!==value);
     modLog(me,'unbanGuest',String(value)); save(); return res.json({ok:true});
   }
@@ -2919,7 +3060,8 @@ app.post('/api/admin', (req, res) => {
   } else if (action === 'ban') {
     target.banned = true; db.sessions=(db.sessions||[]).filter(x=>x.userId!==target.id); kickUser(target.id, 'اتحظرت من الشات');
   } else if (action === 'unban') {
-    target.banned = false;
+    target.banned = false; delete target.vpnBan;
+    (db.vpnBans||[]).forEach(b=>{if(b.userId===target.id)b.active=false;});
   } else if (action === 'kick') {
     kickUser(target.id, 'اتطردت من الغرفة');
   } else if (action === 'deleteMember') {
@@ -4533,7 +4675,7 @@ function handleArt(ws,me,text){
   broadcastRoom(ws.room,{type:'msg',...msg});
   return true;
 }
-// v3.10.11: «إيه اللي فاتني» خاص بالعضو اللي طلبه بس — الطلب نفسه ما يتنشرش في العام،
+// v3.10.10: «إيه اللي فاتني» خاص بالعضو اللي طلبه بس — الطلب نفسه ما يتنشرش في العام،
 // والملخص بيتبعت على سوكيت الطالب لوحده في لوحة خاصة، ومش بيتحفظ في رسائل الغرفة ولا الخاص.
 const missedSummaryLast = new Map();
 function isMissedSummaryRequest(text, miloContext){
@@ -4576,7 +4718,10 @@ wss.on('connection', (ws, req) => {
   if (!user || user.banned) { ws.close(); return; }
   if (maintenanceBlock(user)) { try{ws.send(JSON.stringify({type:'kicked',reason:'🛠️ '+maintenanceBlock(user)}))}catch(e){} ws.close(); return; }
   req.query=Object.fromEntries(url.searchParams.entries());
-  const _wsInfo=captureConn(user, req); recordDetection(user,req,'join',_wsInfo);
+  const _wsInfo=captureConn(user, req);
+  const _vpnMsg=vpnBlock(user,_wsInfo);
+  if(_vpnMsg){try{ws.send(JSON.stringify({type:'kicked',reason:_vpnMsg}))}catch(e){} ws.close(); return;}
+  recordDetection(user,req,'join',_wsInfo);
   ws.user = user; ws._detectInfo=_wsInfo;
   ws.room = (db.rooms.find(r => !r.passHash) || db.rooms[0]).id;
   clients.add(ws);
@@ -5068,7 +5213,7 @@ function normalizeDb(){
       lastEntry:ts,lastLogout:0,lastDisconnect:0,rank:u.rank,accountDeleted:false,seeded:true});
   }
   pruneDetection();
-  db.sessions = db.sessions||[]; db.guestBans = db.guestBans||[]; db.imageQueue=db.imageQueue||[]; imageSettings(); db.stories=db.stories||[]; db.newsPosts=db.newsPosts||[]; db.tiktoks=db.tiktoks||[]; db.reels=db.reels||[];
+  db.sessions = db.sessions||[]; db.guestBans = db.guestBans||[]; db.vpnBans=db.vpnBans||[]; db.vpnLog=db.vpnLog||[]; vpnSettings(); flagSettings(); db.imageQueue=db.imageQueue||[]; imageSettings(); db.stories=db.stories||[]; db.newsPosts=db.newsPosts||[]; db.tiktoks=db.tiktoks||[]; db.reels=db.reels||[];
   if(db.announcement&&!db.newsPosts.length)
     db.newsPosts.push({id:'news-legacy-'+Date.now(),from:{id:'admin',nick:'الإدارة',rank:'malik'},
       text:db.announcement,image:'',video:'',ytId:'',reactions:{},comments:[],ts:Date.now()}); db.giftLog=db.giftLog||[]; db.recentJoiners=db.recentJoiners||[]; db.pinned=db.pinned||{}; pruneStories();
@@ -5084,5 +5229,5 @@ function normalizeDb(){
 }
 loadDb().then(() => { normalizeDb(); pruneDb(); save();
   setInterval(()=>{ try{ pruneDb(); }catch(e){ console.error('prune',e.message); } }, 30*60*1000).unref();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.10.11 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.10.12 شغال على بورت ' + PORT));
 });
