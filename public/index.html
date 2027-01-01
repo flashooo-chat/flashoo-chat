@@ -2054,7 +2054,7 @@ function handle(m){
   if(m.type==='msgUpdate'){const el=document.querySelector(`[data-mid="${m.msg.id}"]`);
     if(el){const tmp=document.createElement('div');tmp.innerHTML=msgHtml(m.msg);
       el.replaceWith(tmp.firstElementChild)}}
-  if(m.type==='mention'){mentionTone();addSys('🔔 '+m.from+' منشنك: '+m.text);scrollDown()}
+  if(m.type==='mention'){mentionTone()} // v3.10.21: مافيش سطر إشعار منشن جوه الغرفة — التمييز في الرسالة والصوت وشارة الإشعارات بس
   if(m.type==='saraha'){beep();addSys('💌 وصلك رسالة صراحة جديدة من غير اسم، افتح حسابك تبويب الصراحة');scrollDown()}
   if(m.type==='sarahaReply'){beep();addSys('💌 جالك رد على رسالة صراحتك، افتح حسابك تبويب الصراحة');scrollDown()}
   if(m.type==='notification'){notifUnread++;const b=$('notifBadge');b.style.display='';b.textContent=notifUnread;beep()}
