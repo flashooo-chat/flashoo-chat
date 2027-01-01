@@ -1,4 +1,4 @@
-// فلاشوو شات v3.10.38 — طلب التحدث يظهر بعدد فوق أيقونة التحدث فوق · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.10.39 — إصلاح الخاص وطلبات التحدث والمكالمات · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -1618,16 +1618,29 @@ function areFriends(aId, bId) {
 // v3.10.2 هوية ثابتة: العضو والزائر يتلاقوا بالـ id الأول، والاسم احتياطي بس
 function findPerson(id,nick){
   id=String(id||''); nick=cleanNick(nick);
+  const online=[...clients].map(c=>c.user).filter(Boolean);
+  // v3.10.39: الزائر اللي خرج ورجع بنفس الاسم بياخد id جديد. ما نرجعش نسخته
+  // القديمة من guests قبل المتصل الحالي، وإلا الخاص وطلب التحدث يروحوا لحد مش موجود.
   if(id){
-    const byId=db.users.find(u=>u.id===id)||guests.get(id)||
-      [...clients].map(c=>c.user).find(u=>u&&u.id===id);
-    if(byId)return byId;
+    const onlineById=online.find(u=>u.id===id);
+    if(onlineById)return onlineById;
+    const memberById=db.users.find(u=>u.id===id);
+    if(memberById)return memberById;
   }
+  if(nick){
+    const onlineByNick=online.find(u=>u.nick===nick);
+    if(onlineByNick)return onlineByNick;
+    const memberByNick=db.users.find(u=>u.nick===nick);
+    if(memberByNick)return memberByNick;
+  }
+  if(id&&guests.get(id))return guests.get(id);
   if(!nick)return null;
-  return db.users.find(u=>u.nick===nick)||
-    [...clients].map(c=>c.user).find(u=>u&&u.nick===nick)||
-    [...guests.values()].find(g=>g.nick===nick)||null;
+  return [...guests.values()].reverse().find(g=>g.nick===nick)||null;
 }
+function personSessions(id,nick){
+  return [...clients].filter(c=>c.user&&((id&&c.user.id===id)||(nick&&c.user.nick===nick)));
+}
+function sendPerson(id,nick,obj){let n=0;for(const c of personSessions(id,nick)){send(c,obj);n++}return n}
 function personOnline(id){return [...clients].some(c=>c.user&&c.user.id===id)}
 function bannedHit(text) {
   const t = String(text || '').toLowerCase();
@@ -1689,7 +1702,7 @@ function adminStats(){
   const now=Date.now(), day=86400000, byRank={};
   db.users.forEach(u=>byRank[u.rank]=(byRank[u.rank]||0)+1);
   const online=[...clients].filter(c=>c.user);
-  return {version:'v3.10.38',uptimeSec:Math.floor(process.uptime()),
+  return {version:'v3.10.39',uptimeSec:Math.floor(process.uptime()),
     users:db.users.length,byRank,online:online.length,
     onlineGuests:online.filter(c=>c.user.rank==='guest').length,
     rooms:db.rooms.length,messages:(db.messages||[]).length,privates:(db.privates||[]).length,
@@ -1842,7 +1855,7 @@ app.use(express.static(path.join(__dirname, 'public'),{maxAge:'1d',etag:true}));
 app.get('/api/bootstrap', (req, res) => {
   if(req.query.lite){ // تحديث خفيف لصفحة الدخول: غرف واسم الموقع بس
     const st=ownerSettings();
-    return res.json({lite:true,version:'v3.10.38',rooms:publicRooms(),
+    return res.json({lite:true,version:'v3.10.39',rooms:publicRooms(),
       site:st.site,maintenance:st.maintenance,allowRegistration:st.allowRegistration});
   }
   res.json({ ownerExists: db.users.some(u => u.rank === 'malik'), ownerNick: OWNER_NICK,
@@ -2304,7 +2317,7 @@ function visibleHistory(user, roomId) {
 }
 function visiblePrivates(user) {
   const hidden = new Set(user.hiddenMsgs || []);
-  return refreshAuthorCountry((db.privates||[]).filter(p => (p.fromId === user.id || p.toId === user.id) && !hidden.has(p.id)).slice(-100));
+  return refreshAuthorCountry((db.privates||[]).filter(p => (p.fromId === user.id || p.toId === user.id || p.to === user.nick || (p.from&&p.from.nick===user.nick)) && !hidden.has(p.id)).slice(-100));
 }
 
 // إخفاء رسالة عندي بس (ازالة) — بيتحفظ على حسابي ويفضل بعد تحديث الصفحة
@@ -5132,45 +5145,49 @@ function iceServers(){
     username:process.env.TURN_USERNAME||'',credential:process.env.TURN_CREDENTIAL||''});
   return list;
 }
-function callBusy(nick){return [...activeCalls.values()].some(c=>c.from===nick||c.to===nick)}
-function sendToNick(nick,obj){let n=0;for(const c of clients)if(c.user&&c.user.nick===nick){send(c,obj);n++}return n}
+function callBusy(nick,id){return [...activeCalls.values()].some(c=>c.from===nick||c.to===nick||(id&&(c.fromId===id||c.toId===id)))}
+function sendToNick(nick,obj,id){return sendPerson(id||'',nick,obj)}
 function endCallRecord(call,action,by,reason){
   if(!activeCalls.has(call.id))return;
   clearTimeout(call.timer);activeCalls.delete(call.id);
   const payload={type:'call',action,callId:call.id,from:call.from,to:call.to,video:call.video,by,reason:reason||''};
-  sendToNick(call.from,payload);sendToNick(call.to,payload);
+  sendToNick(call.from,payload,call.fromId);sendToNick(call.to,payload,call.toId);
 }
 function handleCallSignal(ws,me,m){
   const action=String(m.action||'invite');
   if(action==='invite'){
-    const targetNick=cleanNick(m.to);
-    const fail=(act,reason)=>send(ws,{type:'call',action:act,from:me.nick,to:targetNick,video:!!m.video,reason});
-    if(!targetNick||targetNick===me.nick)return fail('offline','اختار عضو تاني للمكالمة');
+    const target=findPerson(m.toId,m.to);
+    const targetNick=target?target.nick:cleanNick(m.to);
+    const fail=(act,reason)=>send(ws,{type:'call',action:act,from:me.nick,to:targetNick,toId:target?target.id:'',video:!!m.video,reason});
+    if(!target||target.id===me.id)return fail('offline','اختار عضو أو زائر متصل تاني للمكالمة');
     if(targetNick.includes('ميلو'))return fail('offline','ميلو بوت، ناديها في الغرفة وهترد كتابة 🤖');
-    const tUser=db.users.find(u=>u.nick===targetNick);
+    const tUser=target.rank!=='guest'?target:null;
     if(tUser&&tUser.acceptCalls===false&&RANKS[me.rank].power<80)return fail('rejected',targetNick+' قافل المكالمات');
     if(tUser&&isBlocked(tUser.id,me.id))return fail('rejected',targetNick+' حاظرك');
-    if(callBusy(me.nick))return fail('busy','انت في مكالمة دلوقتي');
-    if(callBusy(targetNick))return fail('busy',targetNick+' في مكالمة دلوقتي، جرب بعد شوية');
-    const online=[...clients].some(c=>c.user&&c.user.nick===targetNick);
+    if(callBusy(me.nick,me.id))return fail('busy','انت في مكالمة دلوقتي');
+    if(callBusy(targetNick,target.id))return fail('busy',targetNick+' في مكالمة دلوقتي، جرب بعد شوية');
+    const online=personSessions(target.id,targetNick).length>0;
     if(!online)return fail('offline',targetNick+' مش متصل دلوقتي');
-    const call={id:crypto.randomUUID(),from:me.nick,to:targetNick,video:!!m.video,state:'ringing',ts:Date.now()};
+    const call={id:crypto.randomUUID(),from:me.nick,to:targetNick,fromId:me.id,toId:target.id,video:!!m.video,state:'ringing',ts:Date.now()};
     call.timer=setTimeout(()=>endCallRecord(call,'timeout',targetNick,'مافيش رد، المكالمة خلصت'),
       Number(process.env.CALL_RING_MS)||45000);
     activeCalls.set(call.id,call);
-    send(ws,{type:'call',action:'ringing',callId:call.id,from:me.nick,to:targetNick,video:call.video,iceServers:iceServers()});
-    sendToNick(targetNick,{type:'call',action:'incoming',callId:call.id,from:me.nick,to:targetNick,video:call.video,iceServers:iceServers()});
+    send(ws,{type:'call',action:'ringing',callId:call.id,from:me.nick,to:targetNick,toId:target.id,video:call.video,iceServers:iceServers()});
+    sendToNick(targetNick,{type:'call',action:'incoming',callId:call.id,from:me.nick,to:targetNick,fromId:me.id,toId:target.id,video:call.video,iceServers:iceServers()},target.id);
     return;
   }
   const call=activeCalls.get(String(m.callId||''));
   if(!call)return;
-  if(me.nick!==call.from&&me.nick!==call.to)return;
-  const other=me.nick===call.from?call.to:call.from;
+  const isCaller=me.id===call.fromId||me.nick===call.from;
+  const isCallee=me.id===call.toId||me.nick===call.to;
+  if(!isCaller&&!isCallee)return;
+  const other=isCaller?call.to:call.from;
+  const otherId=isCaller?call.toId:call.fromId;
   if(action==='accept'){
-    if(me.nick!==call.to||call.state!=='ringing')return;
+    if(!isCallee||call.state!=='ringing')return;
     call.state='active';clearTimeout(call.timer);
-    sendToNick(call.from,{type:'call',action:'accepted',callId:call.id,from:call.from,to:call.to,video:call.video});
-    send(ws,{type:'call',action:'accepted',callId:call.id,from:call.from,to:call.to,video:call.video,self:true});
+    sendToNick(call.from,{type:'call',action:'accepted',callId:call.id,from:call.from,to:call.to,fromId:call.fromId,toId:call.toId,video:call.video,iceServers:iceServers()},call.fromId);
+    send(ws,{type:'call',action:'accepted',callId:call.id,from:call.from,to:call.to,fromId:call.fromId,toId:call.toId,video:call.video,self:true,iceServers:iceServers()});
     return;
   }
   if(action==='reject')return endCallRecord(call,'rejected',me.nick,me.nick+' رفض المكالمة');
@@ -5180,13 +5197,16 @@ function handleCallSignal(ws,me,m){
     if(call.state!=='active')return;
     const data=m.data||{};
     if(JSON.stringify(data).length>60000)return;
-    sendToNick(other,{type:'call',action:'signal',callId:call.id,from:me.nick,to:other,video:call.video,data});
+    sendToNick(other,{type:'call',action:'signal',callId:call.id,from:me.nick,to:other,fromId:me.id,toId:otherId,video:call.video,data},otherId);
     return;
   }
 }
-function dropCallsFor(nick){
+function dropCallsFor(nick,id,closingWs){
+  const still=[...clients].some(c=>c!==closingWs&&c.user&&((id&&c.user.id===id)||c.user.nick===nick));
+  if(still)return;
   for(const call of [...activeCalls.values()])
-    if(call.from===nick||call.to===nick)endCallRecord(call,'ended',nick,nick+' خرج، المكالمة خلصت');
+    if(call.from===nick||call.to===nick||(id&&(call.fromId===id||call.toId===id)))
+      endCallRecord(call,'ended',nick,nick+' خرج، المكالمة خلصت');
 }
 
 
@@ -5199,11 +5219,13 @@ function talkListFor(me){
   const mine=t=>(t.fromId&&t.fromId===me.id)||(t.toId&&t.toId===me.id)||t.from===me.nick||t.to===me.nick;
   const pub=t=>({id:t.id,from:t.from,to:t.to,fromId:t.fromId||'',toId:t.toId||'',state:t.state,ts:t.ts});
   const accepted=db.talkRequests.filter(t=>t.state==='accepted'&&mine(t));
+  const canon=(id,nick)=>{const p=findPerson(id,nick);return p?p.id:(id||'')};
+  const pubCanon=t=>({...pub(t),fromId:canon(t.fromId,t.from),toId:canon(t.toId,t.to)});
   return {
-    incoming:db.talkRequests.filter(t=>t.state==='pending'&&((t.toId&&t.toId===me.id)||t.to===me.nick)).map(pub),
-    outgoing:db.talkRequests.filter(t=>t.state==='pending'&&((t.fromId&&t.fromId===me.id)||t.from===me.nick)).map(pub),
-    accepted:accepted.map(t=>(t.fromId===me.id||(!t.fromId&&t.from===me.nick))?t.to:t.from),
-    acceptedIds:accepted.map(t=>(t.fromId===me.id||(!t.fromId&&t.from===me.nick))?(t.toId||''):(t.fromId||'')),
+    incoming:db.talkRequests.filter(t=>t.state==='pending'&&((t.toId&&t.toId===me.id)||t.to===me.nick)).map(pubCanon),
+    outgoing:db.talkRequests.filter(t=>t.state==='pending'&&((t.fromId&&t.fromId===me.id)||t.from===me.nick)).map(pubCanon),
+    accepted:accepted.map(t=>(t.fromId===me.id||t.from===me.nick)?t.to:t.from),
+    acceptedIds:accepted.map(t=>(t.fromId===me.id||t.from===me.nick)?canon(t.toId,t.to):canon(t.fromId,t.from)),
   };
 }
 function talkAcceptedBetween(a,b,aId,bId){
@@ -5260,6 +5282,7 @@ function handleTalk(ws,me,m){
       return fail(targetNick+' بيستقبل طلبات التحدث من الأصدقاء بس');
     if(talkAcceptedBetween(me.nick,targetNick,me.id,target.id)){
       send(ws,{type:'talk',action:'accepted',from:targetNick,to:me.nick,partner:targetNick,partnerId:target.id});
+      sendTalkTo(target.id,targetNick,{type:'talk',action:'accepted',from:me.nick,to:targetNick,partner:me.nick,partnerId:me.id});
       return;
     }
     const reverse=db.talkRequests.find(t=>t.state==='pending'&&
@@ -5832,7 +5855,12 @@ function summaryLast10(ws,me){
       +(lastMsgs?' · آخر كلام: '+lastMsgs:' · الغرفة كانت هادية')});
   return true;
 }
+setInterval(()=>{for(const c of [...clients]){
+  if(c.isAlive===false){try{c.terminate()}catch(e){}clients.delete(c);continue;}
+  c.isAlive=false;try{c.ping()}catch(e){}
+}},30000).unref();
 wss.on('connection', (ws, req) => {
+  ws.isAlive=true;ws.on('pong',()=>{ws.isAlive=true});
   const url = new URL(req.url, 'http://x');
   const user = userByToken(url.searchParams.get('token') || '');
   if (!user || user.banned) { ws.close(); return; }
@@ -6142,7 +6170,7 @@ wss.on('connection', (ws, req) => {
         db.privates=db.privates||[];db.privates.push(payload);
         if(db.privates.length>2000)db.privates=db.privates.slice(-2000);
         save();send(ws,payload);
-        for(const c of clients)if(c!==ws&&c.user&&c.user.id===person.id)send(c,payload);
+        for(const c of personSessions(person.id,person.nick))if(c!==ws)send(c,payload);
         if(tUser)notify(tUser.id,'private',me.nick+' بعتلك إفيه 🎭 في الخاص');
         return;
       }
@@ -6200,7 +6228,7 @@ wss.on('connection', (ws, req) => {
         db.privates=db.privates||[];db.privates.push(payload);
         if(db.privates.length>2000)db.privates=db.privates.slice(-2000);
         save();send(ws,payload);
-        for(const c of clients)if(c!==ws&&c.user&&c.user.id===person.id)send(c,payload);
+        for(const c of personSessions(person.id,person.nick))if(c!==ws)send(c,payload);
         if(tUser)notify(tUser.id,'private',me.nick+' بعتلك كومكس 🗯️ في الخاص');
         return;
       }
@@ -6370,7 +6398,7 @@ wss.on('connection', (ws, req) => {
         else miloRespondPrivate(ws, me, text);
         return;
       }
-      const targets = [...clients].filter(c => c.user && (person ? c.user.id === person.id : c.user.nick === targetNick));
+      const targets = person ? personSessions(person.id,person.nick) : personSessions('',targetNick);
       if (!targets.length && m.type !== 'private' && !(m.type==='gift'&&m.group)) { send(ws, { type: 'error', text: targetNick + ' مش متصل دلوقتي' }); return; }
       if (m.type === 'gift') { if(!systemFeatureOn('gifts',me)){send(ws,{type:'error',text:'🎁 الهدايا مقفولة من المالك دلوقتي'});return;}
         const g = giftById(m.gift);
@@ -6429,7 +6457,7 @@ wss.on('connection', (ws, req) => {
     }
   });
 
-  ws.on('close', () => { dropCallsFor(ws.user.nick); leaveVoice(ws); clients.delete(ws);
+  ws.on('close', () => { dropCallsFor(ws.user.nick,ws.user.id,ws); leaveVoice(ws); clients.delete(ws);
     const _du=db.users.find(u=>u.id===ws.user.id)||ws.user;
     if(_du)recordDetection(_du,req,'disconnect',ws._detectInfo);
     broadcastPresence(); });
@@ -6475,5 +6503,5 @@ function normalizeDb(){
 }
 loadDb().then(() => { normalizeDb(); pruneDb(); save();
   setInterval(()=>{ try{ pruneDb(); }catch(e){ console.error('prune',e.message); } }, 30*60*1000).unref();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.10.38 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.10.39 شغال على بورت ' + PORT));
 });
