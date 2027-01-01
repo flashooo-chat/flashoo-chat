@@ -1001,6 +1001,64 @@ body.dark #stickerSheet,body.dark .stkHead,body.dark .stkTools,body.dark #sticke
   .vpCount{min-width:50px;height:40px;padding:0 7px}.vpBody{min-height:270px;padding:18px 12px 10px}
   .vpBigMic{width:96px;height:96px;font-size:44px}.vpEmptyTitle{font-size:19px}
 }
+
+/* v3.10.14 أوامر النظام في لوحة التحكم */
+.sysPanel{border:3px solid #111;background:#fffdf4}
+body.dark .sysPanel{background:#1d1d12}
+.sysSearch{width:100%;padding:12px;border:2px solid #111;border-radius:12px;font-size:16px;margin:8px 0}
+.sysGroup{border:1px solid #ddd2a4;border-radius:12px;margin:8px 0;background:#fff;overflow:hidden}
+body.dark .sysGroup{background:#242424}
+.sysGroup>summary{cursor:pointer;font-weight:900;padding:12px;background:#fff3c4;color:#111}
+.sysGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:7px;padding:10px}
+.sysItem{border:1px solid #eee;border-radius:10px;padding:9px;min-width:0;overflow-wrap:anywhere}
+.sysItem label{display:flex;gap:8px;align-items:center;font-weight:800;cursor:pointer}
+.sysItem input[type=checkbox]{width:22px;height:22px;flex:none}
+.sysAdd{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:7px;padding:10px;border-bottom:1px dashed #ccc}
+.sysAdd input,.sysAdd select{width:100%;padding:10px;border:1px solid #bbb;border-radius:9px;min-width:0}
+.sysBtns{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+.sysBtns button{flex:1;min-height:40px;border:1px solid #ddd;border-radius:9px;background:#fff;font-weight:800;padding:7px}
+body.dark .sysBtns button{background:#333;color:#eee}
+.sysDanger{color:#c62828!important}
+@media(max-width:480px){.sysGrid{grid-template-columns:1fr}.sysAdd{grid-template-columns:1fr 1fr}}
+/* v3.10.14 الاستوري Room wall زي اسكرين احمد — كود وتصميم أصلي */
+#extraBox:has(.roomWall){padding:0;max-width:760px;background:#fff;color:#111}
+.roomWall{background:#fff;color:#111;min-height:70dvh}
+.roomWallHead{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid #e5e5e5;position:sticky;top:0;background:#fff;z-index:2}
+.roomWallHead b{font-family:Georgia,serif;font-size:28px;letter-spacing:.2px}
+.roomWallHead button{background:none;border:0;font-size:30px;line-height:1;cursor:pointer;padding:4px 8px}
+.postStoryBar{background:#000;color:#fff;text-align:center;font-family:Georgia,serif;font-weight:900;font-size:24px;padding:12px;margin:22px 18px 0}
+.wallComposer{margin:0 18px 22px;border:1px solid #e3e3e3;border-radius:0 0 16px 16px;background:#fbfbfb;overflow:hidden}
+.wallComposer textarea{width:100%;min-height:150px;border:0;resize:vertical;padding:18px;font-size:19px;text-align:right;background:transparent;outline:none;font-family:inherit}
+.wallComposerFoot{border-top:1px solid #eee;padding:10px 16px;display:flex;gap:22px;align-items:center;direction:ltr}
+.wallComposerFoot button{background:none;border:0;font-size:34px;cursor:pointer;color:#333;line-height:1;padding:4px}
+.wallComposerFoot button:disabled{opacity:.4}
+.wallAttach{display:none;gap:8px;flex-wrap:wrap;padding:10px 14px;border-top:1px dashed #ddd}
+.wallAttach.open{display:flex}
+.wallAttach input[type=text]{flex:1;min-width:180px;padding:10px;border:1px solid #ccc;border-radius:10px}
+.wallPost{padding:18px;border-top:1px solid #eee;position:relative}
+.wallPostHead{display:flex;align-items:flex-start;gap:12px}
+.wallPostHead .avatar{width:64px;height:64px;font-size:26px;flex:none;background:#000;color:#fff}
+.wallPostWho{flex:1;text-align:right;min-width:0}
+.wallPostWho b{font-size:21px;overflow-wrap:anywhere}
+.wallPostWho small{display:block;color:#555;margin-top:3px;direction:ltr;text-align:right}
+.wallMenuBtn{background:none;border:0;font-size:28px;font-weight:900;cursor:pointer;padding:2px 8px}
+.wallMenu{display:none;position:absolute;left:14px;top:58px;background:#fff;border:1px solid #ddd;border-radius:12px;box-shadow:0 10px 30px #0003;z-index:5;min-width:180px;overflow:hidden}
+.wallMenu.open{display:block}
+.wallMenu button{display:block;width:100%;text-align:right;background:#fff;border:0;border-bottom:1px solid #eee;padding:12px;font-weight:800;cursor:pointer}
+.wallText{font-size:23px;line-height:1.65;text-align:right;margin:16px 0;overflow-wrap:anywhere;white-space:pre-wrap}
+.wallMedia{width:100%;max-height:560px;object-fit:contain;border-radius:14px;background:#111;display:block}
+.wallReacts{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0}
+.wallReactBtns{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.wallReactBtns button,.wallCommentCount{background:none;border:0;font-size:22px;cursor:pointer;display:flex;align-items:center;gap:5px;color:#111;padding:4px}
+.wallReactBtns button.mine{outline:2px solid #ffd54f;border-radius:999px;background:#fff8e1}
+.wallCommentCount{font-weight:800}
+.wallCommentInput{display:flex;align-items:center;gap:8px;background:#f3f3f3;border-radius:999px;padding:6px 10px 6px 16px}
+.wallCommentInput input{flex:1;border:0;background:transparent;outline:none;font-size:17px;text-align:right;padding:10px 4px;min-width:0}
+.wallCommentInput button{background:none;border:0;font-size:26px;cursor:pointer}
+.wallComments{margin-top:12px;display:grid;gap:8px}
+.wallComments .commentItem{background:#fafafa;border-radius:12px;padding:8px}
+@media(max-width:480px){.postStoryBar{margin-inline:10px}.wallComposer{margin-inline:10px}.wallPost{padding:14px 12px}.wallText{font-size:20px}.wallPostHead .avatar{width:54px;height:54px}}
+
 /* v3.10.2 إشعارات داخل الشات بدل alert + كشف العضو */
 #toast{position:fixed;left:50%;transform:translate(-50%,20px);bottom:calc(76px + env(safe-area-inset-bottom));z-index:9999;max-width:min(92vw,480px);background:#111;color:#fff;border:2px solid #ffd54f;border-radius:14px;padding:12px 16px;font-weight:800;font-size:15px;text-align:center;box-shadow:0 10px 30px #0008;opacity:0;pointer-events:none;transition:.25s}
 #toast.show{opacity:1;transform:translate(-50%,0)}
@@ -1343,7 +1401,7 @@ let liveState={mode:'video',roomId:'',host:'',isHost:false,score:{},hands:[],spe
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const NAME_FONTS=['Cairo','Tajawal','Amiri','Aref Ruqaa','El Messiri','Lemonada','Marhey','Reem Kufi','Scheherazade New','Changa'];
-const NEON_COLORS=[
+let NEON_COLORS=[
  {id:'neon-pink',name:'وردي نيون',color:'#ff2fb3',color2:'#ff8ae2',animated:false,price:0},
  {id:'neon-cyan',name:'سماوي نيون',color:'#00e5ff',color2:'#7df9ff',animated:false,price:0},
  {id:'neon-lime',name:'ليموني نيون',color:'#76ff03',color2:'#ccff90',animated:false,price:0},
@@ -1373,9 +1431,9 @@ const NEON_COLORS=[
  {id:'neon-diamond',name:'ماسي متحرك',color:'#e1f5fe',color2:'#00b0ff',animated:true,price:700},
  {id:'neon-flashoo',name:'فلاشوو الأسطوري',color:'#ffd54f',color2:'#ff2fb3',animated:true,price:1000}
 ];
-const NEON_BY_ID=Object.fromEntries(NEON_COLORS.map(x=>[x.id,x]));
+let NEON_BY_ID=Object.fromEntries(NEON_COLORS.map(x=>[x.id,x]));
 
-const PROFILE_BGS=[
+let PROFILE_BGS=[
  {id:'bg-royal',name:'ملكي دهبي 👑',css:'linear-gradient(135deg,#120d00,#5c4300 45%,#b8860b 75%,#ffd54f)',price:0},
  {id:'bg-night',name:'ليل هادي 🌙',css:'linear-gradient(160deg,#050816,#14213d 55%,#3a506b)',price:0},
  {id:'bg-ocean',name:'محيط 🌊',css:'linear-gradient(150deg,#012a4a,#014f86 50%,#00b4d8)',price:0},
@@ -1393,7 +1451,7 @@ const PROFILE_BGS=[
  {id:'bg-rainbow',name:'قوس قزح 🌈',css:'linear-gradient(120deg,#ef4444,#f59e0b 25%,#22c55e 50%,#06b6d4 75%,#8b5cf6)',price:600},
  {id:'bg-flashoo',name:'فلاشوو الأسطوري ⚡',css:'linear-gradient(130deg,#000,#7a1200 30%,#b8860b 52%,#ffd54f 65%,#d500f9 85%,#00e5ff)',price:1000}
 ];
-const PROFILE_BG_BY_ID=Object.fromEntries(PROFILE_BGS.map(x=>[x.id,x]));
+let PROFILE_BG_BY_ID=Object.fromEntries(PROFILE_BGS.map(x=>[x.id,x]));
 function profileBgSettingsClient(){return (siteSettings&&siteSettings.profileBackgrounds)||{}}
 function profileBgPriceClient(x){const b=profileBgSettingsClient();
   if(Array.isArray(b.free)&&b.free.includes(x.id))return 0;
@@ -1438,10 +1496,30 @@ let pendingRoom='';
 function flagSettingsClient(){return (siteSettings&&siteSettings.flags)||{public:false,list:true}}
 function publicFlagHtml(u){return flagSettingsClient().public&&u&&u.flag?' <span class="countryFlag" title="علم الدولة">'+esc(u.flag)+'</span>':''}
 function listFlagHtml(u){return flagSettingsClient().list&&u&&u.flag?esc(u.flag):''}
+
+/* v3.10.14 كتالوجات أوامر النظام: عناصر المالك المخصصة والمحذوفة والمعطلة */
+function applyCatalogs(st){
+  try{
+    if(!window._baseCatalogs)window._baseCatalogs={neon:NEON_COLORS.slice(),bg:PROFILE_BGS.slice(),
+      gifts:GIFT_CATALOG.slice(),sounds:SOUNDBOARD_CLIENT.slice()};
+    const sys=st&&st.system; if(!sys)return;
+    const base=window._baseCatalogs,cat=sys.catalogs||{},rem=sys.removed||{},dis=sys.disabled||{};
+    const keep=(kind,x)=>!(rem[kind]||[]).includes(x.id)&&!(dis[kind]||[]).includes(x.id);
+    NEON_COLORS=[...base.neon,...(cat.neon||[])].filter(x=>keep('neon',x));
+    NEON_BY_ID=Object.fromEntries(NEON_COLORS.map(x=>[x.id,x]));
+    PROFILE_BGS=[...base.bg,...(cat.backgrounds||[])].filter(x=>keep('backgrounds',x));
+    PROFILE_BG_BY_ID=Object.fromEntries(PROFILE_BGS.map(x=>[x.id,x]));
+    GIFT_CATALOG=[...base.gifts,...(cat.gifts||[]).map(g=>[g.id,g.icon,g.name,g.price])]
+      .filter(g=>keep('gifts',{id:g[0]}));
+    SOUNDBOARD_CLIENT=[...base.sounds,...(cat.sounds||[]).map(g=>[g.id,g.icon,g.name])]
+      .filter(g=>keep('sounds',{id:g[0]}));
+    try{stkCache={}}catch(e){}
+  }catch(e){}
+}
 function applySite(st){
   if(!st)return;
   const _oldFlags=JSON.stringify(flagSettingsClient());
-  siteSettings=st;
+  siteSettings=st; applyCatalogs(st);
   if(JSON.stringify(flagSettingsClient())!==_oldFlags){
     try{renderMembers()}catch(e){}
     try{const box=$('msgs');if(box&&typeof msgStore!=='undefined'){
@@ -1684,7 +1762,7 @@ function beep(){
 }
 /* 🎛️ مؤثرات صوتية مولّدة بالكامل بـ WebAudio — مافيش أي مقطع من فيلم أو تسجيل محمي،
    قفشات بروح مصرية بأصوات مصنوعة هنا. بتحترم إعداد الأصوات عند كل عضو. */
-const SOUNDBOARD_CLIENT=[['clap','👏','تصفيق'],['shock','😱','صدمة'],['laugh','😂','ضحكة'],
+let SOUNDBOARD_CLIENT=[['clap','👏','تصفيق'],['shock','😱','صدمة'],['laugh','😂','ضحكة'],
  ['tabla','🥁','طبلة بلدي'],['zaghrouta','🎉','زغروطة'],['whistle','🎵','صفارة إعجاب'],
  ['drumroll','🪘','دقة طبل'],['boing','🌀','بونج'],['sad','🎺','واه واه واه'],
  ['yaSalam','🌟','يا سلااام'],['ehDa','🤨','إيه ده؟!'],['khalas','✋','خلاص بقى'],
@@ -2211,7 +2289,7 @@ async function requestSong(){
 async function songAct(action,id){
   try{const d=await api('/api/songs',{action,id});songs=d.songs;renderSongs()}catch(e){alert(e.message)}
 }
-const GIFT_CATALOG=[['rose','🌹','وردة',5],['balloon','🎈','بالونة',20],['cake','🎂','تورتة',30],
+let GIFT_CATALOG=[['rose','🌹','وردة',5],['balloon','🎈','بالونة',20],['cake','🎂','تورتة',30],
  ['heart','❤️','قلب',10],['crown','👑','تاج',50],['diamond','💎','ألماسة',100],
  ['car','🚗','سيارة',200],['rocket','🚀','صاروخ',300],['palace','🏰','قصر',500]];
 function giftPriceClient(id){const f=(siteSettings&&siteSettings.fun)||{};
@@ -3413,6 +3491,129 @@ function adminActionLabel(a){
   return m[a]||'إجراء إدارة';
 }
 function adminLogDetail(x){x=String(x||'').trim();return (!x||x.startsWith('{')||x.startsWith('['))?'':' · '+x}
+
+/* v3.10.14 أوامر النظام كلها في لوحة تحكم المالك */
+function filterSysPanel(q){
+  q=String(q||'').trim();
+  document.querySelectorAll('#sysPanel .sysItem,#sysPanel .sysGroup').forEach(el=>{
+    if(el.classList.contains('sysItem'))el.style.display=!q||el.textContent.includes(q)?'':'none';
+  });
+  document.querySelectorAll('#sysPanel .sysGroup').forEach(g=>{
+    const any=[...g.querySelectorAll('.sysItem')].some(x=>x.style.display!=='none');
+    g.style.display=!q||any||g.textContent.includes(q)?'':'none';
+    if(q&&any)g.open=true;
+  });
+}
+async function sysCall(body,msg){
+  try{await api('/api/admin',body);showToast(msg||'اتحفظ ✅');openAdmin()}
+  catch(e){alert(e.message)}
+}
+function sysFeature(id,on){sysCall({action:'systemFeature',feature:id,enabled:!!on},
+  on?'الميزة اشتغلت ✅':'الميزة اتقفلت على الأعضاء 🔒')}
+function sysDelete(kind,id,name){
+  if(!confirm('حذف «'+name+'» نهائيا من الكتالوج؟ تقدر تسترجعه بعد كده من قسم المحذوفات في أوامر النظام.'))return;
+  sysCall({action:'systemCatalogDelete',kind,id,confirm:true},'اتحذف العنصر 🗑️');
+}
+function sysToggle(kind,id,on){sysCall({action:'systemCatalogToggle',kind,id,enabled:!!on},
+  on?'العنصر اشتغل ✅':'العنصر اتعطل ⏸️')}
+function sysRestore(kind,id){sysCall({action:'systemCatalogRestore',kind,id},'العنصر رجع ✅')}
+function sysPrice(kind,id,cur){
+  const v=prompt('السعر الجديد بالدهب؟ (0 = مجاني)',cur??0);if(v===null)return;
+  sysCall({action:'systemCatalogPrice',kind,id,price:Number(v)||0},'اتحفظ السعر 🪙');
+}
+function sysAdd(kind){
+  const g=id=>{const e=$('sys_'+kind+'_'+id);return e?e.value.trim():''};
+  const item={id:g('id'),name:g('name'),icon:g('icon'),content:g('content'),cat:g('cat'),
+    tone:g('tone'),color:g('color'),color2:g('color2'),kind:g('kind'),value:g('value'),
+    price:Number(g('price'))||0,gold:Number(g('price'))||0,
+    premium:!!($('sys_'+kind+'_premium')||{}).checked,
+    animated:!!($('sys_'+kind+'_animated')||{}).checked};
+  if(!item.name){alert('اكتب اسم العنصر الأول');return}
+  sysCall({action:'systemCatalogAdd',kind,item},'اتضاف العنصر ✅');
+}
+function sysItemHtml(kind,x,priced){
+  const price=x.price!==undefined?x.price:(x.gold!==undefined?x.gold:(x.gems!==undefined?x.gems+' 💎':''));
+  return `<div class="sysItem"><b>${esc(x.icon||x.content||'')}</b> <b>${esc(x.name||x.id)}</b>
+    <div class="meta" dir="ltr">${esc(x.id)}</div>
+    ${priced?`<div class="meta">السعر: ${esc(price)} دهب</div>`:''}
+    ${x.custom?'<div class="meta">عنصر ضفته انت 👑</div>':''}
+    <div class="sysBtns">
+      ${priced?`<button onclick="sysPrice('${kind}','${esc(x.id)}',${Number(x.price??x.gold)||0})">🪙 السعر</button>`:''}
+      <button onclick="sysToggle('${kind}','${esc(x.id)}',false)">⏸️ تعطيل</button>
+      <button class="sysDanger" data-name="${esc(x.name||x.id)}" onclick="sysDelete('${kind}','${esc(x.id)}',this.dataset.name)">🗑️ حذف</button>
+    </div></div>`;
+}
+function sysAddForm(kind){
+  const tones=[['clap','تصفيق'],['shock','صدمة'],['laugh','ضحكة'],['tabla','طبلة'],['zaghrouta','زغروطة'],['fanfare','سلام ملكي'],['heartbeat','دقة قلب']];
+  const extra={
+    stickers:`<input id="sys_stickers_content" placeholder="المحتوى إيموجي أو عبارة">
+      <select id="sys_stickers_cat"><option>وجوه</option><option>عربية</option><option>احتفال</option><option>تيجان</option><option>حب</option><option>رقص</option></select>
+      <label><input type="checkbox" id="sys_stickers_premium"> مميز VIP 👑</label>`,
+    gifts:`<input id="sys_gifts_icon" placeholder="الأيقونة 🎁"><input type="number" id="sys_gifts_price" placeholder="السعر دهب">`,
+    sounds:`<input id="sys_sounds_icon" placeholder="الأيقونة 🎛️">
+      <select id="sys_sounds_tone">${tones.map(t=>`<option value="${t[0]}">نغمة ${t[1]}</option>`).join('')}</select>`,
+    backgrounds:`<input type="color" id="sys_backgrounds_color" value="#120d00">
+      <input type="color" id="sys_backgrounds_color2" value="#ffd54f">
+      <input type="number" id="sys_backgrounds_price" placeholder="السعر دهب">`,
+    neon:`<input type="color" id="sys_neon_color" value="#ff2fb3">
+      <input type="color" id="sys_neon_color2" value="#00e5ff">
+      <input type="number" id="sys_neon_price" placeholder="السعر دهب">
+      <label><input type="checkbox" id="sys_neon_animated"> متحرك ✨</label>`,
+    shop:`<input id="sys_shop_icon" placeholder="الأيقونة 🛍️">
+      <select id="sys_shop_kind"><option value="title">لقب</option><option value="frame">إطار</option>
+      <option value="nameColor">لون اسم</option><option value="glow">توهج</option></select>
+      <input id="sys_shop_value" placeholder="القيمة: اللقب أو اللون">
+      <input type="number" id="sys_shop_price" placeholder="السعر دهب">`
+  }[kind]||'';
+  return `<div class="sysAdd">
+    <input id="sys_${kind}_name" placeholder="اسم العنصر الجديد">
+    <input id="sys_${kind}_id" placeholder="معرف إنجليزي اختياري" dir="ltr">
+    ${extra}
+    <button class="btn" onclick="sysAdd('${kind}')">➕ إضافة</button></div>`;
+}
+function systemControlHtml(d){
+  const sys=d.system;if(!sys)return '';
+  const groups={};
+  (sys.features||[]).forEach(f=>{(groups[f.group]=groups[f.group]||[]).push(f)});
+  const cats=[['stickers','😀 الملصقات',false],['gifts','🎁 الهدايا',true],
+    ['sounds','🎛️ المؤثرات الصوتية',false],['backgrounds','🖼️ خلفيات البروفايل',true],
+    ['neon','🌈 ألوان النيون',true],['shop','🛍️ منتجات المتجر',true]];
+  const removedHtml=cats.map(([kind,label])=>{
+    const rem=(sys.removed&&sys.removed[kind])||[],dis=(sys.disabled&&sys.disabled[kind])||[];
+    if(!rem.length&&!dis.length)return '';
+    return `<div class="sysItem"><b>${label}</b>
+      ${rem.map(id=>`<div class="sysBtns"><span dir="ltr">${esc(id)}</span>
+        <button onclick="sysRestore('${kind}','${esc(id)}')">↩️ استرجاع المحذوف</button></div>`).join('')}
+      ${dis.map(id=>`<div class="sysBtns"><span dir="ltr">${esc(id)}</span>
+        <button onclick="sysToggle('${kind}','${esc(id)}',true)">▶️ تشغيل المعطل</button></div>`).join('')}
+    </div>`}).join('');
+  return `<div class="welcomeAdmin sysPanel" id="sysPanel">
+    <h4>🎛️ أوامر النظام — كل حاجة في لوحة التحكم</h4>
+    <p style="color:#666">شغّل أو اقفل أي ميزة، وضيف أو احذف أو عطّل أي عنصر في الملصقات والهدايا والأصوات والخلفيات والنيون والمتجر، وغيّر الأسعار. الحذف بيطلب تأكيد وبيتسجل في سجل الإدارة، وتقدر تسترجع المحذوف من تحت. الغرف والرتب والأسعار والكلمات المحظورة والإعلانات موجودة في أقسام اللوحة تحت.</p>
+    <input class="sysSearch" type="search" placeholder="🔎 ابحث في أوامر النظام: ميزة، هدية، نيون، صوت.."
+      oninput="filterSysPanel(this.value)">
+    ${Object.entries(groups).map(([g,items])=>`<details class="sysGroup" open>
+      <summary>${esc(g)} (${items.length})</summary><div class="sysGrid">
+      ${items.map(f=>`<div class="sysItem"><label>
+        <input type="checkbox" ${f.enabled?'checked':''}
+          onchange="sysFeature('${esc(f.id)}',this.checked)"> ${esc(f.label)}</label>
+        <div class="meta">${f.enabled?'شغالة ✅':'مقفولة على الأعضاء 🔒 (انت دايما شغال)'}</div>
+      </div>`).join('')}</div></details>`).join('')}
+    ${cats.map(([kind,label,priced])=>{
+      const items=(sys.catalogs&&sys.catalogs[kind])||[];
+      return `<details class="sysGroup"><summary>${label} (${kind==='stickers'?(sys.catalogs.stickerTotal||items.length)+' ملصق، والمخصص '+items.length:items.length})</summary>
+      ${sysAddForm(kind)}
+      ${kind==='stickers'?`<div class="sysAdd"><input id="sys_sticker_delete_id" placeholder="معرف ملصق أصلي لحذفه" dir="ltr">
+        <button class="btn2 sysDanger" onclick="sysDelete('stickers',document.getElementById('sys_sticker_delete_id').value.trim(),'الملصق')">🗑️ حذف بالمعرف</button>
+        <span class="meta">الملصقات الأصلية كتير، احذف أي واحد بمعرفه أو عطّله من نفس الخانة بعد كتابة المعرف.</span></div>`:''}
+      <div class="sysGrid">${items.length?items.map(x=>sysItemHtml(kind,x,priced)).join('')
+        :'<div class="sysItem">لسه مافيش عناصر مخصصة هنا، ضيف أول عنصر من فوق 👆</div>'}</div>
+      </details>`}).join('')}
+    <details class="sysGroup"><summary>↩️ المحذوفات والمعطلات والاسترجاع</summary>
+      <div class="sysGrid">${removedHtml||'<div class="sysItem">مافيش عناصر محذوفة أو معطلة ✅</div>'}</div>
+    </details>
+  </div>`;
+}
 async function openAdmin(){
   try{
     const d=await api('/api/admin',{action:'list'});
@@ -3421,6 +3622,7 @@ async function openAdmin(){
     const st=d.settings||{}, site=st.site||{}, maint=st.maintenance||{}, anti=st.antiSpam||{}, feat=st.features||{}, pk=d.perksSettings||st.perks||{}, pkItems=pk.items||{}, stats=d.stats||{};
     const perkNames={vipBadge:'شارة VIP 💎',nameGlow:'توهج الاسم ✨',exclusiveStickers:'ملصقات حصرية 👑',pinMessage:'تثبيت رسائل 📌',noSlowMode:'تجاوز البطء والإزعاج 🚀',songPriority:'أولوية الأغاني 🎵',quizBonus:'بونص مسابقات 🏆',dailyBoost:'مكافأة يومية أكبر 🎁',vipEntrance:'دخول ملكي VIP 👑'};
     $('adminBox').innerHTML=`<h3>👑 ${me.rank==='malik'?'لوحة المالك — كل الصلاحيات في إيدك':'لوحة الإدارة'}</h3>
+      ${me.rank==='malik'?systemControlHtml(d):''}
       ${detectionSectionHtml(d)}
       ${me.rank==='malik'?`<div class="welcomeAdmin" style="border-color:#c62828">
         <h4>🛡️ حظر VPN والبروكسي فورا + 🏳️ علم الدولة</h4>
@@ -4618,31 +4820,77 @@ function renderStoriesBar(){
       <span class="storyRing ${g.unseen?'':'seen'}">${avatarHtml(g.from)}</span>
       <small>${esc(g.from.nick)}${g.count>1?' · '+g.count:''}</small></button>`).join('');
 }
+function wallTime(ts){const d=new Date(ts);
+  return d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')+' '+d.getDate()+'/'+String(d.getMonth()+1).padStart(2,'0')}
+function wallReactsHtml(st){
+  return `<div class="wallReacts">
+    <button class="wallCommentCount" onclick="document.getElementById('commentText_story_${st.id}').focus()"
+      title="التعليقات">💬 <span data-ccount="story:${st.id}">${(st.comments||[]).length}</span></button>
+    <div class="wallReactBtns">${POST_REACTS.map(([e,label])=>{
+      const list=(st.reactions&&st.reactions[e])||[];
+      return `<button class="${me&&list.includes(me.nick)?'mine':''}" data-react="story:${st.id}:${e}"
+        onclick="reactPost('story','${st.id}','${e}')" title="${label}">
+        <span data-rcount>${list.length}</span><span>${e}</span></button>`}).join('')}
+    </div></div>`;
+}
+function wallCommentsHtml(st){
+  const cs=st.comments||[];
+  return `<div class="wallComments" data-comments="story:${st.id}">
+    ${cs.length?cs.map(c=>commentItemHtml(st,'story',c)).join('')
+      :'<p style="color:#888;margin:0" data-nocomments>لسه مافيش تعليقات، كن أول واحد يعلق</p>'}
+  </div>
+  <div class="wallCommentInput" style="margin-top:12px">
+    <button onclick="addComment('story','${st.id}')" title="إرسال التعليق" aria-label="إرسال التعليق">➤</button>
+    <input type="text" id="commentText_story_${st.id}" placeholder="اكتب تعليقك"
+      onkeydown="if(event.key==='Enter')addComment('story','${st.id}')">
+  </div>`;
+}
+function toggleWallMenu(id){
+  document.querySelectorAll('.wallMenu').forEach(m=>{if(m.id!=='wallMenu_'+id)m.classList.remove('open')});
+  const m=$('wallMenu_'+id);if(m)m.classList.toggle('open');
+}
 async function openStories(){
   try{const d=await api('/api/stories',{action:'list'});stories=d.stories;renderStoriesBar();
-    extra(`<h3>📸 حائط القصص — بتفضل 24 ساعة</h3>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
-      <input type="text" id="storyText" placeholder="اكتب قصتك.." style="flex:1;min-width:180px">
-      <button class="btn" id="storyPostBtn" onclick="postStory()">انشر 📸</button>
-      <button class="btn2" onclick="document.getElementById('storyFile').click()">صورة 🖼️</button>
+    extra(`<div class="roomWall">
+    <div class="roomWallHead"><button onclick="extraClose()" aria-label="إغلاق">✕</button><b>Room wall</b></div>
+    <div class="postStoryBar">📸 Post Story</div>
+    <div class="wallComposer">
+      <textarea id="storyText" placeholder="كتابة منشور جديد"></textarea>
+      <div id="storyPreview" style="padding:0 14px"></div>
+      <div class="wallAttach" id="wallAttach">
+        <button class="btn2" onclick="document.getElementById('storyFile').click()">🖼️ صورة</button>
+        <button class="btn2" onclick="document.getElementById('storyVideoFile').click()">🎬 فيديو</button>
+        <input type="text" id="storyYtUrl" placeholder="أو الصق رابط يوتيوب" oninput="storyYtPreview()">
+        <span class="meta">الصورة بتتضغط لحد ${imageLimitText()}${imageModerationText()} · الفيديو MP4/WebM أقل من 2.5 ميجا · الاستوري بتفضل 24 ساعة</span>
+      </div>
       <input type="file" id="storyFile" accept="image/*,.heic,.heif" style="display:none" onchange="postStoryImage(this)">
-      <button class="btn2" onclick="document.getElementById('storyVideoFile').click()">فيديو 🎬</button>
       <input type="file" id="storyVideoFile" accept="video/mp4,video/webm" style="display:none" onchange="postStoryVideo(this)">
-      <input type="text" id="storyYtUrl" placeholder="أو الصق رابط يوتيوب للاستوري" style="flex:1;min-width:180px" oninput="storyYtPreview()">
+      <div class="wallComposerFoot">
+        <button id="storyPostBtn" onclick="postStory()" title="نشر" aria-label="نشر">➤</button>
+        <button onclick="document.getElementById('wallAttach').classList.toggle('open')" title="إرفاق صورة أو فيديو" aria-label="إرفاق">📎</button>
+      </div>
     </div>
-    <p style="color:#888;margin:0 0 10px">انشر بوست أو صورة (بتتضغط لوحدها لحد ${imageLimitText()}${imageModerationText()}) أو فيديو MP4/WebM أقل من 2.5 ميجا أو رابط يوتيوب، والاستوري بتفضل 24 ساعة وتظهر في الدوائر فوق.</p>
-    <div id="storyPreview" style="margin-bottom:12px"></div>
-    ${stories.length?stories.map(st=>`<div class="notifItem">${avatarHtml(st.from)} <b>${esc(st.from.nick)}</b>
-      <small class="meta">${new Date(st.ts).toLocaleString('ar-EG')}</small>
-      <div>${esc(st.text||'')}</div>${st.image?`<img loading="lazy" decoding="async" class="msgImg" src="${st.image}">`:''}
-      ${st.video?`<video class="msgImg" src="${st.video}" controls playsinline style="max-width:100%"></video>`:''}
+    ${stories.length?stories.map(st=>`<article class="wallPost">
+      <div class="wallPostHead">
+        <button class="wallMenuBtn" onclick="toggleWallMenu('${st.id}')" aria-label="قائمة المنشور">…</button>
+        <div class="wallPostWho"><b>${esc(st.from.nick)}</b><small>${wallTime(st.ts)}</small></div>
+        ${avatarHtml(st.from)}
+      </div>
+      <div class="wallMenu" id="wallMenu_${st.id}">
+        <button onclick="viewStory('${st.id}')">▶️ فتح الاستوري</button>
+        <button data-nick="${esc(st.from.nick)}" onclick="reportMember(this.dataset.nick)">🚩 إبلاغ</button>
+        ${(st.from.id===me.id||['malik','owner','super','admin','mod'].includes(me.rank))
+          ?`<button style="color:#c62828" onclick="if(confirm('حذف المنشور ده؟'))deleteStory('${st.id}')">🗑️ حذف</button>`:''}
+      </div>
+      ${st.text?`<div class="wallText">${esc(st.text)}</div>`:''}
+      ${st.image?`<img loading="lazy" decoding="async" class="wallMedia" src="${st.image}" alt="منشور ${esc(st.from.nick)}">`:''}
+      ${st.video?`<video class="wallMedia" src="${st.video}" controls playsinline preload="metadata"></video>`:''}
       ${st.ytId?ytEmbed('https://www.youtube.com/watch?v='+st.ytId):''}
-      ${reactsHtml('story',st)}
-      <div class="reacts"><button onclick="viewStory('${st.id}')">▶️ فتح الاستوري</button>
-      ${(st.from.id===me.id||['malik','owner','super','admin','mod'].includes(me.rank))?`<button onclick="deleteStory('${st.id}')">🗑️ حذف</button>`:''}</div>
-      ${commentsHtml(st,'story')}</div>`).join('')
-      :'<p style="color:#888">لسه مافيش قصص، كن أول واحد ينشر</p>'}
-    <button class="btn2" style="margin-top:10px" onclick="extraClose()">قفل</button>`);
+      ${wallReactsHtml(st)}
+      ${wallCommentsHtml(st)}
+    </article>`).join('')
+      :'<p style="color:#888;text-align:center;padding:24px">لسه مافيش منشورات، كن أول واحد ينشر على الحائط</p>'}
+    </div>`);
     storyPreviewHtml();
   }catch(e){alert(e.message)}
 }
@@ -4898,7 +5146,7 @@ async function postStory(){
   const ytUrl=($('storyYtUrl')||{}).value||'';
   if(!text.trim()&&!storyPendingImage&&!storyPendingVideo&&!ytIdOf(ytUrl)){
     alert('اكتب بوست أو ارفع صورة أو فيديو أو الصق رابط يوتيوب الأول');return}
-  const btn=$('storyPostBtn'); if(btn){btn.disabled=true;btn.textContent='بننشر.. ⏳'}
+  const btn=$('storyPostBtn'); if(btn){btn.disabled=true;btn.textContent='⏳'}
   try{
     const d=await api('/api/stories',{action:'post',text,image:storyPendingImage,video:storyPendingVideo,ytUrl});
     storyPendingImage='';storyPendingVideo='';
@@ -4906,7 +5154,7 @@ async function postStory(){
     if(d&&d.stories)stories=d.stories;
     await openStories();
   }catch(e){alert(e.message)}
-  finally{const b=$('storyPostBtn');if(b){b.disabled=false;b.textContent='انشر 📸'}}
+  finally{const b=$('storyPostBtn');if(b){b.disabled=false;b.textContent='➤'}}
 }
 async function reactStory(id,emoji){return reactPost('story',id,emoji)}
 async function deleteStory(id){try{await api('/api/stories',{action:'delete',id});openStories()}catch(e){alert(e.message)}}
@@ -5697,7 +5945,7 @@ async function postNews(){
   const ytUrl=($('newsYtUrl')||{}).value||'';
   if(!text.trim()&&!newsPendingImage&&!newsPendingVideo&&!ytIdOf(ytUrl)){
     alert('اكتب خبر أو ارفع صورة أو فيديو أو الصق رابط يوتيوب الأول');return}
-  const btn=$('newsPostBtn');if(btn){btn.disabled=true;btn.textContent='بننشر.. ⏳'}
+  const btn=$('newsPostBtn');if(btn){btn.disabled=true;btn.textContent='⏳'}
   try{
     const d=await api('/api/news',{action:'post',text,image:newsPendingImage,video:newsPendingVideo,ytUrl});
     newsPendingImage='';newsPendingVideo='';
