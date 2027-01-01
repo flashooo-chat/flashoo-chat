@@ -51,6 +51,8 @@ input,select{font-size:16px}
 @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}
 .wig{animation:wiggle .6s infinite}.pul{animation:pulse .8s infinite}
 .msgImg{max-width:min(320px,80vw);border-radius:12px;display:block;margin-top:6px}
+.extImgBtn{padding:0;border:0;background:none;cursor:zoom-in;display:block}.extImgBtn .msgImg{margin-top:6px}.extImgFail{display:block;color:#888;font-size:13px;margin-top:6px}
+#extImgViewer{position:fixed;inset:0;z-index:200;background:#000e;display:none;align-items:center;justify-content:center;padding:16px;cursor:zoom-out}#extImgViewer.open{display:flex}#extImgViewer img{max-width:100%;max-height:100%;object-fit:contain;border-radius:12px}
 .yt{width:min(420px,85vw);aspect-ratio:16/9;border:0;border-radius:12px;display:block;margin-top:6px}
 .ytCard{width:min(420px,85vw);margin-top:6px}.ytCard iframe.yt{width:100%;margin-top:0}
 #mentionBox{display:none;background:#fff;border-top:1px solid #eee;max-height:180px;overflow-y:auto}
@@ -2421,8 +2423,39 @@ function playYtIn(el,id){
   el.innerHTML=`<iframe class="yt" style="width:100%" src="https://www.youtube-nocookie.com/embed/${esc(id)}?autoplay=1&rel=0&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
   <div style="margin-top:6px"><a href="https://www.youtube.com/watch?v=${esc(id)}" target="_blank" rel="noopener">لو ما اشتغلش هنا افتحه في يوتيوب ↗</a></div>`;
 }
+/* v3.10.17: رابط الصورة/GIF يظهر صورة بس، الرابط نفسه ما يظهرش */
+const IMG_URL_RE=/https?:\/\/[^\s<>"']+?\.(?:gif|png|jpe?g|webp|avif)(?:\?[^\s<>"']*)?/gi;
+function cleanImgUrl(u){
+  u=String(u||'').replace(/[)\].,!?؛،]+$/,'');
+  try{const x=new URL(u);
+    if(!/^https?:$/.test(x.protocol))return '';
+    if(!/\.(?:gif|png|jpe?g|webp|avif)$/i.test(x.pathname))return '';
+    return x.href;
+  }catch(e){return ''}
+}
+function imageUrlsIn(text){
+  const out=[];let m;IMG_URL_RE.lastIndex=0;
+  while((m=IMG_URL_RE.exec(String(text||'')))){const u=cleanImgUrl(m[0]);if(u&&!out.includes(u))out.push(u)}
+  return out;
+}
+function stripImageUrls(text){
+  return String(text||'').replace(IMG_URL_RE,'').replace(/[ \t]{2,}/g,' ').replace(/\n{3,}/g,'\n\n').trim();
+}
+function extImgHtml(url,cls){
+  const raw=String(url||'');
+  const u=/^(?:data:image\/(?:png|jpe?g|gif|webp);|\/api\/img\/)/.test(raw)?raw:cleanImgUrl(raw);if(!u)return '';
+  return `<button type="button" class="extImgBtn" data-src="${esc(u)}" onclick="openExtImage(this)" title="اضغط للتكبير" aria-label="تكبير الصورة"><img loading="lazy" decoding="async" referrerpolicy="no-referrer" class="${cls||'msgImg'}" src="${esc(u)}" alt="صورة" onerror="this.parentElement.outerHTML='<span class=extImgFail>🖼️ الصورة ما اتحملتش</span>'"></button>`;
+}
+function openExtImage(btn){
+  let v=document.getElementById('extImgViewer');
+  if(!v){v=document.createElement('div');v.id='extImgViewer';v.onclick=()=>v.classList.remove('open');document.body.appendChild(v)}
+  v.innerHTML=`<img referrerpolicy="no-referrer" src="${esc(btn.dataset.src||'')}" alt="صورة مكبرة">`;
+  v.classList.add('open');
+}
 function richText(text){
-  let h=esc(text).replace(/(https?:\/\/[^\s]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>');
+  const imgs=imageUrlsIn(text);
+  const clean=stripImageUrls(text);
+  let h=esc(clean).replace(/(https?:\/\/[^\s]+)/g,'<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
   const names=[...(members||[]).map(u=>u.nick),me?me.nick:''].filter(Boolean)
     .sort((a,b)=>b.length-a.length);
   for(const n of names){
@@ -2430,9 +2463,7 @@ function richText(text){
     const cls=(me&&n===me.nick)?'mention mentionMe':'mention';
     h=h.replace(new RegExp('@'+en,'g'),'<span class="'+cls+'" title="اضغط للمنشن" data-nick="'+esc(n)+'" onclick="mentionNick(this.dataset.nick)">@'+esc(n)+'</span>');
   }
-  const img=String(text).match(/https?:\/\/[^\s]+\.(?:gif|png|jpg|jpeg|webp)(?:\?[^\s]*)?/i);
-  if(img)h+=`<img class="msgImg" src="${esc(img[0])}" loading="lazy">`;
-  return h+ytEmbed(text);
+  return h+imgs.map(u=>extImgHtml(u)).join('')+ytEmbed(clean);
 }
 function msgHtml(m){
   const f=m.from||{};
@@ -2444,10 +2475,10 @@ function msgHtml(m){
   const fmtStyle=(fm.bold?'font-weight:900;':'')+(fm.italic?'font-style:italic;':'')+(fm.underline?'text-decoration:underline;':'')
     +(fm.color?'color:'+esc(fm.color)+';':(f.fontColor?'color:'+esc(f.fontColor)+';':''))+'font-size:'+Math.min(17,Math.max(13,14+(((fm.size||f.fontSize||16)-16)*0.35))).toFixed(1)+'px';
   const isBanner=m.sticker&&String(m.sticker).length>4;
-  const body=(m.quote?`<div class="quoteBox"><b>${esc(m.quote.nick)}</b> : ${esc(m.quote.text)}</div>`:'')+(m.deleted?'<i style="color:#999">تم حذف الرسالة</i>'
+  const body=(m.quote?`<div class="quoteBox"><b>${esc(m.quote.nick)}</b> : ${esc(stripImageUrls(m.quote.text))}</div>`:'')+(m.deleted?'<i style="color:#999">تم حذف الرسالة</i>'
     :`${m.prefix?esc(m.prefix):''}${m.sticker?stickerHtml(m.sticker):''}
       <span style="${fmtStyle}">${richText(m.text||'')}</span>${m.yt?ytPlayerHtml(m.yt):''}
-      ${m.image?`<img loading="lazy" decoding="async" class="msgImg" src="${m.image}">`:''}
+      ${m.image?extImgHtml(m.image):''}
       ${m.audio?`<audio class="voiceMsg" controls src="${m.audio}"></audio>`:''}
       ${m.edited?' <small class="meta">(تم التعديل)</small>':''}`);
   return `<div class="row ${m.cls||''}" data-mid="${m.id||''}"><button class="avatarBtn" title="الملف والقائمة" data-nick="${esc(f.nick||'')}" data-id="${esc(f.id||'')}" onclick="memberMenu(this.dataset.nick,this.dataset.id)">${avatarHtml(f)}</button>
@@ -2505,7 +2536,7 @@ function addPrivate(m,history){
   const f=m.from||{};
   const d=document.createElement('div');d.className='row';d.dataset.mid=m.id||'';
   d.innerHTML=`<button class="avatarBtn" data-nick="${esc(f.nick||'')}" data-id="${esc(f.id||'')}" onclick="memberMenu(this.dataset.nick,this.dataset.id)">${avatarHtml(f)}</button>
-    <div class="body"><span class="medal">${esc(f.badge||'🎖️')}</span> <span class="nick ${nickClass(f)}" data-nick="${esc(f.nick||'')}" onclick="mentionNick(this.dataset.nick)" style="${nickStyleAttr(f)}">${decoratedNick(f)}</span><span class="colon">:</span> ${(m.fromMalik||f.rank==='malik')?'<span class="malikPrivChip">👑 المالك</span> ':''}${m.quote?`<div class="quoteBox"><b>${esc(m.quote.nick)}</b> : ${esc(m.quote.text)}</div>`:''}${m.sticker?stickerHtml(m.sticker):''}${richText(m.text||'')}${m.yt?ytPlayerHtml(m.yt):''}${m.image?`<img loading="lazy" decoding="async" class="msgImg" src="${m.image}">`:''}${m.audio?`<audio class="voiceMsg" controls src="${m.audio}"></audio>`:''}</div>
+    <div class="body"><span class="medal">${esc(f.badge||'🎖️')}</span> <span class="nick ${nickClass(f)}" data-nick="${esc(f.nick||'')}" onclick="mentionNick(this.dataset.nick)" style="${nickStyleAttr(f)}">${decoratedNick(f)}</span><span class="colon">:</span> ${(m.fromMalik||f.rank==='malik')?'<span class="malikPrivChip">👑 المالك</span> ':''}${m.quote?`<div class="quoteBox"><b>${esc(m.quote.nick)}</b> : ${esc(stripImageUrls(m.quote.text))}</div>`:''}${m.sticker?stickerHtml(m.sticker):''}${richText(m.text||'')}${m.yt?ytPlayerHtml(m.yt):''}${m.image?extImgHtml(m.image):''}${m.audio?`<audio class="voiceMsg" controls src="${m.audio}"></audio>`:''}</div>
     <button class="msgMenu" title="القائمة" data-mid="${m.id||''}" onclick="msgOptions(event,this.dataset.mid,'private')">···</button>`;
   list.appendChild(d);
   list.scrollTop=list.scrollHeight;
@@ -4939,8 +4970,8 @@ async function openStories(){
         ${(st.from.id===me.id||['malik','owner','super','admin','mod'].includes(me.rank))
           ?`<button style="color:#c62828" onclick="if(confirm('حذف المنشور ده؟'))deleteStory('${st.id}')">🗑️ حذف</button>`:''}
       </div>
-      ${st.text?`<div class="wallText">${esc(st.text)}</div>`:''}
-      ${st.image?`<img loading="lazy" decoding="async" class="wallMedia" src="${st.image}" alt="منشور ${esc(st.from.nick)}">`:''}
+      ${st.text&&stripImageUrls(st.text)?`<div class="wallText">${richText(st.text)}</div>`:(st.text?richText(st.text):'')}
+      ${st.image?extImgHtml(st.image,'wallMedia'):''}
       ${st.video?`<video class="wallMedia" src="${st.video}" controls playsinline preload="metadata"></video>`:''}
       ${st.ytId?ytEmbed('https://www.youtube.com/watch?v='+st.ytId):''}
       ${wallReactsHtml(st)}
@@ -4982,7 +5013,7 @@ async function reactPost(kind,id,emoji){
 function commentItemHtml(item,kind,c){
   return `<div class="commentItem" data-cid="${c.id}">${avatarHtml(c.from)}
     <span style="flex:1"><b>${esc(c.from.nick)}</b> <small class="meta">${new Date(c.ts).toLocaleString('ar-EG')}</small>
-    <div>${esc(c.text)}</div></span>
+    <div>${richText(c.text)}</div></span>
     ${(c.from.id===me.id||item.from.id===me.id||['malik','owner','super','admin','mod'].includes(me.rank))
       ?`<button class="btn2" onclick="deleteComment('${kind}','${item.id}','${c.id}')">🗑️</button>`:''}
   </div>`;
@@ -5077,9 +5108,10 @@ function renderStoryViewer(){
   $('storyMedia').innerHTML=
     st.video?`<video src="${st.video}" autoplay controls playsinline onended="storyNav(1)"></video>`
     :st.ytId?`<iframe src="https://www.youtube-nocookie.com/embed/${esc(st.ytId)}?autoplay=1&rel=0&playsinline=1" allow="autoplay; encrypted-media" allowfullscreen></iframe>`
-    :st.image?`<img loading="lazy" decoding="async" src="${st.image}" alt="استوري ${esc(st.from.nick)}">`
-    :`<div style="font-size:30px;font-weight:900;text-align:center;padding:24px">${esc(st.text||'📸')}</div>`;
-  $('storyTextOverlay').textContent=(st.image||st.video||st.ytId)?(st.text||''):'';
+    :st.image?`<img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${st.image}" alt="استوري ${esc(st.from.nick)}">`
+    :imageUrlsIn(st.text).length?`<img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${esc(imageUrlsIn(st.text)[0])}" alt="استوري ${esc(st.from.nick)}">`
+    :`<div style="font-size:30px;font-weight:900;text-align:center;padding:24px">${esc(stripImageUrls(st.text||'')||'📸')}</div>`;
+  $('storyTextOverlay').textContent=(st.image||st.video||st.ytId||imageUrlsIn(st.text).length)?stripImageUrls(st.text||''):'';
   const canDelete=st.from.id===me.id||['malik','owner','super','admin','mod'].includes(me.rank);
   $('storyReacts').innerHTML=reactsHtml('story',st)+
     `<button onclick="toggleStoryComments()">💬 تعليقات (<span data-ccount="story:${st.id}">${(st.comments||[]).length}</span>)</button>`+
@@ -5328,7 +5360,7 @@ function renderWall(){
   ${wallPosts.length?wallPosts.map(p=>`<div class="wallPost">
     ${avatarHtml(p.from)} <b>${esc(p.from.nick)}</b>
     <small class="meta">${new Date(p.ts).toLocaleString('ar-EG')}</small>
-    <div style="margin:8px 0">${esc(p.text||'')}</div>
+    <div style="margin:8px 0">${richText(p.text||'')}</div>
     ${p.image?`<img loading="lazy" decoding="async" class="msgImg" style="max-width:100%" src="${p.image}">`:''}
     <div class="reacts">
       <button onclick="likeWall('${p.id}')">❤️ ${(p.likes||[]).length||''}</button>
@@ -5971,7 +6003,7 @@ function renderNews(){
       </div><div id="newsPreview" style="margin-top:8px"></div></div>`:''}
     ${newsPosts.length?newsPosts.map(post=>`<div class="notifItem">${avatarHtml(post.from)} <b>${esc(post.from.nick)}</b>
       <small class="meta">${new Date(post.ts).toLocaleString('ar-EG')}</small>
-      <div style="font-size:16px;margin:6px 0">${esc(post.text||'')}</div>
+      <div style="font-size:16px;margin:6px 0">${richText(post.text||'')}</div>
       ${post.image?`<img loading="lazy" decoding="async" class="msgImg" src="${post.image}">`:''}
       ${post.video?`<video class="msgImg" src="${post.video}" controls playsinline style="max-width:100%"></video>`:''}
       ${post.ytId?ytEmbed('https://www.youtube.com/watch?v='+post.ytId):''}
