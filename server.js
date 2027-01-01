@@ -1,4 +1,4 @@
-// فلاشوو شات v3.10.37 — أيقونة تسجيل عضوية تحت للزائر · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.10.38 — طلب التحدث يظهر بعدد فوق أيقونة التحدث فوق · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -1689,7 +1689,7 @@ function adminStats(){
   const now=Date.now(), day=86400000, byRank={};
   db.users.forEach(u=>byRank[u.rank]=(byRank[u.rank]||0)+1);
   const online=[...clients].filter(c=>c.user);
-  return {version:'v3.10.37',uptimeSec:Math.floor(process.uptime()),
+  return {version:'v3.10.38',uptimeSec:Math.floor(process.uptime()),
     users:db.users.length,byRank,online:online.length,
     onlineGuests:online.filter(c=>c.user.rank==='guest').length,
     rooms:db.rooms.length,messages:(db.messages||[]).length,privates:(db.privates||[]).length,
@@ -1842,11 +1842,11 @@ app.use(express.static(path.join(__dirname, 'public'),{maxAge:'1d',etag:true}));
 app.get('/api/bootstrap', (req, res) => {
   if(req.query.lite){ // تحديث خفيف لصفحة الدخول: غرف واسم الموقع بس
     const st=ownerSettings();
-    return res.json({lite:true,version:'v3.10.37',rooms:publicRooms(),
+    return res.json({lite:true,version:'v3.10.38',rooms:publicRooms(),
       site:st.site,maintenance:st.maintenance,allowRegistration:st.allowRegistration});
   }
   res.json({ ownerExists: db.users.some(u => u.rank === 'malik'), ownerNick: OWNER_NICK,
-    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.37',
+    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.38',
     ...publicSettings(), welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null, voiceRooms:voiceList() });
 });
 
@@ -5194,13 +5194,14 @@ function dropCallsFor(nick){
 function talkListFor(me){
   const now=Date.now();
   db.talkRequests=(db.talkRequests||[]).filter(t=>t.state==='accepted'||now-t.ts<7*24*3600*1000);
-  const mine=t=>(t.fromId&&t.fromId===me.id)||(t.toId&&t.toId===me.id)||
-    (!t.fromId&&t.from===me.nick)||(!t.toId&&t.to===me.nick);
+  // v3.10.38: المطابقة بالـ id أو الاسم، عشان الزائر اللي رجع بـ id جديد ونفس الاسم
+  // يلاقي طلب التحدث المعلق ظاهر عنده بعدد فوق أيقونة التحدث، مش يختفي.
+  const mine=t=>(t.fromId&&t.fromId===me.id)||(t.toId&&t.toId===me.id)||t.from===me.nick||t.to===me.nick;
   const pub=t=>({id:t.id,from:t.from,to:t.to,fromId:t.fromId||'',toId:t.toId||'',state:t.state,ts:t.ts});
   const accepted=db.talkRequests.filter(t=>t.state==='accepted'&&mine(t));
   return {
-    incoming:db.talkRequests.filter(t=>t.state==='pending'&&((t.toId&&t.toId===me.id)||(!t.toId&&t.to===me.nick))).map(pub),
-    outgoing:db.talkRequests.filter(t=>t.state==='pending'&&((t.fromId&&t.fromId===me.id)||(!t.fromId&&t.from===me.nick))).map(pub),
+    incoming:db.talkRequests.filter(t=>t.state==='pending'&&((t.toId&&t.toId===me.id)||t.to===me.nick)).map(pub),
+    outgoing:db.talkRequests.filter(t=>t.state==='pending'&&((t.fromId&&t.fromId===me.id)||t.from===me.nick)).map(pub),
     accepted:accepted.map(t=>(t.fromId===me.id||(!t.fromId&&t.from===me.nick))?t.to:t.from),
     acceptedIds:accepted.map(t=>(t.fromId===me.id||(!t.fromId&&t.from===me.nick))?(t.toId||''):(t.fromId||'')),
   };
@@ -5211,6 +5212,9 @@ function talkAcceptedBetween(a,b,aId,bId){
      ((t.fromId&&bId&&t.fromId===bId)&&(t.toId&&aId&&t.toId===aId))||
      (t.from===a&&t.to===b)||(t.from===b&&t.to===a)));
 }
+// v3.10.38: توصيل حدث التحدث بالـ id أو الاسم لكل جلسات الشخص، مش بالاسم بس
+function sendTalkTo(id,nick,obj){let n=0;for(const c of clients)
+  if(c.user&&((id&&c.user.id===id)||(nick&&c.user.nick===nick))){send(c,obj);n++}return n}
 function handleTalk(ws,me,m){
   db.talkRequests=db.talkRequests||[];
   const action=String(m.action||'list');
@@ -5263,28 +5267,31 @@ function handleTalk(ws,me,m){
     if(reverse){
       reverse.state='accepted';reverse.fromId=target.id;reverse.toId=me.id;save();
       send(ws,{type:'talk',action:'accepted',id:reverse.id,from:targetNick,to:me.nick,partner:targetNick,partnerId:target.id});
-      sendToNick(targetNick,{type:'talk',action:'accepted',id:reverse.id,from:me.nick,to:targetNick,partner:me.nick,partnerId:me.id});
+      sendTalkTo(target.id,targetNick,{type:'talk',action:'accepted',id:reverse.id,from:me.nick,to:targetNick,partner:me.nick,partnerId:me.id});
       return;
     }
     let req=db.talkRequests.find(t=>t.state==='pending'&&
       ((t.fromId===me.id&&t.toId===target.id)||(t.from===me.nick&&t.to===targetNick)));
     if(!req){
       req={id:crypto.randomUUID(),from:me.nick,to:targetNick,fromId:me.id,toId:target.id,state:'pending',ts:Date.now()};
-      db.talkRequests.push(req);save();
-      if(target.rank!=='guest')notify(target.id,'talk','💬 '+me.nick+' طالب التحدث معاك خاص، افتح زرار التحدث فوق واقبل أو ارفض');
-      sendToNick(targetNick,{type:'talk',action:'incoming',id:req.id,from:me.nick,to:targetNick,fromId:me.id,toId:target.id,ts:req.ts});
-    }
+      db.talkRequests.push(req);
+    }else{req.fromId=me.id;req.toId=target.id;req.ts=Date.now();}
+    save();
+    // v3.10.38: حتى لو الطلب كان معلق قبل كده، نبعته تاني للمستقبل عشان يظهر عنده
+    // بعدد فوق أيقونة التحدث فوق وإشعار واضح قبول/رفض، مش يفضل مختفي.
+    if(target.rank!=='guest')notify(target.id,'talk','💬 '+me.nick+' طالب التحدث معاك خاص، دوس أيقونة التحدث فوق واقبل أو ارفض');
+    sendTalkTo(target.id,targetNick,{type:'talk',action:'incoming',id:req.id,from:me.nick,to:targetNick,fromId:me.id,toId:target.id,ts:req.ts});
     send(ws,{type:'talk',action:'sent',id:req.id,from:me.nick,to:targetNick,toId:target.id});
     return;
   }
   const req=db.talkRequests.find(t=>t.id===String(m.id||''));
   if(!req||req.state!=='pending')return;
-  const isTo=(req.toId&&req.toId===me.id)||(!req.toId&&req.to===me.nick);
-  const isFrom=(req.fromId&&req.fromId===me.id)||(!req.fromId&&req.from===me.nick);
+  const isTo=(req.toId&&req.toId===me.id)||req.to===me.nick;
+  const isFrom=(req.fromId&&req.fromId===me.id)||req.from===me.nick;
   if(action==='accept'&&isTo){
     req.state='accepted';req.toId=me.id;save();
     send(ws,{type:'talk',action:'accepted',id:req.id,from:req.from,to:req.to,partner:req.from,partnerId:req.fromId||''});
-    sendToNick(req.from,{type:'talk',action:'accepted',id:req.id,from:req.from,to:req.to,partner:req.to,partnerId:me.id});
+    sendTalkTo(req.fromId,req.from,{type:'talk',action:'accepted',id:req.id,from:req.from,to:req.to,partner:req.to,partnerId:me.id});
     const sender=findPerson(req.fromId,req.from);
     if(sender&&sender.rank!=='guest')notify(sender.id,'talk','✅ '+me.nick+' قبل طلب التحدث، الخاص اتفتح بينكم');
     return;
@@ -5292,14 +5299,14 @@ function handleTalk(ws,me,m){
   if(action==='reject'&&isTo){
     req.state='rejected';save();
     send(ws,{type:'talk',action:'list',...talkListFor(me)});
-    sendToNick(req.from,{type:'talk',action:'rejected',id:req.id,from:req.from,to:req.to,
+    sendTalkTo(req.fromId,req.from,{type:'talk',action:'rejected',id:req.id,from:req.from,to:req.to,
       reason:req.to+' رفض طلب التحدث دلوقتي'});
     return;
   }
   if(action==='cancel'&&isFrom){
     req.state='cancelled';save();
     send(ws,{type:'talk',action:'list',...talkListFor(me)});
-    sendToNick(req.to,{type:'talk',action:'cancelled',id:req.id,from:req.from,to:req.to});
+    sendTalkTo(req.toId,req.to,{type:'talk',action:'cancelled',id:req.id,from:req.from,to:req.to});
     return;
   }
 }
@@ -5838,8 +5845,9 @@ wss.on('connection', (ws, req) => {
   ws.user = user; ws._detectInfo=_wsInfo;
   ws.room = (db.rooms.find(r => !r.passHash) || db.rooms[0]).id;
   clients.add(ws);
+  // v3.10.38: طلبات التحدث المعلقة بتيجي مع الترحيب عشان العدد يظهر فوق أيقونة التحدث فوق فورا
   send(ws, { type: 'welcome', user: user.rank === 'guest' ? publicUser(user) : privateUser(user),
-    rooms: publicRooms(), announcement: db.announcement || '', songs: db.songs.slice(-30), stories:(pruneStories(),db.stories.slice().reverse().slice(0,50)), welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null, voiceRooms:voiceList() });
+    rooms: publicRooms(), announcement: db.announcement || '', songs: db.songs.slice(-30), stories:(pruneStories(),db.stories.slice().reverse().slice(0,50)), welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null, voiceRooms:voiceList(), talk:talkListFor(user) });
   send(ws, { type: 'history', room: ws.room, messages: visibleHistory(user, ws.room) });
   send(ws, { type: 'privateHistory', messages: visiblePrivates(user) });
   if(!announceEntrance(ws,user,ws.room))
@@ -6467,5 +6475,5 @@ function normalizeDb(){
 }
 loadDb().then(() => { normalizeDb(); pruneDb(); save();
   setInterval(()=>{ try{ pruneDb(); }catch(e){ console.error('prune',e.message); } }, 30*60*1000).unref();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.10.37 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.10.38 شغال على بورت ' + PORT));
 });
