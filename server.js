@@ -1,4 +1,4 @@
-// فلاشوو شات v3.10.32 — قفشات سينما أصلية بتصنيفات وبحث وإدارة للمالك والأونر · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.10.33 — زرار رفع استيكرات واضح للمالك والأونر، صورة أو كذا صورة مرة واحدة · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -368,7 +368,7 @@ function rankDisplay(u) {
 }
 
 // ===== v3.10.14 أوامر النظام كلها في لوحة تحكم المالك =====
-const CATALOG_KINDS=['stickers','gifts','sounds','efehat','comics','animatedFaces','cinemaStickers','backgrounds','neon','shop'];
+const CATALOG_KINDS=['stickers','gifts','sounds','efehat','comics','animatedFaces','cinemaStickers','uploadedStickers','backgrounds','neon','shop'];
 function systemSettings(){const st=ownerSettings();
   st.system=st.system||{};const y=st.system;
   y.features=(y.features&&typeof y.features==='object')?y.features:{};
@@ -381,7 +381,7 @@ function systemSettings(){const st=ownerSettings();
   y.prices=y.prices||{};y.prices.shop=(y.prices.shop&&typeof y.prices.shop==='object')?y.prices.shop:{};
   y.edits=(y.edits&&typeof y.edits==='object')?y.edits:{};
   y.deletedItems=(y.deletedItems&&typeof y.deletedItems==='object')?y.deletedItems:{};
-  for(const k of ['efehat','comics','animatedFaces','cinemaStickers']){
+  for(const k of ['efehat','comics','animatedFaces','cinemaStickers','uploadedStickers']){
     if(!y.edits[k]||typeof y.edits[k]!=='object'||Array.isArray(y.edits[k]))y.edits[k]={};
     if(!Array.isArray(y.deletedItems[k]))y.deletedItems[k]=[];
   }
@@ -391,8 +391,8 @@ function catalogDisabled(kind,id){return systemSettings().disabled[kind].include
 function customCatalog(kind){return systemSettings().catalogs[kind]||[];}
 function catalogEdit(kind,id){const y=systemSettings();return (y.edits[kind]&&y.edits[kind][String(id)])||null;}
 function applyCatalogEdit(kind,item){const e=catalogEdit(kind,item&&item.id);return e?{...item,...e,id:item.id,custom:!!item.custom}:item;}
-function canEditDeleteCatalog(u,kind){return !!u&&((kind==='efehat'||kind==='comics'||kind==='animatedFaces'||kind==='cinemaStickers')?(u.rank==='malik'||u.rank==='owner'):u.rank==='malik');}
-function canAddCatalog(u,kind){return !!u&&((kind==='animatedFaces'||kind==='cinemaStickers')?(u.rank==='malik'||u.rank==='owner'):u.rank==='malik');}
+function canEditDeleteCatalog(u,kind){return !!u&&((kind==='efehat'||kind==='comics'||kind==='animatedFaces'||kind==='cinemaStickers'||kind==='uploadedStickers')?(u.rank==='malik'||u.rank==='owner'):u.rank==='malik');}
+function canAddCatalog(u,kind){return !!u&&((kind==='animatedFaces'||kind==='cinemaStickers'||kind==='uploadedStickers')?(u.rank==='malik'||u.rank==='owner'):u.rank==='malik');}
 function neonColors(){return [...NEON_COLORS,...customCatalog('neon')]
   .filter(x=>!catalogRemoved('neon',x.id)&&!catalogDisabled('neon',x.id));}
 function neonById(id){id=String(id||'');if(catalogRemoved('neon',id))return null;
@@ -403,10 +403,10 @@ function profileBgById(id){id=String(id||'');if(catalogRemoved('backgrounds',id)
   return BASE_PROFILE_BG_BY_ID[id]||customCatalog('backgrounds').find(x=>x.id===id)||null;}
 function allStickers(){return [...STICKERS,...customCatalog('stickers')]
   .filter(x=>!catalogRemoved('stickers',x.id)&&!catalogDisabled('stickers',x.id))
-  .concat(animatedFacesCatalog()).concat(cinemaStickersCatalog());}
+  .concat(animatedFacesCatalog()).concat(cinemaStickersCatalog()).concat(uploadedStickersCatalog());}
 function stickerById(id){id=String(id||'');
   if(catalogRemoved('stickers',id)||catalogDisabled('stickers',id))return null;
-  return STICKER_BY_ID.get(id)||customCatalog('stickers').find(x=>x.id===id)||animatedFaceById(id)||cinemaStickerById(id)||null;}
+  return STICKER_BY_ID.get(id)||customCatalog('stickers').find(x=>x.id===id)||animatedFaceById(id)||cinemaStickerById(id)||uploadedStickerById(id)||null;}
 function shopItems(){const prices=systemSettings().prices.shop;
   return [...SHOP,...customCatalog('shop')]
     .filter(x=>!catalogRemoved('shop',x.id)&&!catalogDisabled('shop',x.id))
@@ -546,6 +546,23 @@ function cinemaStickerById(id){id=String(id||'');
   return cinemaStickersCatalog().find(x=>x.id===id)||null;}
 function cinemaStickersVersion(){return crypto.createHash('sha1')
   .update(JSON.stringify(cinemaStickersCatalog())).digest('hex').slice(0,16);}
+
+// 📱 v3.10.33 استيكرات المالك والأونر المرفوعة من الهاتف: قسم مستقل واضح في لوحة الإيموشنات.
+const UPLOADED_STICKER_CATS=['استيكراتي','ضحك','حب ودلع','قفشات','ترحيب','صدمة','احتفال','شخصيات'];
+const UPLOADED_STICKER_ICONS={'استيكراتي':'📱','ضحك':'😂','حب ودلع':'😍','قفشات':'🎬','ترحيب':'👋','صدمة':'😱','احتفال':'🥳','شخصيات':'👑'};
+function safeUploadedSticker(x){const y={...x};const uploaded=!!y.imageData;delete y.imageData;
+  if(uploaded){y.image='/api/uploaded-stickers/'+y.id+'/image';y.content=y.image;y.type='image';}
+  else if(y.imageUrl){y.image=y.imageUrl;y.content=y.imageUrl;y.type='image';}
+  y.kind='uploadedStickers';return y;}
+function uploadedStickersCatalog(){const out=[];
+  for(const g of customCatalog('uploadedStickers'))
+    if(!catalogRemoved('uploadedStickers',g.id)&&!catalogDisabled('uploadedStickers',g.id))
+      out.push(safeUploadedSticker(applyCatalogEdit('uploadedStickers',{...g})));
+  return out;}
+function uploadedStickerById(id){id=String(id||'');
+  return uploadedStickersCatalog().find(x=>x.id===id)||null;}
+function uploadedStickersVersion(){return crypto.createHash('sha1')
+  .update(JSON.stringify(uploadedStickersCatalog())).digest('hex').slice(0,16);}
 
 // 🌐 v3.10.32 بحث صور/كومكس على النت من مصادر مرخصة بس:
 // Wikimedia Commons + Openverse (CC BY / CC BY-SA / CC0 / Public domain).
@@ -859,32 +876,42 @@ function publicCatalogs(){const y=systemSettings();
   delete catalogs.comics; // الكومكس بيتحمل لوحده عند فتح اللوحة، مش مع كل إعدادات
   delete catalogs.animatedFaces; // الفيسات بتتحمل من /api/stickers عند فتح اللوحة بس
   delete catalogs.cinemaStickers; // قفشات السينما بتتحمل من /api/stickers عند فتح اللوحة بس
+  delete catalogs.uploadedStickers; // الاستيكرات المرفوعة بتتحمل من /api/stickers عند فتح اللوحة بس
   return {features:systemFeatureView(),catalogs,removed:y.removed,disabled:y.disabled,
     edits:{efehat:y.edits.efehat||{}},comicsVersion:comicsVersion(),
-    animatedFacesVersion:animatedFacesVersion(),cinemaStickersVersion:cinemaStickersVersion()};}
+    animatedFacesVersion:animatedFacesVersion(),cinemaStickersVersion:cinemaStickersVersion(),uploadedStickersVersion:uploadedStickersVersion()};}
 function safeDeletedItems(y,kind){return (y.deletedItems[kind]||[]).map(g=>{
   const x={...g,audio:g.audio?'/api/efehat/'+g.id+'/audio':''};
-  if(kind==='animatedFaces'||kind==='cinemaStickers'){delete x.imageData;
-    if(g.imageData)x.image=(kind==='cinemaStickers'?'/api/cinema-stickers/':'/api/animated-faces/')+g.id+'/image';}
+  if(kind==='animatedFaces'||kind==='cinemaStickers'||kind==='uploadedStickers'){delete x.imageData;
+    if(g.imageData)x.image=(kind==='cinemaStickers'?'/api/cinema-stickers/':kind==='uploadedStickers'?'/api/uploaded-stickers/':'/api/animated-faces/')+g.id+'/image';}
   return x;});}
+function safeCatalogEdits(y){const out={};
+  for(const [kind,items] of Object.entries(y.edits||{})){out[kind]={};
+    for(const [id,g] of Object.entries(items||{})){const x={...g};
+      if(kind==='efehat'&&x.audio)x.audio='/api/efehat/'+id+'/audio';
+      if(kind==='animatedFaces'||kind==='cinemaStickers'||kind==='uploadedStickers'){
+        if(x.imageData)x.image=(kind==='cinemaStickers'?'/api/cinema-stickers/':kind==='uploadedStickers'?'/api/uploaded-stickers/':'/api/animated-faces/')+id+'/image';
+        delete x.imageData;}
+      out[kind][id]=x;}}
+  return out;}
 function systemAdminView(limited){const y=systemSettings();
   if(limited)return {limited:true,features:[],
-    catalogs:{efehat:Object.values(efehatCatalog()),comics:Object.values(comicsCatalog()),animatedFaces:animatedFacesCatalog(),cinemaStickers:cinemaStickersCatalog()},
-    custom:{efehat:(y.catalogs.efehat||[]).map(g=>({...g,audio:g.audioUrl||(g.audio?'/api/efehat/'+g.id+'/audio':'')})),comics:y.catalogs.comics||[],animatedFaces:(y.catalogs.animatedFaces||[]).map(safeAnimatedFace),cinemaStickers:(y.catalogs.cinemaStickers||[]).map(safeCinemaSticker)},
-    removed:{efehat:y.removed.efehat,comics:y.removed.comics,animatedFaces:y.removed.animatedFaces,cinemaStickers:y.removed.cinemaStickers},
-    disabled:{efehat:y.disabled.efehat,comics:y.disabled.comics,animatedFaces:y.disabled.animatedFaces,cinemaStickers:y.disabled.cinemaStickers},
-    edits:y.edits,deletedItems:{efehat:safeDeletedItems(y,'efehat'),comics:safeDeletedItems(y,'comics'),animatedFaces:safeDeletedItems(y,'animatedFaces'),cinemaStickers:safeDeletedItems(y,'cinemaStickers')}};
+    catalogs:{efehat:Object.values(efehatCatalog()),comics:Object.values(comicsCatalog()),animatedFaces:animatedFacesCatalog(),cinemaStickers:cinemaStickersCatalog(),uploadedStickers:uploadedStickersCatalog()},
+    custom:{efehat:(y.catalogs.efehat||[]).map(g=>({...g,audio:g.audioUrl||(g.audio?'/api/efehat/'+g.id+'/audio':'')})),comics:y.catalogs.comics||[],animatedFaces:(y.catalogs.animatedFaces||[]).map(safeAnimatedFace),cinemaStickers:(y.catalogs.cinemaStickers||[]).map(safeCinemaSticker),uploadedStickers:(y.catalogs.uploadedStickers||[]).map(safeUploadedSticker)},
+    removed:{efehat:y.removed.efehat,comics:y.removed.comics,animatedFaces:y.removed.animatedFaces,cinemaStickers:y.removed.cinemaStickers,uploadedStickers:y.removed.uploadedStickers},
+    disabled:{efehat:y.disabled.efehat,comics:y.disabled.comics,animatedFaces:y.disabled.animatedFaces,cinemaStickers:y.disabled.cinemaStickers,uploadedStickers:y.disabled.uploadedStickers},
+    edits:safeCatalogEdits(y),deletedItems:{efehat:safeDeletedItems(y,'efehat'),comics:safeDeletedItems(y,'comics'),animatedFaces:safeDeletedItems(y,'animatedFaces'),cinemaStickers:safeDeletedItems(y,'cinemaStickers'),uploadedStickers:safeDeletedItems(y,'uploadedStickers')}};
   return {
   features:systemFeatureView(),
   catalogs:{stickers:customCatalog('stickers'),stickerTotal:allStickers().length,
     gifts:Object.values(giftCatalog()).map(g=>({...g,price:giftPrice(g.id)})),
-    sounds:Object.values(soundCatalog()),efehat:Object.values(efehatCatalog()),comics:Object.values(comicsCatalog()),animatedFaces:animatedFacesCatalog(),cinemaStickers:cinemaStickersCatalog(),
+    sounds:Object.values(soundCatalog()),efehat:Object.values(efehatCatalog()),comics:Object.values(comicsCatalog()),animatedFaces:animatedFacesCatalog(),cinemaStickers:cinemaStickersCatalog(),uploadedStickers:uploadedStickersCatalog(),
     backgrounds:profileBgs().map(x=>({...x,price:profileBgPrice(x.id)})),
     neon:neonColors().map(x=>({...x,price:neonPrice(x.id)})),
     shop:shopItems()},
   custom:{...y.catalogs,efehat:(y.catalogs.efehat||[]).map(g=>({...g,audio:g.audioUrl||(g.audio?'/api/efehat/'+g.id+'/audio':'')})),
-    animatedFaces:(y.catalogs.animatedFaces||[]).map(safeAnimatedFace),cinemaStickers:(y.catalogs.cinemaStickers||[]).map(safeCinemaSticker)},removed:y.removed,disabled:y.disabled,
-  edits:y.edits,deletedItems:{efehat:safeDeletedItems(y,'efehat'),comics:safeDeletedItems(y,'comics'),animatedFaces:safeDeletedItems(y,'animatedFaces'),cinemaStickers:safeDeletedItems(y,'cinemaStickers')}};}
+    animatedFaces:(y.catalogs.animatedFaces||[]).map(safeAnimatedFace),cinemaStickers:(y.catalogs.cinemaStickers||[]).map(safeCinemaSticker),uploadedStickers:(y.catalogs.uploadedStickers||[]).map(safeUploadedSticker)},removed:y.removed,disabled:y.disabled,
+  edits:safeCatalogEdits(y),deletedItems:{efehat:safeDeletedItems(y,'efehat'),comics:safeDeletedItems(y,'comics'),animatedFaces:safeDeletedItems(y,'animatedFaces'),cinemaStickers:safeDeletedItems(y,'cinemaStickers'),uploadedStickers:safeDeletedItems(y,'uploadedStickers')}};}
 function cleanCatalogItem(kind,raw){
   raw=raw||{};const name=String(raw.name||'').trim().slice(0,60);
   if(!name)return{error:'اكتب اسم العنصر'};
@@ -896,7 +923,7 @@ function cleanCatalogItem(kind,raw){
   if(!id)id='cust-'+kind.slice(0,3)+'-'+crypto.randomBytes(4).toString('hex');
   const exists=kind==='stickers'?!!stickerById(id)||customCatalog(kind).some(x=>x.id===id)
     :kind==='gifts'?!!giftById(id):kind==='sounds'?!!soundById(id):kind==='efehat'?!!efehatById(id):kind==='comics'?!!comicById(id)
-    :kind==='animatedFaces'?!!animatedFaceById(id)||customCatalog(kind).some(x=>x.id===id):kind==='cinemaStickers'?!!cinemaStickerById(id)||customCatalog(kind).some(x=>x.id===id):kind==='backgrounds'?!!profileBgById(id):kind==='neon'?!!neonById(id)
+    :kind==='animatedFaces'?!!animatedFaceById(id)||customCatalog(kind).some(x=>x.id===id):kind==='cinemaStickers'?!!cinemaStickerById(id)||customCatalog(kind).some(x=>x.id===id):kind==='uploadedStickers'?!!uploadedStickerById(id)||customCatalog(kind).some(x=>x.id===id):kind==='backgrounds'?!!profileBgById(id):kind==='neon'?!!neonById(id)
     :shopItems().some(x=>x.id===id)||customCatalog(kind).some(x=>x.id===id);
   if(exists||catalogRemoved(kind,id))return{error:'المعرف ده مستخدم أو محذوف قبل كده، اختار معرف تاني'};
   if(kind==='stickers'){
@@ -972,6 +999,17 @@ function cleanCatalogItem(kind,raw){
       type:hasImage?'image':'scene',span:3,anim:variant%6,premium:!!raw.premium,
       imageData:media.imageData,imageUrl:media.imageUrl,source:media.source,sizeBytes:media.sizeBytes,custom:true}};
   }
+  if(kind==='uploadedStickers'){
+    const subcat=UPLOADED_STICKER_CATS.includes(raw.subcat||raw.cat)?(raw.subcat||raw.cat):'استيكراتي';
+    const media=cleanAnimatedFaceMedia(raw,{});
+    if(media.error)return media;
+    if(!media.imageData&&!media.imageUrl)return{error:'اختار صورة الاستيكر من الهاتف أو الصق رابط صورة مباشر 📱'};
+    return{item:{id,tab:'استيكراتي',cat:'استيكراتي',subcat,name,kind:'uploadedStickers',
+      icon:UPLOADED_STICKER_ICONS[subcat]||'📱',
+      content:media.imageUrl||'/api/uploaded-stickers/'+id+'/image',
+      type:'image',span:3,anim:0,premium:!!raw.premium,
+      imageData:media.imageData,imageUrl:media.imageUrl,source:media.source,sizeBytes:media.sizeBytes,custom:true}};
+  }
   if(kind==='backgrounds'){
     const c1=hex(raw.color,'#120d00'),c2=hex(raw.color2,'#ffd54f');
     return{item:{id,name,price,custom:true,
@@ -991,7 +1029,7 @@ function cleanCatalogItem(kind,raw){
 function cleanCatalogEdit(kind,current,raw){
   raw=raw||{};current=current||{};
   const name=String(raw.name??raw.caption??raw.text??current.name??'').trim().slice(0,90);
-  if(!name)return{error:kind==='comics'?'اكتب كلام الكومكس':kind==='animatedFaces'?'اكتب اسم الفيس المتحرك':kind==='cinemaStickers'?'اكتب عبارة قفشة السينما':'اكتب اسم أو عبارة الإفيه'};
+  if(!name)return{error:kind==='comics'?'اكتب كلام الكومكس':kind==='animatedFaces'?'اكتب اسم الفيس المتحرك':kind==='cinemaStickers'?'اكتب عبارة قفشة السينما':kind==='uploadedStickers'?'اكتب اسم الاستيكر':'اكتب اسم أو عبارة الإفيه'};
   const icon=String(raw.icon??current.icon??(kind==='comics'?'🗯️':'🎭')).trim().slice(0,8)||(kind==='comics'?'🗯️':'🎭');
   if(kind==='efehat'){
     const cat=EFEHAT_CATS.includes(raw.cat)?raw.cat:(EFEHAT_CATS.includes(current.cat)?current.cat:'ضحك');
@@ -1060,7 +1098,20 @@ function cleanCatalogEdit(kind,current,raw){
       imageData:media.imageData,imageUrl:media.imageUrl,source:media.source,sizeBytes:media.sizeBytes,
       custom:!!current.custom,edited:true}};
   }
-  return{error:'التعديل متاح للإفيهات والكومكس والفيسات المتحركة وقفشات السينما بس'};
+  if(kind==='uploadedStickers'){
+    const subcat=UPLOADED_STICKER_CATS.includes(raw.subcat||raw.cat)?(raw.subcat||raw.cat):
+      (UPLOADED_STICKER_CATS.includes(current.subcat)?current.subcat:'استيكراتي');
+    const media=cleanAnimatedFaceMedia(raw,current);
+    if(media.error)return media;
+    if(!media.imageData&&!media.imageUrl)return{error:'الاستيكر لازم يفضل له صورة، اختار صورة من الهاتف أو رابط مباشر 📱'};
+    return{item:{...current,id:current.id,tab:'استيكراتي',cat:'استيكراتي',subcat,name,kind:'uploadedStickers',
+      icon:UPLOADED_STICKER_ICONS[subcat]||'📱',
+      content:media.imageUrl||'/api/uploaded-stickers/'+current.id+'/image',
+      type:'image',span:3,anim:0,
+      imageData:media.imageData,imageUrl:media.imageUrl,source:media.source,sizeBytes:media.sizeBytes,
+      custom:!!current.custom,edited:true}};
+  }
+  return{error:'التعديل متاح للإفيهات والكومكس والفيسات المتحركة وقفشات السينما والاستيكرات المرفوعة بس'};
 }
 // v3.10.16: دولة العرض اختيار العضو، منفصلة عن دولة الاتصال اللي الإدارة بتشوفها في الكشف
 const COUNTRY_CODES=new Set('AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW'.split(' '));
@@ -1638,7 +1689,7 @@ function adminStats(){
   const now=Date.now(), day=86400000, byRank={};
   db.users.forEach(u=>byRank[u.rank]=(byRank[u.rank]||0)+1);
   const online=[...clients].filter(c=>c.user);
-  return {version:'v3.10.32',uptimeSec:Math.floor(process.uptime()),
+  return {version:'v3.10.33',uptimeSec:Math.floor(process.uptime()),
     users:db.users.length,byRank,online:online.length,
     onlineGuests:online.filter(c=>c.user.rank==='guest').length,
     rooms:db.rooms.length,messages:(db.messages||[]).length,privates:(db.privates||[]).length,
@@ -1791,11 +1842,11 @@ app.use(express.static(path.join(__dirname, 'public'),{maxAge:'1d',etag:true}));
 app.get('/api/bootstrap', (req, res) => {
   if(req.query.lite){ // تحديث خفيف لصفحة الدخول: غرف واسم الموقع بس
     const st=ownerSettings();
-    return res.json({lite:true,version:'v3.10.32',rooms:publicRooms(),
+    return res.json({lite:true,version:'v3.10.33',rooms:publicRooms(),
       site:st.site,maintenance:st.maintenance,allowRegistration:st.allowRegistration});
   }
   res.json({ ownerExists: db.users.some(u => u.rank === 'malik'), ownerNick: OWNER_NICK,
-    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.32',
+    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.33',
     ...publicSettings(), welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null, voiceRooms:voiceList() });
 });
 
@@ -1852,6 +1903,22 @@ app.get('/api/cinema-stickers/:id/image', (req, res) => {
   const stored=customCatalog('cinemaStickers').find(x=>x.id===req.params.id);
   const g=stored?applyCatalogEdit('cinemaStickers',{...stored}):catalogEdit('cinemaStickers',req.params.id);
   if(!g||!g.imageData||catalogRemoved('cinemaStickers',g.id)||catalogDisabled('cinemaStickers',g.id))
+    return res.status(404).end();
+  const m=String(g.imageData).match(/^data:(image\/(?:gif|png|jpeg|webp));base64,([\s\S]+)$/);
+  if(!m)return res.status(404).end();
+  const buf=Buffer.from(m[2],'base64');
+  const etag='"'+crypto.createHash('sha1').update(buf).digest('hex').slice(0,20)+'"';
+  res.set('Content-Type',m[1]);
+  res.set('Cache-Control','public, max-age=86400, stale-while-revalidate=604800');
+  res.set('ETag',etag);
+  if(req.headers['if-none-match']===etag)return res.status(304).end();
+  res.send(buf);
+});
+
+app.get('/api/uploaded-stickers/:id/image', (req, res) => {
+  const stored=customCatalog('uploadedStickers').find(x=>x.id===req.params.id);
+  const g=stored?applyCatalogEdit('uploadedStickers',{...stored}):catalogEdit('uploadedStickers',req.params.id);
+  if(!g||!g.imageData||catalogRemoved('uploadedStickers',g.id)||catalogDisabled('uploadedStickers',g.id))
     return res.status(404).end();
   const m=String(g.imageData).match(/^data:(image\/(?:gif|png|jpeg|webp));base64,([\s\S]+)$/);
   if(!m)return res.status(404).end();
@@ -2530,12 +2597,14 @@ app.post('/api/stickers',(req,res)=>{
   const subcat=String(req.body.subcat||'');
   if(subcat)list=list.filter(x=>x.subcat===subcat);
   if(q){const nq=normLoose(q),terms=nq.split(' ').filter(Boolean);list=list.filter(x=>{const hay=normLoose(x.name+' '+x.cat+' '+x.tab+' '+(x.subcat||''));return terms.every(t=>hay.includes(t))||normLoose(x.content).includes(nq)||x.content.includes(q)});}
-  const tabOrder=['وجوه',...(animatedFacesCatalog().length?['فيسات متحركة']:[]),...(cinemaStickersCatalog().length?['قفشات سينما']:[]),'عربية','احتفال','تيجان','حب','كابلز','شخصيات','رقص'];
+  const tabOrder=['وجوه',...(uploadedStickersCatalog().length?['استيكراتي']:[]),...(animatedFacesCatalog().length?['فيسات متحركة']:[]),...(cinemaStickersCatalog().length?['قفشات سينما']:[]),'عربية','احتفال','تيجان','حب','كابلز','شخصيات','رقص'];
   res.json({total:allStickers().length,tabs:tabOrder,tabCounts:Object.fromEntries(tabOrder.map(t=>[t,allStickers().filter(x=>x.cat===t).length])),stickers:list.slice(Math.max(0,Math.floor(Number(req.body.offset)||0)),Math.max(0,Math.floor(Number(req.body.offset)||0))+Math.min(400,Math.max(24,Math.floor(Number(req.body.limit)||120)))),listTotal:list.length,
     animatedFaceCats:ANIMATED_FACE_CATS,
     animatedFaceCatCounts:Object.fromEntries(ANIMATED_FACE_CATS.map(c=>[c,animatedFacesCatalog().filter(x=>x.subcat===c).length])),
     cinemaCats:CINEMA_CATS,
     cinemaCatCounts:Object.fromEntries(CINEMA_CATS.map(c=>[c,cinemaStickersCatalog().filter(x=>x.subcat===c).length])),
+    uploadedStickerCats:UPLOADED_STICKER_CATS,
+    uploadedStickerCatCounts:Object.fromEntries(UPLOADED_STICKER_CATS.map(c=>[c,uploadedStickersCatalog().filter(x=>x.subcat===c).length])),
     favStickers:me.favStickers||[],recentStickers:me.recentStickers||[],premium:isPremium(me)});
 });
 const SHOP=[
@@ -3499,21 +3568,40 @@ app.post('/api/admin', (req, res) => {
   if (action === 'systemCatalogAdd') {
     const kind=String(req.body.kind||'');
     if(!CATALOG_KINDS.includes(kind))return res.status(400).json({error:'نوع كتالوج غلط'});
-    if(!canAddCatalog(me,kind))return res.status(403).json({error:(kind==='animatedFaces'||kind==='cinemaStickers')?'إضافة الفيسات المتحركة وقفشات السينما للمالك والأونر 100 بس 👑':'أوامر النظام للمالك بس 👑'});
+    if(!canAddCatalog(me,kind))return res.status(403).json({error:(kind==='animatedFaces'||kind==='cinemaStickers'||kind==='uploadedStickers')?'إضافة الاستيكرات والفيسات المتحركة وقفشات السينما للمالك والأونر 100 بس 👑':'أوامر النظام للمالك بس 👑'});
     if(customCatalog(kind).length>=500)return res.status(400).json({error:'وصلت لحد العناصر المخصصة في الكتالوج ده'});
     const made=cleanCatalogItem(kind,req.body.item||{});
     if(made.error)return res.status(400).json({error:made.error});
     systemSettings().catalogs[kind].push(made.item);
     modLog(me,'systemCatalogAdd',kind+' · '+made.item.name);save();
     broadcastAll({type:'settings',settings:publicSettings()});broadcastPresence();
-    const safeItem=kind==='animatedFaces'?safeAnimatedFace(made.item):kind==='cinemaStickers'?safeCinemaSticker(made.item):{...made.item};if(safeItem.audio)safeItem.audio='/api/efehat/'+safeItem.id+'/audio';return res.json({ok:true,item:safeItem,system:systemAdminView(me.rank!=='malik')});
+    const safeItem=kind==='animatedFaces'?safeAnimatedFace(made.item):kind==='cinemaStickers'?safeCinemaSticker(made.item):kind==='uploadedStickers'?safeUploadedSticker(made.item):{...made.item};if(safeItem.audio)safeItem.audio='/api/efehat/'+safeItem.id+'/audio';return res.json({ok:true,item:safeItem,system:systemAdminView(me.rank!=='malik')});
+  }
+  if (action === 'systemCatalogAddMany') {
+    const kind=String(req.body.kind||'');
+    if(kind!=='uploadedStickers')return res.status(400).json({error:'الرفع الجماعي للاستيكرات المرفوعة بس 📱'});
+    if(!canAddCatalog(me,kind))return res.status(403).json({error:'رفع الاستيكرات للمالك والأونر 100 بس 👑'});
+    const rawItems=Array.isArray(req.body.items)?req.body.items:[];
+    if(!rawItems.length||rawItems.length>20)return res.status(400).json({error:'اختار من صورة واحدة لحد 20 صورة في المرة 📱'});
+    if(customCatalog(kind).length+rawItems.length>500)return res.status(400).json({error:'وصلت لحد الاستيكرات المرفوعة، احذف شوية الأول'});
+    const madeItems=[];
+    for(const raw of rawItems){
+      const made=cleanCatalogItem(kind,raw||{});
+      if(made.error)return res.status(400).json({error:made.error});
+      if(madeItems.some(x=>x.id===made.item.id))return res.status(400).json({error:'فيه معرف مكرر في الصور المختارة، غيّر اسم صورة وحاول تاني'});
+      madeItems.push(made.item);
+    }
+    systemSettings().catalogs[kind].push(...madeItems);
+    modLog(me,'systemCatalogAddMany',kind+' · '+madeItems.length+' استيكر');save();
+    broadcastAll({type:'settings',settings:publicSettings()});broadcastPresence();
+    return res.json({ok:true,items:madeItems.map(safeUploadedSticker),system:systemAdminView(me.rank!=='malik')});
   }
   if (action === 'systemCatalogEdit') {
     const kind=String(req.body.kind||''),id=String(req.body.id||'');
-    if(!['efehat','comics','animatedFaces','cinemaStickers'].includes(kind)||!id)return res.status(400).json({error:'اختار إفيه أو كومكس أو فيس متحرك أو قفشة سينما للتعديل'});
-    if(!canEditDeleteCatalog(me,kind))return res.status(403).json({error:'تعديل الإفيهات والكومكس والفيسات المتحركة وقفشات السينما للمالك والأونر 100 بس 👑'});
-    const current=kind==='efehat'?efehatById(id):kind==='comics'?comicById(id):kind==='cinemaStickers'?cinemaStickerById(id):animatedFaceById(id);
-    if(!current)return res.status(404).json({error:kind==='efehat'?'الإفيه مش موجود':kind==='comics'?'الكومكس مش موجود':kind==='cinemaStickers'?'قفشة السينما مش موجودة':'الفيس المتحرك مش موجود'});
+    if(!['efehat','comics','animatedFaces','cinemaStickers','uploadedStickers'].includes(kind)||!id)return res.status(400).json({error:'اختار إفيه أو كومكس أو فيس متحرك أو قفشة سينما أو استيكر مرفوع للتعديل'});
+    if(!canEditDeleteCatalog(me,kind))return res.status(403).json({error:'تعديل الإفيهات والكومكس والفيسات المتحركة وقفشات السينما والاستيكرات المرفوعة للمالك والأونر 100 بس 👑'});
+    const current=kind==='efehat'?efehatById(id):kind==='comics'?comicById(id):kind==='cinemaStickers'?cinemaStickerById(id):kind==='uploadedStickers'?uploadedStickerById(id):animatedFaceById(id);
+    if(!current)return res.status(404).json({error:kind==='efehat'?'الإفيه مش موجود':kind==='comics'?'الكومكس مش موجود':kind==='cinemaStickers'?'قفشة السينما مش موجودة':kind==='uploadedStickers'?'الاستيكر المرفوع مش موجود':'الفيس المتحرك مش موجود'});
     // الصوت المرفوع الأصلي مش ظاهر في الكتالوج العام كـ base64، هاته من التخزين عشان ما يضيعش في التعديل
     const stored=customCatalog(kind).find(x=>x.id===id);
     const baseForEdit=stored?{...current,...stored,...(catalogEdit(kind,id)||{}),id,custom:true}:current;
@@ -3522,24 +3610,24 @@ app.post('/api/admin', (req, res) => {
     systemSettings().edits[kind][id]=made.item;
     modLog(me,'systemCatalogEdit',kind+' · '+id+' · '+made.item.name);save();
     broadcastAll({type:'settings',settings:publicSettings()});broadcastPresence();
-    const safeItem=kind==='animatedFaces'?safeAnimatedFace(made.item):kind==='cinemaStickers'?safeCinemaSticker(made.item):{...made.item};if(safeItem.audio)safeItem.audio='/api/efehat/'+safeItem.id+'/audio';
+    const safeItem=kind==='animatedFaces'?safeAnimatedFace(made.item):kind==='cinemaStickers'?safeCinemaSticker(made.item):kind==='uploadedStickers'?safeUploadedSticker(made.item):{...made.item};if(safeItem.audio)safeItem.audio='/api/efehat/'+safeItem.id+'/audio';
     return res.json({ok:true,item:safeItem,system:systemAdminView(me.rank!=='malik')});
   }
   if (action === 'systemCatalogDelete') {
     const kind=String(req.body.kind||''),id=String(req.body.id||'');
     if(!CATALOG_KINDS.includes(kind)||!id)return res.status(400).json({error:'اختار عنصر للحذف'});
-    if(!canEditDeleteCatalog(me,kind))return res.status(403).json({error:(kind==='efehat'||kind==='comics'||kind==='animatedFaces'||kind==='cinemaStickers')?'حذف الإفيهات والكومكس والفيسات المتحركة وقفشات السينما للمالك والأونر 100 بس 👑':'أوامر النظام للمالك بس 👑'});
+    if(!canEditDeleteCatalog(me,kind))return res.status(403).json({error:(kind==='efehat'||kind==='comics'||kind==='animatedFaces'||kind==='cinemaStickers'||kind==='uploadedStickers')?'حذف الإفيهات والكومكس والفيسات المتحركة وقفشات السينما والاستيكرات المرفوعة للمالك والأونر 100 بس 👑':'أوامر النظام للمالك بس 👑'});
     if(req.body.confirm!==true)return res.status(400).json({error:'الحذف محتاج تأكيد'});
     const y=systemSettings();const before=y.catalogs[kind].length;
     const deletedCustom=y.catalogs[kind].find(x=>x.id===id);
-    if(deletedCustom&&(kind==='efehat'||kind==='comics'||kind==='animatedFaces'||kind==='cinemaStickers')){
+    if(deletedCustom&&(kind==='efehat'||kind==='comics'||kind==='animatedFaces'||kind==='cinemaStickers'||kind==='uploadedStickers')){
       const snapshot=applyCatalogEdit(kind,{...deletedCustom});
       y.deletedItems[kind]=y.deletedItems[kind].filter(x=>x.id!==id);y.deletedItems[kind].push(snapshot);
     }
     y.catalogs[kind]=y.catalogs[kind].filter(x=>x.id!==id);
     if(!y.removed[kind].includes(id))y.removed[kind].push(id);
     y.disabled[kind]=y.disabled[kind].filter(x=>x!==id);
-    if(kind==='stickers'||kind==='animatedFaces'||kind==='cinemaStickers')db.users.forEach(u=>{u.favStickers=(u.favStickers||[]).filter(x=>x!==id);
+    if(kind==='stickers'||kind==='animatedFaces'||kind==='cinemaStickers'||kind==='uploadedStickers')db.users.forEach(u=>{u.favStickers=(u.favStickers||[]).filter(x=>x!==id);
       u.recentStickers=(u.recentStickers||[]).filter(x=>x!==id);});
     modLog(me,'systemCatalogDelete',kind+' · '+id);save();
     broadcastAll({type:'settings',settings:publicSettings()});broadcastPresence();
@@ -3559,9 +3647,9 @@ app.post('/api/admin', (req, res) => {
   if (action === 'systemCatalogRestore') {
     const kind=String(req.body.kind||''),id=String(req.body.id||'');
     if(!CATALOG_KINDS.includes(kind)||!id)return res.status(400).json({error:'اختار عنصر للاسترجاع'});
-    if(!canEditDeleteCatalog(me,kind))return res.status(403).json({error:(kind==='efehat'||kind==='comics'||kind==='animatedFaces'||kind==='cinemaStickers')?'استرجاع الإفيهات والكومكس والفيسات المتحركة وقفشات السينما للمالك والأونر 100 بس 👑':'أوامر النظام للمالك بس 👑'});
+    if(!canEditDeleteCatalog(me,kind))return res.status(403).json({error:(kind==='efehat'||kind==='comics'||kind==='animatedFaces'||kind==='cinemaStickers'||kind==='uploadedStickers')?'استرجاع الإفيهات والكومكس والفيسات المتحركة وقفشات السينما والاستيكرات المرفوعة للمالك والأونر 100 بس 👑':'أوامر النظام للمالك بس 👑'});
     const y=systemSettings();
-    if(kind==='efehat'||kind==='comics'||kind==='animatedFaces'||kind==='cinemaStickers'){
+    if(kind==='efehat'||kind==='comics'||kind==='animatedFaces'||kind==='cinemaStickers'||kind==='uploadedStickers'){
       const idx=y.deletedItems[kind].findIndex(x=>x.id===id);
       if(idx>=0){const item=y.deletedItems[kind][idx];y.deletedItems[kind].splice(idx,1);
         if(!y.catalogs[kind].some(x=>x.id===id))y.catalogs[kind].push(item);}
@@ -6371,5 +6459,5 @@ function normalizeDb(){
 }
 loadDb().then(() => { normalizeDb(); pruneDb(); save();
   setInterval(()=>{ try{ pruneDb(); }catch(e){ console.error('prune',e.message); } }, 30*60*1000).unref();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.10.32 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.10.33 شغال على بورت ' + PORT));
 });
