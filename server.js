@@ -1,4 +1,4 @@
-// فلاشوو شات v3.10.34 — زرار رفع استيكرات واضح للمالك والأونر، صورة أو كذا صورة مرة واحدة · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.10.35 — الاستيكرات المرفوعة تظهر كاملة من غير قص · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -547,7 +547,7 @@ function cinemaStickerById(id){id=String(id||'');
 function cinemaStickersVersion(){return crypto.createHash('sha1')
   .update(JSON.stringify(cinemaStickersCatalog())).digest('hex').slice(0,16);}
 
-// 📱 v3.10.34 استيكرات المالك والأونر المرفوعة من الهاتف: قسم مستقل واضح في لوحة الإيموشنات.
+// 📱 v3.10.35 استيكرات المالك والأونر المرفوعة من الهاتف: قسم مستقل واضح في لوحة الإيموشنات.
 const UPLOADED_STICKER_CATS=['استيكراتي','ضحك','حب ودلع','قفشات','ترحيب','صدمة','احتفال','شخصيات'];
 const UPLOADED_STICKER_ICONS={'استيكراتي':'📱','ضحك':'😂','حب ودلع':'😍','قفشات':'🎬','ترحيب':'👋','صدمة':'😱','احتفال':'🥳','شخصيات':'👑'};
 function safeUploadedSticker(x){const y={...x};const uploaded=!!y.imageData;delete y.imageData;
@@ -1689,7 +1689,7 @@ function adminStats(){
   const now=Date.now(), day=86400000, byRank={};
   db.users.forEach(u=>byRank[u.rank]=(byRank[u.rank]||0)+1);
   const online=[...clients].filter(c=>c.user);
-  return {version:'v3.10.34',uptimeSec:Math.floor(process.uptime()),
+  return {version:'v3.10.35',uptimeSec:Math.floor(process.uptime()),
     users:db.users.length,byRank,online:online.length,
     onlineGuests:online.filter(c=>c.user.rank==='guest').length,
     rooms:db.rooms.length,messages:(db.messages||[]).length,privates:(db.privates||[]).length,
@@ -1842,11 +1842,11 @@ app.use(express.static(path.join(__dirname, 'public'),{maxAge:'1d',etag:true}));
 app.get('/api/bootstrap', (req, res) => {
   if(req.query.lite){ // تحديث خفيف لصفحة الدخول: غرف واسم الموقع بس
     const st=ownerSettings();
-    return res.json({lite:true,version:'v3.10.34',rooms:publicRooms(),
+    return res.json({lite:true,version:'v3.10.35',rooms:publicRooms(),
       site:st.site,maintenance:st.maintenance,allowRegistration:st.allowRegistration});
   }
   res.json({ ownerExists: db.users.some(u => u.rank === 'malik'), ownerNick: OWNER_NICK,
-    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.34',
+    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.35',
     ...publicSettings(), welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null, voiceRooms:voiceList() });
 });
 
@@ -6460,5 +6460,5 @@ function normalizeDb(){
 }
 loadDb().then(() => { normalizeDb(); pruneDb(); save();
   setInterval(()=>{ try{ pruneDb(); }catch(e){ console.error('prune',e.message); } }, 30*60*1000).unref();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.10.34 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.10.35 شغال على بورت ' + PORT));
 });
