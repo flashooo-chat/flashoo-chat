@@ -240,6 +240,10 @@ body.neon input,body.neon select{background:#2a0a5e;color:#fff;border-color:#7b1
 .efehatBubble small{display:block;font-size:11px;color:#8d6e00;font-weight:700}
 #efehatSheet{bottom:calc(104px + env(safe-area-inset-bottom));max-height:min(52dvh,440px);padding:0;z-index:65;overflow:hidden;flex-direction:column;background:#fff;color:#111}
 #efehatSheet.open{display:flex}
+#efAudioFolder{padding:10px;border-bottom:1px solid #ddd;background:#fff8e1;display:none}
+#efAudioFolder.open{display:block}
+#efAudioFolder input,#efAudioFolder select{width:100%;box-sizing:border-box;margin:4px 0;padding:9px;border:1px solid #ccc;border-radius:8px}
+.efItemWrap{display:flex;gap:4px}.efItemWrap>button:first-child{flex:1}.efMini{flex:0 0 auto!important}
 #efehatSheet.forPrivate{bottom:calc(68px + env(safe-area-inset-bottom));z-index:72;width:min(520px,94vw);inset-inline:auto;left:50%;transform:translateX(-50%)}
 .efTabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:8px;background:#111}
 .efTabs button{white-space:nowrap;flex:none;padding:8px 12px;border-radius:999px;border:0;background:#333;color:#fff;font-weight:800;cursor:pointer}
@@ -1369,6 +1373,7 @@ body.dark .missedPrivateLock{color:#ffd54f}
   <div class="efHead"><span>🎭 إفيهات</span><small style="color:#ccc;font-weight:400">اختار تصنيف وبعدين إفيه، هيظهر فقاعة وهيتسمع صوت مولّد</small>
   <button class="x" onclick="toggleSheet('efehatSheet',false)" aria-label="إغلاق">✕</button></div>
   <div class="efTabs" id="efTabs" role="tablist" aria-label="تصنيفات الإفيهات"></div>
+  <div id="efAudioFolder"></div>
   <div class="efGrid" id="efGrid"></div>
 </div>
 <div class="sheet" id="privateSheet">
@@ -1896,13 +1901,42 @@ function openEfehat(priv){
   toggleSheet('stickerSheet',false);toggleSheet('efehatSheet',true);renderEfehat();
 }
 function renderEfehat(){
-  const cats=EFEHAT_CATS_CLIENT.filter(c=>EFEHAT_CLIENT.some(x=>x.cat===c));
-  if(!cats.includes(efCat))efCat=cats[0]||'';
-  $('efTabs').innerHTML=cats.map(c=>`<button role="tab" class="${c===efCat?'on':''}" onclick="efCat='${c}';renderEfehat()">${esc(c)}</button>`).join('');
-  const list=EFEHAT_CLIENT.filter(x=>x.cat===efCat);
-  $('efGrid').innerHTML=list.length?list.map(x=>
-    `<button data-ef="${esc(x.id)}" onclick="sendEfehat(this.dataset.ef)">${esc(x.icon||'🎭')} ${esc(x.text||x.name)}${x.audio?' 🔊':''}</button>`).join('')
-    :'<p style="color:#888">مافيش إفيهات في التصنيف ده دلوقتي</p>';
+  const folder='📁 Audio Folder';
+  const cats=[...EFEHAT_CATS_CLIENT.filter(c=>EFEHAT_CLIENT.some(x=>x.cat===c)),folder];
+  if(!cats.includes(efCat))efCat=folder;
+  $('efTabs').innerHTML=cats.map(c=>`<button role="tab" class="${c===efCat?'on':''}" data-cat="${esc(c)}" onclick="efCat=this.dataset.cat;renderEfehat()">${esc(c)}</button>`).join('');
+  const isFolder=efCat===folder, box=$('efAudioFolder');
+  if(box){
+    box.classList.toggle('open',isFolder);
+    box.innerHTML=isFolder?(me&&me.rank==='malik'
+      ?`<b>📁 Audio Folder — ضيف رابط MP3 مباشر</b>
+        <input id="efFolderName" placeholder="اسم الصوت">
+        <input id="efFolderUrl" dir="ltr" placeholder="https://example.com/sound.mp3">
+        <select id="efFolderCat">${EFEHAT_CATS_CLIENT.map(c=>`<option>${c}</option>`).join('')}</select>
+        <button class="btn" onclick="addAudioFolder()">➕ إضافة للفولدر</button>
+        <small>رابط ملف .mp3 مباشر بس، روابط يوتيوب والصفحات مش بتتحول.</small>`
+      :'<b>📁 Audio Folder</b><br><small>اختار صوت وهيشتغل MP3 في الشات.</small>'):'';
+  }
+  const list=isFolder?EFEHAT_CLIENT.filter(x=>x.audioUrl||x.folder):EFEHAT_CLIENT.filter(x=>x.cat===efCat);
+  $('efGrid').innerHTML=list.length?list.map(x=>{
+    const btn=`<button data-ef="${esc(x.id)}" onclick="sendEfehat(this.dataset.ef)">${esc(x.icon||'🎭')} ${esc(x.text||x.name)}${x.audio?' 🔊':''}${isFolder?' <small>('+esc(x.cat||'')+')</small>':''}</button>`;
+    if(isFolder&&me&&me.rank==='malik')return `<span class="efItemWrap">${btn}<button class="efMini" title="تعطيل" data-ef="${esc(x.id)}" onclick="audioFolderToggle(this.dataset.ef)">⏸️</button><button class="efMini" title="حذف" data-ef="${esc(x.id)}" data-name="${esc(x.name||x.text||'')}" onclick="audioFolderDelete(this.dataset.ef,this.dataset.name)">🗑️</button></span>`;
+    return btn;
+  }).join(''):'<p style="color:#888">مافيش أصوات في Audio Folder دلوقتي</p>';
+}
+async function addAudioFolder(){
+  const name=$('efFolderName').value.trim(),audioUrl=$('efFolderUrl').value.trim(),cat=$('efFolderCat').value;
+  if(!name){alert('اكتب اسم الصوت الأول 📁');return}
+  if(!/^https:\/\/[^\s]+\.mp3(?:\?[^\s]*)?$/i.test(audioUrl)){alert('لازم رابط MP3 مباشر يبدأ بـ https وينتهي بـ .mp3، رابط يوتيوب أو صفحة مش هيتحول 📁');return}
+  try{await api('/api/admin',{action:'systemCatalogAdd',kind:'efehat',item:{name,cat,icon:'📁',audioUrl}});
+    showToast('اتضاف الصوت في Audio Folder 📁')}catch(e){alert(e.message)}
+}
+async function audioFolderToggle(id){
+  try{await api('/api/admin',{action:'systemCatalogToggle',kind:'efehat',id,enabled:false});showToast('الصوت اتعطل ⏸️')}catch(e){alert(e.message)}
+}
+async function audioFolderDelete(id,name){
+  if(!confirm('حذف «'+name+'» من Audio Folder؟'))return;
+  try{await api('/api/admin',{action:'systemCatalogDelete',kind:'efehat',id,confirm:true});showToast('الصوت اتحذف 🗑️')}catch(e){alert(e.message)}
 }
 function sendEfehat(id){
   unlockAudio();
@@ -1912,7 +1946,7 @@ function sendEfehat(id){
 }
 function efehatBubbleHtml(ef){
   if(!ef)return '';
-  return `<span class="efehatBubble"><small>🎭 ${esc(ef.cat||'إفيه')}</small>${esc(ef.icon||'🎭')} ${esc(ef.text||'')}</span>`;
+  return `<span class="efehatBubble"><small>${ef.folder?'📁 Audio Folder · ':''}🎭 ${esc(ef.cat||'إفيه')}</small>${esc(ef.icon||'🎭')} ${esc(ef.text||'')}</span>`;
 }
 function playEfehat(ef){
   if(!ef||(me&&me.sounds===false))return;
@@ -3786,7 +3820,7 @@ function sysAddSend(kind,audio){
   const g=id=>{const e=$('sys_'+kind+'_'+id);return e?e.value.trim():''};
   const item={id:g('id'),name:g('name'),icon:g('icon'),content:g('content'),cat:g('cat'),
     tone:g('tone'),color:g('color'),color2:g('color2'),kind:g('kind'),value:g('value'),
-    price:Number(g('price'))||0,gold:Number(g('price'))||0,audio:audio||'',
+    price:Number(g('price'))||0,gold:Number(g('price'))||0,audio:audio||'',audioUrl:g('audioUrl'),
     premium:!!($('sys_'+kind+'_premium')||{}).checked,
     animated:!!($('sys_'+kind+'_animated')||{}).checked};
   if(!item.name){alert('اكتب اسم العنصر الأول');return}
@@ -3797,7 +3831,7 @@ function sysItemHtml(kind,x,priced){
   return `<div class="sysItem"><b>${esc(x.icon||x.content||'')}</b> <b>${esc(x.name||x.id)}</b>
     <div class="meta" dir="ltr">${esc(x.id)}</div>
     ${priced?`<div class="meta">السعر: ${esc(price)} دهب</div>`:''}
-    ${x.cat?'<div class="meta">التصنيف: '+esc(x.cat)+(x.audio?' · 🔊 MP3 مرفوع':'')+'</div>':''}
+    ${x.cat?'<div class="meta">التصنيف: '+esc(x.cat)+(x.audioUrl?' · 📁 Audio Folder MP3':x.audio?' · 🔊 MP3 مرفوع':'')+'</div>':''}
     ${x.custom?'<div class="meta">عنصر ضفته انت 👑</div>':''}
     <div class="sysBtns">
       ${priced?`<button onclick="sysPrice('${kind}','${esc(x.id)}',${Number(x.price??x.gold)||0})">🪙 السعر</button>`:''}
@@ -3817,7 +3851,8 @@ function sysAddForm(kind){
     efehat:`<input id="sys_efehat_icon" placeholder="الأيقونة 🎭">
       <select id="sys_efehat_cat">${EFEHAT_CATS_CLIENT.map(c=>`<option>${c}</option>`).join('')}</select>
       <select id="sys_efehat_tone">${tones.map(t=>`<option value="${t[0]}">نغمة ${t[1]}</option>`).join('')}</select>
-      <label style="font-size:12px">MP3 بتاعك انت (اختياري، لحد 512 كيلوبايت، ملفات ليك حق استخدامها بس)
+      <input id="sys_efehat_audioUrl" dir="ltr" placeholder="📁 Audio Folder: رابط MP3 مباشر https://.../sound.mp3">
+      <label style="font-size:12px">أو ارفع MP3 بتاعك انت (اختياري، لحد 512 كيلوبايت، ملفات ليك حق استخدامها بس)
       <input type="file" id="sys_efehat_file" accept="audio/mpeg,.mp3"></label>`,
     backgrounds:`<input type="color" id="sys_backgrounds_color" value="#120d00">
       <input type="color" id="sys_backgrounds_color2" value="#ffd54f">
