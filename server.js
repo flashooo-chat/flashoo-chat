@@ -1,4 +1,4 @@
-// فلاشوو شات v3.10.29 — حذف الكومكس جنب الإرسال وبحث النت مباشرة · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.10.30 — فيسات متحركة أصلية بتصنيفات وبحث وإدارة للمالك والأونر · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -368,7 +368,7 @@ function rankDisplay(u) {
 }
 
 // ===== v3.10.14 أوامر النظام كلها في لوحة تحكم المالك =====
-const CATALOG_KINDS=['stickers','gifts','sounds','efehat','comics','backgrounds','neon','shop'];
+const CATALOG_KINDS=['stickers','gifts','sounds','efehat','comics','animatedFaces','backgrounds','neon','shop'];
 function systemSettings(){const st=ownerSettings();
   st.system=st.system||{};const y=st.system;
   y.features=(y.features&&typeof y.features==='object')?y.features:{};
@@ -381,7 +381,7 @@ function systemSettings(){const st=ownerSettings();
   y.prices=y.prices||{};y.prices.shop=(y.prices.shop&&typeof y.prices.shop==='object')?y.prices.shop:{};
   y.edits=(y.edits&&typeof y.edits==='object')?y.edits:{};
   y.deletedItems=(y.deletedItems&&typeof y.deletedItems==='object')?y.deletedItems:{};
-  for(const k of ['efehat','comics']){
+  for(const k of ['efehat','comics','animatedFaces']){
     if(!y.edits[k]||typeof y.edits[k]!=='object'||Array.isArray(y.edits[k]))y.edits[k]={};
     if(!Array.isArray(y.deletedItems[k]))y.deletedItems[k]=[];
   }
@@ -391,7 +391,8 @@ function catalogDisabled(kind,id){return systemSettings().disabled[kind].include
 function customCatalog(kind){return systemSettings().catalogs[kind]||[];}
 function catalogEdit(kind,id){const y=systemSettings();return (y.edits[kind]&&y.edits[kind][String(id)])||null;}
 function applyCatalogEdit(kind,item){const e=catalogEdit(kind,item&&item.id);return e?{...item,...e,id:item.id,custom:!!item.custom}:item;}
-function canEditDeleteCatalog(u,kind){return !!u&&((kind==='efehat'||kind==='comics')?(u.rank==='malik'||u.rank==='owner'):u.rank==='malik');}
+function canEditDeleteCatalog(u,kind){return !!u&&((kind==='efehat'||kind==='comics'||kind==='animatedFaces')?(u.rank==='malik'||u.rank==='owner'):u.rank==='malik');}
+function canAddCatalog(u,kind){return !!u&&(kind==='animatedFaces'?(u.rank==='malik'||u.rank==='owner'):u.rank==='malik');}
 function neonColors(){return [...NEON_COLORS,...customCatalog('neon')]
   .filter(x=>!catalogRemoved('neon',x.id)&&!catalogDisabled('neon',x.id));}
 function neonById(id){id=String(id||'');if(catalogRemoved('neon',id))return null;
@@ -401,10 +402,11 @@ function profileBgs(){return [...PROFILE_BGS,...customCatalog('backgrounds')]
 function profileBgById(id){id=String(id||'');if(catalogRemoved('backgrounds',id))return null;
   return BASE_PROFILE_BG_BY_ID[id]||customCatalog('backgrounds').find(x=>x.id===id)||null;}
 function allStickers(){return [...STICKERS,...customCatalog('stickers')]
-  .filter(x=>!catalogRemoved('stickers',x.id)&&!catalogDisabled('stickers',x.id));}
+  .filter(x=>!catalogRemoved('stickers',x.id)&&!catalogDisabled('stickers',x.id))
+  .concat(animatedFacesCatalog());}
 function stickerById(id){id=String(id||'');
   if(catalogRemoved('stickers',id)||catalogDisabled('stickers',id))return null;
-  return STICKER_BY_ID.get(id)||customCatalog('stickers').find(x=>x.id===id)||null;}
+  return STICKER_BY_ID.get(id)||customCatalog('stickers').find(x=>x.id===id)||animatedFaceById(id)||null;}
 function shopItems(){const prices=systemSettings().prices.shop;
   return [...SHOP,...customCatalog('shop')]
     .filter(x=>!catalogRemoved('shop',x.id)&&!catalogDisabled('shop',x.id))
@@ -472,7 +474,71 @@ function comicsVersion(){return crypto.createHash('sha1')
   .update(JSON.stringify(Object.values(comicsCatalog()))).digest('hex').slice(0,16);}
 const comicsLast=new Map(); // userId -> ts (تهدئة ضد الإزعاج)
 
-// 🌐 v3.10.29 بحث صور/كومكس على النت من مصادر مرخصة بس:
+// 😍 v3.10.30 فيسات متحركة أصلية بنفس روح الفيسات الكيوت، مرسومة SVG/CSS هنا.
+// مافيش أي صورة منسوخة من Pinterest أو غيره؛ الإضافة برابط/رفع للمالك والأونر بس.
+const ANIMATED_FACE_CATS=['ضحك','حب ودلع','صدمة ودهشة','كسوف وخجل','نوم وكسل','احتفال وفرحة'];
+const ANIMATED_FACE_ICONS={'ضحك':'😂','حب ودلع':'😍','صدمة ودهشة':'😱','كسوف وخجل':'🥺','نوم وكسل':'😴','احتفال وفرحة':'🥳'};
+const ANIMATED_FACE_NAMES={
+ 'ضحك':['ضحكة من القلب','كركرة','ضحكة عيون مقفلة','فم مفتوح ضحك','ضحكة خدود وردي','ضحكة دموع فرح'],
+ 'حب ودلع':['عيون قلوب','بوسة طايرة','خجل حب','قلب بيطير','دلع وغمزة','حضن قلوب'],
+ 'صدمة ودهشة':['إيه ده','عيون واسعة','فم مفتوح صدمة','نجوم دهشة','وش مصدوم','دهشة كيوت'],
+ 'كسوف وخجل':['خدود وردي','عيون لتحت','كسوف وابتسامة','وش مكسوف','خجل وقلوب','ابتسامة صغيرة'],
+ 'نوم وكسل':['نعسان','بيتثاءب','نوم عميق','عيون تقيلة','كسلان كيوت','حلم ونجوم'],
+ 'احتفال وفرحة':['فرحة وكونفيتي','نجمة سعيدة','بالونات فرح','رقصة وش','تاج فرحة','ألعاب نارية']};
+const ANIMATED_FACES=ANIMATED_FACE_CATS.flatMap((cat,ci)=>
+  Array.from({length:24},(_,i)=>{const v=ci*24+i;return {
+    id:'faceanim-'+(ci+1)+'-'+(i+1),tab:'فيسات متحركة',cat:'فيسات متحركة',subcat:cat,
+    name:'فيس متحرك '+ANIMATED_FACE_NAMES[cat][i%6]+' '+(i+1),icon:ANIMATED_FACE_ICONS[cat],
+    content:'scene|faceanim|'+v+'|'+ci,type:'scene',span:1,anim:v%6,premium:i>=20,custom:false};}));
+const ANIMATED_FACE_MAX_BYTES=512*1024;
+function safeAnimatedFace(x){const y={...x};const uploaded=!!y.imageData;delete y.imageData;
+  if(uploaded){y.image='/api/animated-faces/'+y.id+'/image';y.content=y.image;y.type='image';}
+  else if(y.imageUrl){y.image=y.imageUrl;y.content=y.imageUrl;y.type='image';}
+  return y;}
+function animatedFacesCatalog(){const out=[];
+  for(const g of ANIMATED_FACES)
+    if(!catalogRemoved('animatedFaces',g.id)&&!catalogDisabled('animatedFaces',g.id))
+      out.push(safeAnimatedFace(applyCatalogEdit('animatedFaces',{...g})));
+  for(const g of customCatalog('animatedFaces'))
+    if(!catalogRemoved('animatedFaces',g.id)&&!catalogDisabled('animatedFaces',g.id))
+      out.push(safeAnimatedFace(applyCatalogEdit('animatedFaces',{...g})));
+  return out;}
+function animatedFaceById(id){id=String(id||'');
+  return animatedFacesCatalog().find(x=>x.id===id)||null;}
+function animatedFacesVersion(){return crypto.createHash('sha1')
+  .update(JSON.stringify(animatedFacesCatalog())).digest('hex').slice(0,16);}
+function cleanAnimatedFaceMedia(raw,current){
+  raw=raw||{};current=current||{};
+  let imageData=current.imageData||'',imageUrl=current.imageUrl||'',source=current.source||'',sizeBytes=Number(current.sizeBytes)||0;
+  if(raw.removeImage){imageData='';imageUrl='';source='';sizeBytes=0;}
+  else if(raw.image){
+    const m=String(raw.image).match(/^data:image\/(gif|png|jpeg|webp);base64,([A-Za-z0-9+/=\s]+)$/);
+    if(!m)return{error:'الصورة لازم تكون GIF أو PNG أو JPG أو WebP بس 😍'};
+    const buf=Buffer.from(m[2],'base64');
+    if(!buf.length||buf.length>ANIMATED_FACE_MAX_BYTES)
+      return{error:'الصورة أكبر من 512 كيلوبايت، صغّرها الأول عشان الشات يفضل خفيف 😍'};
+    const gif=buf.length>6&&buf.toString('ascii',0,6).startsWith('GIF8');
+    const png=buf.length>8&&buf[0]===0x89&&buf[1]===0x50&&buf[2]===0x4e&&buf[3]===0x47;
+    const jpg=buf.length>3&&buf[0]===0xff&&buf[1]===0xd8&&buf[2]===0xff;
+    const webp=buf.length>12&&buf.toString('ascii',0,4)==='RIFF'&&buf.toString('ascii',8,12)==='WEBP';
+    const ok=(m[1]==='gif'&&gif)||(m[1]==='png'&&png)||(m[1]==='jpeg'&&jpg)||(m[1]==='webp'&&webp);
+    if(!ok)return{error:'الملف ده مش صورة حقيقية من النوع المكتوب 😍'};
+    imageData='data:image/'+m[1]+';base64,'+buf.toString('base64');
+    imageUrl='';source='phone';sizeBytes=buf.length;
+  }else if(Object.prototype.hasOwnProperty.call(raw,'imageUrl')){
+    const v=String(raw.imageUrl||'').trim();
+    if(!v){if(imageUrl){imageUrl='';if(!imageData){source='';sizeBytes=0;}}}
+    else{
+      let u;try{u=new URL(v)}catch(e){return{error:'الرابط مش صحيح، الصق رابط صورة أو GIF مباشر يبدأ بـ https 😍'}}
+      if(u.protocol!=='https:'||u.username||u.password||v.length>1000||
+         !/\.(gif|png|jpe?g|webp)$/i.test(u.pathname))
+        return{error:'لازم رابط صورة مباشر https وينتهي بـ gif أو png أو jpg أو webp، من غير صفحة وسيطة 😍'};
+      imageUrl=u.href;imageData='';source='url';sizeBytes=0;
+    }
+  }
+  return{imageData,imageUrl,source,sizeBytes};}
+
+// 🌐 v3.10.30 بحث صور/كومكس على النت من مصادر مرخصة بس:
 // Wikimedia Commons + Openverse (CC BY / CC BY-SA / CC0 / Public domain).
 // مافيش سحب لقطات أفلام أو حزم فنانين من مواقع غير مرخصة، وكل نتيجة شايلة مصدرها وترخيصها وصاحبها.
 const externalComicCache=new Map(); // resultId -> {item,expires}
@@ -782,26 +848,33 @@ function publicCatalogs(){const y=systemSettings();
   const catalogs={...y.catalogs,efehat:(y.catalogs.efehat||[]).map(g=>({...g,
     audio:g.audioUrl||(g.audio?'/api/efehat/'+g.id+'/audio':'')}))};
   delete catalogs.comics; // الكومكس بيتحمل لوحده عند فتح اللوحة، مش مع كل إعدادات
+  delete catalogs.animatedFaces; // الفيسات بتتحمل من /api/stickers عند فتح اللوحة بس
   return {features:systemFeatureView(),catalogs,removed:y.removed,disabled:y.disabled,
-    edits:{efehat:y.edits.efehat||{}},comicsVersion:comicsVersion()};}
-function safeDeletedItems(y,kind){return (y.deletedItems[kind]||[]).map(g=>({...g,audio:g.audio?'/api/efehat/'+g.id+'/audio':''}));}
+    edits:{efehat:y.edits.efehat||{}},comicsVersion:comicsVersion(),
+    animatedFacesVersion:animatedFacesVersion()};}
+function safeDeletedItems(y,kind){return (y.deletedItems[kind]||[]).map(g=>{
+  const x={...g,audio:g.audio?'/api/efehat/'+g.id+'/audio':''};
+  if(kind==='animatedFaces'){delete x.imageData;
+    if(g.imageData)x.image='/api/animated-faces/'+g.id+'/image';}
+  return x;});}
 function systemAdminView(limited){const y=systemSettings();
   if(limited)return {limited:true,features:[],
-    catalogs:{efehat:Object.values(efehatCatalog()),comics:Object.values(comicsCatalog())},
-    custom:{efehat:(y.catalogs.efehat||[]).map(g=>({...g,audio:g.audioUrl||(g.audio?'/api/efehat/'+g.id+'/audio':'')})),comics:y.catalogs.comics||[]},
-    removed:{efehat:y.removed.efehat,comics:y.removed.comics},
-    disabled:{efehat:y.disabled.efehat,comics:y.disabled.comics},
-    edits:y.edits,deletedItems:{efehat:safeDeletedItems(y,'efehat'),comics:safeDeletedItems(y,'comics')}};
+    catalogs:{efehat:Object.values(efehatCatalog()),comics:Object.values(comicsCatalog()),animatedFaces:animatedFacesCatalog()},
+    custom:{efehat:(y.catalogs.efehat||[]).map(g=>({...g,audio:g.audioUrl||(g.audio?'/api/efehat/'+g.id+'/audio':'')})),comics:y.catalogs.comics||[],animatedFaces:(y.catalogs.animatedFaces||[]).map(safeAnimatedFace)},
+    removed:{efehat:y.removed.efehat,comics:y.removed.comics,animatedFaces:y.removed.animatedFaces},
+    disabled:{efehat:y.disabled.efehat,comics:y.disabled.comics,animatedFaces:y.disabled.animatedFaces},
+    edits:y.edits,deletedItems:{efehat:safeDeletedItems(y,'efehat'),comics:safeDeletedItems(y,'comics'),animatedFaces:safeDeletedItems(y,'animatedFaces')}};
   return {
   features:systemFeatureView(),
   catalogs:{stickers:customCatalog('stickers'),stickerTotal:allStickers().length,
     gifts:Object.values(giftCatalog()).map(g=>({...g,price:giftPrice(g.id)})),
-    sounds:Object.values(soundCatalog()),efehat:Object.values(efehatCatalog()),comics:Object.values(comicsCatalog()),
+    sounds:Object.values(soundCatalog()),efehat:Object.values(efehatCatalog()),comics:Object.values(comicsCatalog()),animatedFaces:animatedFacesCatalog(),
     backgrounds:profileBgs().map(x=>({...x,price:profileBgPrice(x.id)})),
     neon:neonColors().map(x=>({...x,price:neonPrice(x.id)})),
     shop:shopItems()},
-  custom:{...y.catalogs,efehat:(y.catalogs.efehat||[]).map(g=>({...g,audio:g.audioUrl||(g.audio?'/api/efehat/'+g.id+'/audio':'')}))},removed:y.removed,disabled:y.disabled,
-  edits:y.edits,deletedItems:{efehat:safeDeletedItems(y,'efehat'),comics:safeDeletedItems(y,'comics')}};}
+  custom:{...y.catalogs,efehat:(y.catalogs.efehat||[]).map(g=>({...g,audio:g.audioUrl||(g.audio?'/api/efehat/'+g.id+'/audio':'')})),
+    animatedFaces:(y.catalogs.animatedFaces||[]).map(safeAnimatedFace)},removed:y.removed,disabled:y.disabled,
+  edits:y.edits,deletedItems:{efehat:safeDeletedItems(y,'efehat'),comics:safeDeletedItems(y,'comics'),animatedFaces:safeDeletedItems(y,'animatedFaces')}};}
 function cleanCatalogItem(kind,raw){
   raw=raw||{};const name=String(raw.name||'').trim().slice(0,60);
   if(!name)return{error:'اكتب اسم العنصر'};
@@ -813,7 +886,7 @@ function cleanCatalogItem(kind,raw){
   if(!id)id='cust-'+kind.slice(0,3)+'-'+crypto.randomBytes(4).toString('hex');
   const exists=kind==='stickers'?!!stickerById(id)||customCatalog(kind).some(x=>x.id===id)
     :kind==='gifts'?!!giftById(id):kind==='sounds'?!!soundById(id):kind==='efehat'?!!efehatById(id):kind==='comics'?!!comicById(id)
-    :kind==='backgrounds'?!!profileBgById(id):kind==='neon'?!!neonById(id)
+    :kind==='animatedFaces'?!!animatedFaceById(id)||customCatalog(kind).some(x=>x.id===id):kind==='backgrounds'?!!profileBgById(id):kind==='neon'?!!neonById(id)
     :shopItems().some(x=>x.id===id)||customCatalog(kind).some(x=>x.id===id);
   if(exists||catalogRemoved(kind,id))return{error:'المعرف ده مستخدم أو محذوف قبل كده، اختار معرف تاني'};
   if(kind==='stickers'){
@@ -863,6 +936,19 @@ function cleanCatalogItem(kind,raw){
     return{item:{id,name:caption,text:caption,caption,icon:COMICS_CAT_ICONS[cat]||'🗯️',
       cat,scene,character,prop,palette,custom:true}};
   }
+  if(kind==='animatedFaces'){
+    const subcat=ANIMATED_FACE_CATS.includes(raw.subcat||raw.cat)?(raw.subcat||raw.cat):'ضحك';
+    const media=cleanAnimatedFaceMedia(raw,{});
+    if(media.error)return media;
+    const variant=Math.min(100000,Math.max(0,Math.floor(Number(raw.variant)||0)));
+    const ci=ANIMATED_FACE_CATS.indexOf(subcat);
+    const hasImage=!!(media.imageData||media.imageUrl);
+    return{item:{id,tab:'فيسات متحركة',cat:'فيسات متحركة',subcat,name,
+      icon:ANIMATED_FACE_ICONS[subcat]||'😍',
+      content:hasImage?(media.imageUrl||'/api/animated-faces/'+id+'/image'):'scene|faceanim|'+variant+'|'+ci,
+      type:hasImage?'image':'scene',span:1,anim:variant%6,premium:!!raw.premium,
+      imageData:media.imageData,imageUrl:media.imageUrl,source:media.source,sizeBytes:media.sizeBytes,custom:true}};
+  }
   if(kind==='backgrounds'){
     const c1=hex(raw.color,'#120d00'),c2=hex(raw.color2,'#ffd54f');
     return{item:{id,name,price,custom:true,
@@ -882,7 +968,7 @@ function cleanCatalogItem(kind,raw){
 function cleanCatalogEdit(kind,current,raw){
   raw=raw||{};current=current||{};
   const name=String(raw.name??raw.caption??raw.text??current.name??'').trim().slice(0,90);
-  if(!name)return{error:kind==='comics'?'اكتب كلام الكومكس':'اكتب اسم أو عبارة الإفيه'};
+  if(!name)return{error:kind==='comics'?'اكتب كلام الكومكس':kind==='animatedFaces'?'اكتب اسم الفيس المتحرك':'اكتب اسم أو عبارة الإفيه'};
   const icon=String(raw.icon??current.icon??(kind==='comics'?'🗯️':'🎭')).trim().slice(0,8)||(kind==='comics'?'🗯️':'🎭');
   if(kind==='efehat'){
     const cat=EFEHAT_CATS.includes(raw.cat)?raw.cat:(EFEHAT_CATS.includes(current.cat)?current.cat:'ضحك');
@@ -921,7 +1007,22 @@ function cleanCatalogEdit(kind,current,raw){
     const palette=COMICS_PALETTES.includes(raw.palette)?raw.palette:(COMICS_PALETTES.includes(current.palette)?current.palette:'sunny');
     return{item:{...current,id:current.id,name,text:name,caption:name,icon:COMICS_CAT_ICONS[cat]||icon,cat,scene,character,prop,palette,custom:!!current.custom,edited:true}};
   }
-  return{error:'التعديل متاح للإفيهات والكومكس بس'};
+  if(kind==='animatedFaces'){
+    const subcat=ANIMATED_FACE_CATS.includes(raw.subcat||raw.cat)?(raw.subcat||raw.cat):
+      (ANIMATED_FACE_CATS.includes(current.subcat)?current.subcat:'ضحك');
+    const media=cleanAnimatedFaceMedia(raw,current);
+    if(media.error)return media;
+    const variant=Math.min(100000,Math.max(0,Math.floor(Number(raw.variant??current.anim)||0)));
+    const ci=ANIMATED_FACE_CATS.indexOf(subcat);
+    const hasImage=!!(media.imageData||media.imageUrl);
+    return{item:{...current,id:current.id,tab:'فيسات متحركة',cat:'فيسات متحركة',subcat,name,
+      icon:ANIMATED_FACE_ICONS[subcat]||'😍',
+      content:hasImage?(media.imageUrl||'/api/animated-faces/'+current.id+'/image'):'scene|faceanim|'+variant+'|'+ci,
+      type:hasImage?'image':'scene',span:1,anim:variant%6,
+      imageData:media.imageData,imageUrl:media.imageUrl,source:media.source,sizeBytes:media.sizeBytes,
+      custom:!!current.custom,edited:true}};
+  }
+  return{error:'التعديل متاح للإفيهات والكومكس والفيسات المتحركة بس'};
 }
 // v3.10.16: دولة العرض اختيار العضو، منفصلة عن دولة الاتصال اللي الإدارة بتشوفها في الكشف
 const COUNTRY_CODES=new Set('AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW'.split(' '));
@@ -1499,7 +1600,7 @@ function adminStats(){
   const now=Date.now(), day=86400000, byRank={};
   db.users.forEach(u=>byRank[u.rank]=(byRank[u.rank]||0)+1);
   const online=[...clients].filter(c=>c.user);
-  return {version:'v3.10.29',uptimeSec:Math.floor(process.uptime()),
+  return {version:'v3.10.30',uptimeSec:Math.floor(process.uptime()),
     users:db.users.length,byRank,online:online.length,
     onlineGuests:online.filter(c=>c.user.rank==='guest').length,
     rooms:db.rooms.length,messages:(db.messages||[]).length,privates:(db.privates||[]).length,
@@ -1652,11 +1753,11 @@ app.use(express.static(path.join(__dirname, 'public'),{maxAge:'1d',etag:true}));
 app.get('/api/bootstrap', (req, res) => {
   if(req.query.lite){ // تحديث خفيف لصفحة الدخول: غرف واسم الموقع بس
     const st=ownerSettings();
-    return res.json({lite:true,version:'v3.10.29',rooms:publicRooms(),
+    return res.json({lite:true,version:'v3.10.30',rooms:publicRooms(),
       site:st.site,maintenance:st.maintenance,allowRegistration:st.allowRegistration});
   }
   res.json({ ownerExists: db.users.some(u => u.rank === 'malik'), ownerNick: OWNER_NICK,
-    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.29',
+    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.30',
     ...publicSettings(), welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null, voiceRooms:voiceList() });
 });
 
@@ -1687,6 +1788,22 @@ app.get('/api/efehat/:id/audio', (req, res) => {
   const buf=Buffer.from(m[1],'base64');
   const etag='"'+crypto.createHash('sha1').update(buf).digest('hex').slice(0,20)+'"';
   res.set('Content-Type','audio/mpeg');
+  res.set('Cache-Control','public, max-age=86400, stale-while-revalidate=604800');
+  res.set('ETag',etag);
+  if(req.headers['if-none-match']===etag)return res.status(304).end();
+  res.send(buf);
+});
+
+app.get('/api/animated-faces/:id/image', (req, res) => {
+  const stored=customCatalog('animatedFaces').find(x=>x.id===req.params.id);
+  const g=stored?applyCatalogEdit('animatedFaces',{...stored}):catalogEdit('animatedFaces',req.params.id);
+  if(!g||!g.imageData||catalogRemoved('animatedFaces',g.id)||catalogDisabled('animatedFaces',g.id))
+    return res.status(404).end();
+  const m=String(g.imageData).match(/^data:(image\/(?:gif|png|jpeg|webp));base64,([\s\S]+)$/);
+  if(!m)return res.status(404).end();
+  const buf=Buffer.from(m[2],'base64');
+  const etag='"'+crypto.createHash('sha1').update(buf).digest('hex').slice(0,20)+'"';
+  res.set('Content-Type',m[1]);
   res.set('Cache-Control','public, max-age=86400, stale-while-revalidate=604800');
   res.set('ETag',etag);
   if(req.headers['if-none-match']===etag)return res.status(304).end();
@@ -2356,9 +2473,13 @@ app.post('/api/stickers',(req,res)=>{
   if(tab==='المفضلة')list=(me.favStickers||[]).map(id=>stickerById(id)).filter(Boolean);
   else if(tab==='الأخيرة')list=(me.recentStickers||[]).map(id=>stickerById(id)).filter(Boolean);
   else if(tab)list=list.filter(x=>x.cat===tab||x.tab===tab);
-  if(q){const nq=normLoose(q),terms=nq.split(' ').filter(Boolean);list=list.filter(x=>{const hay=normLoose(x.name+' '+x.cat+' '+x.tab);return terms.every(t=>hay.includes(t))||normLoose(x.content).includes(nq)||x.content.includes(q)});}
-  const tabOrder=['وجوه','عربية','احتفال','تيجان','حب','كابلز','شخصيات','رقص'];
+  const subcat=String(req.body.subcat||'');
+  if(subcat)list=list.filter(x=>x.subcat===subcat);
+  if(q){const nq=normLoose(q),terms=nq.split(' ').filter(Boolean);list=list.filter(x=>{const hay=normLoose(x.name+' '+x.cat+' '+x.tab+' '+(x.subcat||''));return terms.every(t=>hay.includes(t))||normLoose(x.content).includes(nq)||x.content.includes(q)});}
+  const tabOrder=['وجوه','فيسات متحركة','عربية','احتفال','تيجان','حب','كابلز','شخصيات','رقص'];
   res.json({total:allStickers().length,tabs:tabOrder,tabCounts:Object.fromEntries(tabOrder.map(t=>[t,allStickers().filter(x=>x.cat===t).length])),stickers:list.slice(Math.max(0,Math.floor(Number(req.body.offset)||0)),Math.max(0,Math.floor(Number(req.body.offset)||0))+Math.min(400,Math.max(24,Math.floor(Number(req.body.limit)||120)))),listTotal:list.length,
+    animatedFaceCats:ANIMATED_FACE_CATS,
+    animatedFaceCatCounts:Object.fromEntries(ANIMATED_FACE_CATS.map(c=>[c,animatedFacesCatalog().filter(x=>x.subcat===c).length])),
     favStickers:me.favStickers||[],recentStickers:me.recentStickers||[],premium:isPremium(me)});
 });
 const SHOP=[
@@ -3320,23 +3441,23 @@ app.post('/api/admin', (req, res) => {
     return res.json({ok:true,feature:out,system:systemAdminView()});
   }
   if (action === 'systemCatalogAdd') {
-    if (me.rank!=='malik') return res.status(403).json({error:'أوامر النظام للمالك بس 👑'});
     const kind=String(req.body.kind||'');
     if(!CATALOG_KINDS.includes(kind))return res.status(400).json({error:'نوع كتالوج غلط'});
+    if(!canAddCatalog(me,kind))return res.status(403).json({error:kind==='animatedFaces'?'إضافة الفيسات المتحركة للمالك والأونر 100 بس 👑':'أوامر النظام للمالك بس 👑'});
     if(customCatalog(kind).length>=500)return res.status(400).json({error:'وصلت لحد العناصر المخصصة في الكتالوج ده'});
     const made=cleanCatalogItem(kind,req.body.item||{});
     if(made.error)return res.status(400).json({error:made.error});
     systemSettings().catalogs[kind].push(made.item);
     modLog(me,'systemCatalogAdd',kind+' · '+made.item.name);save();
     broadcastAll({type:'settings',settings:publicSettings()});broadcastPresence();
-    const safeItem={...made.item};if(safeItem.audio)safeItem.audio='/api/efehat/'+safeItem.id+'/audio';return res.json({ok:true,item:safeItem,system:systemAdminView()});
+    const safeItem=kind==='animatedFaces'?safeAnimatedFace(made.item):{...made.item};if(safeItem.audio)safeItem.audio='/api/efehat/'+safeItem.id+'/audio';return res.json({ok:true,item:safeItem,system:systemAdminView(me.rank!=='malik')});
   }
   if (action === 'systemCatalogEdit') {
     const kind=String(req.body.kind||''),id=String(req.body.id||'');
-    if(!['efehat','comics'].includes(kind)||!id)return res.status(400).json({error:'اختار إفيه أو كومكس للتعديل'});
-    if(!canEditDeleteCatalog(me,kind))return res.status(403).json({error:'تعديل الإفيهات والكومكس للمالك والأونر 100 بس 👑'});
-    const current=kind==='efehat'?efehatById(id):comicById(id);
-    if(!current)return res.status(404).json({error:kind==='efehat'?'الإفيه مش موجود':'الكومكس مش موجود'});
+    if(!['efehat','comics','animatedFaces'].includes(kind)||!id)return res.status(400).json({error:'اختار إفيه أو كومكس أو فيس متحرك للتعديل'});
+    if(!canEditDeleteCatalog(me,kind))return res.status(403).json({error:'تعديل الإفيهات والكومكس والفيسات المتحركة للمالك والأونر 100 بس 👑'});
+    const current=kind==='efehat'?efehatById(id):kind==='comics'?comicById(id):animatedFaceById(id);
+    if(!current)return res.status(404).json({error:kind==='efehat'?'الإفيه مش موجود':kind==='comics'?'الكومكس مش موجود':'الفيس المتحرك مش موجود'});
     // الصوت المرفوع الأصلي مش ظاهر في الكتالوج العام كـ base64، هاته من التخزين عشان ما يضيعش في التعديل
     const stored=customCatalog(kind).find(x=>x.id===id);
     const baseForEdit=stored?{...current,...stored,...(catalogEdit(kind,id)||{}),id,custom:true}:current;
@@ -3345,24 +3466,24 @@ app.post('/api/admin', (req, res) => {
     systemSettings().edits[kind][id]=made.item;
     modLog(me,'systemCatalogEdit',kind+' · '+id+' · '+made.item.name);save();
     broadcastAll({type:'settings',settings:publicSettings()});broadcastPresence();
-    const safeItem={...made.item};if(safeItem.audio)safeItem.audio='/api/efehat/'+safeItem.id+'/audio';
+    const safeItem=kind==='animatedFaces'?safeAnimatedFace(made.item):{...made.item};if(safeItem.audio)safeItem.audio='/api/efehat/'+safeItem.id+'/audio';
     return res.json({ok:true,item:safeItem,system:systemAdminView(me.rank!=='malik')});
   }
   if (action === 'systemCatalogDelete') {
     const kind=String(req.body.kind||''),id=String(req.body.id||'');
     if(!CATALOG_KINDS.includes(kind)||!id)return res.status(400).json({error:'اختار عنصر للحذف'});
-    if(!canEditDeleteCatalog(me,kind))return res.status(403).json({error:(kind==='efehat'||kind==='comics')?'حذف الإفيهات والكومكس للمالك والأونر 100 بس 👑':'أوامر النظام للمالك بس 👑'});
+    if(!canEditDeleteCatalog(me,kind))return res.status(403).json({error:(kind==='efehat'||kind==='comics'||kind==='animatedFaces')?'حذف الإفيهات والكومكس والفيسات المتحركة للمالك والأونر 100 بس 👑':'أوامر النظام للمالك بس 👑'});
     if(req.body.confirm!==true)return res.status(400).json({error:'الحذف محتاج تأكيد'});
     const y=systemSettings();const before=y.catalogs[kind].length;
     const deletedCustom=y.catalogs[kind].find(x=>x.id===id);
-    if(deletedCustom&&(kind==='efehat'||kind==='comics')){
+    if(deletedCustom&&(kind==='efehat'||kind==='comics'||kind==='animatedFaces')){
       const snapshot=applyCatalogEdit(kind,{...deletedCustom});
       y.deletedItems[kind]=y.deletedItems[kind].filter(x=>x.id!==id);y.deletedItems[kind].push(snapshot);
     }
     y.catalogs[kind]=y.catalogs[kind].filter(x=>x.id!==id);
     if(!y.removed[kind].includes(id))y.removed[kind].push(id);
     y.disabled[kind]=y.disabled[kind].filter(x=>x!==id);
-    if(kind==='stickers')db.users.forEach(u=>{u.favStickers=(u.favStickers||[]).filter(x=>x!==id);
+    if(kind==='stickers'||kind==='animatedFaces')db.users.forEach(u=>{u.favStickers=(u.favStickers||[]).filter(x=>x!==id);
       u.recentStickers=(u.recentStickers||[]).filter(x=>x!==id);});
     modLog(me,'systemCatalogDelete',kind+' · '+id);save();
     broadcastAll({type:'settings',settings:publicSettings()});broadcastPresence();
@@ -3382,9 +3503,9 @@ app.post('/api/admin', (req, res) => {
   if (action === 'systemCatalogRestore') {
     const kind=String(req.body.kind||''),id=String(req.body.id||'');
     if(!CATALOG_KINDS.includes(kind)||!id)return res.status(400).json({error:'اختار عنصر للاسترجاع'});
-    if(!canEditDeleteCatalog(me,kind))return res.status(403).json({error:(kind==='efehat'||kind==='comics')?'استرجاع الإفيهات والكومكس للمالك والأونر 100 بس 👑':'أوامر النظام للمالك بس 👑'});
+    if(!canEditDeleteCatalog(me,kind))return res.status(403).json({error:(kind==='efehat'||kind==='comics'||kind==='animatedFaces')?'استرجاع الإفيهات والكومكس والفيسات المتحركة للمالك والأونر 100 بس 👑':'أوامر النظام للمالك بس 👑'});
     const y=systemSettings();
-    if(kind==='efehat'||kind==='comics'){
+    if(kind==='efehat'||kind==='comics'||kind==='animatedFaces'){
       const idx=y.deletedItems[kind].findIndex(x=>x.id===id);
       if(idx>=0){const item=y.deletedItems[kind][idx];y.deletedItems[kind].splice(idx,1);
         if(!y.catalogs[kind].some(x=>x.id===id))y.catalogs[kind].push(item);}
@@ -6194,5 +6315,5 @@ function normalizeDb(){
 }
 loadDb().then(() => { normalizeDb(); pruneDb(); save();
   setInterval(()=>{ try{ pruneDb(); }catch(e){ console.error('prune',e.message); } }, 30*60*1000).unref();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.10.29 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.10.30 شغال على بورت ' + PORT));
 });
