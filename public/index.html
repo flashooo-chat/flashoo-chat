@@ -1228,7 +1228,9 @@ function decoratedNick(u){const st=(u&&u.nameStyle)||{};const d=NAME_DECOR[st.de
 function nickHtml(u,cls){return `<span class="${cls||''} ${nickClass(u)}" style="${nickStyleAttr(u)}">${decoratedNick(u)}</span>`;}
 
 async function api(path,body,method){
-  const r=await fetch(path,{method:method||'POST',headers:{'Content-Type':'application/json','x-token':token},
+  const r=await fetch(path,{method:method||'POST',headers:{'Content-Type':'application/json','x-token':token,
+    'x-client-timezone':(Intl.DateTimeFormat().resolvedOptions().timeZone||''),
+    'x-client-language':(navigator.language||'')},
     body:body?JSON.stringify(body):undefined});
   const d=await r.json().catch(()=>({}));
   if(!r.ok) throw new Error(d.error||'حصلت مشكلة');
@@ -1281,7 +1283,8 @@ function enterRoomDirect(id){
 }
 const POLICIES={
  privacy:{t:'سياسة الخصوصية',b:`<p>شات فلاشووو بيحترم خصوصيتك. بنحفظ بس اللي لازم لتشغيل حسابك: اسمك المستعار وكلمة سرك مشفرة ورسائلك داخل الشات وإعداداتك.</p>
- <h4>بياناتك ملكك</h4><p>ما بنبيعش بياناتك ولا بنشاركها مع أي طرف تالت. معلومات الاتصال (الجهاز والدولة) بتظهر للإدارة بس لأغراض الأمان ومنع الإساءة.</p>
+ <h4>بياناتك ملكك</h4><p>ما بنبيعش بياناتك ولا بنشاركها مع أي طرف تالت.</p>
+ <h4>🔎 كشف الإدارة لأغراض الأمان</h4><p>عشان منع الإساءة والحظر المتكرر، الشات بيحفظ للإدارة المخولة بس سجل دخول: الأسماء اللي دخلت بيها (عضو أو زائر)، الجهاز والمتصفح، المنطقة الزمنية واللغة، أول وآخر دخول وآخر خروج، والآي بي اللي السيرفر استلمه فعلا. السجل بيفضل موجود بعد تسجيل الخروج. الدولة بتتحدد من ترويسة الاستضافة لو موجودة، أو من خدمة GeoIP مجانية (ip-api.com) بنبعت لها الآي بي العام بس عشان نعرف الدولة، ومصدر الدولة بيظهر جنبها في الكشف. لو الآي بي محلي أو مش واصل للسيرفر الدولة بتظهر «غير متاح». الكشف مش ظاهر للأعضاء العاديين، والمالك بيتحكم في أقل رتبة تشوفه وفي مدة الاحتفاظ بيه، ويقدر يحذف أي سجل.</p>
  <h4>تنبيه مهم</h4><p>ما تشاركش بياناتك الشخصية (رقم موبايل، عنوان، صور خاصة، كلمة سر) مع أي عضو، والإدارة عمرها ما هتطلب كلمة سرك.</p>
  <h4>رسالة الصراحة وسجل المالك</h4><p>رسالة الصراحة بتوصلك من غير اسم المرسل، والمالك بس هو اللي يقدر يشوف مين بعتها لو حصل اختلاف أو بلاغ. كلام الغرف العامة ظاهر في سجل المالك، والخاص والهمس بيظهر في السجل مين كلم مين وامتى بس من غير محتوى، إلا رسالة اتبلغ عنها فبتوصل للمالك بنصها.</p>
  <h4>حقوقك</h4><p>تقدر تحذف عضويتك من إعدادات حسابك في أي وقت، وتقدر تحظر أي عضو وتبلغ عنه من قائمته.</p>`},
@@ -1436,7 +1439,9 @@ function updateMe(){ if(me&&Array.isArray(me.hiddenMsgs)){me.hiddenMsgs.forEach(
 }
 let reconnectDelay=2000;
 function connect(){
-  ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/?token='+token);
+  ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/?token='+token
+    +'&tz='+encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone||'')
+    +'&lang='+encodeURIComponent(navigator.language||''));
   ws.onopen=()=>{reconnectDelay=2000};
   ws.onmessage=ev=>{const m=JSON.parse(ev.data); handle(m)};
   ws.onclose=()=>{
@@ -2694,6 +2699,82 @@ async function ownerLogResolve(i){
   catch(err){alert(err.message)}
 }
 
+let detectionTimer=null;
+function detectDate(ts){return ts?new Date(ts).toLocaleString('ar-EG'):'غير متاح'}
+function detectionSectionHtml(d){
+  if(!d.detectionAccess)return '';
+  const ds=d.detectionSettings||{};
+  return `<div class="welcomeAdmin" style="border-color:#1565c0">
+    <h4>🔎 كشف الإدارة — مين دخل وبأي أسماء وجهاز وآي بي ودولة</h4>
+    <p style="color:#666">السجل بيفضل حتى لو العضو أو الزائر سجل خروج: كل الأسماء اللي دخل بيها، الجهاز والمتصفح والمنطقة الزمنية واللغة، أول وآخر دخول وآخر خروج، والآي بي والدولة بمصدرها. لو الدولة مش معروفة هتظهر «غير متاح» بصراحة.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <input type="text" id="detectQ" placeholder="ابحث بالاسم أو الآي بي أو الدولة أو الجهاز.." style="flex:1;min-width:180px"
+        oninput="clearTimeout(detectionTimer);detectionTimer=setTimeout(loadDetection,350)"
+        onkeydown="if(event.key==='Enter')loadDetection()">
+      <select id="detectKind" onchange="loadDetection()">
+        <option value="all">الكل</option><option value="member">أعضاء</option>
+        <option value="guest">زوار</option><option value="online">متصل دلوقتي</option>
+        <option value="offline">غير متصل</option>
+      </select>
+      <button class="btn" onclick="loadDetection()">بحث 🔎</button>
+    </div>
+    <div id="detectResults" style="margin-top:10px">بنحمل سجل الكشف..</div>
+    ${me.rank==='malik'?`<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px;border-top:1px dashed #bbb;padding-top:10px">
+      <b>👑 تحكم المالك في الكشف:</b>
+      <label><input type="checkbox" id="detectOn" ${ds.enabled!==false?'checked':''}> الكشف شغال لغير المالك</label>
+      <label>أقل رتبة تشوفه <select id="detectMin">
+        <option value="80" ${ds.minPower===80?'selected':''}>مشرف 80 فأعلى</option>
+        <option value="90" ${!ds.minPower||ds.minPower===90?'selected':''}>ادمن 90 فأعلى</option>
+        <option value="99" ${ds.minPower===99?'selected':''}>سوبر ادمن 99 فأعلى</option>
+        <option value="100" ${ds.minPower===100?'selected':''}>اونر 100 فأعلى</option>
+        <option value="1000" ${ds.minPower===1000?'selected':''}>المالك بس 👑</option>
+      </select></label>
+      <label><input type="checkbox" id="detectGeo" ${ds.geoIp!==false?'checked':''}> دولة من GeoIP مجاني للآي بي العام</label>
+      <label>الاحتفاظ بالزوار <input type="number" id="detectRet" value="${ds.retentionDays||180}" style="width:80px"> يوم</label>
+      <button class="btn2" onclick="saveDetectionSettings()">حفظ إعدادات الكشف 🔎</button>
+    </div>`:''}
+  </div>`;
+}
+async function loadDetection(){
+  const box=$('detectResults'); if(!box)return;
+  try{
+    const d=await api('/api/admin',{action:'detection',
+      q:($('detectQ')||{}).value||'',kind:($('detectKind')||{}).value||'all',limit:100});
+    const evName={claim:'إنشاء مالك',register:'تسجيل عضوية',login:'دخول عضو',guest:'دخول زائر',
+      restore:'رجوع بجلسة محفوظة',join:'اتصال بالشات',logout:'تسجيل خروج',
+      forceLogout:'خروج بقرار إدارة',disconnect:'انقطع الاتصال',rename:'تغيير اسم'};
+    box.innerHTML=(d.rows.length?d.rows.map(r=>`<div class="notifItem" style="text-align:right">
+      <b>${r.online?'🟢':'⚪'} ${esc(r.nick)}</b> · ${esc(r.rankDisplay||r.rank)} · ${r.kind==='guest'?'زائر':'عضو'}
+      ${r.banned?' · 🚫 محظور':''}${r.accountDeleted?' · عضوية محذوفة':''}${r.seeded?' · سجل من قبل التحديث':''}
+      <div class="meta">الأسماء اللي دخل بيها: ${(r.names||[]).map(n=>esc(n.nick)+' ('+(n.count||0)+' دخول، أول '+detectDate(n.first)+'، آخر '+detectDate(n.last)+')').join(' · ')||'غير متاح'}</div>
+      ${r.linkedNames&&r.linkedNames.length?`<div class="meta">أسماء مرتبطة بنفس الجهاز والشبكة تقريبا: ${r.linkedNames.map(esc).join(' · ')}</div>`:''}
+      <div class="meta">أول ظهور: ${detectDate(r.firstSeen)} · آخر دخول: ${detectDate(r.lastEntry||r.lastSeen)} · آخر خروج: ${detectDate(r.lastLogout)} · مرات الدخول: ${r.entries||0} · مرات الخروج: ${r.logouts||0}</div>
+      ${(r.devices||[]).map(dev=>`<div style="margin-top:6px;padding:8px;background:#f5f7fa;border-radius:8px">
+        📱 <b>${esc(dev.device)}</b> · متصفح ${esc(dev.browser)} · نظام ${esc(dev.os)}<br>
+        🌐 الآي بي: <b dir="ltr">${esc(dev.ip||'غير متاح')}</b> ·
+        الدولة: <b>${esc(dev.flag||'')} ${esc(dev.countryName||'غير متاح')}</b>
+        <span class="meta">(المصدر: ${esc(dev.countrySource||'غير متاح')})</span><br>
+        🕐 المنطقة الزمنية: ${esc(dev.timezone)} · اللغة: ${esc(dev.language)} ·
+        <span class="meta">أول مرة بالجهاز ده: ${detectDate(dev.first)} · آخر مرة: ${detectDate(dev.last)} · ${dev.count||0} دخول</span>
+      </div>`).join('')||'<div class="meta">الجهاز: غير متاح</div>'}
+      ${r.events&&r.events.length?`<details style="margin-top:6px"><summary>آخر أحداث الدخول والخروج (${r.events.length})</summary>
+        ${r.events.map(e=>`<div class="meta">${esc(evName[e.type]||e.type)} باسم ${esc(e.nick)} · ${detectDate(e.ts)}${e.ip?' · <span dir="ltr">'+esc(e.ip)+'</span>':''}</div>`).join('')}</details>`:''}
+      ${me.rank==='malik'?`<button class="btn2" style="color:#c62828;margin-top:6px"
+        onclick="if(confirm('حذف سجل كشف ${esc(r.nick)}؟'))deleteDetection('${r.id}')">حذف سجل الكشف 🗑️</button>`:''}
+    </div>`).join(''):'<p>مافيش نتائج مطابقة في سجل الكشف</p>')
+      +`<p class="meta">${esc(d.note||'')} · النتائج: ${d.rows.length} من ${d.total}</p>`;
+  }catch(e){box.innerHTML='<p style="color:#c62828">'+esc(e.message)+'</p>'}
+}
+async function saveDetectionSettings(){
+  try{await api('/api/admin',{action:'setDetectionSettings',
+    enabled:$('detectOn').checked,geoIp:$('detectGeo').checked,
+    minPower:Number($('detectMin').value),retentionDays:Number($('detectRet').value)});
+    alert('اتحفظت إعدادات كشف الإدارة 🔎');openAdmin()}catch(e){alert(e.message)}
+}
+async function deleteDetection(id){
+  try{await api('/api/admin',{action:'deleteDetection',value:id});loadDetection()}
+  catch(e){alert(e.message)}
+}
 async function openAdmin(){
   try{
     const d=await api('/api/admin',{action:'list'});
@@ -2701,6 +2782,7 @@ async function openAdmin(){
     const st=d.settings||{}, site=st.site||{}, maint=st.maintenance||{}, anti=st.antiSpam||{}, feat=st.features||{}, pk=d.perksSettings||st.perks||{}, pkItems=pk.items||{}, stats=d.stats||{};
     const perkNames={vipBadge:'شارة VIP 💎',nameGlow:'توهج الاسم ✨',exclusiveStickers:'ملصقات حصرية 👑',pinMessage:'تثبيت رسائل 📌',noSlowMode:'تجاوز البطء والإزعاج 🚀',songPriority:'أولوية الأغاني 🎵',quizBonus:'بونص مسابقات 🏆',dailyBoost:'مكافأة يومية أكبر 🎁',vipEntrance:'دخول ملكي VIP 👑'};
     $('adminBox').innerHTML=`<h3>👑 ${me.rank==='malik'?'لوحة المالك — كل الصلاحيات في إيدك':'لوحة الإدارة'}</h3>
+      ${detectionSectionHtml(d)}
       ${me.rank==='malik'?`<div class="welcomeAdmin">
         <h4>📊 إحصائيات الموقع</h4>
         <div class="ownerGrid">
@@ -2981,6 +3063,7 @@ async function openAdmin(){
         </td></tr>`).join('')}</table>
       <button class="btn2" onclick="closeModal('adminModal')">قفل</button>`;
     $('adminModal').classList.add('open');
+    if(d.detectionAccess)loadDetection();
   }catch(e){alert(e.message)}
 }
 async function saveSite(){try{
