@@ -1,4 +1,4 @@
-// فلاشوو شات v3.10.3 — ميلو تنزل الفيديو مشغل بس 🎬 · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.10.4 — إجراءات الصورة والبروفايل وحجمها في إيد المالك 🖼️ · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -42,7 +42,7 @@ const DEFAULT_ROOMS = Object.keys(ROOM_DESCS)
 function freshDb() {
   return { users: [], rooms: DEFAULT_ROOMS.map(r=>({...r,closed:false})), messages: [], privates: [], announcement: '',
     friends: [], blocks: [], talkRequests: [], reports: [], saraha: [], sarahaBlocks: [], bannedWords: [], notifications: [], songs: [], modLog: [],
-    sessions: [], guestBans: [], detection: [], geoCache: {}, gameLog: [], stories: [], newsPosts: [], reels: [], tiktoks: [], wallPosts: [], giftLog: [], recentJoiners: [], pinned: {}, quizBoard: {}, miloMemory: {}, settings: { allowGuests: true, allowRegistration: true, miloEnabled: true, site:{name:'شات فلاشووو',logo:'💬',color:'#d4a017',tagline:'غرفتك.. ناسك.. حكايتك 👑'}, maintenance:{enabled:false,message:'الشات في صيانة قصيرة دلوقتي، ارجع بعد شوية يا بطل 🛠️'}, antiSpam:{enabled:true,maxPer5s:6,slowSec:0,blockDuplicates:true,blockLinks:false}, features:{live:true,calls:true,games:true,shop:true,tiktok:true,ludo:true,xo:true}, boardGames:{xoGold:20,ludoGold:100,xoComputerGold:5,ludoComputerGold:25}, nameStyles:{enabled:true,priceGold:300,priceGems:25,freeForVip:true,allowFonts:true,allowGradient:true,allowGlow:true,allowBold:true,allowDecorations:true}, perks:{enabled:true,priceGold:500,priceGems:40,durationDays:30,quizBonusPct:50,dailyBoostGold:25,items:{vipBadge:true,nameGlow:true,exclusiveStickers:true,pinMessage:true,noSlowMode:true,songPriority:true,quizBonus:true,dailyBoost:true,vipEntrance:true}}, entrance:{enabled:true,sound:true,cooldownSec:90,prices:{royal:800,fire:600,neon:500,diamond:1000}}, fun:{battles:true,reactions:true,voiceCard:true,dailyTitles:true,radioPoints:true,roast:true,art:true,summary:true,exchange:true,invisiblePriceGold:400,battlePoints:50,radioRequestPoints:10,radioListenPoints:2,exchangePointsPerGold:10,exchangePointsPerGem:100,exchangeDailyCap:500}, ai: {enabled:true,instructions:''}, quiz: {enabled:true,auto:true,intervalSec:45,questionSec:30,gold:50,gems:2,points:20,category:'الكل',difficulty:'الكل'}, welcomeVideo: {enabled:false,id:'',title:'',text:'أهلا بيكم في فلاشوو شات',everyEntry:false}, detection:{enabled:true,minPower:90,geoIp:true,retentionDays:180} } };
+    sessions: [], guestBans: [], detection: [], geoCache: {}, imageQueue: [], gameLog: [], stories: [], newsPosts: [], reels: [], tiktoks: [], wallPosts: [], giftLog: [], recentJoiners: [], pinned: {}, quizBoard: {}, miloMemory: {}, settings: { allowGuests: true, allowRegistration: true, miloEnabled: true, site:{name:'شات فلاشووو',logo:'💬',color:'#d4a017',tagline:'غرفتك.. ناسك.. حكايتك 👑'}, maintenance:{enabled:false,message:'الشات في صيانة قصيرة دلوقتي، ارجع بعد شوية يا بطل 🛠️'}, antiSpam:{enabled:true,maxPer5s:6,slowSec:0,blockDuplicates:true,blockLinks:false}, features:{live:true,calls:true,games:true,shop:true,tiktok:true,ludo:true,xo:true}, boardGames:{xoGold:20,ludoGold:100,xoComputerGold:5,ludoComputerGold:25}, nameStyles:{enabled:true,priceGold:300,priceGems:25,freeForVip:true,allowFonts:true,allowGradient:true,allowGlow:true,allowBold:true,allowDecorations:true}, perks:{enabled:true,priceGold:500,priceGems:40,durationDays:30,quizBonusPct:50,dailyBoostGold:25,items:{vipBadge:true,nameGlow:true,exclusiveStickers:true,pinMessage:true,noSlowMode:true,songPriority:true,quizBonus:true,dailyBoost:true,vipEntrance:true}}, entrance:{enabled:true,sound:true,cooldownSec:90,prices:{royal:800,fire:600,neon:500,diamond:1000}}, fun:{battles:true,reactions:true,voiceCard:true,dailyTitles:true,radioPoints:true,roast:true,art:true,summary:true,exchange:true,invisiblePriceGold:400,battlePoints:50,radioRequestPoints:10,radioListenPoints:2,exchangePointsPerGold:10,exchangePointsPerGem:100,exchangeDailyCap:500}, ai: {enabled:true,instructions:''}, quiz: {enabled:true,auto:true,intervalSec:45,questionSec:30,gold:50,gems:2,points:20,category:'الكل',difficulty:'الكل'}, welcomeVideo: {enabled:false,id:'',title:'',text:'أهلا بيكم في فلاشوو شات',everyEntry:false}, detection:{enabled:true,minPower:90,geoIp:true,retentionDays:180}, images:{maxKb:650,moderation:false} } };
 }
 let db = freshDb();
 let pgPool = null;
@@ -140,8 +140,18 @@ function entranceStyleFor(u){
   return '';
 }
 function funSettings(){const st=ownerSettings();
+  st.images=Object.assign({maxKb:650,moderation:false},st.images||{});
+  st.images.maxKb=Math.min(10240,Math.max(50,Math.floor(Number(st.images.maxKb)||650)));
+  st.images.moderation=!!st.images.moderation;
   st.fun=Object.assign({battles:true,reactions:true,voiceCard:true,dailyTitles:true,radioPoints:true,roast:true,art:true,summary:true,exchange:true,invisiblePriceGold:400,battlePoints:50,radioRequestPoints:10,radioListenPoints:2,exchangePointsPerGold:10,exchangePointsPerGem:100,exchangeDailyCap:500},st.fun||{});
   return st.fun;}
+function imageSettings(){const st=ownerSettings();
+  st.images=Object.assign({maxKb:650,moderation:false},st.images||{});
+  st.images.maxKb=Math.min(10240,Math.max(50,Math.floor(Number(st.images.maxKb)||650)));
+  st.images.moderation=!!st.images.moderation;
+  return st.images;}
+function imageMaxBytes(){return imageSettings().maxKb*1024}
+function imageModerationOn(u){return imageSettings().moderation&&!isMalik(u)}
 function dailyStatsOf(u){const d=dayKey();
   if(!u.dailyStats||u.dailyStats.day!==d)
     u.dailyStats={day:d,msgs:0,reactionsGot:0,laughGot:0,fireGot:0,songs:0,quizWins:0,battlesWon:0,rhymeWins:0,pointsToday:0,radioPoints:0};
@@ -609,7 +619,7 @@ function ownerSettings(){
   return st;
 }
 function publicSettings(){const st=ownerSettings();return {site:st.site,maintenance:st.maintenance,
-  allowGuests:st.allowGuests,allowRegistration:st.allowRegistration,miloEnabled:st.miloEnabled,features:st.features,boardGames:st.boardGames,perks:st.perks,nameStyles:st.nameStyles,entrance:st.entrance,fun:st.fun};}
+  allowGuests:st.allowGuests,allowRegistration:st.allowRegistration,miloEnabled:st.miloEnabled,features:st.features,boardGames:st.boardGames,perks:st.perks,nameStyles:st.nameStyles,entrance:st.entrance,fun:st.fun,images:st.images};}
 function maintenanceBlock(u){const st=ownerSettings();
   return st.maintenance.enabled&&(!u||u.rank!=='malik')?st.maintenance.message:'';}
 function featureOn(name,u){return isMalik(u)||ownerSettings().features[name]!==false;}
@@ -617,7 +627,7 @@ function adminStats(){
   const now=Date.now(), day=86400000, byRank={};
   db.users.forEach(u=>byRank[u.rank]=(byRank[u.rank]||0)+1);
   const online=[...clients].filter(c=>c.user);
-  return {version:'v3.10.3',uptimeSec:Math.floor(process.uptime()),
+  return {version:'v3.10.4',uptimeSec:Math.floor(process.uptime()),
     users:db.users.length,byRank,online:online.length,
     onlineGuests:online.filter(c=>c.user.rank==='guest').length,
     rooms:db.rooms.length,messages:(db.messages||[]).length,privates:(db.privates||[]).length,
@@ -638,33 +648,94 @@ function adminStats(){
 }
 
 
-// صور القصص: تحقق حقيقي من النوع والحجم (الواجهة بتضغط صور الموبايل قبل الإرسال)
-const STORY_IMAGE_MAX_BYTES = 1600000; // ~1.6MB بعد الضغط
-function storyImageError(image) {
-  const m = String(image || '').match(/^data:image\/(jpeg|png|webp|gif);base64,([A-Za-z0-9+/=\s]+)$/);
-  if (!m) return 'صيغة الصورة مش مدعومة، اختار JPG أو PNG أو WebP أو GIF';
-  let buf;
-  try { buf = Buffer.from(m[2], 'base64'); } catch (e) { return 'الصورة تالفة، جرب صورة تانية'; }
-  if (!buf.length) return 'الصورة فاضية، جرب صورة تانية';
-  if (buf.length > STORY_IMAGE_MAX_BYTES)
-    return 'الصورة لسه كبيرة بعد الضغط (' + (buf.length/1048576).toFixed(1) + ' ميجا)، اختار صورة أصغر';
-  const kind = m[1];
-  const magicOk =
-    (kind === 'jpeg' && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) ||
-    (kind === 'png' && buf.length > 8 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) ||
-    (kind === 'gif' && buf.toString('ascii', 0, 4) === 'GIF8') ||
-    (kind === 'webp' && buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP');
-  if (!magicOk) return 'الملف ده مش صورة سليمة، جرب صورة تانية';
+// 🖼️ إجراءات الصورة: حد الحجم في إيد المالك (افتراضي 650 كيلوبايت، لحد 10 ميجا)
+function imageDataInfo(image){
+  const m=String(image||'').match(/^data:image\/(jpeg|png|webp|gif);base64,([A-Za-z0-9+/=\s]+)$/);
+  if(!m)return{error:'صيغة الصورة مش مدعومة، اختار JPG أو PNG أو WebP أو GIF'};
+  let buf; try{buf=Buffer.from(m[2],'base64')}catch(e){return{error:'الصورة تالفة، جرب صورة تانية'}}
+  if(!buf.length)return{error:'الصورة فاضية، جرب صورة تانية'};
+  const kind=m[1];
+  const magicOk=(kind==='jpeg'&&buf[0]===0xff&&buf[1]===0xd8&&buf[2]===0xff)||
+    (kind==='png'&&buf.length>8&&buf[0]===0x89&&buf[1]===0x50&&buf[2]===0x4e&&buf[3]===0x47)||
+    (kind==='gif'&&buf.toString('ascii',0,4)==='GIF8')||
+    (kind==='webp'&&buf.toString('ascii',0,4)==='RIFF'&&buf.toString('ascii',8,12)==='WEBP');
+  if(!magicOk)return{error:'الملف ده مش صورة سليمة، جرب صورة تانية'};
+  return{bytes:buf.length,kb:Math.ceil(buf.length/1024),kind};
+}
+function imageError(image,label){
+  const info=imageDataInfo(image); if(info.error)return info.error;
+  const maxKb=imageSettings().maxKb;
+  if(info.bytes>maxKb*1024)
+    return (label||'الصورة')+' حجمها '+info.kb+' كيلوبايت، والحد الأقصى اللي المالك محدده '+maxKb+' كيلوبايت — اختار صورة أصغر أو استنى الضغط يخلص';
   return '';
+}
+function storyImageError(image){return imageError(image,'الصورة')}
+// طابور مراجعة الصور: المالك يوافق أو يرفض قبل النشر لو فعّل المراجعة
+const IMAGE_KIND_LABEL={avatar:'صورة شخصية',cover:'صورة غلاف',story:'صورة قصة',wall:'صورة حائط أصدقاء',news:'صورة خبر',chat:'صورة في الغرفة',private:'صورة خاصة',whisper:'صورة همس'};
+function queueImage(me,kind,payload){
+  db.imageQueue=db.imageQueue||[];
+  const item={id:crypto.randomUUID(),kind,userId:me.id,nick:me.nick,from:publicUser(me),
+    image:payload.image||'',payload:{...payload,image:undefined},status:'pending',ts:Date.now()};
+  db.imageQueue.push(item);
+  if(db.imageQueue.length>300)db.imageQueue=db.imageQueue.slice(-300);
+  const malik=db.users.find(u=>u.rank==='malik');
+  if(malik)notify(malik.id,'imageReview','🖼️ صورة مستنية مراجعتك: '+(IMAGE_KIND_LABEL[kind]||kind)+' من '+me.nick);
+  save(); return item;
+}
+function publishQueuedImage(item){
+  const p=item.payload||{}; const author=db.users.find(u=>u.id===item.userId)||
+    [...clients].map(c=>c.user).find(u=>u&&u.id===item.userId);
+  const from=author?publicUser(author):item.from;
+  if(item.kind==='avatar'||item.kind==='cover'){
+    if(!author||author.rank==='guest')return 'العضو مش موجود';
+    author[item.kind]=item.image; broadcastPresence();
+    notify(author.id,'imageReview','✅ المالك وافق على '+(item.kind==='avatar'?'صورتك الشخصية':'صورة غلافك'));
+    return '';
+  }
+  if(item.kind==='story'){
+    const st={id:crypto.randomUUID(),from,text:p.text||'',image:item.image,video:p.video||'',ytId:p.ytId||'',
+      reactions:{},comments:[],ts:Date.now(),expires:Date.now()+24*3600*1000};
+    db.stories.push(st); if(author&&author.rank!=='guest')grantAchievement(author,'story_star');
+    broadcastAll({type:'story',story:st}); return '';
+  }
+  if(item.kind==='wall'){
+    const post={id:crypto.randomUUID(),from,text:p.text||'',image:item.image,likes:[],comments:[],ts:Date.now()};
+    db.wallPosts.push(post); if(db.wallPosts.length>500)db.wallPosts=db.wallPosts.slice(-500);
+    db.friends.filter(f=>f.status==='accepted'&&(f.a===item.userId||f.b===item.userId))
+      .forEach(f=>notify(f.a===item.userId?f.b:f.a,'wall',item.nick+' نشر على حائط الأصدقاء 🧱'));
+    return '';
+  }
+  if(item.kind==='news'){
+    const post={id:crypto.randomUUID(),from,text:p.text||'',image:item.image,video:p.video||'',ytId:p.ytId||'',
+      reactions:{},comments:[],ts:Date.now()};
+    db.newsPosts.push(post); if(db.newsPosts.length>200)db.newsPosts=db.newsPosts.slice(-200);
+    broadcastAll({type:'news',post}); return '';
+  }
+  if(item.kind==='chat'){
+    const msg={id:crypto.randomUUID(),room:p.room,from,text:p.text||'',sticker:'',stickerId:'',
+      image:item.image,audio:'',format:p.format||null,quote:null,reactions:{},ts:Date.now()};
+    db.messages.push(msg); if(db.messages.length>2000)db.messages=db.messages.slice(-2000);
+    broadcastRoom(p.room,{type:'msg',...msg}); return '';
+  }
+  if(item.kind==='private'||item.kind==='whisper'){
+    const payload={type:item.kind,id:crypto.randomUUID(),room:p.room||'',from,fromId:item.userId,
+      to:p.to||'',toId:p.toId||'',text:p.text||'',quote:null,sticker:'',stickerId:'',image:item.image,audio:'',ts:Date.now()};
+    db.privates=db.privates||[]; db.privates.push(payload);
+    if(db.privates.length>2000)db.privates=db.privates.slice(-2000);
+    for(const c of clients)if(c.user&&(c.user.id===item.userId||c.user.id===payload.toId))send(c,payload);
+    if(item.kind==='private'&&payload.toId)notify(payload.toId,'private',item.nick+' بعتلك رسالة خاصة');
+    return '';
+  }
+  return 'نوع صورة مش معروف';
 }
 
 const app = express();
-app.use(express.json({ limit: '4mb' }));
+app.use(express.json({ limit: '16mb' })); // صورة لحد 10 ميجا بعد base64
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.get('/api/bootstrap', (req, res) => {
   res.json({ ownerExists: db.users.some(u => u.rank === 'malik'), ownerNick: OWNER_NICK,
-    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.3',
+    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.4',
     ...publicSettings(), welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null, settings:publicSettings(), voiceRooms:voiceList() });
 });
 
@@ -746,12 +817,12 @@ function memberOnly(req, res) {
 app.post('/api/profile', (req, res) => {
   const me = memberOnly(req, res); if (!me) return;
   const b = req.body || {};
+  const pendingImages=[];
   if (b.avatar !== undefined) {
     const a = String(b.avatar || '');
-    if (a && !/^data:image\/(jpeg|png|webp|gif);base64,/.test(a))
-      return res.status(400).json({ error: 'الصورة لازم تكون JPG أو PNG أو WebP أو GIF' });
-    if (a.length > 900000) return res.status(400).json({ error: 'الصورة كبيرة، خليها أقل من 650 كيلوبايت تقريبا' });
-    me.avatar = a;
+    if(a){const e=imageError(a,'الصورة الشخصية'); if(e)return res.status(400).json({error:e});}
+    if(a&&a!==me.avatar&&imageModerationOn(me)){queueImage(me,'avatar',{image:a});pendingImages.push('avatar');}
+    else me.avatar = a;
   }
   if (b.bio !== undefined) me.bio = String(b.bio).slice(0, 200);
   if (b.country !== undefined) me.country = String(b.country).slice(0, 40);
@@ -799,9 +870,9 @@ app.post('/api/profile', (req, res) => {
     me.voiceCard=a; me.voiceCardDur=a?Math.min(6,dur||5):0;
   }
   if (b.cover !== undefined){const a=String(b.cover||'');
-    if(a&&!/^data:image\/(jpeg|png|webp|gif);base64,/.test(a))return res.status(400).json({error:'الغلاف لازم يكون صورة'});
-    if(a.length>1200000)return res.status(400).json({error:'صورة الغلاف كبيرة'});
-    me.cover=a;}
+    if(a){const e=imageError(a,'صورة الغلاف'); if(e)return res.status(400).json({error:e});}
+    if(a&&a!==me.cover&&imageModerationOn(me)){queueImage(me,'cover',{image:a});pendingImages.push('cover');}
+    else me.cover=a;}
   if (b.profileSong !== undefined){
     if(!b.profileSong)me.profileSong=null;
     else{const url=String(b.profileSong.url||'').slice(0,300);
@@ -819,7 +890,8 @@ app.post('/api/profile', (req, res) => {
     if(wanted.color)me.nameColor=wanted.color;
   }
   save(); broadcastPresence();
-  res.json({ ok: true, user: privateUser(me) });
+  res.json({ ok: true, user: privateUser(me), pendingImages,
+    pendingMessage:pendingImages.length?'🖼️ صورتك اتبعتت لمراجعة المالك، هتظهر أول ما يوافق عليها':'' });
 });
 function meHandler(req,res){
   const me = auth(req,res); if(!me) return;
@@ -1363,6 +1435,9 @@ app.post('/api/stories',(req,res)=>{
       if(imgErr)return res.status(400).json({error:imgErr});}
     if(video&&(!/^data:video\/(mp4|webm);base64,/.test(video)||video.length>3400000))
       return res.status(400).json({error:'فيديو الاستوري لازم MP4 أو WebM وأقل من 2.5 ميجا، أو الصق رابط يوتيوب'});
+    if(image&&imageModerationOn(me)){queueImage(me,'story',{image,text,video,ytId});
+      return res.json({ok:true,pending:true,pendingMessage:'🖼️ صورة القصة اتبعتت لمراجعة المالك، هتتنشر أول ما يوافق عليها',
+        stories:db.stories.slice().reverse().slice(0,100)});}
     const st={id:crypto.randomUUID(),from:publicUser(me),text,image,video,ytId,
       reactions:{},comments:[],ts:Date.now(),expires:Date.now()+24*3600*1000};
     db.stories.push(st); grantAchievement(me,'story_star'); save();
@@ -1453,6 +1528,9 @@ app.post('/api/news',(req,res)=>{
     if(image){const imgErr=storyImageError(image); if(imgErr)return res.status(400).json({error:imgErr});}
     if(video&&(!/^data:video\/(mp4|webm);base64,/.test(video)||video.length>3400000))
       return res.status(400).json({error:'فيديو الأخبار لازم MP4 أو WebM وأقل من 2.5 ميجا، أو الصق رابط يوتيوب'});
+    if(image&&imageModerationOn(me)){queueImage(me,'news',{image,text,video,ytId});
+      return res.json({ok:true,pending:true,pendingMessage:'🖼️ صورة الخبر اتبعتت لمراجعة المالك',
+        news:db.newsPosts.slice().reverse().slice(0,50)});}
     const post={id:crypto.randomUUID(),from:publicUser(me),text,image,video,ytId,
       reactions:{},comments:[],ts:Date.now()};
     db.newsPosts.push(post); if(db.newsPosts.length>200)db.newsPosts=db.newsPosts.slice(-200);
@@ -1667,6 +1745,8 @@ app.post('/api/wall',(req,res)=>{
     if(!text&&!image)return res.status(400).json({error:'اكتب منشور أو ارفع صورة'});
     if(bannedHit(text))return res.status(400).json({error:'في كلمة محظورة في المنشور'});
     if(image){const e=storyImageError(image); if(e)return res.status(400).json({error:e});}
+    if(image&&imageModerationOn(me)){queueImage(me,'wall',{image,text});
+      return res.json({ok:true,pending:true,pendingMessage:'🖼️ صورة المنشور اتبعتت لمراجعة المالك، هتتنشر أول ما يوافق عليها',posts:visible()});}
     const post={id:crypto.randomUUID(),from:publicUser(me),text,image,likes:[],comments:[],ts:Date.now()};
     db.wallPosts.push(post); if(db.wallPosts.length>500)db.wallPosts=db.wallPosts.slice(-500);
     save();
@@ -2070,7 +2150,11 @@ app.post('/api/admin', (req, res) => {
       settings: ownerSettings(), detectionAccess: canDetection(me),
       detectionSettings: canDetection(me)?detectionSettings():null,
       stats: me.rank==='malik'?adminStats():null,
-      aiStatus: aiStatus(), entranceSettings: entranceSettings(), funSettings: funSettings(), perksSettings: perksSettings(), nameStyleSettings: nameStyleSettings(), quizSettings: quizSettings(), quizBoard: quizBoardTop(10), quizBankSize: QUIZ_BANK.length,
+      aiStatus: aiStatus(), imageSettings: imageSettings(),
+      imageQueue: me.rank==='malik'?(db.imageQueue||[]).filter(x=>x.status==='pending').slice().reverse().slice(0,100)
+        .map(x=>({id:x.id,kind:x.kind,kindLabel:IMAGE_KIND_LABEL[x.kind]||x.kind,nick:x.nick,userId:x.userId,image:x.image,
+          kb:imageDataInfo(x.image).kb||0,text:(x.payload&&x.payload.text)||'',ts:x.ts})):[] ,
+      entranceSettings: entranceSettings(), funSettings: funSettings(), perksSettings: perksSettings(), nameStyleSettings: nameStyleSettings(), quizSettings: quizSettings(), quizBoard: quizBoardTop(10), quizBankSize: QUIZ_BANK.length,
       rooms: publicRooms(),
       onlineGuests: [...guests.values()].filter(g=>[...clients].some(c=>c.user&&c.user.id===g.id))
         .map(g=>({id:g.id,nick:g.nick,rank:'guest',muted:(g.mutedUntil||0)>Date.now(),
@@ -2129,6 +2213,54 @@ app.post('/api/admin', (req, res) => {
     db.detection=(db.detection||[]).filter(r=>r.id!==String(value||''));
     modLog(me,'deleteDetection',String(value||'')); save();
     return res.json({ok:true,deleted:before-db.detection.length});
+  }
+  if (action === 'setImageSettings') {
+    if (me.rank!=='malik') return res.status(403).json({error:'إعدادات الصور للمالك بس 👑'});
+    const im=imageSettings();
+    if(req.body.maxKb!==undefined){
+      const v=Math.floor(Number(req.body.maxKb));
+      if(!(v>=50&&v<=10240))return res.status(400).json({error:'حد حجم الصورة من 50 كيلوبايت لحد 10240 كيلوبايت (10 ميجا)'});
+      im.maxKb=v;
+    }
+    if(req.body.moderation!==undefined)im.moderation=!!req.body.moderation;
+    modLog(me,'setImageSettings',JSON.stringify(im)); save();
+    broadcastAll({type:'settings',settings:publicSettings()});
+    return res.json({ok:true,imageSettings:im});
+  }
+  if (action === 'reviewImage') {
+    if (me.rank!=='malik') return res.status(403).json({error:'مراجعة الصور للمالك بس 👑'});
+    const item=(db.imageQueue||[]).find(x=>x.id===String(value||'')&&x.status==='pending');
+    if(!item)return res.status(404).json({error:'الصورة دي مش في طابور المراجعة، يمكن اتراجعت خلاص'});
+    const decision=String(req.body.decision||'');
+    if(decision==='approve'){
+      const err=publishQueuedImage(item);
+      if(err)return res.status(400).json({error:err});
+      item.status='approved';
+      if(item.kind!=='avatar'&&item.kind!=='cover')
+        notify(item.userId,'imageReview','✅ المالك وافق على صورتك واتنشرت');
+    }else if(decision==='reject'){
+      item.status='rejected';
+      notify(item.userId,'imageReview','🖼️ المالك رفض صورتك ('+(IMAGE_KIND_LABEL[item.kind]||item.kind)+')، جرب صورة تانية');
+    }else return res.status(400).json({error:'قرار مراجعة غلط'});
+    item.reviewedAt=Date.now(); item.reviewedBy=me.nick;
+    modLog(me,'reviewImage:'+decision,item.nick+' · '+(IMAGE_KIND_LABEL[item.kind]||item.kind));
+    save(); broadcastPresence();
+    return res.json({ok:true,decision,id:item.id});
+  }
+  if (action === 'setMemberImage') {
+    if (me.rank!=='malik') return res.status(403).json({error:'إجراءات صورة العضو للمالك بس 👑'});
+    if(!target)return res.status(404).json({error:'العضو مش موجود'});
+    const kind=String(req.body.kind||'');
+    if(!['avatar','cover'].includes(kind))return res.status(400).json({error:'اختار صورة شخصية أو غلاف'});
+    const a=String(req.body.image||'');
+    if(a){const e=imageError(a,kind==='avatar'?'الصورة الشخصية':'صورة الغلاف');
+      if(e)return res.status(400).json({error:e});}
+    target[kind]=a;
+    notify(target.id,'imageReview',a?'👑 المالك غير '+(kind==='avatar'?'صورتك الشخصية':'صورة غلافك')
+      :'👑 المالك شال '+(kind==='avatar'?'صورتك الشخصية':'صورة غلافك'));
+    modLog(me,a?'setMemberImage':'removeMemberImage',target.nick+' · '+kind);
+    save(); broadcastPresence();
+    return res.json({ok:true,user:publicUser(target)});
   }
   if (action === 'setSite') {
     if (me.rank!=='malik') return res.status(403).json({error:'اسم وشعار الموقع للمالك بس 👑'});
@@ -2530,7 +2662,7 @@ app.post('/api/delete-account', (req, res) => {
 });
 
 const server = http.createServer(app);
-const wss = new WebSocketServer({ server });
+const wss = new WebSocketServer({ server, maxPayload: 16*1024*1024 });
 
 function send(ws, obj) { if (ws.readyState === 1) ws.send(JSON.stringify(obj)); }
 function broadcastAll(obj) { for (const c of clients) send(c, obj); }
@@ -4270,9 +4402,15 @@ wss.on('connection', (ws, req) => {
           if(me.rank!=='guest'){me.recentStickers=[st.id,...(me.recentStickers||[]).filter(x=>x!==st.id)].slice(0,30);}}
         if(m.audio&&(!/^data:audio\/(webm|ogg|mpeg|mp4|wav|x-m4a);base64,/.test(String(m.audio))||String(m.audio).length>2500000)){
           send(ws,{type:'error',text:'المقطع الصوتي مش صالح أو كبير'});return;}
-        if (m.image && String(m.image).length > 2000000) { send(ws, { type: 'error', text: 'الصورة كبيرة أوي' }); return; }
+        if (m.image) { const _ie=imageError(String(m.image),'صورة الغرفة');
+          if(_ie){send(ws,{type:'error',text:_ie});return;} }
         const hit = bannedHit(text);
         if (hit) { send(ws, { type: 'error', text: 'رسالتك فيها كلمة محظورة من الإدارة وما اتبعتتش' }); return; }
+        if(m.image&&imageModerationOn(me)){
+          queueImage(me,'chat',{image:String(m.image),text,room:ws.room,format:sanitizeFormat(m.format)});
+          send(ws,{type:'error',text:'🖼️ صورتك اتبعتت لمراجعة المالك، هتظهر في الغرفة أول ما يوافق عليها'});
+          return;
+        }
         const msg = { id: crypto.randomUUID(), room: ws.room, from: publicUser(me), text,
           sticker: stickerContent, stickerId:m.stickerId||'', image: m.image || '', audio:m.audio||'', format:sanitizeFormat(m.format), reactions: {}, quote: quoteOf(m.quoteId, 'room', me), ts: now };
         db.messages.push(msg);
@@ -4382,9 +4520,17 @@ wss.on('connection', (ws, req) => {
         if (st.premium && !perkOn(me,'exclusiveStickers') && RANKS[me.rank].power<80) { send(ws,{type:'error',text:'👑 الملصق ده مميز: محتاج مميزات VIP شغالة'}); return; }
         privSticker = st.content;
         if(me.rank!=='guest')me.recentStickers=[st.id,...(me.recentStickers||[]).filter(x=>x!==st.id)].slice(0,30); }
+      let privImage=String(m.image||'');
+      if(privImage){const _ie=imageError(privImage,'الصورة الخاصة');
+        if(_ie){send(ws,{type:'error',text:_ie});return;}
+        if(imageModerationOn(me)){
+          queueImage(me,m.type,{image:privImage,text,room:ws.room,to:targetNick,toId:person?person.id:''});
+          send(ws,{type:'error',text:'🖼️ صورتك اتبعتت لمراجعة المالك، هتوصل أول ما يوافق عليها'});
+          return;
+        }}
       const payload = { type: m.type, id: crypto.randomUUID(), room: ws.room, from: publicUser(me),
         fromId: me.id, to: targetNick, toId: person ? person.id : '', text,
-        quote: quoteOf(m.quoteId, 'private', me), sticker: privSticker, stickerId: m.stickerId||'', audio: (m.audio&&/^data:audio\/(webm|ogg|mpeg|mp4|wav|x-m4a);base64,/.test(String(m.audio))&&String(m.audio).length<=2500000)?String(m.audio):'', ts: now };
+        quote: quoteOf(m.quoteId, 'private', me), sticker: privSticker, stickerId: m.stickerId||'', image:privImage, audio: (m.audio&&/^data:audio\/(webm|ogg|mpeg|mp4|wav|x-m4a);base64,/.test(String(m.audio))&&String(m.audio).length<=2500000)?String(m.audio):'', ts: now };
       db.privates = db.privates || [];
       db.privates.push(payload);
       if (db.privates.length > 2000) db.privates = db.privates.slice(-2000);
@@ -4421,7 +4567,7 @@ function normalizeDb(){
       lastEntry:ts,lastLogout:0,lastDisconnect:0,rank:u.rank,accountDeleted:false,seeded:true});
   }
   pruneDetection();
-  db.sessions = db.sessions||[]; db.guestBans = db.guestBans||[]; db.stories=db.stories||[]; db.newsPosts=db.newsPosts||[]; db.tiktoks=db.tiktoks||[]; db.reels=db.reels||[];
+  db.sessions = db.sessions||[]; db.guestBans = db.guestBans||[]; db.imageQueue=db.imageQueue||[]; imageSettings(); db.stories=db.stories||[]; db.newsPosts=db.newsPosts||[]; db.tiktoks=db.tiktoks||[]; db.reels=db.reels||[];
   if(db.announcement&&!db.newsPosts.length)
     db.newsPosts.push({id:'news-legacy-'+Date.now(),from:{id:'admin',nick:'الإدارة',rank:'malik'},
       text:db.announcement,image:'',video:'',ytId:'',reactions:{},comments:[],ts:Date.now()}); db.giftLog=db.giftLog||[]; db.recentJoiners=db.recentJoiners||[]; db.pinned=db.pinned||{}; pruneStories();
@@ -4436,5 +4582,5 @@ function normalizeDb(){
     for(const k of ['showLastSeen','showFriends','showGifts','acceptWhisper','acceptCalls','acceptFriendReq','notifEnabled']) if(u[k]===undefined)u[k]=true; });
 }
 loadDb().then(() => { normalizeDb();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.10.3 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.10.4 شغال على بورت ' + PORT));
 });
