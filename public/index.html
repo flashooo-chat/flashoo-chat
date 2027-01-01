@@ -1466,7 +1466,7 @@ body.dark .zoomFontPreview,body.neon .zoomFontPreview{background:#2a2205;color:#
   <div class="stkTools">
     <button id="stkRecentBtn" onclick="stkGo('الأخيرة')" title="الأخيرة">🕐</button>
     <button id="stkFavBtn" onclick="stkGo('المفضلة')" title="المفضلة">⭐</button>
-    <input type="text" id="stkSearch" placeholder="🔎 ابحث: قفشات سينما، قصف، ردود، فيسات، ضحك، كابلز.." oninput="renderStickers()">
+    <input type="text" id="stkSearch" placeholder="🔎 ابحث في الإيموشنات والستيكرات: ضحك، حب، كابلز.." oninput="renderStickers()">
     <span id="stkPreview" title="معاينة الحجم">😀</span>
     <select id="stkSize" onchange="setStkSize(this.value)" title="حجم الإيموجي في الرسالة">
       <option value="38">عادي</option><option value="54">كبير</option><option value="76">عملاق</option></select>
@@ -1856,10 +1856,10 @@ function applyCatalogs(st){
       COMICS_CLIENT=[];COMICS_CATS_CLIENT=[];window._comicsVersion=sys.comicsVersion;
       if($('comicsSheet')&&$('comicsSheet').classList.contains('open'))loadComics(true);}
     if(sys.animatedFacesVersion&&window._animatedFacesVersion&&sys.animatedFacesVersion!==window._animatedFacesVersion){
-      window._animatedFacesVersion=sys.animatedFacesVersion;
+      window._animatedFacesVersion=sys.animatedFacesVersion;stkCatalog=null;
       if($('stickerSheet')&&$('stickerSheet').classList.contains('open'))renderStickers();}
     if(sys.cinemaStickersVersion&&window._cinemaStickersVersion&&sys.cinemaStickersVersion!==window._cinemaStickersVersion){
-      window._cinemaStickersVersion=sys.cinemaStickersVersion;
+      window._cinemaStickersVersion=sys.cinemaStickersVersion;stkCatalog=null;
       if($('stickerSheet')&&$('stickerSheet').classList.contains('open'))renderStickers();}
     try{stkCache={}}catch(e){}
   }catch(e){}
@@ -3501,10 +3501,15 @@ function stickerHtml(content){
   if(s.includes('❤️❤️')||s.includes('🐧'))return `<span class="wideStk">${esc(s)}</span>`;
   return `<span class="bannerStk msgBanner bn${h}">${esc(s)}</span>`;
 }
+function renderStkTabs(tabs){
+  const allowed=Array.isArray(tabs)&&tabs.length?tabs:['وجوه','عربية','احتفال','تيجان','حب','رقص','كابلز','شخصيات'];
+  if(!allowed.includes(stkTab)&&stkTab!=='الأخيرة'&&stkTab!=='المفضلة')stkTab='وجوه';
+  $('stkTabs').innerHTML=STK_TABS.filter(t=>allowed.includes(t.id)).map(t=>`<button role="tab" data-tab="${t.id}" title="${t.label}" aria-label="${t.label}" class="${t.id===stkTab?'on':''}" onclick="stkGo('${t.id}')">${t.svg}</button>`).join('');
+}
 async function loadStickers(){
   if(stkCatalog)return stkCatalog;
   stkCatalog=await api('/api/stickers',{});
-  $('stkTabs').innerHTML=STK_TABS.map(t=>`<button role="tab" data-tab="${t.id}" title="${t.label}" aria-label="${t.label}" class="${t.id===stkTab?'on':''}" onclick="stkGo('${t.id}')">${t.svg}</button>`).join('');
+  renderStkTabs(stkCatalog.tabs);
   const sz=localStorage.getItem('flashoo_stk_size')||'38'; if($('stkSize'))$('stkSize').value=['38','54','76'].includes(sz)?sz:'38'; setStkSize($('stkSize').value,true);
   return stkCatalog;
 }
@@ -3522,7 +3527,7 @@ async function renderStickers(more){
     r=await api('/api/stickers',{tab:q?'':stkTab,subcat:q?'':(stkTab==='قفشات سينما'?stkCinemaCat:stkFaceCat),q,limit:stkShown});
     if(stkTab!=='الأخيرة'&&stkTab!=='المفضلة')stkCache[cacheKey]=r;
   }
-  stkCatalog.favStickers=r.favStickers;
+  stkCatalog.favStickers=r.favStickers;if(r.tabs)renderStkTabs(r.tabs);
   const faceCats=$('stkFaceCats');
   if(faceCats){const show=(stkTab==='فيسات متحركة'||stkTab==='قفشات سينما')&&!q;faceCats.classList.toggle('show',show);
     if(show&&stkTab==='قفشات سينما'){const counts=r.cinemaCatCounts||{};
@@ -4527,7 +4532,7 @@ function systemControlHtml(d){
   const groups={};
   (sys.features||[]).forEach(f=>{(groups[f.group]=groups[f.group]||[]).push(f)});
   const allCats=[['stickers','😀 الملصقات',false],['gifts','🎁 الهدايا',true],
-    ['sounds','🎛️ المؤثرات الصوتية',false],['efehat','🎭 الإفيهات',false],['comics','🗯️ الكومكس المصري',false],['animatedFaces','😍 الفيسات المتحركة',false],['cinemaStickers','🎬 قفشات وردود وقصف سينما',false],['backgrounds','🖼️ خلفيات البروفايل',true],
+    ['sounds','🎛️ المؤثرات الصوتية',false],['efehat','🎭 الإفيهات',false],['comics','🗯️ الكومكس المصري',false],['animatedFaces','😍 الفيسات المتحركة — أداة فاضية ضيف من عندك',false],['cinemaStickers','🎬 قفشات وردود وقصف سينما — أداة فاضية ضيف من عندك',false],['backgrounds','🖼️ خلفيات البروفايل',true],
     ['neon','🌈 ألوان النيون',true],['shop','🛍️ منتجات المتجر',true]];
   const cats=limited?allCats.filter(x=>x[0]==='efehat'||x[0]==='comics'||x[0]==='animatedFaces'||x[0]==='cinemaStickers'):allCats;
   const removedHtml=cats.map(([kind,label])=>{
@@ -4560,7 +4565,7 @@ function systemControlHtml(d){
         <button class="btn2 sysDanger" onclick="sysDelete('stickers',document.getElementById('sys_sticker_delete_id').value.trim(),'الملصق')">🗑️ حذف بالمعرف</button>
         <span class="meta">الملصقات الأصلية كتير، احذف أي واحد بمعرفه أو عطّله من نفس الخانة بعد كتابة المعرف.</span></div>`:''}
       <div class="sysGrid">${items.length?items.map(x=>sysItemHtml(kind,x,priced)).join('')
-        :'<div class="sysItem">لسه مافيش عناصر مخصصة هنا، ضيف أول عنصر من فوق 👆</div>'}</div>
+        :'<div class="sysItem">لسه فاضية، ضيف أول عنصر من عندك من فوق 👆</div>'}</div>
       </details>`}).join('')}
     <details class="sysGroup"><summary>↩️ المحذوفات والمعطلات والاسترجاع</summary>
       <div class="sysGrid">${removedHtml||'<div class="sysItem">مافيش عناصر محذوفة أو معطلة ✅</div>'}</div>
