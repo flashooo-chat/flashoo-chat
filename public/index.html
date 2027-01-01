@@ -275,6 +275,12 @@ body.neon input,body.neon select{background:#2a0a5e;color:#fff;border-color:#7b1
 .cmTabs button.on{background:#ffd54f;color:#111}
 .cmTools{display:flex;gap:6px;padding:8px;background:#fff8e1;border-bottom:1px solid #ffe082;flex:0 0 auto}
 .cmTools input{flex:1;min-width:0;padding:9px 12px;border:1px solid #ffca28;border-radius:999px;font:inherit}
+/* v3.10.27 بحث واضح وخفيف في الإفيهات والكومكس */
+.panelSearch{display:flex;gap:6px;align-items:center;padding:8px;background:#fff8e1;border-bottom:1px solid #ffe082;flex:0 0 auto}
+.panelSearch input{flex:1;min-width:0;padding:10px 12px;border:1px solid #ffca28;border-radius:999px;font:inherit;background:#fff;color:#111}
+.panelSearch button{flex:0 0 auto;border:0;border-radius:999px;background:#111;color:#ffd54f;font-weight:900;padding:9px 12px;cursor:pointer}
+.panelSearchCount{flex:0 0 auto;color:#6d4c00;font-size:12px;font-weight:900;white-space:nowrap}
+.efEmpty{grid-column:1/-1;text-align:center;color:#777;padding:24px 8px}
 .cmGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:9px;padding:10px;overflow-y:auto;min-height:90px;flex:1 1 auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .cmCard{border:2px solid #111;border-radius:14px;background:#fff;padding:5px;cursor:pointer;color:#111;box-shadow:2px 3px 0 #1113;content-visibility:auto;contain-intrinsic-size:150px 170px;text-align:center}
 .cmCard:active{transform:scale(.96)}
@@ -1094,6 +1100,10 @@ body.dark .sysGroup{background:#242424}
 .sysBtns button{flex:1;min-height:40px;border:1px solid #ddd;border-radius:9px;background:#fff;font-weight:800;padding:7px}
 body.dark .sysBtns button{background:#333;color:#eee}
 .sysDanger{color:#c62828!important}
+.sysEdit{display:grid;gap:7px;margin-top:9px;padding:9px;border:2px dashed #d4a017;border-radius:10px;background:#fffdf4}
+body.dark .sysEdit{background:#242424}
+.sysEdit input,.sysEdit select{width:100%;box-sizing:border-box;padding:10px;border:1px solid #bbb;border-radius:9px;min-width:0;font:inherit}
+.sysEdit label{font-size:13px}
 @media(max-width:480px){.sysGrid{grid-template-columns:1fr}.sysAdd{grid-template-columns:1fr 1fr}}
 /* v3.10.14 الاستوري Room wall زي اسكرين احمد — كود وتصميم أصلي */
 #extraBox:has(.roomWall){padding:0;max-width:760px;background:#fff;color:#111}
@@ -1436,6 +1446,7 @@ body.dark .zoomFontPreview,body.neon .zoomFontPreview{background:#2a2205;color:#
   <div class="efHead"><span>🎭 إفيهات</span><small style="color:#ccc;font-weight:400">اختار تصنيف وبعدين إفيه، هيظهر فقاعة وهيتسمع صوت مولّد</small>
   <button class="x" onclick="toggleSheet('efehatSheet',false)" aria-label="إغلاق">✕</button></div>
   <div class="efTabs" id="efTabs" role="tablist" aria-label="تصنيفات الإفيهات"></div>
+  <div class="panelSearch"><input id="efSearch" type="search" placeholder="🔎 ابحث في الإفيهات: كلمة أو تصنيف، زي قصف أو ضحك" oninput="renderEfehat()" aria-label="بحث الإفيهات"><span class="panelSearchCount" id="efSearchCount"></span><button type="button" onclick="clearPanelSearch('efSearch')" aria-label="مسح بحث الإفيهات">✕ مسح</button></div>
   <div id="efAudioFolder"></div>
   <div class="efGrid" id="efGrid"></div>
 </div>
@@ -1444,7 +1455,7 @@ body.dark .zoomFontPreview,body.neon .zoomFontPreview{background:#2a2205;color:#
   <div class="cmHead"><span>🗯️ كومكس مصري</span><small>صور كوميدية أصلية، اختار تصنيف ودوس على الصورة تبعتها</small>
   <button class="x" onclick="toggleSheet('comicsSheet',false)" aria-label="إغلاق الكومكس">✕</button></div>
   <div class="cmTabs" id="cmTabs" role="tablist" aria-label="تصنيفات الكومكس"></div>
-  <div class="cmTools"><input id="cmSearch" type="search" placeholder="🔎 ابحث في الكومكس: ضحك، صدمة، جبهة.." oninput="cmShown=12;renderComics()"></div>
+  <div class="cmTools panelSearch"><input id="cmSearch" type="search" placeholder="🔎 ابحث في الكومكس: كلمة أو تصنيف، زي ضحك أو جبهة" oninput="cmShown=12;renderComics()" aria-label="بحث الكومكس"><span class="panelSearchCount" id="cmSearchCount"></span><button type="button" onclick="clearPanelSearch('cmSearch')" aria-label="مسح بحث الكومكس">✕ مسح</button></div>
   <div class="cmGrid" id="cmGrid"><p class="cmEmpty">🗯️ دوس على أيقونة الكومكس عشان تحمل الصور</p></div>
   <button class="cmMore" id="cmMore" style="display:none" onclick="cmShown+=12;renderComics()">عرض المزيد 🗯️</button>
 </div>
@@ -1798,7 +1809,8 @@ function applyCatalogs(st){
       .filter(g=>keep('gifts',{id:g[0]}));
     SOUNDBOARD_CLIENT=[...base.sounds,...(cat.sounds||[]).map(g=>[g.id,g.icon,g.name])]
       .filter(g=>keep('sounds',{id:g[0]}));
-    EFEHAT_CLIENT=[...base.efehat,...(cat.efehat||[])].filter(g=>keep('efehat',g));
+    const efEdits=(sys.edits&&sys.edits.efehat)||{};
+    EFEHAT_CLIENT=[...base.efehat,...(cat.efehat||[])].map(g=>efEdits[g.id]?{...g,...efEdits[g.id],id:g.id,custom:!!g.custom}:g).filter(g=>keep('efehat',g));
     if($('efehatSheet')&&$('efehatSheet').classList.contains('open'))renderEfehat();
     if(sys.comicsVersion&&window._comicsVersion&&sys.comicsVersion!==window._comicsVersion){
       COMICS_CLIENT=[];COMICS_CATS_CLIENT=[];window._comicsVersion=sys.comicsVersion;
@@ -2069,6 +2081,16 @@ function openSoundboard(){
 }
 function sendSoundFx(sound){unlockAudio();ws.send(JSON.stringify({type:'soundFx',sound}))}
 
+/* v3.10.27 بحث عربي خفيف: بيتجاهل الهمزات والتشكيل وة/ه وياء/ى، وكل كلمة لازم تلاقيها */
+function normSearchText(v){return String(v||'').toLowerCase().replace(/[\u064B-\u065F\u0670]/g,'')
+  .replace(/[إأآا]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/ؤ/g,'و').replace(/ئ/g,'ي')
+  .replace(/[^\p{L}\p{N}]+/gu,' ').trim()}
+function panelSearchMatch(query,parts){const q=normSearchText(query);if(!q)return true;
+  const hay=' '+normSearchText((parts||[]).join(' '))+' ';
+  return q.split(' ').filter(Boolean).every(w=>hay.includes(w))}
+function clearPanelSearch(id){const e=$(id);if(!e)return;e.value='';
+  if(id==='efSearch')renderEfehat();else{cmShown=12;renderComics()}e.focus()}
+
 /* 🎭 إفيهات مصنفة: عبارات أصلية مولّدة هنا + صوت شبه صوتي مولّد بـ WebAudio،
    مافيش أي مقطع فيلم أو صوت فنان. المالك يقدر يرفع MP3 بتاعه من أوامر النظام. */
 const EFEHAT_CATS_CLIENT=["قصف جبهة", "صدمة", "ترحيب", "ضحك", "انسحاب", "حب", "سلام"];
@@ -2091,8 +2113,9 @@ function renderEfehat(){
   $('efTabs').innerHTML=cats.map(c=>`<button role="tab" class="${c===efCat?'on':''}" data-cat="${esc(c)}" onclick="efCat=this.dataset.cat;renderEfehat()">${esc(c)}</button>`).join('');
   const isFolder=efCat===folder, box=$('efAudioFolder');
   if(box){
-    box.classList.toggle('open',isFolder);
-    box.innerHTML=isFolder?(me&&me.rank==='malik'
+    const efQ=String(($('efSearch')||{}).value||'').trim();
+    box.classList.toggle('open',isFolder&&!efQ);
+    box.innerHTML=(isFolder&&!efQ)?(me&&me.rank==='malik'
       ?`<b>📁 Audio Folder — حمّل MP3 من هاتفك أو ضيف رابط مباشر</b>
         <button class="efPhoneBtn" onclick="document.getElementById('efFolderFile').click()">📱 تحميل من الهاتف — اختار MP3</button>
         <input type="file" id="efFolderFile" accept="audio/mpeg,.mp3" style="display:none" onchange="pickAudioFolderFile(this)">
@@ -2104,12 +2127,16 @@ function renderEfehat(){
         <small>من الهاتف: ملف MP3 لحد 512 كيلوبايت. أو رابط .mp3 مباشر بس، روابط يوتيوب والصفحات مش بتتحول.</small>`
       :'<b>📁 Audio Folder</b><br><small>اختار صوت وهيشتغل MP3 في الشات.</small>'):'';
   }
-  const list=isFolder?EFEHAT_CLIENT.filter(x=>x.audioUrl||x.folder||String(x.audio||'').startsWith('/api/efehat/')):EFEHAT_CLIENT.filter(x=>x.cat===efCat);
+  const efQuery=String(($('efSearch')||{}).value||'').trim();
+  const folderItems=EFEHAT_CLIENT.filter(x=>x.audioUrl||x.folder||String(x.audio||'').startsWith('/api/efehat/'));
+  const list=efQuery?EFEHAT_CLIENT.filter(x=>panelSearchMatch(efQuery,[x.name,x.text,x.cat,x.icon,x.folder?'Audio Folder صوت MP3':'',x.audio?'صوت MP3':'']))
+    :(isFolder?folderItems:EFEHAT_CLIENT.filter(x=>x.cat===efCat));
+  const efCount=$('efSearchCount');if(efCount)efCount.textContent=efQuery?list.length+' نتيجة':'';
   $('efGrid').innerHTML=list.length?list.map(x=>{
-    const btn=`<button data-ef="${esc(x.id)}" onclick="sendEfehat(this.dataset.ef)">${esc(x.icon||'🎭')} ${esc(x.text||x.name)}${x.audio?' 🔊':''}${isFolder?' <small>('+esc(x.cat||'')+')</small>':''}</button>`;
-    if(isFolder&&me&&me.rank==='malik')return `<span class="efItemWrap">${btn}<button class="efMini" title="تعطيل" data-ef="${esc(x.id)}" onclick="audioFolderToggle(this.dataset.ef)">⏸️</button><button class="efMini" title="حذف" data-ef="${esc(x.id)}" data-name="${esc(x.name||x.text||'')}" onclick="audioFolderDelete(this.dataset.ef,this.dataset.name)">🗑️</button></span>`;
+    const btn=`<button data-ef="${esc(x.id)}" onclick="sendEfehat(this.dataset.ef)">${esc(x.icon||'🎭')} ${esc(x.text||x.name)}${x.audio?' 🔊':''}${(isFolder||efQuery)?' <small>('+esc(x.cat||'')+')</small>':''}</button>`;
+    if(isFolder&&me&&(me.rank==='malik'||me.rank==='owner'))return `<span class="efItemWrap">${btn}${me.rank==='malik'?`<button class="efMini" title="تعطيل" data-ef="${esc(x.id)}" onclick="audioFolderToggle(this.dataset.ef)">⏸️</button>`:''}<button class="efMini" title="حذف" data-ef="${esc(x.id)}" data-name="${esc(x.name||x.text||'')}" onclick="audioFolderDelete(this.dataset.ef,this.dataset.name)">🗑️</button></span>`;
     return btn;
-  }).join(''):'<p style="color:#888">مافيش أصوات في Audio Folder دلوقتي</p>';
+  }).join(''):(efQuery?'<p class="efEmpty">مافيش إفيه مطابق لبحثك 🎭 جرّب كلمة تانية أو امسح البحث</p>':'<p class="efEmpty">مافيش أصوات في Audio Folder دلوقتي</p>');
 }
 async function pickAudioFolderFile(input){
   const file=input&&input.files&&input.files[0];if(!file)return;
@@ -2252,10 +2279,11 @@ function renderComics(){
   if(!cats.includes(cmCat))cmCat=cats[0]||'';
   tabs.innerHTML=cats.map(c=>'<button role="tab" class="'+(c===cmCat?'on':'')+'" data-cat="'+esc(c)+'" onclick="cmCat=this.dataset.cat;cmShown=12;renderComics()">'+esc(c)+'</button>').join('');
   const q=String(($('cmSearch')||{}).value||'').trim();
-  const list=COMICS_CLIENT.filter(x=>(q?String(x.caption||x.name||'').includes(q)||String(x.cat||'').includes(q):x.cat===cmCat));
+  const list=COMICS_CLIENT.filter(x=>(q?panelSearchMatch(q,[x.caption,x.name,x.text,x.cat,x.icon,x.scene,x.character,x.prop,x.palette]):x.cat===cmCat));
+  const cmCount=$('cmSearchCount');if(cmCount)cmCount.textContent=q?list.length+' نتيجة':'';
   const shown=list.slice(0,cmShown);
-  grid.innerHTML=shown.length?shown.map(x=>'<button class="cmCard" data-cm="'+esc(x.id)+'" onclick="sendComic(this.dataset.cm)" title="ابعت الكومكس">'+comicSvg(x)+'<b>'+esc(x.caption||x.name||'')+'</b></button>').join('')
-    :'<p class="cmEmpty">مافيش كومكس هنا دلوقتي 🗯️</p>';
+  grid.innerHTML=shown.length?shown.map(x=>'<button class="cmCard" data-cm="'+esc(x.id)+'" onclick="sendComic(this.dataset.cm)" title="ابعت الكومكس">'+comicSvg(x)+'<b>'+esc(x.caption||x.name||'')+'</b>'+(q?'<small>'+esc(x.cat||'')+'</small>':'')+'</button>').join('')
+    :(q?'<p class="cmEmpty">مافيش كومكس مطابق لبحثك 🗯️ جرّب كلمة تانية أو امسح البحث</p>':'<p class="cmEmpty">مافيش كومكس هنا دلوقتي 🗯️</p>');
   if(more)more.style.display=list.length>shown.length?'':'none';
 }
 function sendComic(id){
@@ -4086,7 +4114,7 @@ function adminActionLabel(a){
   revokeNameStyle:'سحب تشكيل نيم',grantNeon:'منح لون نيون',revokeNeon:'سحب ألوان نيون',setProfileBgSettings:'حفظ خلفيات البروفايل',grantProfileBg:'منح خلفية بروفايل',revokeProfileBg:'سحب خلفيات بروفايل',grantEntrance:'منح دخول ملكي',
   revokeEntrance:'سحب دخول ملكي',clearRoom:'مسح رسائل غرفة',deleteRoom:'حذف غرفة',renameRoom:'تسمية غرفة',setRoomTopic:'تغيير موضوع غرفة',
   setRoomPassword:'تغيير كلمة سر غرفة',toggleRoomClosed:'فتح أو قفل غرفة',setRoomTheme:'تغيير ثيم غرفة',setSlowMode:'تغيير الوضع البطيء',
-  setBannedWords:'حفظ الكلمات المحظورة',announce:'نشر إعلان',resolveReport:'معالجة بلاغ',vpnBan:'حظر VPN تلقائي',vpnUnban:'فك حظر VPN',setVpnSettings:'حفظ إعدادات حظر VPN',setFlagSettings:'حفظ إعدادات علم الدولة',setMemberCountry:'تغيير دولة عضو أو إخفاؤها'};
+  setBannedWords:'حفظ الكلمات المحظورة',announce:'نشر إعلان',resolveReport:'معالجة بلاغ',vpnBan:'حظر VPN تلقائي',vpnUnban:'فك حظر VPN',setVpnSettings:'حفظ إعدادات حظر VPN',setFlagSettings:'حفظ إعدادات علم الدولة',setMemberCountry:'تغيير دولة عضو أو إخفاؤها',systemCatalogEdit:'تعديل إفيه أو كومكس',systemCatalogDelete:'حذف عنصر كتالوج',systemCatalogRestore:'استرجاع عنصر كتالوج'};
   if(a.startsWith('reviewImage:'))return a.endsWith('approve')?'الموافقة على صورة':'رفض صورة';
   return m[a]||'إجراء إدارة';
 }
@@ -4096,11 +4124,11 @@ function adminLogDetail(x){x=String(x||'').trim();return (!x||x.startsWith('{')|
 function filterSysPanel(q){
   q=String(q||'').trim();
   document.querySelectorAll('#sysPanel .sysItem,#sysPanel .sysGroup').forEach(el=>{
-    if(el.classList.contains('sysItem'))el.style.display=!q||el.textContent.includes(q)?'':'none';
+    if(el.classList.contains('sysItem'))el.style.display=!q||panelSearchMatch(q,[el.textContent])?'':'none';
   });
   document.querySelectorAll('#sysPanel .sysGroup').forEach(g=>{
     const any=[...g.querySelectorAll('.sysItem')].some(x=>x.style.display!=='none');
-    g.style.display=!q||any||g.textContent.includes(q)?'':'none';
+    g.style.display=!q||any||panelSearchMatch(q,[g.querySelector('summary')?g.querySelector('summary').textContent:''])?'':'none';
     if(q&&any)g.open=true;
   });
 }
@@ -4117,6 +4145,49 @@ function sysDelete(kind,id,name){
 function sysToggle(kind,id,on){sysCall({action:'systemCatalogToggle',kind,id,enabled:!!on},
   on?'العنصر اشتغل ✅':'العنصر اتعطل ⏸️')}
 function sysRestore(kind,id){sysCall({action:'systemCatalogRestore',kind,id},'العنصر رجع ✅')}
+function sysCanEditDelete(kind){return !!me&&((kind==='efehat'||kind==='comics')?(me.rank==='malik'||me.rank==='owner'):me.rank==='malik')}
+function sysEditOptions(list,cur){return list.map(x=>{const v=Array.isArray(x)?x[0]:x,l=Array.isArray(x)?x[1]:x;
+  return `<option value="${esc(v)}" ${String(cur)===String(v)?'selected':''}>${esc(l)}</option>`}).join('')}
+function sysEdit(kind,id){
+  const item=((window._sysItems||{})[kind]||[]).find(x=>x.id===id);if(!item)return;
+  const box=$('sysEdit-'+kind+'-'+id);if(!box)return;
+  if(box.innerHTML){box.innerHTML='';return}
+  const tones=[['clap','تصفيق'],['shock','صدمة'],['laugh','ضحكة'],['tabla','طبلة'],['zaghrouta','زغروطة'],['whistle','صفارة'],['drumroll','دقة طبل'],['boing','بونج'],['sad','واه واه'],['yaSalam','يا سلام'],['ehDa','إيه ده'],['khalas','خلاص بقى'],['fanfare','سلام ملكي'],['heartbeat','دقة قلب']];
+  const fields=kind==='efehat'
+    ?`<input id="sysEdit_${kind}_name" value="${esc(item.name||item.text||'')}" placeholder="عبارة الإفيه">
+      <input id="sysEdit_${kind}_icon" value="${esc(item.icon||'🎭')}" placeholder="الأيقونة 🎭">
+      <select id="sysEdit_${kind}_cat">${sysEditOptions(EFEHAT_CATS_CLIENT,item.cat)}</select>
+      <select id="sysEdit_${kind}_tone">${sysEditOptions(tones,item.tone||'laugh')}</select>
+      <input id="sysEdit_${kind}_audioUrl" dir="ltr" value="${esc(item.audioUrl||'')}" placeholder="رابط MP3 مباشر https://.../sound.mp3">
+      <label>استبدل الصوت بملف MP3 من جهازك (اختياري، لحد 512 كيلوبايت)<input type="file" id="sysEdit_${kind}_file" accept="audio/mpeg,.mp3"></label>
+      ${(item.audio||item.audioUrl)?`<label><input type="checkbox" id="sysEdit_${kind}_removeAudio"> شيل الصوت الحالي وخليه إفيه مولّد</label>`:''}`
+    :`<input id="sysEdit_${kind}_name" value="${esc(item.caption||item.name||'')}" placeholder="كلام الكومكس بالمصري">
+      <select id="sysEdit_${kind}_cat">${sysEditOptions(['قصف وردح خفيف','صدمة ودهشة','ضحك وقفشات','ترحيب وسلام','حب ودلع','انسحاب وهروب'],item.cat)}</select>
+      <select id="sysEdit_${kind}_scene">${sysEditOptions([['burst','انفجار قصف'],['shock','صدمة'],['laugh','ضحك'],['wave','ترحيب'],['love','حب'],['run','هروب'],['facepalm','كسوف'],['thumbs','تمام'],['sleep','نوم'],['dance','رقص'],['angry','غضب'],['wink','غمزة']],item.scene)}</select>
+      <select id="sysEdit_${kind}_character">${sysEditOptions([['boy','ولد'],['girl','بنت'],['cat','قطة'],['robot','روبوت'],['penguin','بطريق'],['king','ملك']],item.character)}</select>
+      <select id="sysEdit_${kind}_prop">${sysEditOptions([['tea','شاي'],['phone','موبايل'],['heart','قلب'],['star','نجمة'],['door','باب'],['mic','مايك'],['ball','كورة'],['money','فلوس']],item.prop)}</select>
+      <select id="sysEdit_${kind}_palette">${sysEditOptions([['sunny','أصفر'],['candy','بينك'],['mint','نعناعي'],['sky','سماوي'],['royal','ملكي'],['fire','ناري']],item.palette)}</select>`;
+  box.innerHTML=`<div class="sysEdit"><b>✏️ تعديل ${kind==='efehat'?'الإفيه':'الكومكس'}</b>${fields}
+    <div class="sysBtns"><button class="btn" onclick="sysSaveEdit('${kind}','${esc(id)}')">💾 حفظ التعديل</button>
+    <button onclick="document.getElementById('sysEdit-${kind}-${esc(id)}').innerHTML=''">إلغاء</button></div></div>`;
+  box.scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+function sysSaveEdit(kind,id){
+  const g=f=>{const e=$('sysEdit_'+kind+'_'+f);return e?e.value.trim():''};
+  const item={name:g('name'),caption:g('name'),icon:g('icon'),cat:g('cat'),tone:g('tone'),
+    audioUrl:g('audioUrl'),scene:g('scene'),character:g('character'),prop:g('prop'),palette:g('palette'),
+    removeAudio:!!($('sysEdit_'+kind+'_removeAudio')||{}).checked};
+  if(!item.name){alert(kind==='efehat'?'اكتب عبارة الإفيه الأول':'اكتب كلام الكومكس الأول');return}
+  const send=audio=>sysCall({action:'systemCatalogEdit',kind,id,item:{...item,audio:audio||''}},
+    kind==='efehat'?'اتعدل الإفيه ✅':'اتعدل الكومكس ✅');
+  const fileEl=$('sysEdit_'+kind+'_file'),file=fileEl&&fileEl.files&&fileEl.files[0];
+  if(kind==='efehat'&&file){
+    if(file.size>512*1024){alert('ملف الإفيه أكبر من 512 كيلوبايت، صغّره أو قصّه الأول 🎭');return}
+    const r=new FileReader();r.onload=()=>send(String(r.result||''));
+    r.onerror=()=>alert('ما قدرناش نقرا ملف الـ MP3');r.readAsDataURL(file);return;
+  }
+  send('');
+}
 function sysPrice(kind,id,cur){
   const v=prompt('السعر الجديد بالدهب؟ (0 = مجاني)',cur??0);if(v===null)return;
   sysCall({action:'systemCatalogPrice',kind,id,price:Number(v)||0},'اتحفظ السعر 🪙');
@@ -4153,10 +4224,11 @@ function sysItemHtml(kind,x,priced){
     ${x.cat?'<div class="meta">التصنيف: '+esc(x.cat)+(x.audioUrl?' · 📁 Audio Folder MP3':x.audio?' · 🔊 MP3 مرفوع':'')+(x.caption?' · 🗯️ '+esc(x.caption):'')+'</div>':''}
     ${x.custom?'<div class="meta">عنصر ضفته انت 👑</div>':''}
     <div class="sysBtns">
-      ${priced?`<button onclick="sysPrice('${kind}','${esc(x.id)}',${Number(x.price??x.gold)||0})">🪙 السعر</button>`:''}
-      <button onclick="sysToggle('${kind}','${esc(x.id)}',false)">⏸️ تعطيل</button>
-      <button class="sysDanger" data-name="${esc(x.name||x.id)}" onclick="sysDelete('${kind}','${esc(x.id)}',this.dataset.name)">🗑️ حذف</button>
-    </div></div>`;
+      ${priced&&me&&me.rank==='malik'?`<button onclick="sysPrice('${kind}','${esc(x.id)}',${Number(x.price??x.gold)||0})">🪙 السعر</button>`:''}
+      ${(kind==='efehat'||kind==='comics')&&sysCanEditDelete(kind)?`<button onclick="sysEdit('${kind}','${esc(x.id)}')">✏️ تعديل</button>`:''}
+      ${me&&me.rank==='malik'?`<button onclick="sysToggle('${kind}','${esc(x.id)}',false)">⏸️ تعطيل</button>`:''}
+      ${sysCanEditDelete(kind)?`<button class="sysDanger" data-name="${esc(x.name||x.id)}" onclick="sysDelete('${kind}','${esc(x.id)}',this.dataset.name)">🗑️ حذف</button>`:''}
+    </div><div id="sysEdit-${kind}-${esc(x.id)}"></div></div>`;
 }
 function sysAddForm(kind){
   const tones=[['clap','تصفيق'],['shock','صدمة'],['laugh','ضحكة'],['tabla','طبلة'],['zaghrouta','زغروطة'],['fanfare','سلام ملكي'],['heartbeat','دقة قلب']];
@@ -4200,23 +4272,27 @@ function sysAddForm(kind){
 }
 function systemControlHtml(d){
   const sys=d.system;if(!sys)return '';
+  window._sysItems=sys.catalogs||{};
+  const limited=!!sys.limited||(me&&me.rank==='owner');
   const groups={};
   (sys.features||[]).forEach(f=>{(groups[f.group]=groups[f.group]||[]).push(f)});
-  const cats=[['stickers','😀 الملصقات',false],['gifts','🎁 الهدايا',true],
+  const allCats=[['stickers','😀 الملصقات',false],['gifts','🎁 الهدايا',true],
     ['sounds','🎛️ المؤثرات الصوتية',false],['efehat','🎭 الإفيهات',false],['comics','🗯️ الكومكس المصري',false],['backgrounds','🖼️ خلفيات البروفايل',true],
     ['neon','🌈 ألوان النيون',true],['shop','🛍️ منتجات المتجر',true]];
+  const cats=limited?allCats.filter(x=>x[0]==='efehat'||x[0]==='comics'):allCats;
   const removedHtml=cats.map(([kind,label])=>{
     const rem=(sys.removed&&sys.removed[kind])||[],dis=(sys.disabled&&sys.disabled[kind])||[];
     if(!rem.length&&!dis.length)return '';
+    const deleted=(sys.deletedItems&&sys.deletedItems[kind])||[];
     return `<div class="sysItem"><b>${label}</b>
-      ${rem.map(id=>`<div class="sysBtns"><span dir="ltr">${esc(id)}</span>
-        <button onclick="sysRestore('${kind}','${esc(id)}')">↩️ استرجاع المحذوف</button></div>`).join('')}
-      ${dis.map(id=>`<div class="sysBtns"><span dir="ltr">${esc(id)}</span>
-        <button onclick="sysToggle('${kind}','${esc(id)}',true)">▶️ تشغيل المعطل</button></div>`).join('')}
+      ${rem.map(id=>{const gone=deleted.find(x=>x.id===id);return `<div class="sysBtns"><span>${gone?esc(gone.name||gone.caption||id)+' · ':''}<span dir="ltr">${esc(id)}</span></span>
+        <button onclick="sysRestore('${kind}','${esc(id)}')">↩️ استرجاع المحذوف</button></div>`}).join('')}
+      ${me&&me.rank==='malik'?dis.map(id=>`<div class="sysBtns"><span dir="ltr">${esc(id)}</span>
+        <button onclick="sysToggle('${kind}','${esc(id)}',true)">▶️ تشغيل المعطل</button></div>`).join(''):''}
     </div>`}).join('');
   return `<div class="welcomeAdmin sysPanel" id="sysPanel">
-    <h4>🎛️ أوامر النظام — كل حاجة في لوحة التحكم</h4>
-    <p style="color:#666">شغّل أو اقفل أي ميزة، وضيف أو احذف أو عطّل أي عنصر في الملصقات والهدايا والأصوات والإفيهات والكومكس والخلفيات والنيون والمتجر، وغيّر الأسعار. الحذف بيطلب تأكيد وبيتسجل في سجل الإدارة، وتقدر تسترجع المحذوف من تحت. الغرف والرتب والأسعار والكلمات المحظورة والإعلانات موجودة في أقسام اللوحة تحت.</p>
+    <h4>🎛️ أوامر النظام — ${limited?'تعديل وحذف الإفيهات والكومكس':'كل حاجة في لوحة التحكم'}</h4>
+    <p style="color:#666">${limited?'التعديل والحذف والاسترجاع للإفيهات والكومكس للمالك والأونر 100 بس. ابحث بالكلمة أو التصنيف، ودوس ✏️ تعديل أو 🗑️ حذف، والحذف بيطلب تأكيد وتقدر تسترجعه من تحت.':'شغّل أو اقفل أي ميزة، وضيف أو عدّل أو احذف أو عطّل أي عنصر في الملصقات والهدايا والأصوات والإفيهات والكومكس والخلفيات والنيون والمتجر، وغيّر الأسعار. تعديل وحذف الإفيهات والكومكس للمالك والأونر 100 بس، والحذف بيطلب تأكيد وبيتسجل في سجل الإدارة، وتقدر تسترجع المحذوف من تحت. الغرف والرتب والأسعار والكلمات المحظورة والإعلانات موجودة في أقسام اللوحة تحت.'}</p>
     <input class="sysSearch" type="search" placeholder="🔎 ابحث في أوامر النظام: ميزة، هدية، نيون، صوت.."
       oninput="filterSysPanel(this.value)">
     ${Object.entries(groups).map(([g,items])=>`<details class="sysGroup" open>
@@ -4228,8 +4304,8 @@ function systemControlHtml(d){
       </div>`).join('')}</div></details>`).join('')}
     ${cats.map(([kind,label,priced])=>{
       const items=(sys.catalogs&&sys.catalogs[kind])||[];
-      return `<details class="sysGroup"><summary>${label} (${kind==='stickers'?(sys.catalogs.stickerTotal||items.length)+' ملصق، والمخصص '+items.length:items.length})</summary>
-      ${sysAddForm(kind)}
+      return `<details class="sysGroup" ${(kind==='efehat'||kind==='comics')?'open':''}><summary>${label} (${kind==='stickers'?(sys.catalogs.stickerTotal||items.length)+' ملصق، والمخصص '+items.length:items.length})</summary>
+      ${me&&me.rank==='malik'?sysAddForm(kind):''}
       ${kind==='stickers'?`<div class="sysAdd"><input id="sys_sticker_delete_id" placeholder="معرف ملصق أصلي لحذفه" dir="ltr">
         <button class="btn2 sysDanger" onclick="sysDelete('stickers',document.getElementById('sys_sticker_delete_id').value.trim(),'الملصق')">🗑️ حذف بالمعرف</button>
         <span class="meta">الملصقات الأصلية كتير، احذف أي واحد بمعرفه أو عطّله من نفس الخانة بعد كتابة المعرف.</span></div>`:''}
@@ -4249,7 +4325,7 @@ async function openAdmin(){
     const st=d.settings||{}, site=st.site||{}, maint=st.maintenance||{}, anti=st.antiSpam||{}, feat=st.features||{}, pk=d.perksSettings||st.perks||{}, pkItems=pk.items||{}, stats=d.stats||{};
     const perkNames={vipBadge:'شارة VIP 💎',nameGlow:'توهج الاسم ✨',exclusiveStickers:'ملصقات حصرية 👑',pinMessage:'تثبيت رسائل 📌',noSlowMode:'تجاوز البطء والإزعاج 🚀',songPriority:'أولوية الأغاني 🎵',quizBonus:'بونص مسابقات 🏆',dailyBoost:'مكافأة يومية أكبر 🎁',vipEntrance:'دخول ملكي VIP 👑'};
     $('adminBox').innerHTML=`<h3>👑 ${me.rank==='malik'?'لوحة المالك — كل الصلاحيات في إيدك':'لوحة الإدارة'}</h3>
-      ${me.rank==='malik'?systemControlHtml(d):''}
+      ${(me.rank==='malik'||me.rank==='owner')?systemControlHtml(d):''}
       ${detectionSectionHtml(d)}
       ${me.rank==='malik'?`<div class="welcomeAdmin" style="border-color:#c62828">
         <h4>🛡️ حظر VPN والبروكسي فورا + 🏳️ علم الدولة</h4>
