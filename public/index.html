@@ -947,6 +947,14 @@ body.dark #privateList .row:nth-child(even){background:#242424}
 .scenePulse{animation:heartbeat 1s ease-in-out infinite;transform-origin:50% 55%}
 @keyframes sceneBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 @media(prefers-reduced-motion:reduce){.sceneBob,.sceneSway,.scenePulse{animation:none!important}}
+/* v3.10.30 فيسات متحركة أصلية */
+#stkFaceCats{display:none;gap:5px;overflow-x:auto;padding:0 10px 6px;background:#fff;flex:none;scrollbar-width:none}
+#stkFaceCats.show{display:flex}
+#stkFaceCats button{flex:none;border-radius:999px;background:#fff3e0;color:#5d4037;padding:5px 10px;font-size:12.5px;font-weight:800}
+#stkFaceCats button.on{background:#111;color:#ffd54f}
+.faceAnimImg{width:42px;height:42px;object-fit:contain;display:inline-block;vertical-align:middle}
+.faceAnimMsg{width:min(128px,42vw);max-height:128px;object-fit:contain;display:inline-block;vertical-align:middle}
+body.light .faceAnimImg,body.light .sceneStk{animation:none!important}
 
 .sticker{font-size:calc(var(--stk-size,44px)*.78);line-height:1.15;filter:saturate(1.35) contrast(1.08) drop-shadow(1px 1px 0 #0003);image-rendering:pixelated}
 .msgBanner{font-size:clamp(20px,6vw,28px)}
@@ -1449,11 +1457,12 @@ body.dark .zoomFontPreview,body.neon .zoomFontPreview{background:#2a2205;color:#
   <div class="stkTools">
     <button id="stkRecentBtn" onclick="stkGo('الأخيرة')" title="الأخيرة">🕐</button>
     <button id="stkFavBtn" onclick="stkGo('المفضلة')" title="المفضلة">⭐</button>
-    <input type="text" id="stkSearch" placeholder="🔎 ابحث: كابلز، حب، وجه، تاج، رقص.." oninput="renderStickers()">
+    <input type="text" id="stkSearch" placeholder="🔎 ابحث: فيسات متحركة، ضحك، حب، كسوف، كابلز.." oninput="renderStickers()">
     <span id="stkPreview" title="معاينة الحجم">😀</span>
     <select id="stkSize" onchange="setStkSize(this.value)" title="حجم الإيموجي في الرسالة">
       <option value="38">عادي</option><option value="54">كبير</option><option value="76">عملاق</option></select>
   </div>
+  <div id="stkFaceCats" aria-label="تصنيفات الفيسات المتحركة"></div>
   <div class="grid" id="stickerGrid"></div>
   <div class="stkTools">
     <input type="text" id="gifUrl" placeholder="الصق رابط GIF هنا">
@@ -1819,6 +1828,7 @@ function applyCatalogs(st){
       gifts:GIFT_CATALOG.slice(),sounds:SOUNDBOARD_CLIENT.slice(),efehat:EFEHAT_CLIENT.slice()};
     const sys=st&&st.system; if(!sys)return;
     if(sys.comicsVersion&&!window._comicsVersion)window._comicsVersion=sys.comicsVersion;
+    if(sys.animatedFacesVersion&&!window._animatedFacesVersion)window._animatedFacesVersion=sys.animatedFacesVersion;
     const base=window._baseCatalogs,cat=sys.catalogs||{},rem=sys.removed||{},dis=sys.disabled||{};
     const keep=(kind,x)=>!(rem[kind]||[]).includes(x.id)&&!(dis[kind]||[]).includes(x.id);
     NEON_COLORS=[...base.neon,...(cat.neon||[])].filter(x=>keep('neon',x));
@@ -1835,6 +1845,9 @@ function applyCatalogs(st){
     if(sys.comicsVersion&&window._comicsVersion&&sys.comicsVersion!==window._comicsVersion){
       COMICS_CLIENT=[];COMICS_CATS_CLIENT=[];window._comicsVersion=sys.comicsVersion;
       if($('comicsSheet')&&$('comicsSheet').classList.contains('open'))loadComics(true);}
+    if(sys.animatedFacesVersion&&window._animatedFacesVersion&&sys.animatedFacesVersion!==window._animatedFacesVersion){
+      window._animatedFacesVersion=sys.animatedFacesVersion;
+      if($('stickerSheet')&&$('stickerSheet').classList.contains('open'))renderStickers();}
     try{stkCache={}}catch(e){}
   }catch(e){}
 }
@@ -3356,9 +3369,11 @@ function currentFormat(){
   return {...fmt,size,color:color==='#111111'?'':color};
 }
 /* ملصقات v3.5.1: لوحة زي اسكرينات احمد — تبويبات أيقونات بنفس الترتيب + حب ورقص، رسومات SVG أصلية */
-let stkCatalog=null,stkTab='وجوه';
+let stkCatalog=null,stkTab='وجوه',stkFaceCat='';
+const ANIMATED_FACE_CATS_CLIENT=['ضحك','حب ودلع','صدمة ودهشة','كسوف وخجل','نوم وكسل','احتفال وفرحة'];
 const STK_TABS=[
  {id:'وجوه',label:'وجوه',svg:'<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="19" fill="#ffeb3b" stroke="#f9a825" stroke-width="2"/><circle cx="17" cy="20" r="2.6" fill="#333"/><circle cx="31" cy="20" r="2.6" fill="#333"/><path d="M15 29q9 8 18 0" fill="none" stroke="#333" stroke-width="2.6" stroke-linecap="round"/><circle cx="12" cy="27" r="3.4" fill="#ffab91" opacity=".8"/><circle cx="36" cy="27" r="3.4" fill="#ffab91" opacity=".8"/></svg>'},
+ {id:'فيسات متحركة',label:'فيسات متحركة',svg:'<svg viewBox="0 0 48 48"><circle cx="24" cy="25" r="18" fill="#ffe082" stroke="#f9a825" stroke-width="2"/><path d="M14 12c4-6 16-6 20 0-6-2-14-2-20 0z" fill="#ec407a"/><circle cx="17" cy="23" r="3" fill="#263238"/><circle cx="31" cy="23" r="3" fill="#263238"/><circle cx="18" cy="22" r="1" fill="#fff"/><circle cx="32" cy="22" r="1" fill="#fff"/><path d="M16 31q8 8 16 0q-2 7-8 7t-8-7z" fill="#ad1457"/><circle cx="11" cy="30" r="3.5" fill="#ff8a80" opacity=".85"/><circle cx="37" cy="30" r="3.5" fill="#ff8a80" opacity=".85"/><path d="M39 7c-1-3-7-3-7 1 0 3 4 4 7 7 3-3 7-4 7-7 0-4-6-4-7-1z" fill="#e53935"/></svg>'},
  {id:'عربية',label:'ملصقات عربية ولافتات',svg:'<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" fill="#111"/><path d="M33 15a13 13 0 1 0 0 18" fill="none" stroke="#29b6f6" stroke-width="6" stroke-linecap="round"/></svg>'},
  {id:'احتفال',label:'احتفال ولعب',svg:'<svg viewBox="0 0 48 48"><path d="M17 30l-4 14 8-4 3 6 3-15z" fill="#3949ab"/><path d="M31 30l4 14-8-4-3 6-3-15z" fill="#e53935"/><circle cx="24" cy="19" r="15" fill="#cd7f32" stroke="#8d5524" stroke-width="2.5"/><circle cx="24" cy="19" r="10.5" fill="none" stroke="#f5c98a" stroke-width="2"/><text x="24" y="26" text-anchor="middle" font-size="17" font-weight="900" fill="#fff3e0">3</text></svg>'},
  {id:'تيجان',label:'تيجان',svg:'<svg viewBox="0 0 48 48"><path d="M6 36l3-20 9 8 6-14 6 14 9-8 3 20z" fill="#ffd54f" stroke="#c49000" stroke-width="2" stroke-linejoin="round"/><rect x="6" y="36" width="36" height="6" rx="2" fill="#ffb300" stroke="#c49000" stroke-width="1.6"/><circle cx="24" cy="30" r="3.6" fill="#e53935"/><circle cx="13" cy="32" r="2.6" fill="#26a69a"/><circle cx="35" cy="32" r="2.6" fill="#5e35b1"/><circle cx="9" cy="14" r="3" fill="#4db6ac"/><circle cx="24" cy="8" r="3.2" fill="#4db6ac"/><circle cx="39" cy="14" r="3" fill="#4db6ac"/></svg>'},
@@ -3367,7 +3382,8 @@ const STK_TABS=[
  {id:'كابلز',label:'كابلز',svg:'<svg viewBox="0 0 48 48"><circle cx="17" cy="18" r="8" fill="#ffccbc"/><circle cx="32" cy="18" r="8" fill="#ffe0b2"/><path d="M9 42c1-9 5-13 8-13s7 4 8 13z" fill="#26a69a"/><path d="M24 42c1-9 5-13 8-13s7 4 8 13z" fill="#e91e63"/><path d="M24 13c-2-4-9-3-9 2 0 4 5 6 9 9 4-3 9-5 9-9 0-5-7-6-9-2z" fill="#e53935"/></svg>'},
  {id:'شخصيات',label:'شخصيات وتيجان',svg:'<svg viewBox="0 0 48 48"><path d="M12 18l3-10 6 6 3-9 3 9 6-6 3 10z" fill="#ffd54f" stroke="#c49000" stroke-width="2"/><circle cx="24" cy="31" r="13" fill="#fff3e0" stroke="#8d5524" stroke-width="2"/><circle cx="19" cy="30" r="1.8" fill="#333"/><circle cx="29" cy="30" r="1.8" fill="#333"/><path d="M19 36q5 4 10 0" fill="none" stroke="#333" stroke-width="2" stroke-linecap="round"/></svg>'},
 ];
-function stkGo(t){stkTab=t;renderStickers()}
+function stkGo(t){stkTab=t;if(t!=='فيسات متحركة')stkFaceCat='';renderStickers()}
+function stkFaceGo(c){stkFaceCat=c||'';renderStickers()}
 function openStickers(priv){
   const sh=$('stickerSheet');
   if(sh.classList.contains('open')&&window._stkPrivate===!!priv){toggleSheet('stickerSheet',false);return}
@@ -3413,16 +3429,47 @@ function sceneHtml(content,anim,large){
     <circle cx="25" cy="34" r="2.5" fill="#263238"/><circle cx="39" cy="34" r="2.5" fill="#263238"/>
     <ellipse cx="32" cy="41" rx="4" ry="3" fill="#f48fb1"/><path d="M27 46q5 4 10 0" stroke="#ad1457" stroke-width="2" fill="none" stroke-linecap="round"/>
     <circle cx="20" cy="41" r="3.4" fill="#ff8a80" opacity=".7"/><circle cx="44" cy="41" r="3.4" fill="#ff8a80" opacity=".7"/>${crown(32,12,.95)}${heart(52,48,.55)}`;
+  }else if(kind==='faceanim'){
+    const ci=Math.abs(parseInt(parts[3],10)||0)%6;
+    const faceCols=['#ffe082','#ffd7ba','#c8f7dc','#f8bbd0','#d1c4e9','#b2ebf2'];
+    const fc=faceCols[(v+ci)%faceCols.length];
+    const eyes=ci===0?'<path d="M15 29q5-6 10 0M39 29q5-6 10 0" stroke="#263238" stroke-width="3" fill="none" stroke-linecap="round"/>'
+      :ci===1?heart(21,24,1.05,'#e91e63')+heart(43,24,1.05,'#e91e63')
+      :ci===2?'<circle cx="21" cy="27" r="6" fill="#fff"/><circle cx="43" cy="27" r="6" fill="#fff"/><circle cx="21" cy="28" r="2.6" fill="#263238"/><circle cx="43" cy="28" r="2.6" fill="#263238"/>'
+      :ci===3?'<path d="M15 28q6 4 12 0M37 28q6 4 12 0" stroke="#263238" stroke-width="2.6" fill="none" stroke-linecap="round"/>'
+      :ci===4?'<path d="M14 29q7 5 14 0M36 29q7 5 14 0" stroke="#263238" stroke-width="2.8" fill="none" stroke-linecap="round"/>'
+      :'<circle cx="21" cy="27" r="3.2" fill="#263238"/><circle cx="43" cy="27" r="3.2" fill="#263238"/><circle cx="22" cy="26" r="1" fill="#fff"/><circle cx="44" cy="26" r="1" fill="#fff"/>';
+    const mouth=ci===0?'<path d="M20 39q12 13 24 0q-3 11-12 11t-12-11z" fill="#ad1457"/><path d="M25 47q7 4 14 0" stroke="#ff8a80" stroke-width="3" fill="none" stroke-linecap="round"/>'
+      :ci===1?'<path d="M25 42q7 6 14 0" stroke="#c2185b" stroke-width="3" fill="none" stroke-linecap="round"/>'+heart(32,43,.65,'#e53935')
+      :ci===2?'<ellipse cx="32" cy="45" rx="6" ry="8" fill="#ad1457"/>'
+      :ci===3?'<path d="M26 43q6 4 12 0" stroke="#c2185b" stroke-width="2.6" fill="none" stroke-linecap="round"/>'
+      :ci===4?'<ellipse cx="32" cy="44" rx="7" ry="5" fill="#8e24aa" opacity=".75"/>'
+      :'<path d="M19 39q13 14 26 0q-4 12-13 12t-13-12z" fill="#ad1457"/>';
+    const props=ci===0?'<path d="M8 35c-3 5-2 8 1 8s4-3 2-8zM56 35c3 5 2 8-1 8s-4-3-2-8z" fill="#29b6f6"/>'
+      :ci===1?heart(8,10,.7)+heart(56,12,.6,'#ec407a')+heart(54,50,.55,'#ab47bc')
+      :ci===2?'<text x="50" y="16" font-size="16" font-weight="900" fill="#fb8c00">!</text><text x="5" y="18" font-size="13" fill="#f9a825">★</text>'
+      :ci===3?heart(9,13,.55,'#f48fb1')+heart(55,15,.5,'#ce93d8')
+      :ci===4?'<text x="47" y="17" font-size="15" font-weight="900" fill="#5e35b1">Z</text><text x="55" y="10" font-size="11" font-weight="900" fill="#7e57c2">z</text>'
+      :'<circle cx="9" cy="13" r="3" fill="#e53935"/><circle cx="55" cy="12" r="3" fill="#26a69a"/><rect x="7" y="48" width="7" height="3" rx="1.5" fill="#fb8c00" transform="rotate(25 10 49)"/><rect x="50" y="49" width="7" height="3" rx="1.5" fill="#8e24aa" transform="rotate(-25 53 50)"/><text x="50" y="28" font-size="12" fill="#f9a825">★</text>';
+    const bow=v%3===0?'<path d="M32 8L20 2v12zM32 8l12-6v12z" fill="'+c1+'"/><circle cx="32" cy="8" r="4" fill="'+c2+'"/>'
+      :v%3===1?crown(32,9,.85):'<path d="M18 13q14-12 28 0q-14-5-28 0z" fill="'+hr+'"/>';
+    art=`<circle cx="32" cy="32" r="30" fill="${b}"/>${props}
+      <circle cx="32" cy="34" r="24" fill="${fc}" stroke="#f9a825" stroke-width="1.6"/>
+      ${bow}${eyes}${mouth}
+      <circle cx="15" cy="39" r="5" fill="#ff8a80" opacity=".72"/><circle cx="49" cy="39" r="5" fill="#ff8a80" opacity=".72"/>
+      <ellipse cx="24" cy="18" rx="7" ry="4" fill="#fff" opacity=".35" transform="rotate(-18 24 18)"/>`;
   }else{
     art=`<circle cx="32" cy="32" r="29" fill="${b}"/>${face(32,33,21,['#ffec8b','#ffd7ba','#c8f7dc','#e3d7ff'][v%4],hr,v%3===0,v)}
     ${pose%5===0?crown(32,7,.85):pose%5===1?heart(51,12,.7):pose%5===2?'<text x="48" y="18" font-size="13" fill="#f9a825">★</text>':''}`;
   }
-  const cls=anim||(kind==='love'?'scenePulse':kind==='couple'?'sceneSway':'sceneBob');
+  const cls=anim||(kind==='love'||kind==='faceanim'?'scenePulse':kind==='couple'?'sceneSway':'sceneBob');
   return `<span class="${large?'stickerScene':'sceneStk'} ${cls}" role="img" aria-label="ملصق متحرك"><svg viewBox="0 0 64 64" aria-hidden="true">${art}</svg></span>`;
 }
 function stickerHtml(content){
   const s=String(content||'');
   if(s.startsWith('scene|'))return sceneHtml(s,'',true);
+  if(/^https:\/\//i.test(s)||s.startsWith('/api/animated-faces/'))
+    return `<img class="faceAnimMsg" src="${esc(s)}" alt="فيس متحرك" loading="lazy" referrerpolicy="no-referrer">`;
   if(s.length<=4)return `<span class="sticker">${esc(s)}</span>`;
   let h=0;for(const ch of s)h=(h+ch.codePointAt(0))%4;
   if(s.includes('❤️❤️')||s.includes('🐧'))return `<span class="wideStk">${esc(s)}</span>`;
@@ -3443,18 +3490,23 @@ async function renderStickers(more){
   const rb=$('stkRecentBtn'),fb=$('stkFavBtn');
   if(rb)rb.classList.toggle('on',stkTab==='الأخيرة'); if(fb)fb.classList.toggle('on',stkTab==='المفضلة');
   const q=$('stkSearch').value.trim();
-  const cacheKey=(q?'q:'+q:'tab:'+stkTab);
+  const cacheKey=(q?'q:'+q:'tab:'+stkTab+'|'+stkFaceCat);
   let r=stkCache[cacheKey];
   if(!r||more||stkTab==='الأخيرة'||stkTab==='المفضلة'){
-    r=await api('/api/stickers',{tab:q?'':stkTab,q,limit:stkShown});
+    r=await api('/api/stickers',{tab:q?'':stkTab,subcat:q?'':stkFaceCat,q,limit:stkShown});
     if(stkTab!=='الأخيرة'&&stkTab!=='المفضلة')stkCache[cacheKey]=r;
   }
   stkCatalog.favStickers=r.favStickers;
+  const faceCats=$('stkFaceCats');
+  if(faceCats){const show=stkTab==='فيسات متحركة'&&!q;faceCats.classList.toggle('show',show);
+    if(show){const counts=r.animatedFaceCatCounts||{};
+      faceCats.innerHTML=`<button class="${!stkFaceCat?'on':''}" onclick="stkFaceGo('')">😍 الكل</button>`+
+      ANIMATED_FACE_CATS_CLIENT.map(c=>`<button class="${stkFaceCat===c?'on':''}" onclick="stkFaceGo('${c}')">${c} (${counts[c]||0})</button>`).join('');}}
   $('stickerGrid').innerHTML=r.stickers.slice(0,stkShown).map((st,idx)=>{
     const locked=st.premium&&!r.premium&&!['malik','owner','super','admin','mod'].includes(me.rank);
     const fav=(r.favStickers||[]).includes(st.id);
     const anim=st.cat==='حب'?'stkLove':st.cat==='رقص'?(idx%2?'stkDance2':'stkDance'):'stkA'+(st.anim??idx%4);
-    const inner=st.type==='scene'?sceneHtml(st.content,anim):st.type==='banner'?`<span class="bannerStk bn${idx%4}">${esc(st.content)}</span>`
+    const inner=st.type==='image'?`<img class="faceAnimImg ${anim}" src="${esc(st.content)}" alt="${esc(st.name)}" loading="lazy" referrerpolicy="no-referrer">${locked?'🔒':''}`:st.type==='scene'?sceneHtml(st.content,anim):st.type==='banner'?`<span class="bannerStk bn${idx%4}">${esc(st.content)}</span>`
       :st.type==='wide'?`<span class="wideStk ${anim}" style="display:inline-block">${esc(st.content)}</span>`
       :`<span class="stk ${anim} ${locked?'locked':''}">${esc(st.content)}${locked?'🔒':''}</span>`;
     const spanCls=st.span==='full'?'spanFull':st.span===4?'span4':st.span===3?'span3':'';
@@ -4280,7 +4332,7 @@ function sysDelete(kind,id,name){
 function sysToggle(kind,id,on){sysCall({action:'systemCatalogToggle',kind,id,enabled:!!on},
   on?'العنصر اشتغل ✅':'العنصر اتعطل ⏸️')}
 function sysRestore(kind,id){sysCall({action:'systemCatalogRestore',kind,id},'العنصر رجع ✅')}
-function sysCanEditDelete(kind){return !!me&&((kind==='efehat'||kind==='comics')?(me.rank==='malik'||me.rank==='owner'):me.rank==='malik')}
+function sysCanEditDelete(kind){return !!me&&((kind==='efehat'||kind==='comics'||kind==='animatedFaces')?(me.rank==='malik'||me.rank==='owner'):me.rank==='malik')}
 function sysEditOptions(list,cur){return list.map(x=>{const v=Array.isArray(x)?x[0]:x,l=Array.isArray(x)?x[1]:x;
   return `<option value="${esc(v)}" ${String(cur)===String(v)?'selected':''}>${esc(l)}</option>`}).join('')}
 function sysEdit(kind,id){
@@ -4288,7 +4340,13 @@ function sysEdit(kind,id){
   const box=$('sysEdit-'+kind+'-'+id);if(!box)return;
   if(box.innerHTML){box.innerHTML='';return}
   const tones=[['clap','تصفيق'],['shock','صدمة'],['laugh','ضحكة'],['tabla','طبلة'],['zaghrouta','زغروطة'],['whistle','صفارة'],['drumroll','دقة طبل'],['boing','بونج'],['sad','واه واه'],['yaSalam','يا سلام'],['ehDa','إيه ده'],['khalas','خلاص بقى'],['fanfare','سلام ملكي'],['heartbeat','دقة قلب']];
-  const fields=kind==='efehat'
+  const fields=kind==='animatedFaces'
+    ?`<input id="sysEdit_${kind}_name" value="${esc(item.name||'')}" placeholder="اسم الفيس المتحرك">
+      <select id="sysEdit_${kind}_subcat">${sysEditOptions(ANIMATED_FACE_CATS_CLIENT,item.subcat)}</select>
+      <input id="sysEdit_${kind}_imageUrl" dir="ltr" value="${esc(item.imageUrl||'')}" placeholder="رابط صورة/GIF مباشر https://.../face.gif">
+      <label>استبدل الصورة من الهاتف (اختياري، GIF/PNG/JPG/WebP لحد 512 كيلوبايت)<input type="file" id="sysEdit_${kind}_file" accept="image/gif,image/png,image/jpeg,image/webp"></label>
+      ${(item.image||item.imageUrl)?`<label><input type="checkbox" id="sysEdit_${kind}_removeImage"> شيل الصورة وارجع لفيس مرسوم</label>`:''}`
+    :kind==='efehat'
     ?`<input id="sysEdit_${kind}_name" value="${esc(item.name||item.text||'')}" placeholder="عبارة الإفيه">
       <input id="sysEdit_${kind}_icon" value="${esc(item.icon||'🎭')}" placeholder="الأيقونة 🎭">
       <select id="sysEdit_${kind}_cat">${sysEditOptions(EFEHAT_CATS_CLIENT,item.cat)}</select>
@@ -4302,20 +4360,26 @@ function sysEdit(kind,id){
       <select id="sysEdit_${kind}_character">${sysEditOptions([['boy','ولد'],['girl','بنت'],['cat','قطة'],['robot','روبوت'],['penguin','بطريق'],['king','ملك']],item.character)}</select>
       <select id="sysEdit_${kind}_prop">${sysEditOptions([['tea','شاي'],['phone','موبايل'],['heart','قلب'],['star','نجمة'],['door','باب'],['mic','مايك'],['ball','كورة'],['money','فلوس']],item.prop)}</select>
       <select id="sysEdit_${kind}_palette">${sysEditOptions([['sunny','أصفر'],['candy','بينك'],['mint','نعناعي'],['sky','سماوي'],['royal','ملكي'],['fire','ناري']],item.palette)}</select>`;
-  box.innerHTML=`<div class="sysEdit"><b>✏️ تعديل ${kind==='efehat'?'الإفيه':'الكومكس'}</b>${fields}
+  box.innerHTML=`<div class="sysEdit"><b>✏️ تعديل ${kind==='efehat'?'الإفيه':kind==='animatedFaces'?'الفيس المتحرك':'الكومكس'}</b>${fields}
     <div class="sysBtns"><button class="btn" onclick="sysSaveEdit('${kind}','${esc(id)}')">💾 حفظ التعديل</button>
     <button onclick="document.getElementById('sysEdit-${kind}-${esc(id)}').innerHTML=''">إلغاء</button></div></div>`;
   box.scrollIntoView({block:'nearest',behavior:'smooth'});
 }
 function sysSaveEdit(kind,id){
   const g=f=>{const e=$('sysEdit_'+kind+'_'+f);return e?e.value.trim():''};
-  const item={name:g('name'),caption:g('name'),icon:g('icon'),cat:g('cat'),tone:g('tone'),
-    audioUrl:g('audioUrl'),scene:g('scene'),character:g('character'),prop:g('prop'),palette:g('palette'),
-    removeAudio:!!($('sysEdit_'+kind+'_removeAudio')||{}).checked};
-  if(!item.name){alert(kind==='efehat'?'اكتب عبارة الإفيه الأول':'اكتب كلام الكومكس الأول');return}
-  const send=audio=>sysCall({action:'systemCatalogEdit',kind,id,item:{...item,audio:audio||''}},
-    kind==='efehat'?'اتعدل الإفيه ✅':'اتعدل الكومكس ✅');
+  const item={name:g('name'),caption:g('name'),icon:g('icon'),cat:g('cat'),subcat:g('subcat'),tone:g('tone'),
+    audioUrl:g('audioUrl'),imageUrl:g('imageUrl'),scene:g('scene'),character:g('character'),prop:g('prop'),palette:g('palette'),
+    removeAudio:!!($('sysEdit_'+kind+'_removeAudio')||{}).checked,
+    removeImage:!!($('sysEdit_'+kind+'_removeImage')||{}).checked};
+  if(!item.name){alert(kind==='efehat'?'اكتب عبارة الإفيه الأول':kind==='animatedFaces'?'اكتب اسم الفيس الأول':'اكتب كلام الكومكس الأول');return}
+  const send=(audio,image)=>sysCall({action:'systemCatalogEdit',kind,id,item:{...item,audio:audio||'',image:image||''}},
+    kind==='efehat'?'اتعدل الإفيه ✅':kind==='animatedFaces'?'اتعدل الفيس المتحرك ✅':'اتعدل الكومكس ✅');
   const fileEl=$('sysEdit_'+kind+'_file'),file=fileEl&&fileEl.files&&fileEl.files[0];
+  if(kind==='animatedFaces'&&file){
+    if(file.size>512*1024){alert('الصورة أكبر من 512 كيلوبايت، صغّرها الأول 😍');return}
+    const r=new FileReader();r.onload=()=>send('',String(r.result||''));
+    r.onerror=()=>alert('ما قدرناش نقرا الصورة');r.readAsDataURL(file);return;
+  }
   if(kind==='efehat'&&file){
     if(file.size>512*1024){alert('ملف الإفيه أكبر من 512 كيلوبايت، صغّره أو قصّه الأول 🎭');return}
     const r=new FileReader();r.onload=()=>send(String(r.result||''));
@@ -4328,6 +4392,16 @@ function sysPrice(kind,id,cur){
   sysCall({action:'systemCatalogPrice',kind,id,price:Number(v)||0},'اتحفظ السعر 🪙');
 }
 function sysAdd(kind){
+  if(kind==='animatedFaces'){
+    const fileEl=$('sys_animatedFaces_file'),file=fileEl&&fileEl.files&&fileEl.files[0];
+    if(file){
+      if(file.size>512*1024){alert('الصورة أكبر من 512 كيلوبايت، صغّرها الأول 😍');return}
+      const r=new FileReader();
+      r.onload=()=>sysAddSend(kind,'',String(r.result||''));
+      r.onerror=()=>alert('ما قدرناش نقرا الصورة');
+      r.readAsDataURL(file);return;
+    }
+  }
   if(kind==='efehat'){
     const fileEl=$('sys_efehat_file'),file=fileEl&&fileEl.files&&fileEl.files[0];
     if(file){
@@ -4340,12 +4414,13 @@ function sysAdd(kind){
   }
   sysAddSend(kind,'');
 }
-function sysAddSend(kind,audio){
+function sysAddSend(kind,audio,image){
   const g=id=>{const e=$('sys_'+kind+'_'+id);return e?e.value.trim():''};
   const item={id:g('id'),name:g('name'),icon:g('icon'),content:g('content'),cat:g('cat'),
     tone:g('tone'),color:g('color'),color2:g('color2'),kind:g('kind'),value:g('value'),
-    caption:g('caption')||g('name'),scene:g('scene'),character:g('character'),prop:g('prop'),palette:g('palette'),
+    caption:g('caption')||g('name'),subcat:g('subcat'),scene:g('scene'),character:g('character'),prop:g('prop'),palette:g('palette'),
     price:Number(g('price'))||0,gold:Number(g('price'))||0,audio:audio||'',audioUrl:g('audioUrl'),
+    image:image||'',imageUrl:g('imageUrl'),variant:Number(g('variant'))||0,
     premium:!!($('sys_'+kind+'_premium')||{}).checked,
     animated:!!($('sys_'+kind+'_animated')||{}).checked};
   if(!item.name){alert('اكتب اسم العنصر الأول');return}
@@ -4356,12 +4431,12 @@ function sysItemHtml(kind,x,priced){
   return `<div class="sysItem"><b>${esc(x.icon||x.content||'')}</b> <b>${esc(x.name||x.id)}</b>
     <div class="meta" dir="ltr">${esc(x.id)}</div>
     ${priced?`<div class="meta">السعر: ${esc(price)} دهب</div>`:''}
-    ${x.cat?'<div class="meta">التصنيف: '+esc(x.cat)+(x.audioUrl?' · 📁 Audio Folder MP3':x.audio?' · 🔊 MP3 مرفوع':'')+(x.caption?' · 🗯️ '+esc(x.caption):'')+'</div>':''}
+    ${x.cat?'<div class="meta">التصنيف: '+esc(x.subcat||x.cat)+(x.audioUrl?' · 📁 Audio Folder MP3':x.audio?' · 🔊 MP3 مرفوع':'')+(x.caption?' · 🗯️ '+esc(x.caption):'')+(x.imageUrl?' · 🌐 صورة برابط':x.image?' · 📱 صورة مرفوعة':'')+'</div>':''}
     ${x.external?'<div class="meta">🌐 محفوظ من النت · '+esc(x.source||'')+' · '+esc(x.license||'')+(x.artist?' · '+esc(x.artist):'')+'</div>':''}
     ${x.custom?'<div class="meta">عنصر ضفته انت 👑</div>':''}
     <div class="sysBtns">
       ${priced&&me&&me.rank==='malik'?`<button onclick="sysPrice('${kind}','${esc(x.id)}',${Number(x.price??x.gold)||0})">🪙 السعر</button>`:''}
-      ${(kind==='efehat'||kind==='comics')&&sysCanEditDelete(kind)?`<button onclick="sysEdit('${kind}','${esc(x.id)}')">✏️ تعديل</button>`:''}
+      ${(kind==='efehat'||kind==='comics'||kind==='animatedFaces')&&sysCanEditDelete(kind)?`<button onclick="sysEdit('${kind}','${esc(x.id)}')">✏️ تعديل</button>`:''}
       ${me&&me.rank==='malik'?`<button onclick="sysToggle('${kind}','${esc(x.id)}',false)">⏸️ تعطيل</button>`:''}
       ${sysCanEditDelete(kind)?`<button class="sysDanger" data-name="${esc(x.name||x.id)}" onclick="sysDelete('${kind}','${esc(x.id)}',this.dataset.name)">🗑️ حذف</button>`:''}
     </div><div id="sysEdit-${kind}-${esc(x.id)}"></div></div>`;
@@ -4387,6 +4462,11 @@ function sysAddForm(kind){
       <select id="sys_comics_character">${[['boy','ولد'],['girl','بنت'],['cat','قطة'],['robot','روبوت'],['penguin','بطريق'],['king','ملك']].map(x=>`<option value="${x[0]}">شخصية ${x[1]}</option>`).join('')}</select>
       <select id="sys_comics_prop">${[['tea','شاي'],['phone','موبايل'],['heart','قلب'],['star','نجمة'],['door','باب'],['mic','مايك'],['ball','كورة'],['money','فلوس']].map(x=>`<option value="${x[0]}">معاه ${x[1]}</option>`).join('')}</select>
       <select id="sys_comics_palette">${[['sunny','أصفر'],['candy','بينك'],['mint','نعناعي'],['sky','سماوي'],['royal','ملكي'],['fire','ناري']].map(x=>`<option value="${x[0]}">ألوان ${x[1]}</option>`).join('')}</select>`,
+    animatedFaces:`<select id="sys_animatedFaces_subcat">${ANIMATED_FACE_CATS_CLIENT.map(c=>`<option>${c}</option>`).join('')}</select>
+      <input id="sys_animatedFaces_imageUrl" dir="ltr" placeholder="رابط صورة/GIF مباشر https://.../face.gif">
+      <label style="font-size:12px">أو ارفع صورة/GIF من الهاتف (اختياري، لحد 512 كيلوبايت، ملفات ليك حق استخدامها بس)
+      <input type="file" id="sys_animatedFaces_file" accept="image/gif,image/png,image/jpeg,image/webp"></label>
+      <label><input type="checkbox" id="sys_animatedFaces_premium"> مميز VIP 👑</label>`,
     backgrounds:`<input type="color" id="sys_backgrounds_color" value="#120d00">
       <input type="color" id="sys_backgrounds_color2" value="#ffd54f">
       <input type="number" id="sys_backgrounds_price" placeholder="السعر دهب">`,
@@ -4413,9 +4493,9 @@ function systemControlHtml(d){
   const groups={};
   (sys.features||[]).forEach(f=>{(groups[f.group]=groups[f.group]||[]).push(f)});
   const allCats=[['stickers','😀 الملصقات',false],['gifts','🎁 الهدايا',true],
-    ['sounds','🎛️ المؤثرات الصوتية',false],['efehat','🎭 الإفيهات',false],['comics','🗯️ الكومكس المصري',false],['backgrounds','🖼️ خلفيات البروفايل',true],
+    ['sounds','🎛️ المؤثرات الصوتية',false],['efehat','🎭 الإفيهات',false],['comics','🗯️ الكومكس المصري',false],['animatedFaces','😍 الفيسات المتحركة',false],['backgrounds','🖼️ خلفيات البروفايل',true],
     ['neon','🌈 ألوان النيون',true],['shop','🛍️ منتجات المتجر',true]];
-  const cats=limited?allCats.filter(x=>x[0]==='efehat'||x[0]==='comics'):allCats;
+  const cats=limited?allCats.filter(x=>x[0]==='efehat'||x[0]==='comics'||x[0]==='animatedFaces'):allCats;
   const removedHtml=cats.map(([kind,label])=>{
     const rem=(sys.removed&&sys.removed[kind])||[],dis=(sys.disabled&&sys.disabled[kind])||[];
     if(!rem.length&&!dis.length)return '';
@@ -4428,7 +4508,7 @@ function systemControlHtml(d){
     </div>`}).join('');
   return `<div class="welcomeAdmin sysPanel" id="sysPanel">
     <h4>🎛️ أوامر النظام — ${limited?'تعديل وحذف الإفيهات والكومكس':'كل حاجة في لوحة التحكم'}</h4>
-    <p style="color:#666">${limited?'التعديل والحذف والاسترجاع للإفيهات والكومكس للمالك والأونر 100 بس. ابحث بالكلمة أو التصنيف، ودوس ✏️ تعديل أو 🗑️ حذف، والحذف بيطلب تأكيد وتقدر تسترجعه من تحت.':'شغّل أو اقفل أي ميزة، وضيف أو عدّل أو احذف أو عطّل أي عنصر في الملصقات والهدايا والأصوات والإفيهات والكومكس والخلفيات والنيون والمتجر، وغيّر الأسعار. تعديل وحذف الإفيهات والكومكس للمالك والأونر 100 بس، والحذف بيطلب تأكيد وبيتسجل في سجل الإدارة، وتقدر تسترجع المحذوف من تحت. الغرف والرتب والأسعار والكلمات المحظورة والإعلانات موجودة في أقسام اللوحة تحت.'}</p>
+    <p style="color:#666">${limited?'إضافة وتعديل وحذف واسترجاع الفيسات المتحركة، وتعديل وحذف واسترجاع الإفيهات والكومكس، للمالك والأونر 100 بس. ابحث بالكلمة أو التصنيف، ودوس ✏️ تعديل أو 🗑️ حذف، والحذف بيطلب تأكيد وتقدر تسترجعه من تحت.':'شغّل أو اقفل أي ميزة، وضيف أو عدّل أو احذف أو عطّل أي عنصر في الملصقات والهدايا والأصوات والإفيهات والكومكس والخلفيات والنيون والمتجر، وغيّر الأسعار. إضافة وتعديل وحذف الفيسات المتحركة، وتعديل وحذف الإفيهات والكومكس، للمالك والأونر 100 بس، والحذف بيطلب تأكيد وبيتسجل في سجل الإدارة، وتقدر تسترجع المحذوف من تحت. الغرف والرتب والأسعار والكلمات المحظورة والإعلانات موجودة في أقسام اللوحة تحت.'}</p>
     <input class="sysSearch" type="search" placeholder="🔎 ابحث في أوامر النظام: ميزة، هدية، نيون، صوت.."
       oninput="filterSysPanel(this.value)">
     ${Object.entries(groups).map(([g,items])=>`<details class="sysGroup" open>
@@ -4440,8 +4520,8 @@ function systemControlHtml(d){
       </div>`).join('')}</div></details>`).join('')}
     ${cats.map(([kind,label,priced])=>{
       const items=(sys.catalogs&&sys.catalogs[kind])||[];
-      return `<details class="sysGroup" ${(kind==='efehat'||kind==='comics')?'open':''}><summary>${label} (${kind==='stickers'?(sys.catalogs.stickerTotal||items.length)+' ملصق، والمخصص '+items.length:items.length})</summary>
-      ${me&&me.rank==='malik'?sysAddForm(kind):''}
+      return `<details class="sysGroup" ${(kind==='efehat'||kind==='comics'||kind==='animatedFaces')?'open':''}><summary>${label} (${kind==='stickers'?(sys.catalogs.stickerTotal||items.length)+' ملصق، والمخصص '+items.length:items.length})</summary>
+      ${(me&&me.rank==='malik')||(kind==='animatedFaces'&&me&&me.rank==='owner')?sysAddForm(kind):''}
       ${kind==='stickers'?`<div class="sysAdd"><input id="sys_sticker_delete_id" placeholder="معرف ملصق أصلي لحذفه" dir="ltr">
         <button class="btn2 sysDanger" onclick="sysDelete('stickers',document.getElementById('sys_sticker_delete_id').value.trim(),'الملصق')">🗑️ حذف بالمعرف</button>
         <span class="meta">الملصقات الأصلية كتير، احذف أي واحد بمعرفه أو عطّله من نفس الخانة بعد كتابة المعرف.</span></div>`:''}
