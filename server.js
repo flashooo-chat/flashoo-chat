@@ -1,4 +1,4 @@
-// فلاشوو شات v3.7.0 — مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.7.1 — مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -325,7 +325,7 @@ function modLog(actor, action, detail) {
   db.modLog.push({ id: crypto.randomUUID(), actor: actor.nick, action, detail, ts: Date.now() });
   if (db.modLog.length > 1000) db.modLog = db.modLog.slice(-1000);
 }
-// v3.7.0 مركز تحكم المالك: المالك فوق كل قفل، والأقفال على باقي الأعضاء
+// v3.7.1 مركز تحكم المالك: المالك فوق كل قفل، والأقفال على باقي الأعضاء
 function ownerSettings(){
   db.settings=db.settings||{};
   const st=db.settings;
@@ -349,7 +349,7 @@ function adminStats(){
   const now=Date.now(), day=86400000, byRank={};
   db.users.forEach(u=>byRank[u.rank]=(byRank[u.rank]||0)+1);
   const online=[...clients].filter(c=>c.user);
-  return {version:'v3.7.0',uptimeSec:Math.floor(process.uptime()),
+  return {version:'v3.7.1',uptimeSec:Math.floor(process.uptime()),
     users:db.users.length,byRank,online:online.length,
     onlineGuests:online.filter(c=>c.user.rank==='guest').length,
     rooms:db.rooms.length,messages:(db.messages||[]).length,privates:(db.privates||[]).length,
@@ -396,7 +396,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 app.get('/api/bootstrap', (req, res) => {
   res.json({ ownerExists: db.users.some(u => u.rank === 'malik'), ownerNick: OWNER_NICK,
-    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.7.0',
+    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.7.1',
     ...publicSettings(), welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null, settings:publicSettings(), voiceRooms:voiceList() });
 });
 
@@ -1383,7 +1383,7 @@ app.get('/api/backup', (req, res) => {
   const me = userByToken(req.headers['x-token'] || req.query.token || '');
   if (!me || me.rank !== 'malik') return res.status(403).json({ error: 'النسخة الاحتياطية للمالك بس' });
   res.setHeader('Content-Disposition', 'attachment; filename="flashoo-chat-backup.json"');
-  res.json({ exportedAt: new Date().toISOString(), version: 'v3.7.0', db: {...db, sessions: []} });
+  res.json({ exportedAt: new Date().toISOString(), version: 'v3.7.1', db: {...db, sessions: []} });
 });
 
 app.post('/api/restore',(req,res)=>{
@@ -3087,5 +3087,5 @@ function normalizeDb(){
     for(const k of ['showLastSeen','showFriends','showGifts','acceptWhisper','acceptCalls','acceptFriendReq','notifEnabled']) if(u[k]===undefined)u[k]=true; });
 }
 loadDb().then(() => { normalizeDb();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.7.0 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.7.1 شغال على بورت ' + PORT));
 });
