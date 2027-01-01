@@ -281,9 +281,10 @@ audio.voiceMsg{display:block;margin-top:6px;max-width:280px}
 .plusList button{background:#f5f5f5;border-radius:12px;padding:14px;font-weight:800;text-align:start;font-size:16px}
 #extraBox .welcomeBox{margin:-16px}
 .welcomeBox{background:linear-gradient(165deg,#0a2415,#14532d 60%,#1b6b3a);color:#fff;border-radius:20px;padding:22px 18px;text-align:center;box-shadow:inset 0 0 0 2px #ffd54f55}
-.welcomeBox .wvThumb{position:relative;cursor:pointer;border-radius:14px;overflow:hidden}
-.welcomeBox .wvThumb img{width:100%;display:block}
-.welcomeBox .wvPlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:64px;color:#fff;text-shadow:0 3px 14px #000}
+.wvAuto{position:relative;border-radius:14px;overflow:hidden;background:#000;box-shadow:0 4px 18px #0006}
+.wvAuto iframe.yt{width:100%;max-width:none;margin:0;border-radius:0}
+.wvSound{background:#ffd54f;color:#000;font-weight:900;font-size:16px;border-radius:999px;padding:11px 22px;margin-top:12px;box-shadow:0 3px 12px #0005}
+.wvSound:disabled{opacity:.85}
 .wvBtns{margin-top:16px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .wvBtns .enter{background:#ffd54f;color:#000;font-size:19px;font-weight:900;border-radius:12px;padding:13px 30px}
 .wvBtns .skip{background:#ffffff22;color:#fff;font-size:16px;font-weight:800;border-radius:12px;padding:13px 22px}
@@ -400,9 +401,8 @@ body.dark .tabs button.on{background:#ffd54f;color:#000}
 #welcomeWall .wwHead small{opacity:.9;font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #welcomeWall .wwClose{background:#ffffff22;color:#fff;border-radius:50%;width:32px;height:32px;flex:none}
 #welcomeWall .wwBody{display:flex;gap:12px;align-items:center;margin-top:10px;flex-wrap:wrap}
-#welcomeWall .wwThumb{position:relative;cursor:pointer;border-radius:12px;overflow:hidden;flex:1 1 260px;max-width:460px}
-#welcomeWall .wwThumb img{width:100%;display:block;aspect-ratio:16/9;object-fit:cover}
-#welcomeWall .wwPlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:56px;color:#fff;text-shadow:0 3px 14px #000}
+#welcomeWall .wvAuto{flex:1 1 320px;max-width:560px}
+#welcomeWall .wvSound{margin-top:0}
 #welcomeWall iframe.yt{width:100%;max-width:560px}
 #radioBar{flex-wrap:wrap}
 #radioBar .radioThumb{position:relative;cursor:pointer;border-radius:10px;overflow:hidden;flex:none}
@@ -1248,8 +1248,8 @@ function connect(){
   };
 }
 function handle(m){
-  if(m.type==='welcome'){rooms=m.rooms;curRoom=rooms[0]?.id;renderRooms();renderRoomHead();renderLandingRooms();if(pendingRoom&&rooms.some(r=>r.id===pendingRoom)){const pr=pendingRoom;pendingRoom='';setTimeout(()=>joinRoom(pr),300)}
-    if(m.announcement)showAnnounce(m.announcement); if(m.songs)songs=m.songs; if(m.stories){stories=m.stories;renderStoriesBar()} if(m.welcomeVideo!==undefined){welcomeVideo=m.welcomeVideo;renderWelcomeWall();maybeShowWelcomeVideo()} if(m.voiceRooms)voiceRooms=m.voiceRooms; if(m.settings)applySite(m.settings); if(m.talk)talkState=m.talk,renderTalkBadge(); loadNotifBadge();}
+  if(m.type==='welcome'){if(m.welcomeVideo!==undefined){welcomeVideo=m.welcomeVideo;maybeShowWelcomeVideo()}rooms=m.rooms;curRoom=rooms[0]?.id;renderRooms();renderRoomHead();renderLandingRooms();if(pendingRoom&&rooms.some(r=>r.id===pendingRoom)){const pr=pendingRoom;pendingRoom='';setTimeout(()=>joinRoom(pr),300)}
+    if(m.announcement)showAnnounce(m.announcement); if(m.songs)songs=m.songs; if(m.stories){stories=m.stories;renderStoriesBar()} if(m.welcomeVideo!==undefined)renderWelcomeWall(); if(m.voiceRooms)voiceRooms=m.voiceRooms; if(m.settings)applySite(m.settings); if(m.talk)talkState=m.talk,renderTalkBadge(); loadNotifBadge();}
   if(m.type==='rooms'){rooms=m.rooms;renderRooms();renderRoomHead()}
   if(m.type==='history'&&m.room===curRoom){$('msgs').innerHTML='';m.messages.forEach(addMsg);scrollDown()}
   if(m.type==='msg'&&m.room===curRoom){addMsg(m);scrollDown()}
@@ -2054,7 +2054,7 @@ function profileHeadHtml(u,closeFn,likeHtml){
   </div>
   ${u.profileSong?`<div class="profSong"><b>🎵 أغنية البروفايل</b><div>${esc(u.profileSong.title||'')}</div>
     <div class="profileSongBox">
-      <div class="wwThumb" style="position:relative;cursor:pointer;border-radius:12px;overflow:hidden;max-width:420px;margin:8px auto" data-ytid="${esc(u.profileSong.id)}" onclick="playProfileSong(this)">
+      <div class="profSongThumb" style="position:relative;cursor:pointer;border-radius:12px;overflow:hidden;max-width:420px;margin:8px auto" data-ytid="${esc(u.profileSong.id)}" onclick="playProfileSong(this)">
         <img src="https://i.ytimg.com/vi/${esc(u.profileSong.id)}/hqdefault.jpg" alt="" style="width:100%;display:block;aspect-ratio:16/9;object-fit:cover">
         <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:54px;color:#fff;text-shadow:0 3px 14px #000">▶️</div>
       </div>
@@ -2350,7 +2350,7 @@ async function openAdmin(){
         <input type="text" id="wvUrl" value="${welcomeVideo&&welcomeVideo.id?'https://youtu.be/'+esc(welcomeVideo.id):''}" placeholder="رابط يوتيوب فيديو الترحيب" style="width:100%;margin:8px 0;padding:10px;border:1px solid #ccc;border-radius:8px">
         <input type="text" id="wvText" value="${esc((welcomeVideo&&welcomeVideo.text)||'')}" placeholder="نص الترحيب: أهلا بيكم في فلاشوو شات" style="width:100%;margin-bottom:8px;padding:10px;border:1px solid #ccc;border-radius:8px">
         <label><input type="checkbox" id="wvEnabled" ${welcomeVideo&&welcomeVideo.enabled?'checked':''}> تفعيل فيديو الترحيب</label>
-        <label style="margin-inline-start:14px"><input type="checkbox" id="wvEvery" ${welcomeVideo&&welcomeVideo.everyEntry?'checked':''}> يظهر كل دخول (مش مرة واحدة)</label>
+        <label style="margin-inline-start:14px"><input type="checkbox" id="wvEvery" ${welcomeVideo&&welcomeVideo.everyEntry?'checked':''}> يشتغل كل دخول (مش مرة واحدة)</label>
         <input type="hidden" id="wvTitle" value="${esc((welcomeVideo&&welcomeVideo.title)||'')}">
         <div style="margin:10px 0;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="saveWelcomeVideo()">حفظ فيديو الترحيب 🕌</button>
         <button class="btn2" onclick="previewWelcomeVideo()">👁️ معاينة زي ما العضو هيشوفه</button></div>
@@ -2853,27 +2853,59 @@ function openPlus(){
   </div>`);
 }
 
-/* فيديو الترحيب */
+/* فيديو الترحيب — v3.7.1: يشتغل اتوماتيك اول ما العضو او الزائر يدخل، من غير ما يضغط على صورة او زرار تشغيل.
+   لو العضو لسه ما لمسش الصفحة (دخول تلقائي بجلسة محفوظة) المتصفح بيمنع الصوت، فالفيديو بيشتغل صامت وزر واحد بيفتح الصوت.
+   لو داس دخول الشات او سجل دخوله بنفسه، بيحاول يشتغل بالصوت على طول. */
+let welcomeModalOpen=false, welcomeWallPlayingId='';
+['pointerdown','touchend','click','keydown'].forEach(ev=>
+  document.addEventListener(ev,()=>{window._flashooInteracted=true},{passive:true,capture:true}));
+function userHasInteracted(){
+  return !!(window._flashooInteracted||(navigator.userActivation&&navigator.userActivation.hasBeenActive));
+}
+function welcomeEmbedHtml(id,frameId){
+  const sound=userHasInteracted();
+  const origin=(location.origin&&location.origin!=='null')?'&origin='+encodeURIComponent(location.origin):'';
+  return `<div class="wvAuto"><iframe id="${frameId}" class="yt" title="فيديو الترحيب" onload="this.dataset.loaded=1"
+    src="https://www.youtube-nocookie.com/embed/${esc(id)}?autoplay=1&mute=${sound?0:1}&playsinline=1&rel=0&enablejsapi=1${origin}"
+    allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>
+  <button class="wvSound" id="${frameId}Sound" onclick="unmuteWelcome('${frameId}')">🔊 ${sound?'لو الصوت ما اشتغلش دوس هنا':'الفيديو شغال — دوس هنا للصوت'}</button>`;
+}
+function ytCommand(frame,func,args){
+  try{frame.contentWindow.postMessage(JSON.stringify({event:'command',func,args:args||[]}),
+    'https://www.youtube-nocookie.com')}catch(e){}
+}
+function unmuteWelcome(frameId){
+  window._flashooInteracted=true;
+  const f=$(frameId); if(!f)return;
+  if(!f.dataset.loaded){f.src=f.src.replace('mute=1','mute=0')}
+  else{ytCommand(f,'unMute');ytCommand(f,'setVolume',[100]);ytCommand(f,'playVideo')}
+  const b=$(frameId+'Sound');
+  if(b){b.textContent='🔊 الصوت شغال';b.disabled=true;
+    setTimeout(()=>{if(b&&b.isConnected)b.style.display='none'},1800)}
+}
 function maybeShowWelcomeVideo(){
   const w=welcomeVideo; if(!w||!w.enabled||!w.id)return;
   if(!w.everyEntry&&sessionStorage.getItem('flashoo_welcome_seen'))return;
   sessionStorage.setItem('flashoo_welcome_seen','1');
+  welcomeModalOpen=true;
   extra(`<div class="welcomeBox">
     <div style="font-size:46px">🕌</div>
     <h2 style="margin:6px 0">${esc(w.text||'أهلا بيكم في فلاشوو شات')}</h2>
     ${w.title?`<p style="opacity:.92;margin:0 0 12px">${esc(w.title)}</p>`:''}
-    <div id="welcomePlayer"><div class="wvThumb" onclick="playWelcomeVideo()">
-      <img src="https://i.ytimg.com/vi/${esc(w.id)}/hqdefault.jpg" alt="">
-      <div class="wvPlay">▶️</div></div>
-    <button class="btn" style="background:#fff;color:#14532d;margin-top:14px;font-size:18px;font-weight:900" onclick="playWelcomeVideo()">▶️ شغل فيديو الترحيب بالصوت</button></div>
+    <div id="welcomePlayer">${welcomeEmbedHtml(w.id,'welcomeFrame')}</div>
     <div class="wvBtns">
-      <button class="enter" onclick="extraClose()">دخول الشات 💬</button>
-      <button class="skip" onclick="extraClose()">تخطي ✕</button>
+      <button class="enter" onclick="closeWelcomeVideo()">دخول الشات 💬</button>
+      <button class="skip" onclick="closeWelcomeVideo()">تخطي ✕</button>
     </div></div>`);
 }
-function playWelcomeVideo(){playYtIn($('welcomePlayer'),welcomeVideo.id)}
-/* فيديو الترحيب على حائط العامة */
-let welcomeWallPlayingId='';
+function closeWelcomeVideo(){
+  welcomeModalOpen=false;extraClose();renderWelcomeWall();
+}
+$('extraModal').addEventListener('click',e=>{
+  if(e.target===$('extraModal')&&welcomeModalOpen){welcomeModalOpen=false;setTimeout(renderWelcomeWall,0)}
+});
+function playWelcomeVideo(){unmuteWelcome('welcomeFrame')}
+/* فيديو الترحيب على حائط العامة — بيشتغل اتوماتيك هو كمان، بس مش مع نافذة الدخول في نفس الوقت عشان ما يبقاش صوتين */
 function renderWelcomeWall(){
   const wall=$('welcomeWall'); if(!wall)return;
   const room=rooms.find(r=>r.id===curRoom);
@@ -2881,24 +2913,27 @@ function renderWelcomeWall(){
   if(!room||room.name!=='العامة'||!w||!w.enabled||!w.id||sessionStorage.getItem('flashoo_welcome_wall_hidden')){
     wall.style.display='none';wall.innerHTML='';welcomeWallPlayingId='';return;
   }
-  if(welcomeWallPlayingId===w.id&&wall.querySelector('iframe')){wall.style.display='block';return}
-  wall.style.display='block';
-  wall.innerHTML=`<div class="wwHead"><span>🕌 فيديو الترحيب</span>
+  const head=`<div class="wwHead"><span>🕌 فيديو الترحيب</span>
     <small>${esc(w.text||'أهلا بيكم في فلاشوو شات')}${w.title?' · '+esc(w.title):''}</small>
-    <button class="wwClose" title="إخفاء" onclick="sessionStorage.setItem('flashoo_welcome_wall_hidden','1');renderWelcomeWall()">✕</button></div>
-    <div class="wwBody"><div class="wwThumb" onclick="playWelcomeWall()">
-      <img src="https://i.ytimg.com/vi/${esc(w.id)}/hqdefault.jpg" alt="">
-      <div class="wwPlay">▶️</div></div>
-      <div><button class="btn" style="background:#ffd54f;color:#000;font-weight:900" onclick="playWelcomeWall()">▶️ شغل فيديو الترحيب</button>
-      <div style="opacity:.9;margin-top:6px">قرآن أو دعاء من اختيار المالك 👑 على حائط العامة</div></div>
-    </div><div id="welcomeWallPlayer"></div>`;
+    <button class="wwClose" title="إخفاء" onclick="sessionStorage.setItem('flashoo_welcome_wall_hidden','1');renderWelcomeWall()">✕</button></div>`;
+  if(welcomeModalOpen){
+    wall.style.display='block';welcomeWallPlayingId='';
+    wall.innerHTML=head+'<div style="opacity:.92;margin-top:8px">فيديو الترحيب شغال دلوقتي في نافذة الدخول 👆</div>';
+    return;
+  }
+  if(welcomeWallPlayingId===w.id&&wall.querySelector('iframe')){
+    wall.style.display='block';
+    const sm=wall.querySelector('.wwHead small');
+    if(sm)sm.textContent=(w.text||'أهلا بيكم في فلاشوو شات')+(w.title?' · '+w.title:'');
+    return;
+  }
+  welcomeWallPlayingId=w.id;
+  wall.style.display='block';
+  wall.innerHTML=head+`<div class="wwBody">${welcomeEmbedHtml(w.id,'welcomeWallFrame')}
+      <div style="opacity:.9">قرآن أو دعاء من اختيار المالك 👑 على حائط العامة</div>
+    </div>`;
 }
-function playWelcomeWall(){
-  if(!welcomeVideo||!welcomeVideo.id)return;
-  welcomeWallPlayingId=welcomeVideo.id;
-  const body=document.querySelector('#welcomeWall .wwBody'); if(body)body.style.display='none';
-  playYtIn($('welcomeWallPlayer'),welcomeVideo.id);
-}
+function playWelcomeWall(){unmuteWelcome('welcomeWallFrame')}
 /* قصص */
 function seenStories(){try{return new Set(JSON.parse(localStorage.getItem('flashoo_seen_stories')||'[]'))}catch(e){return new Set()}}
 function markStorySeen(id){const seen=seenStories();seen.add(id);
@@ -3804,12 +3839,12 @@ function previewWelcomeVideo(){
   const url=$('wvUrl').value.trim();const m=url.match(/(?:v=|youtu\.be\/|shorts\/|live\/)([\w-]{6,})/);
   if(!m){alert('حط رابط يوتيوب صح الأول أو ابحث واختار');return}
   welcomeVideo={enabled:true,id:m[1],title:$('wvTitle').value,text:$('wvText').value||'أهلا بيكم في فلاشوو شات',everyEntry:true};
-  sessionStorage.removeItem('flashoo_welcome_seen');closeModal('adminModal');maybeShowWelcomeVideo();
+  sessionStorage.removeItem('flashoo_welcome_seen');closeModal('adminModal');maybeShowWelcomeVideo();renderWelcomeWall();
 }
 async function saveWelcomeVideo(){
   try{const d=await api('/api/admin',{action:'setWelcomeVideo',url:$('wvUrl').value,
     text:$('wvText').value,title:$('wvTitle').value,enabled:$('wvEnabled').checked,everyEntry:$('wvEvery').checked});
-    welcomeVideo=d.welcomeVideo;sessionStorage.removeItem('flashoo_welcome_wall_hidden');renderWelcomeWall();alert('اتحفظ فيديو الترحيب 🕌 هيظهر عند الدخول وعلى حائط العامة');
+    welcomeVideo=d.welcomeVideo;sessionStorage.removeItem('flashoo_welcome_wall_hidden');renderWelcomeWall();alert('اتحفظ فيديو الترحيب 🕌 هيشتغل اتوماتيك عند الدخول وعلى حائط العامة');
   }catch(e){alert(e.message)}
 }
 
