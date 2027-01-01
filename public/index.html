@@ -52,6 +52,7 @@ input,select{font-size:16px}
 .wig{animation:wiggle .6s infinite}.pul{animation:pulse .8s infinite}
 .msgImg{max-width:min(320px,80vw);border-radius:12px;display:block;margin-top:6px}
 .yt{width:min(420px,85vw);aspect-ratio:16/9;border:0;border-radius:12px;display:block;margin-top:6px}
+.ytCard{width:min(420px,85vw);margin-top:6px}.ytCard iframe.yt{width:100%;margin-top:0}
 #mentionBox{display:none;background:#fff;border-top:1px solid #eee;max-height:180px;overflow-y:auto}
 #mentionBox button{display:block;width:100%;text-align:start;padding:10px 14px;border-bottom:1px solid #f0f0f0;font-weight:700}
 .mention{background:#fff59d;border-radius:6px;padding:0 4px;font-weight:800}
@@ -970,6 +971,13 @@ body.dark #stickerSheet,body.dark .stkHead,body.dark .stkTools,body.dark #sticke
   .vpCount{min-width:50px;height:40px;padding:0 7px}.vpBody{min-height:270px;padding:18px 12px 10px}
   .vpBigMic{width:96px;height:96px;font-size:44px}.vpEmptyTitle{font-size:19px}
 }
+/* v3.10.2 إشعارات داخل الشات بدل alert + كشف العضو */
+#toast{position:fixed;left:50%;transform:translate(-50%,20px);bottom:calc(76px + env(safe-area-inset-bottom));z-index:9999;max-width:min(92vw,480px);background:#111;color:#fff;border:2px solid #ffd54f;border-radius:14px;padding:12px 16px;font-weight:800;font-size:15px;text-align:center;box-shadow:0 10px 30px #0008;opacity:0;pointer-events:none;transition:.25s}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+.detectCard{border:2px solid #1565c0;background:#eef6ff;border-radius:14px;padding:12px;margin:10px 14px;text-align:right;overflow-wrap:anywhere}
+body.dark .detectCard{background:#10233a;color:#eee}
+.detectCard .meta{font-size:13px;line-height:1.7}
+.talkPick{max-height:38dvh;overflow-y:auto;display:grid;gap:6px;margin:8px 0}
 </style>
 </head>
 <body>
@@ -1151,7 +1159,7 @@ body.dark #stickerSheet,body.dark .stkHead,body.dark .stkTools,body.dark #sticke
 
 <div class="sheet" id="privateSheet">
   <div class="privHead">
-    <button id="privAvatar" onclick="if(privPartner)memberMenu(privPartner)" title="ملف العضو" aria-label="ملف العضو"><span class="avatar">💬</span></button><b id="privName">الرسائل الخاصة</b>
+    <button id="privAvatar" onclick="if(privPartner)memberMenu(privPartner,privPartnerId)" title="ملف العضو" aria-label="ملف العضو"><span class="avatar">💬</span></button><b id="privName">الرسائل الخاصة</b>
     <span class="phBtns">
       <button id="privFullBtn" onclick="privToggleFull()" title="ملء الشاشة" aria-label="ملء الشاشة">⛶</button>
       <button onclick="privMinimize()" title="تصغير" aria-label="تصغير">—</button>
@@ -1193,6 +1201,7 @@ body.dark #stickerSheet,body.dark .stkHead,body.dark .stkTools,body.dark #sticke
   <div id="storyViewFoot"><div class="reacts" id="storyReacts"></div></div>
 </div>
 <div id="msgCtx" role="menu" aria-label="قائمة الرسالة"></div>
+<div id="toast" role="status" aria-live="polite"></div>
 
 <div class="modal" id="memberModal"><div class="box" id="memberBox"></div></div>
 <div class="modal" id="adminModal"><div class="box" id="adminBox"></div></div>
@@ -1208,6 +1217,13 @@ body.dark #stickerSheet,body.dark .stkHead,body.dark .stkTools,body.dark #sticke
 <div id="giftFx"><div><div class="big" id="giftFxIcon">🎁</div><h2 id="giftFxText"></h2></div></div>
 
 <script>
+let _toastTimer=null;
+function showToast(text,ms){const t=document.getElementById('toast');if(!t)return;
+  t.textContent=text;t.classList.add('show');clearTimeout(_toastTimer);
+  _toastTimer=setTimeout(()=>t.classList.remove('show'),ms||4200)}
+function canDetectClient(){if(!me)return false;if(me.rank==='malik')return true;
+  if(me.detectionAccess!==undefined)return !!me.detectionAccess;
+  return ['owner','super','admin'].includes(me.rank)}
 let token='', me=null, ws=null, rooms=[], curRoom='', members=[], target=null, privCount=0;
 let quoteCtx=null; const msgStore=new Map();
 let hiddenMsgs=new Set(); try{hiddenMsgs=new Set(JSON.parse(localStorage.getItem('flashoo_hidden_msgs')||'[]'))}catch(e){}
@@ -1329,8 +1345,10 @@ async function boot(){
       token='';LS.del('flashoo_token');
       // جلسة زائر انتهت (إعادة تشغيل السيرفر): ارجع بنفس الاسم تلقائيا
       const gn=LS.get('flashoo_guest_nick');
-      if(gn && LS.get('flashoo_kind')==='guest'){
-        try{enter(await api('/api/guest',{nick:gn,age:Number(LS.get('flashoo_guest_age')||25),gender:LS.get('flashoo_guest_gender')||'male'}));return}catch(e2){$('loginErr').textContent=e2.message}
+      const gAge=Number(LS.get('flashoo_guest_age')),gGender=LS.get('flashoo_guest_gender');
+      if(gn && LS.get('flashoo_kind')==='guest' && gAge>=18 && gAge<=99 && ['male','female'].includes(gGender)){
+        // رجوع الزائر بنفس عمره ونوعه المحفوظين بس — ما نخترعش 25 ذكر لحد
+        try{enter(await api('/api/guest',{nick:gn,age:gAge,gender:gGender}));return}catch(e2){$('loginErr').textContent=e2.message}
       }
     }
   }
@@ -1339,10 +1357,10 @@ boot().catch(e=>$('loginErr').textContent=e.message);
 
 async function claimOwner(){try{
   const d=await api('/api/claim-owner',{nick:$('claimNick').value,password:$('claimPass').value});
-  enter(d);
+  enter(d,true);
 }catch(e){$('loginErr').textContent=e.message}}
-async function doLogin(){try{enter(await api('/api/login',{nick:$('nick').value,password:$('pass').value}))}catch(e){$('loginErr').textContent=e.message}}
-async function doRegister(){try{enter(await api('/api/register',{nick:$('nick').value,password:$('pass').value}))}catch(e){$('loginErr').textContent=e.message}}
+async function doLogin(){try{enter(await api('/api/login',{nick:$('nick').value,password:$('pass').value}),true)}catch(e){$('loginErr').textContent=e.message}}
+async function doRegister(){try{enter(await api('/api/register',{nick:$('nick').value,password:$('pass').value}),true)}catch(e){$('loginErr').textContent=e.message}}
 async function doGuest(){
   const nick=$('guestNick').value.trim(), age=Number($('guestAge').value);
   const g=document.querySelector('input[name=guestGender]:checked');
@@ -1350,7 +1368,7 @@ async function doGuest(){
   if(!(age>=18&&age<=99)){$('loginErr').textContent='اختار عمرك من 18 إلى 99، الموقع للبالغين 18+ فقط';return}
   if(!g){$('loginErr').textContent='اختار النوع ذكر أو أنثى';return}
   LS.set('flashoo_guest_age',age); LS.set('flashoo_guest_gender',g.value);
-  try{enter(await api('/api/guest',{nick,age,gender:g.value}))}catch(e){$('loginErr').textContent=e.message}
+  try{enter(await api('/api/guest',{nick,age,gender:g.value}),true)}catch(e){$('loginErr').textContent=e.message}
 }
 async function logout(){
   try{await api('/api/logout',{})}catch(e){}
@@ -1358,8 +1376,12 @@ async function logout(){
   location.reload();
 }
 
-function enter(d){
+function enter(d,freshLogin){
   token=d.token; me=d.user;
+  window._freshLogin=!!freshLogin;
+  if(freshLogin){try{Object.keys(localStorage).filter(k=>k.startsWith('flashoo_welcome_seen_'))
+    .forEach(k=>localStorage.removeItem(k))}catch(e){}
+    try{sessionStorage.removeItem('flashoo_welcome_seen')}catch(e){}}
   LS.set('flashoo_token',token);
   LS.set('flashoo_kind',me.rank==='guest'?'guest':'member');
   LS.set('flashoo_nick',me.nick);
@@ -1469,7 +1491,7 @@ function handle(m){
     clearTimeout(window._tt);window._tt=setTimeout(()=>$('typing').textContent='',1800)}
   if(m.type==='announcement')showAnnounce(m.text);
   if(m.type==='me'){me=m.user;updateMe()}
-  if(m.type==='error')alert(m.text);
+  if(m.type==='error')showToast(m.text);
   if(m.type==='kicked'){window._leaving=true;LS.del('flashoo_token');LS.del('flashoo_kind');alert(m.reason);location.reload()}
   if(m.type==='voiceRooms'){voiceRooms=m.rooms||[];renderVoiceRoomsList()}
   if(m.type==='voiceState')handleVoiceState(m.room);
@@ -1598,8 +1620,8 @@ async function renderFriendsTab(){
   const list=friendsCache.filter(f=>!q||f.nick.includes(q))
     .sort((a,b)=>(b.online?1:0)-(a.online?1:0));
   box.innerHTML=list.map(f=>`
-    <div class="memberRow" data-nick="${esc(f.nick)}">
-      <button style="display:contents" onclick="memberMenu(this.parentNode.dataset.nick)">${avatarHtml(f)}
+    <div class="memberRow" data-nick="${esc(f.nick)}" data-id="${esc(f.id||'')}">
+      <button style="display:contents" onclick="memberMenu(this.parentNode.dataset.nick,this.parentNode.dataset.id)">${avatarHtml(f)}
       <span class="mrBody"><b>${esc(f.nick)}</b>
       <small>${f.status==='pending'?(f.incoming?'⏳ طلب صداقة جايلك':'⏳ طلب مرسل'):(f.online?'🟢 متصل دلوقتي':'⚪ غير متصل')} · ${esc(f.rankDisplay||'')}</small></span></button>
       <span class="${f.online?'onDot':'offDot'}"></span>
@@ -1615,7 +1637,7 @@ function renderMembers(){
   if(q)list=list.filter(u=>u.nick.includes(q));
   const cc=$('connectedCount');if(cc)cc.textContent=members.length+1;
   $('membersList').innerHTML=list.map(u=>`
-    <button class="memberRow" data-nick="${esc(u.nick)}" onclick="memberMenu(this.dataset.nick)">
+    <button class="memberRow" data-nick="${esc(u.nick)}" data-id="${esc(u.id||'')}" onclick="memberMenu(this.dataset.nick,this.dataset.id)">
       ${avatarHtml(u)}
       <span class="mrBody"><b class="${nickClass(u)}" style="${nickStyleAttr(u)}">${decoratedNick(u)}</b>
       <small>${u.dailyTitle?esc(u.dailyTitle)+' · ':''}${esc(u.statusText||u.rankDisplay||u.rankLabel||'')}</small></span>
@@ -1623,10 +1645,10 @@ function renderMembers(){
     </button>`).join('')||'<p style="padding:16px;color:#888">مافيش حد هنا</p>';
   renderRooms();
 }
-function memberMenu(nick){
-  if(nick===me.nick){openAccount();return}
-  if(nick.includes('ميلو')){alert('ميلو 🤖 بوت الشات، ناديها في الغرفة وهترد عليك، واكتب مسابقة عشان تلعب');return}
-  const u=members.find(x=>x.nick===nick)||{nick};
+function memberMenu(nick,id){
+  if((id&&me&&id===me.id)||(!id&&nick===me.nick)){openAccount();return}
+  if(nick.includes('ميلو')){showToast('ميلو 🤖 بوت الشات، ناديها في الغرفة وهترد عليك، واكتب مسابقة عشان تلعب');return}
+  const u=members.find(x=>id&&x.id===id)||members.find(x=>x.nick===nick)||{nick,id:id||''};
   const POWER={malik:1000,owner:100,super:99,admin:90,mod:80,pro:65,vip:50,member:10,guest:1};
   const canMod=me&&(POWER[me.rank]||0)>=80&&(POWER[u.rank||'member']||10)<(POWER[me.rank]||0)&&u.rank!=='malik';
   const modHtml=canMod?`<div style="border:2px solid #c62828;border-radius:12px;padding:10px;display:grid;gap:8px">
@@ -1659,12 +1681,13 @@ function memberMenu(nick){
       <div class="syFlag">${esc(u.flag||'🌐')}</div></div>
     </div>
     <div class="syRows">
-      <button class="syRow" onclick="openProfileView('${esc(nick)}')"><span class="ic">👤</span>عرض الملف الشخصي</button>
-      <button class="syRow" onclick="setTarget('private','${esc(nick)}')"><span class="ic">💬</span>رسالة</button>
+      <button class="syRow" data-nick="${esc(nick)}" data-id="${esc(u.id||'')}" onclick="openProfileView(this.dataset.nick,'about','',this.dataset.id)"><span class="ic">👤</span>عرض الملف الشخصي</button>
+      <button class="syRow" data-nick="${esc(nick)}" data-id="${esc(u.id||'')}" onclick="setTarget('private',this.dataset.nick,this.dataset.id)"><span class="ic">💬</span>رسالة</button>
+      ${canDetectClient()?`<button class="syRow" data-nick="${esc(nick)}" data-id="${esc(u.id||'')}" onclick="openDetectionOne(this.dataset.nick,this.dataset.id)" style="background:#e3f2fd;font-weight:900"><span class="ic">🔎</span>كشف العضوية</button>`:''}
       <button class="syRow" onclick="startCall('${esc(nick)}',false)"><span class="ic">📞</span>مكالمة</button>
       <button class="syRow" onclick="document.getElementById('syCmds').scrollIntoView({behavior:'smooth'})"><span class="ic">✔️</span>الأوامر</button>
-      <button class="syRow" onclick="setTarget('whisper','${esc(nick)}')"><span class="ic">↩️</span>همس</button>
-      <button class="syRow" onclick="friendAct('block','${esc(nick)}')"><span class="ic">🚫</span>طلب تجاهل إجباري</button>
+      <button class="syRow" data-nick="${esc(nick)}" data-id="${esc(u.id||'')}" onclick="setTarget('whisper',this.dataset.nick,this.dataset.id)"><span class="ic">↩️</span>همس</button>
+      <button class="syRow" data-nick="${esc(nick)}" data-id="${esc(u.id||'')}" onclick="friendAct('block',this.dataset.nick,this.dataset.id)"><span class="ic">🚫</span>طلب تجاهل إجباري</button>
       ${u.rank!=='guest'&&me.rank!=='guest'?`<button class="syRow" data-nick="${esc(nick)}" onclick="openSarahaSend(this.dataset.nick)"><span class="ic">💌</span>رسالة صراحة من غير اسم</button>`:''}
     </div>
     <div class="syExtra" id="syCmds">
@@ -1682,18 +1705,52 @@ function memberMenu(nick){
     ${modHtml?`<div style="margin:12px 14px 0">${modHtml}</div>`:''}`;
   $('memberModal').classList.add('open');
 }
-async function modAct(action,nick,value){
+async function modAct(action,nick,value,id){
   if(value===null||value==='')return;
-  const u=members.find(x=>x.nick===nick);
-  try{await api('/api/admin',{action,targetId:u?u.id:undefined,targetNick:nick,value});
-    alert('تم ✅');closeModal('memberModal');
-  }catch(e){alert(e.message)}
+  const u=members.find(x=>id&&x.id===id)||members.find(x=>x.nick===nick);
+  try{await api('/api/admin',{action,targetId:(u&&u.id)||id||undefined,targetNick:nick,value});
+    showToast('تم ✅');closeModal('memberModal');
+  }catch(e){showToast(e.message)}
 }
-async function friendAct(action,nick){
-  try{await api('/api/friends',{action,targetNick:nick});
-    alert(action==='request'?'اتبعت طلب الصداقة 🤝':action==='block'?'اتحظر، رسايله مش هتظهرلك':'تم ✅');
+async function friendAct(action,nick,id){
+  const u=members.find(x=>id&&x.id===id)||members.find(x=>x.nick===nick);
+  try{await api('/api/friends',{action,targetNick:nick,targetId:(u&&u.id)||id||undefined});
+    showToast(action==='request'?'اتبعت طلب الصداقة 🤝':action==='block'?'اتحظر، رسايله مش هتظهرلك':'تم ✅');
     closeModal('memberModal');
-  }catch(e){alert(e.message)}
+  }catch(e){showToast(e.message)}
+}
+async function openDetectionOne(nick,id){
+  closeModal('memberModal');
+  const u=members.find(x=>id&&x.id===id)||members.find(x=>x.nick===nick)||{};
+  extra(`<h3>🔎 كشف عضوية ${esc(nick)}</h3><p style="color:#666">بنحمل سجل الكشف..</p>
+    <button class="btn2" onclick="extraClose()">قفل</button>`);
+  try{
+    const d=await api('/api/admin',{action:'detectionOne',targetId:u.id||id||undefined,targetNick:nick});
+    const r=d.row||{},person=d.person||{};
+    extra(`<h3>🔎 كشف عضوية ${esc(r.nick||nick)}</h3>
+    <div class="detectCard">
+      <b>${r.online?'🟢 متصل دلوقتي':'⚪ غير متصل'} · ${esc(r.rankDisplay||r.rank||'')} · ${r.kind==='guest'?'زائر':'عضو مسجل'}</b>
+      ${r.banned?' · 🚫 محظور':''}${r.accountDeleted?' · عضوية محذوفة':''}${r.seeded?' · سجل من قبل التحديث':''}
+      <div class="meta">الأسماء اللي دخل بيها: ${(r.names||[]).map(n=>esc(n.nick)+' ('+(n.count||0)+' دخول)').join(' · ')||'غير متاح'}</div>
+      ${r.linkedNames&&r.linkedNames.length?`<div class="meta">أسماء مرتبطة بنفس الجهاز والشبكة تقريبا: ${r.linkedNames.map(esc).join(' · ')}</div>`:''}
+      <div class="meta">أول ظهور: ${detectDate(r.firstSeen)} · آخر دخول: ${detectDate(r.lastEntry||r.lastSeen)} · آخر خروج: ${detectDate(r.lastLogout)} · مرات الدخول: ${r.entries||0}</div>
+      ${(r.devices||[]).map(dev=>`<div style="margin-top:6px;padding:8px;background:#fff8;border-radius:8px">
+        📱 <b>${esc(dev.device||'غير معروف')}</b> · متصفح ${esc(dev.browser||'غير معروف')} · نظام ${esc(dev.os||'غير معروف')}<br>
+        🌐 الآي بي: <b dir="ltr">${esc(dev.ip||'غير متاح')}</b> · الدولة: <b>${esc(dev.flag||'')} ${esc(dev.countryName||'غير متاح')}</b>
+        <span class="meta">(المصدر: ${esc(dev.countrySource||'غير متاح')})</span><br>
+        🕐 المنطقة الزمنية: ${esc(dev.timezone||'غير متاح')} · اللغة: ${esc(dev.language||'غير متاح')}
+      </div>`).join('')||'<div class="meta">الجهاز: غير متاح</div>'}
+      <p class="meta">${esc(d.note||'')}</p>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 14px 0">
+      <button class="btn" data-nick="${esc(person.nick||nick)}" data-id="${esc(person.id||id||'')}" onclick="extraClose();setTarget('private',this.dataset.nick,this.dataset.id)">✉️ خاص</button>
+      <button class="btn2" data-nick="${esc(person.nick||nick)}" data-id="${esc(person.id||id||'')}" onclick="openProfileView(this.dataset.nick,'about','',this.dataset.id)">👤 الملف الشخصي</button>
+      <button class="btn2" onclick="extraClose()">قفل</button>
+    </div>`);
+  }catch(e){
+    extra(`<h3>🔎 كشف عضوية ${esc(nick)}</h3><p style="color:#c62828">${esc(e.message)}</p>
+      <button class="btn2" onclick="extraClose()">قفل</button>`);
+  }
 }
 async function reportMember(nick,msgId){
   const reason=prompt('سبب الإبلاغ عن '+nick+'؟');if(reason===null)return;
@@ -1855,9 +1912,9 @@ function giftMenu(nick){
 }
 function sendGift(gift,to){ws.send(JSON.stringify({type:'gift',gift,to}));closeModal('memberModal')}
 function openGifts(){openPeople('members');alert('اختار عضو من المتصلين واضغط عليه وبعدين إرسال هدية دهب')}
-function setTarget(kind,nick){
-  if(kind==='private'){closeModal('memberModal');toggleDrawer('membersDrawer',false);requestTalk(nick);return}
-  target={kind,nick};closeModal('memberModal');toggleDrawer('membersDrawer',false);
+function setTarget(kind,nick,id){
+  if(kind==='private'){closeModal('memberModal');toggleDrawer('membersDrawer',false);requestTalk(nick,id);return}
+  target={kind,nick,id:id||''};closeModal('memberModal');toggleDrawer('membersDrawer',false);
   const b=$('targetBar');b.style.display='block';
   b.innerHTML=(kind==='whisper'?'🤫 همس إلى ':'✉️ خاص إلى ')+esc(nick)+
     ' <button onclick="clearTarget()">إلغاء ✕</button>';
@@ -1872,6 +1929,12 @@ function ytIdOf(v){const t=String(v||'').trim();
 function ytEmbed(text){
   const id=ytIdOf(text);
   return id?`<iframe class="yt" src="https://www.youtube-nocookie.com/embed/${id}?rel=0&playsinline=1" allow="autoplay; encrypted-media" allowfullscreen loading="lazy"></iframe>`:'';
+}
+function ytPlayerHtml(yt){
+  const id=yt&&/^[\w-]{6,20}$/.test(yt.id||'')?yt.id:'';
+  if(!id)return '';
+  // v3.10.3: بس المشغل نفسه، من غير رابط خام ولا عنوان طويل
+  return `<div class="ytCard"><iframe class="yt" src="https://www.youtube-nocookie.com/embed/${esc(id)}?autoplay=1&rel=0&playsinline=1" title="فيديو يوتيوب" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>`;
 }
 function playYtIn(el,id){
   el.innerHTML=`<iframe class="yt" style="width:100%" src="https://www.youtube-nocookie.com/embed/${esc(id)}?autoplay=1&rel=0&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
@@ -1902,11 +1965,11 @@ function msgHtml(m){
   const isBanner=m.sticker&&String(m.sticker).length>4;
   const body=(m.quote?`<div class="quoteBox"><b>${esc(m.quote.nick)}</b> : ${esc(m.quote.text)}</div>`:'')+(m.deleted?'<i style="color:#999">تم حذف الرسالة</i>'
     :`${m.prefix?esc(m.prefix):''}${m.sticker?stickerHtml(m.sticker):''}
-      <span style="${fmtStyle}">${richText(m.text||'')}</span>
+      <span style="${fmtStyle}">${richText(m.text||'')}</span>${m.yt?ytPlayerHtml(m.yt):''}
       ${m.image?`<img class="msgImg" src="${m.image}">`:''}
       ${m.audio?`<audio class="voiceMsg" controls src="${m.audio}"></audio>`:''}
       ${m.edited?' <small class="meta">(تم التعديل)</small>':''}`);
-  return `<div class="row ${m.cls||''}" data-mid="${m.id||''}"><button class="avatarBtn" title="الملف والقائمة" data-nick="${esc(f.nick||'')}" onclick="memberMenu(this.dataset.nick)">${avatarHtml(f)}</button>
+  return `<div class="row ${m.cls||''}" data-mid="${m.id||''}"><button class="avatarBtn" title="الملف والقائمة" data-nick="${esc(f.nick||'')}" data-id="${esc(f.id||'')}" onclick="memberMenu(this.dataset.nick,this.dataset.id)">${avatarHtml(f)}</button>
     <div class="body"><span class="medal">${esc(f.badge||'🎖️')}</span> <span class="nick ${nickClass(f)}" title="اضغط للمنشن" data-nick="${esc(f.nick||'')}" onclick="mentionNick(this.dataset.nick)" style="${nickStyleAttr(f)}">${decoratedNick(f)}</span>${f.vip?' <span class="vipBadge" title="عضو VIP">💎VIP</span>':''}${f.dailyTitle?' <span class="dailyTitle">'+esc(f.dailyTitle)+'</span>':''}<span class="colon">:</span> ${body}${reactChipsHtml(m)}</div>
     ${tools}<button class="msgMenu" title="القائمة" data-mid="${m.id||''}" onclick="msgOptions(event,this.dataset.mid,'room')">···</button></div>`;
 }
@@ -1934,45 +1997,46 @@ function addSys(t){
   const d=document.createElement('div');d.className='sys';
   const m=String(t).match(/^(.+?) : has joined the room \[ (.+) \]$/);
   if(m){const u=members.find(x=>x.nick===m[1])||{nick:m[1]};
-    d.innerHTML=`<button class="avatarBtn" data-nick="${esc(m[1])}" onclick="memberMenu(this.dataset.nick)">${avatarHtml(u)}</button>
+    d.innerHTML=`<button class="avatarBtn" data-nick="${esc(m[1])}" data-id="${esc(u.id||'')}" onclick="memberMenu(this.dataset.nick,this.dataset.id)">${avatarHtml(u)}</button>
     <span style="flex:1"><b>${esc(m[1])}</b> : has joined the room [ ${esc(m[2])} ]</span>
-    <button class="msgMenu" data-nick="${esc(m[1])}" onclick="memberMenu(this.dataset.nick)">···</button>`;
+    <button class="msgMenu" data-nick="${esc(m[1])}" data-id="${esc(u.id||'')}" onclick="memberMenu(this.dataset.nick,this.dataset.id)">···</button>`;
   }else d.textContent=t;
   $('msgs').appendChild(d);
 }
 function addGift(m){const d=document.createElement('div');d.className='row giftRow';
   d.innerHTML=`<span class="sticker">${esc(m.icon)}</span> ${esc(m.from.nick)} أهدى ${esc(m.to)} ${esc(m.name)} بـ ${m.price} دهب`;
   $('msgs').appendChild(d)}
-let privPartner='';
-function setPrivHead(nick){privPartner=nick;const u=members.find(x=>x.nick===nick);$('privName').innerHTML=u?nickHtml(u):esc(nick);$('privAvatar').innerHTML=avatarHtml(u||{nick})}
-function privCall(){if(privPartner)startCall(privPartner,false);else alert('اختار عضو الأول من المتصلين')}
+let privPartner='',privPartnerId='';
+function setPrivHead(nick,id){privPartner=nick;const u=members.find(x=>id&&x.id===id)||members.find(x=>x.nick===nick);privPartnerId=(u&&u.id)||id||'';$('privName').innerHTML=u?nickHtml(u):esc(nick);$('privAvatar').innerHTML=avatarHtml(u||{nick})}
+function privCall(){if(privPartner)startCall(privPartner,false);else showToast('اختار عضو أو زائر من المتصلين الأول 💬')}
 function addPrivate(m,history){
   if(m.id){msgStore.set(m.id,{...m,scope:'private'});if(hiddenMsgs.has(m.id))return}
   const partner=m.from.nick===me.nick?m.to:m.from.nick;
-  if(!history||!privPartner)setPrivHead(partner);
+  const partnerId=m.fromId===me.id?(m.toId||''):((m.from&&m.from.id)||m.fromId||'');
+  if(!history||!privPartner)setPrivHead(partner,partnerId);
   const list=$('privateList');
   const empty=list.querySelector('.privEmpty');if(empty)empty.remove();
   if(m.id&&list.querySelector(`[data-mid="${m.id}"]`))return;
   const f=m.from||{};
   const d=document.createElement('div');d.className='row';d.dataset.mid=m.id||'';
-  d.innerHTML=`<button class="avatarBtn" data-nick="${esc(f.nick||'')}" onclick="memberMenu(this.dataset.nick)">${avatarHtml(f)}</button>
-    <div class="body"><span class="medal">${esc(f.badge||'🎖️')}</span> <span class="nick ${nickClass(f)}" data-nick="${esc(f.nick||'')}" onclick="mentionNick(this.dataset.nick)" style="${nickStyleAttr(f)}">${decoratedNick(f)}</span><span class="colon">:</span> ${m.quote?`<div class="quoteBox"><b>${esc(m.quote.nick)}</b> : ${esc(m.quote.text)}</div>`:''}${m.sticker?stickerHtml(m.sticker):''}${richText(m.text||'')}${m.audio?`<audio class="voiceMsg" controls src="${m.audio}"></audio>`:''}</div>
+  d.innerHTML=`<button class="avatarBtn" data-nick="${esc(f.nick||'')}" data-id="${esc(f.id||'')}" onclick="memberMenu(this.dataset.nick,this.dataset.id)">${avatarHtml(f)}</button>
+    <div class="body"><span class="medal">${esc(f.badge||'🎖️')}</span> <span class="nick ${nickClass(f)}" data-nick="${esc(f.nick||'')}" onclick="mentionNick(this.dataset.nick)" style="${nickStyleAttr(f)}">${decoratedNick(f)}</span><span class="colon">:</span> ${m.quote?`<div class="quoteBox"><b>${esc(m.quote.nick)}</b> : ${esc(m.quote.text)}</div>`:''}${m.sticker?stickerHtml(m.sticker):''}${richText(m.text||'')}${m.yt?ytPlayerHtml(m.yt):''}${m.audio?`<audio class="voiceMsg" controls src="${m.audio}"></audio>`:''}</div>
     <button class="msgMenu" title="القائمة" data-mid="${m.id||''}" onclick="msgOptions(event,this.dataset.mid,'private')">···</button>`;
   list.appendChild(d);
   list.scrollTop=list.scrollHeight;
 }
 function sendPrivate(){
   const text=$('privText').value.trim();if(!text)return;
-  if(!privPartner){alert('اختار عضو الأول من المتصلين واضغط رسالة');return}
+  if(!privPartner){showToast('اختار عضو أو زائر من المتصلين واضغط رسالة 💬');return}
   const q=(quoteCtx&&quoteCtx.scope==='private')?quoteCtx.id:'';
-  ws.send(JSON.stringify({type:'private',to:privPartner,text,quoteId:q}));
+  ws.send(JSON.stringify({type:'private',to:privPartner,toId:privPartnerId,text,quoteId:q}));
   $('privText').value='';clearQuote();
 }
 function privEmoji(){openStickers(true)}
 let _privRec=null,_privChunks=[];
 async function privMic(){
   if(_privRec){_privRec.stop();return}
-  if(!privPartner){alert('اختار عضو الأول من المتصلين واضغط رسالة');return}
+  if(!privPartner){showToast('اختار عضو أو زائر من المتصلين واضغط رسالة 💬');return}
   try{
     const stream=await navigator.mediaDevices.getUserMedia({audio:true});
     _privRec=new MediaRecorder(stream);_privChunks=[];
@@ -1984,7 +2048,7 @@ async function privMic(){
       const mb=$('privMicBtn');if(mb){mb.classList.remove('rec');mb.textContent='🎤'}
       if(blob.size>1800000){alert('المقطع طويل، خليه أقصر');return}
       const r=new FileReader();
-      r.onload=()=>ws.send(JSON.stringify({type:'private',to:privPartner,text:'🎤 مقطع صوتي',audio:r.result,quoteId:(quoteCtx&&quoteCtx.scope==='private')?quoteCtx.id:''}));
+      r.onload=()=>ws.send(JSON.stringify({type:'private',to:privPartner,toId:privPartnerId,text:'🎤 مقطع صوتي',audio:r.result,quoteId:(quoteCtx&&quoteCtx.scope==='private')?quoteCtx.id:''}));
       r.readAsDataURL(blob);clearQuote();
     };
     _privRec.start();alert('🎤 بنسجل.. دوس مايك تاني عشان تبعت');
@@ -2003,10 +2067,10 @@ function privClose(){
   toggleSheet('privateSheet',false);
 }
 function privSettings(){
-  if(!privPartner){alert('اختار عضو الأول من المتصلين واضغط رسالة');return}
+  if(!privPartner){showToast('اختار عضو أو زائر من المتصلين واضغط رسالة 💬');return}
   const n=esc(privPartner);
   extra(`<h3>⚙️ إعدادات الخاص مع ${n}</h3><div style="display:grid;gap:8px">
-    <button class="btn2" onclick="extraClose();memberMenu(privPartner)">👤 ملف العضو والأوامر</button>
+    <button class="btn2" onclick="extraClose();memberMenu(privPartner,privPartnerId)">👤 ملف العضو والأوامر</button>
     <button class="btn2" onclick="extraClose();privCall()">📞 مكالمة صوتية</button>
     <button class="btn2" onclick="extraClose();startCall(privPartner,true)">📹 مكالمة فيديو</button>
     <button class="btn2" onclick="extraClose();giftMenu(privPartner)">🎁 إرسال هدية دهب</button>
@@ -2016,14 +2080,14 @@ function privSettings(){
     <button class="btn2" onclick="extraClose()">رجوع للخاص</button></div>`);
 }
 function privPlus(){
-  if(!privPartner){alert('اختار عضو الأول من المتصلين واضغط رسالة');return}
+  if(!privPartner){showToast('اختار عضو أو زائر من المتصلين واضغط رسالة 💬');return}
   extra(`<h3>＋ المزيد في الخاص مع ${esc(privPartner)}</h3><div style="display:grid;gap:8px">
     <button class="btn2" onclick="extraClose();privEmoji()">😊 إيموشنات وملصقات متحركة</button>
     <button class="btn2" onclick="extraClose();privMic()">🎤 مقطع صوتي</button>
     <button class="btn2" onclick="extraClose();privCall()">📞 مكالمة صوتية</button>
     <button class="btn2" onclick="extraClose();startCall(privPartner,true)">📹 مكالمة فيديو</button>
     <button class="btn2" onclick="extraClose();giftMenu(privPartner)">🎁 هدية دهب</button>
-    <button class="btn2" onclick="extraClose();memberMenu(privPartner)">👤 ملف العضو</button>
+    <button class="btn2" onclick="extraClose();memberMenu(privPartner,privPartnerId)">👤 ملف العضو</button>
     <button class="btn2" onclick="extraClose()">رجوع</button></div>`);
 }
 function scrollDown(){$('msgs').scrollTop=$('msgs').scrollHeight}
@@ -2064,11 +2128,11 @@ function mentionNick(nick){
 function sendMsg(){
   const text=$('text').value.trim();if(!text)return;
   const q=quoteCtx?quoteCtx.id:'';
-  if(target)ws.send(JSON.stringify({type:target.kind,to:target.nick,text,quoteId:q}));
+  if(target)ws.send(JSON.stringify({type:target.kind,to:target.nick,toId:target.id||'',text,quoteId:q}));
   else ws.send(JSON.stringify({type:'msg',text,format:currentFormat(),quoteId:q}));
   $('text').value='';$('mentionBox').style.display='none';clearQuote();
 }
-function sendSticker(s){if(window._stkPrivate&&privPartner){ws.send(JSON.stringify({type:'private',to:privPartner,text:'',sticker:s,quoteId:(quoteCtx&&quoteCtx.scope==='private')?quoteCtx.id:''}));window._stkPrivate=false}else ws.send(JSON.stringify({type:'msg',sticker:s,text:'',quoteId:quoteCtx?quoteCtx.id:''}));clearQuote();toggleSheet('stickerSheet',false)}
+function sendSticker(s){if(window._stkPrivate&&privPartner){ws.send(JSON.stringify({type:'private',to:privPartner,toId:privPartnerId,text:'',sticker:s,quoteId:(quoteCtx&&quoteCtx.scope==='private')?quoteCtx.id:''}));window._stkPrivate=false}else ws.send(JSON.stringify({type:'msg',sticker:s,text:'',quoteId:quoteCtx?quoteCtx.id:''}));clearQuote();toggleSheet('stickerSheet',false)}
 function sendGifUrl(){const u=$('gifUrl').value.trim();if(!u)return;
   ws.send(JSON.stringify({type:'msg',text:u,quoteId:quoteCtx?quoteCtx.id:''}));clearQuote();$('gifUrl').value='';toggleSheet('stickerSheet',false)}
 function uploadGif(input){
@@ -2165,7 +2229,7 @@ async function renderStickers(){
 function sendStickerId(id,locked,content){
   if(locked){alert('👑 الملصق ده مميز: اشتري عضوية مميزة من المتجر 🛍️ عشان تفتحه');return}
   if(window._stkPrivate&&privPartner){
-    ws.send(JSON.stringify({type:'private',to:privPartner,text:'',stickerId:id,sticker:content||'😊',quoteId:(quoteCtx&&quoteCtx.scope==='private')?quoteCtx.id:''}));clearQuote();
+    ws.send(JSON.stringify({type:'private',to:privPartner,toId:privPartnerId,text:'',stickerId:id,sticker:content||'😊',quoteId:(quoteCtx&&quoteCtx.scope==='private')?quoteCtx.id:''}));clearQuote();
     window._stkPrivate=false;
   } else ws.send(JSON.stringify({type:'msg',stickerId:id,text:'',quoteId:quoteCtx?quoteCtx.id:''}));
   window._stkPrivate=false;toggleSheet('stickerSheet',false);
@@ -2189,16 +2253,18 @@ function closeModal(id){$(id).classList.remove('open')}
 function openPrivate(){privCount=0;$('privBadge').style.display='none';toggleSheet('privateSheet',true);
   const list=$('privateList');setTimeout(()=>{list.scrollTop=list.scrollHeight},60)}
 /* طلبات التحدث: زرار التحدث فوق */
-let talkState={incoming:[],outgoing:[],accepted:[]};
+let talkState={incoming:[],outgoing:[],accepted:[],acceptedIds:[]};
 function renderTalkBadge(){
   const n=(talkState.incoming||[]).length,b=$('talkBadge');
   if(b){b.style.display=n?'':'none';b.textContent=n}
 }
-function requestTalk(nick){
-  if(!nick||nick===me.nick)return;
+function requestTalk(nick,id){
+  if(!nick||(id&&id===me.id)||(!id&&nick===me.nick))return;
   if(nick.includes('ميلو')){setPrivHead('ميلو 🤖');openPrivate();return}
-  if((talkState.accepted||[]).includes(nick)){setPrivHead(nick);openPrivate();return}
-  ws.send(JSON.stringify({type:'talk',action:'request',to:nick}));
+  const accIdx=(talkState.acceptedIds||[]).indexOf(id||'');
+  if((id&&accIdx>=0)||(talkState.accepted||[]).includes(nick)){setPrivHead(nick,id);openPrivate();return}
+  ws.send(JSON.stringify({type:'talk',action:'request',to:nick,toId:id||''}));
+  showToast('💬 بعتنا طلب تحدث لـ '+nick+'، استنى يقبل');
 }
 function openTalk(){
   ws.send(JSON.stringify({type:'talk',action:'list'}));
@@ -2206,31 +2272,39 @@ function openTalk(){
 }
 function renderTalkPanel(){
   const inc=talkState.incoming||[],out=talkState.outgoing||[],acc=talkState.accepted||[];
+  const pick=(members||[]).filter(u=>u.id!==me.id);
   extra(`<h3>💬 التحدث</h3>
+    <h4>اختار عضو أو زائر تطلب التحدث معاه</h4>
+    <div class="talkPick">
+    ${pick.length?pick.map(u=>`<div class="memberRow">${avatarHtml(u)}
+      <span class="mrBody"><b>${esc(u.nick)}</b><small>${u.rank==='guest'?'زائر':'عضو'} · ${esc(u.rankDisplay||'')}</small></span>
+      <button class="btn" data-nick="${esc(u.nick)}" data-id="${esc(u.id||'')}" onclick="extraClose();requestTalk(this.dataset.nick,this.dataset.id)">طلب تحدث 💬</button></div>`).join('')
+      :'<p style="color:#888">مافيش حد متصل دلوقتي غيرك</p>'}
+    </div>
     <h4>طلبات جايالك (${inc.length})</h4>
-    ${inc.length?inc.map(t=>`<div class="memberRow">${avatarHtml(members.find(x=>x.nick===t.from)||{nick:t.from})}
+    ${inc.length?inc.map(t=>`<div class="memberRow">${avatarHtml(members.find(x=>(t.fromId&&x.id===t.fromId)||x.nick===t.from)||{nick:t.from})}
       <span class="mrBody"><b>${esc(t.from)}</b><small>طالب التحدث معاك خاص</small></span>
       <button class="btn" onclick="talkAct('accept','${t.id}')">قبول ✅</button>
       <button class="btn2" onclick="talkAct('reject','${t.id}')">رفض ✕</button></div>`).join('')
-      :'<p style="color:#888">مافيش طلبات تحدث جايالك دلوقتي. اضغط على أي عضو واختار رسالة عشان تبعتله طلب.</p>'}
+      :'<p style="color:#888">مافيش طلبات تحدث جايالك دلوقتي</p>'}
     <h4>طلبات بعتها (${out.length})</h4>
     ${out.length?out.map(t=>`<div class="memberRow"><span class="mrBody"><b>${esc(t.to)}</b><small>مستني يقبل طلب التحدث</small></span>
       <button class="btn2" onclick="talkAct('cancel','${t.id}')">إلغاء</button></div>`).join('')
       :'<p style="color:#888">ما بعتش طلبات لسه</p>'}
     <h4>محادثات خاصة مفتوحة (${acc.length})</h4>
-    ${acc.length?acc.map(n=>`<div class="memberRow">${avatarHtml(members.find(x=>x.nick===n)||{nick:n})}
+    ${acc.length?acc.map((n,i)=>`<div class="memberRow">${avatarHtml(members.find(x=>x.nick===n)||{nick:n})}
       <span class="mrBody"><b>${esc(n)}</b><small>اضغط عشان تفتح الخاص</small></span>
-      <button class="btn" onclick="extraClose();setPrivHead('${esc(n)}');openPrivate()">فتح الخاص</button></div>`).join('')
+      <button class="btn" data-nick="${esc(n)}" data-id="${esc((talkState.acceptedIds||[])[i]||'')}" onclick="extraClose();setPrivHead(this.dataset.nick,this.dataset.id);openPrivate()">فتح الخاص</button></div>`).join('')
       :'<p style="color:#888">لسه مافيش محادثات مقبولة</p>'}
     <button class="btn2" style="width:100%;margin-top:12px" onclick="extraClose();openPrivate()">✉️ آخر محادثة خاصة</button>
     <button class="btn2" style="width:100%;margin-top:8px" onclick="extraClose()">قفل</button>`);
 }
 function talkAct(action,id){ws.send(JSON.stringify({type:'talk',action,id}))}
 function handleTalk(m){
-  if(m.action==='list'){talkState={incoming:m.incoming||[],outgoing:m.outgoing||[],accepted:m.accepted||[]};
+  if(m.action==='list'){talkState={incoming:m.incoming||[],outgoing:m.outgoing||[],accepted:m.accepted||[],acceptedIds:m.acceptedIds||[]};
     renderTalkBadge();if($('extraModal').classList.contains('open'))renderTalkPanel();return}
   if(m.action==='incoming'){
-    if(!talkState.incoming.some(t=>t.id===m.id))talkState.incoming.push({id:m.id,from:m.from,to:m.to,ts:m.ts});
+    if(!talkState.incoming.some(t=>t.id===m.id))talkState.incoming.push({id:m.id,from:m.from,to:m.to,fromId:m.fromId||'',toId:m.toId||'',ts:m.ts});
     renderTalkBadge();mentionTone();
     extra(`<h3>💬 طلب تحدث</h3>
       <p style="font-size:18px"><b>${esc(m.from)}</b> طالب التحدث معاك خاص</p>
@@ -2242,27 +2316,28 @@ function handleTalk(m){
     return;
   }
   if(m.action==='sent'){
-    if(!talkState.outgoing.some(t=>t.id===m.id))talkState.outgoing.push({id:m.id,from:m.from,to:m.to});
-    alert('💬 بعت طلب التحدث لـ '+m.to+'، أول ما يقبل الخاص هيتفتح بينكم');
+    if(!talkState.outgoing.some(t=>t.id===m.id))talkState.outgoing.push({id:m.id,from:m.from,to:m.to,toId:m.toId||''});
+    showToast('💬 بعت طلب التحدث لـ '+m.to+'، أول ما يقبل الخاص هيتفتح بينكم');
     return;
   }
   if(m.action==='accepted'){
     talkState.incoming=talkState.incoming.filter(t=>t.id!==m.id);
     talkState.outgoing=talkState.outgoing.filter(t=>t.id!==m.id);
-    if(m.partner&&!talkState.accepted.includes(m.partner))talkState.accepted.push(m.partner);
+    if(m.partner&&!talkState.accepted.includes(m.partner)){talkState.accepted.push(m.partner);(talkState.acceptedIds=talkState.acceptedIds||[]).push(m.partnerId||'')}
     renderTalkBadge();extraClose();
-    if(m.partner){setPrivHead(m.partner);openPrivate();
+    showToast('✅ الخاص اتفتح مع '+(m.partner||''));
+    if(m.partner){setPrivHead(m.partner,m.partnerId||'');openPrivate();
       setTimeout(()=>$('privText').focus(),150);}
     return;
   }
   if(m.action==='rejected'){
     talkState.outgoing=talkState.outgoing.filter(t=>t.id!==m.id);
-    alert('💬 '+(m.reason||'طلب التحدث اترفض'));return;
+    showToast('💬 '+(m.reason||'طلب التحدث اترفض'));return;
   }
   if(m.action==='cancelled'){
     talkState.incoming=talkState.incoming.filter(t=>t.id!==m.id);renderTalkBadge();return;
   }
-  if(m.action==='failed'){alert('💬 '+(m.reason||'طلب التحدث ما تمش'));return}
+  if(m.action==='failed'){showToast('💬 '+(m.reason||'طلب التحدث ما تمش'));return}
 }
 
 let acctTab='account', acctData=null;
@@ -2943,7 +3018,8 @@ async function openAdmin(){
         <input type="text" id="wvUrl" value="${welcomeVideo&&welcomeVideo.id?'https://youtu.be/'+esc(welcomeVideo.id):''}" placeholder="رابط يوتيوب فيديو الترحيب" style="width:100%;margin:8px 0;padding:10px;border:1px solid #ccc;border-radius:8px">
         <input type="text" id="wvText" value="${esc((welcomeVideo&&welcomeVideo.text)||'')}" placeholder="نص الترحيب: أهلا بيكم في فلاشوو شات" style="width:100%;margin-bottom:8px;padding:10px;border:1px solid #ccc;border-radius:8px">
         <label><input type="checkbox" id="wvEnabled" ${welcomeVideo&&welcomeVideo.enabled?'checked':''}> تفعيل فيديو الترحيب</label>
-        <label style="margin-inline-start:14px"><input type="checkbox" id="wvEvery" ${welcomeVideo&&welcomeVideo.everyEntry?'checked':''}> يشتغل كل دخول (مش مرة واحدة)</label>
+        <span style="margin-inline-start:14px;font-weight:800">▶️ بيشتغل مرة واحدة بس عند تسجيل الدخول بالعضوية أو اليوزر، ومش بيتكرر مع تحديث الصفحة أو رجوع الاتصال أو التنقل بين الغرف</span>
+        <input type="hidden" id="wvEvery" value="">
         <input type="hidden" id="wvTitle" value="${esc((welcomeVideo&&welcomeVideo.title)||'')}">
         <div style="margin:10px 0;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="saveWelcomeVideo()">حفظ فيديو الترحيب 🕌</button>
         <button class="btn2" onclick="previewWelcomeVideo()">👁️ معاينة زي ما العضو هيشوفه</button></div>
@@ -3004,9 +3080,11 @@ async function openAdmin(){
       </div>`).join('')}</div>
       ${(d.onlineGuests&&d.onlineGuests.length)?`<h4>👤 زوار متصلون</h4>`+d.onlineGuests.map(g=>
         `<div class="setRow"><span style="flex:1"><b>${esc(g.nick)}</b> (زائر)${g.muted?' 🔇':''}${g.ip?' · '+esc(g.ip):''}</span>
-         <button class="btn2" onclick="modAct('mute','${esc(g.nick)}',10)">كتم</button>
-         <button class="btn2" onclick="modAct('kick','${esc(g.nick)}')">طرد</button>
-         <button class="btn2" style="color:#c62828" onclick="if(confirm('حظر الزائر ${esc(g.nick)}؟'))modAct('ban','${esc(g.nick)}')">حظر</button></div>`).join(''):''}
+         ${d.detectionAccess?`<button class="btn2" data-nick="${esc(g.nick)}" data-id="${esc(g.id)}" onclick="openDetectionOne(this.dataset.nick,this.dataset.id)" style="background:#e3f2fd;font-weight:900">🔎 كشف</button>`:''}
+         <button class="btn2" data-nick="${esc(g.nick)}" data-id="${esc(g.id)}" onclick="closeModal('adminModal');setTarget('private',this.dataset.nick,this.dataset.id)">✉️ خاص</button>
+         <button class="btn2" data-nick="${esc(g.nick)}" data-id="${esc(g.id)}" onclick="modAct('mute',this.dataset.nick,10,this.dataset.id)">كتم</button>
+         <button class="btn2" data-nick="${esc(g.nick)}" data-id="${esc(g.id)}" onclick="modAct('kick',this.dataset.nick,undefined,this.dataset.id)">طرد</button>
+         <button class="btn2" style="color:#c62828" data-nick="${esc(g.nick)}" data-id="${esc(g.id)}" onclick="if(confirm('حظر الزائر '+this.dataset.nick+'؟'))modAct('ban',this.dataset.nick,undefined,this.dataset.id)">حظر</button></div>`).join(''):''}
       ${((d.bannedUsers&&d.bannedUsers.length)||(d.guestBans&&d.guestBans.length))?`<h4>🚫 المحظورون</h4>`+
         (d.bannedUsers||[]).map(u=>`<div class="setRow"><span style="flex:1"><b>${esc(u.nick)}</b> (عضو محظور)</span>
           <button class="btn2" onclick="adminAct('unban','${u.id}')">فك حظر ✅</button></div>`).join('')+
@@ -3038,7 +3116,8 @@ async function openAdmin(){
       ${d.users.map(u=>`<tr><td><b>${esc(u.badge)} ${esc(u.nick)}</b>${u.vip?' <span class="vipBadge">💎VIP</span>':''}${u.banned?' 🚫':''}${u.muted?' 🔇':''}${u.vip&&u.vipUntil?'<br><small class="meta">VIP لحد '+new Date(u.vipUntil).toLocaleDateString('ar-EG')+'</small>':''}</td>
         <td>${esc(u.badge||'')} ${esc(u.rankDisplay||u.rankLabel)}</td><td>🪙 ${goldTxt(u)}</td>
         ${me.rank==='malik'?`<td style="font-size:12px">${esc(u.ip||'غير معروف')}<br>${esc(u.flag||'')} ${esc(u.countryName||'غير معروف')}<br>${esc(u.device||'غير معروف')}<br><span class="meta">آخر ظهور: ${u.lastSeen?new Date(u.lastSeen).toLocaleString('ar-EG'):'-'}</span></td>`:''}
-        <td><select onchange="adminAct('setRank','${u.id}',this.value)">
+        <td>${d.detectionAccess?`<button data-nick="${esc(u.nick)}" data-id="${esc(u.id)}" onclick="openDetectionOne(this.dataset.nick,this.dataset.id)" style="background:#e3f2fd;font-weight:900">🔎 كشف</button>`:''}
+        <select onchange="adminAct('setRank','${u.id}',this.value)">
           <option value="">تغيير رتبة..</option>${ranks.map(r=>`<option value="${r[0]}">${r[1]}</option>`).join('')}</select>
         <button onclick="adminAct('mute','${u.id}',10)">كتم</button>
         <button onclick="adminAct('unmute','${u.id}')">فك كتم</button>
@@ -3710,10 +3789,21 @@ function unmuteWelcome(frameId){
   if(b){b.textContent='🔊 الصوت شغال';b.disabled=true;
     setTimeout(()=>{if(b&&b.isConnected)b.style.display='none'},1800)}
 }
-function maybeShowWelcomeVideo(){
+function welcomeSeenKey(w){
+  return 'flashoo_welcome_seen_'+(me?(me.rank==='guest'?'guest':'member'):'')+'_'+
+    encodeURIComponent(me?me.nick:'')+'_'+(w?w.id:'');
+}
+function maybeShowWelcomeVideo(forcePreview){
   const w=welcomeVideo; if(!w||!w.enabled||!w.id)return;
-  if(!w.everyEntry&&sessionStorage.getItem('flashoo_welcome_seen'))return;
-  sessionStorage.setItem('flashoo_welcome_seen','1');
+  // v3.10.2: مرة واحدة بس عند تسجيل الدخول بعضوية أو يوزر زائر.
+  // تحديث الصفحة أو رجوع الاتصال أو التنقل بين الغرف في نفس الجلسة ما يعيدش التشغيل.
+  if(!forcePreview){
+    let seen=false;
+    try{seen=!!localStorage.getItem(welcomeSeenKey(w))}catch(e){}
+    if(seen||window._welcomePlayedThisLogin)return;
+    window._welcomePlayedThisLogin=true;
+    try{localStorage.setItem(welcomeSeenKey(w),'1')}catch(e){}
+  }
   welcomeModalOpen=true;
   extra(`<div class="welcomeBox">
     <div style="font-size:46px">🕌</div>
@@ -3738,27 +3828,41 @@ function renderWelcomeWall(){
   const room=rooms.find(r=>r.id===curRoom);
   const w=welcomeVideo;
   if(!room||room.name!=='العامة'||!w||!w.enabled||!w.id||sessionStorage.getItem('flashoo_welcome_wall_hidden')){
-    wall.style.display='none';wall.innerHTML='';welcomeWallPlayingId='';return;
+    wall.style.display='none';wall.innerHTML='';welcomeWallPlayingId='';wall.dataset.vid='';return;
   }
   const head=`<div class="wwHead"><span>🕌 فيديو الترحيب</span>
     <small>${esc(w.text||'أهلا بيكم في فلاشوو شات')}${w.title?' · '+esc(w.title):''}</small>
     <button class="wwClose" title="إخفاء" onclick="sessionStorage.setItem('flashoo_welcome_wall_hidden','1');renderWelcomeWall()">✕</button></div>`;
   if(welcomeModalOpen){
-    wall.style.display='block';welcomeWallPlayingId='';
+    wall.style.display='block';welcomeWallPlayingId='';wall.dataset.vid=w.id;
     wall.innerHTML=head+'<div style="opacity:.92;margin-top:8px">فيديو الترحيب شغال دلوقتي في نافذة الدخول 👆</div>';
     return;
   }
+  // الحائط ما بيشغلش الفيديو تلقائيا تاني: التشغيل التلقائي مرة واحدة عند الدخول،
+  // وهنا صورة وزرار تشغيل يدوي بس لو العضو حابب يسمعه بنفسه.
   if(welcomeWallPlayingId===w.id&&wall.querySelector('iframe')){
-    wall.style.display='block';
-    const sm=wall.querySelector('.wwHead small');
-    if(sm)sm.textContent=(w.text||'أهلا بيكم في فلاشوو شات')+(w.title?' · '+w.title:'');
-    return;
+    wall.style.display='block';return;
   }
-  welcomeWallPlayingId=w.id;
+  if(wall.dataset.vid===w.id&&wall.querySelector('.wwThumb')){wall.style.display='block';return}
+  wall.dataset.vid=w.id;welcomeWallPlayingId='';
   wall.style.display='block';
-  wall.innerHTML=head+`<div class="wwBody">${welcomeEmbedHtml(w.id,'welcomeWallFrame')}
-      <div style="opacity:.9">قرآن أو دعاء من اختيار المالك 👑 على حائط العامة</div>
+  wall.innerHTML=head+`<div class="wwBody">
+      <div class="wwThumb" style="position:relative;cursor:pointer;border-radius:12px;overflow:hidden;max-width:520px;margin:8px auto" onclick="playWelcomeWallManual()">
+        <img src="https://i.ytimg.com/vi/${esc(w.id)}/hqdefault.jpg" alt="" style="width:100%;display:block;aspect-ratio:16/9;object-fit:cover">
+        <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:58px;color:#fff;text-shadow:0 3px 14px #000">▶️</div>
+      </div>
+      <button class="btn2" onclick="playWelcomeWallManual()">▶️ شغل فيديو الترحيب</button>
+      <div style="opacity:.9">قرآن أو دعاء من اختيار المالك 👑 — اشتغل مرة واحدة عند دخولك</div>
     </div>`;
+}
+function playWelcomeWallManual(){
+  const wall=$('welcomeWall'),w=welcomeVideo;
+  if(!wall||!w||!w.id)return;
+  window._flashooInteracted=true;
+  welcomeWallPlayingId=w.id;
+  const body=wall.querySelector('.wwBody');
+  if(body)body.innerHTML=welcomeEmbedHtml(w.id,'welcomeWallFrame')+
+    '<div style="opacity:.9">قرآن أو دعاء من اختيار المالك 👑 على حائط العامة</div>';
 }
 function playWelcomeWall(){unmuteWelcome('welcomeWallFrame')}
 /* قصص */
@@ -4620,10 +4724,11 @@ async function handleCall(m){
 }
 /* بروفايل كامل */
 let profileTab='about',profileData=null;
-async function openProfileView(nick,tab,action){
+async function openProfileView(nick,tab,action,id){
   profileTab=tab||'about';
+  closeModal('memberModal');
   try{
-    profileData=await api('/api/profile-view',{nick,action:action||''});
+    profileData=await api('/api/profile-view',{nick,id:id||'',action:action||''});
     const u=profileData.user;
     let body='';
     if(profileTab==='about')body=`<p>${esc(u.bio||'لسه ما كتبش نبذة')}</p>
@@ -4636,19 +4741,22 @@ async function openProfileView(nick,tab,action){
       +`<p>مسابقات كسبها ${profileData.stats.quizWins||0} · أغاني طلبها ${profileData.stats.songs||0} · تحديات كسبها ${profileData.stats.rpsWins||0}</p>`;
     else body=profileData.log.length?profileData.log.map(g=>`<div class="notifItem">${esc(g.icon)} ${esc(g.from)} ← ${esc(g.to)} · ${esc(g.name)} <small class="meta">${new Date(g.ts).toLocaleString('ar-EG')}</small></div>`).join(''):'<p style="color:#888">السجل فاضي</p>';
     extra(profileHeadHtml(u,"extraClose()",
-      `<div style="margin-top:10px"><button class="btn2" onclick="openProfileView('${esc(u.nick)}',profileTab,'like')">❤️ ${u.likesCount||0} ${profileData.likedByMe?'(أعجبت)':'إعجاب'}</button></div>`)+
+      (u.rank==='guest'?`<div style="margin-top:10px"><span class="banner">زائر في الشات</span></div>`
+        :`<div style="margin-top:10px"><button class="btn2" data-nick="${esc(u.nick)}" data-id="${esc(u.id||'')}" onclick="openProfileView(this.dataset.nick,profileTab,'like',this.dataset.id)">❤️ ${u.likesCount||0} ${profileData.likedByMe?'(أعجبت)':'إعجاب'}</button></div>`))+
     `<div class="profTabs">
       ${[['about','نبذة'],['gifts','الهدايا'],['friends','الأصدقاء'],['badges','الأوسمة'],['ach','الإنجازات'],['log','السجل']]
-        .map(t=>`<button class="${profileTab===t[0]?'on':''}" onclick="openProfileView('${esc(u.nick)}','${t[0]}')">${t[1]}</button>`).join('')}
+        .map(t=>`<button class="${profileTab===t[0]?'on':''}" data-nick="${esc(u.nick)}" data-id="${esc(u.id||'')}" data-tab="${t[0]}" onclick="openProfileView(this.dataset.nick,this.dataset.tab,'',this.dataset.id)">${t[1]}</button>`).join('')}
     </div><div class="profBody">${body}</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 16px 0">
-      <button class="btn" onclick="extraClose();setTarget('private','${esc(u.nick)}')">✉️ خاص</button>
+      <button class="btn" data-nick="${esc(u.nick)}" data-id="${esc(u.id||'')}" onclick="extraClose();setTarget('private',this.dataset.nick,this.dataset.id)">✉️ خاص</button>
+      <button class="btn2" data-nick="${esc(u.nick)}" data-id="${esc(u.id||'')}" onclick="extraClose();setTarget('whisper',this.dataset.nick,this.dataset.id)">🤫 همس</button>
+      ${canDetectClient()?`<button class="btn2" data-nick="${esc(u.nick)}" data-id="${esc(u.id||'')}" onclick="openDetectionOne(this.dataset.nick,this.dataset.id)" style="background:#e3f2fd;font-weight:900">🔎 كشف العضوية</button>`:''}
       <button class="btn2" onclick="startCall('${esc(u.nick)}',false)">📞 مكالمة</button>
       <button class="btn2" onclick="openShop('${esc(u.nick)}')">🎁 هدية من المتجر</button>
       <button class="btn2" onclick="extraClose()">قفل</button>
     </div>`);
     if(u.voiceCard)setTimeout(playVoiceCard,350);
-  }catch(e){alert(e.message)}
+  }catch(e){showToast(e.message)}
 }
 function uploadCover(input){
   const f=input.files[0];if(!f)return;
@@ -4693,13 +4801,13 @@ function pickWelcomeVideo(btn){$('wvUrl').value=btn.dataset.url;$('wvTitle').val
 function previewWelcomeVideo(){
   const url=$('wvUrl').value.trim();const m=url.match(/(?:v=|youtu\.be\/|shorts\/|live\/)([\w-]{6,})/);
   if(!m){alert('حط رابط يوتيوب صح الأول أو ابحث واختار');return}
-  welcomeVideo={enabled:true,id:m[1],title:$('wvTitle').value,text:$('wvText').value||'أهلا بيكم في فلاشوو شات',everyEntry:true};
-  sessionStorage.removeItem('flashoo_welcome_seen');closeModal('adminModal');maybeShowWelcomeVideo();renderWelcomeWall();
+  welcomeVideo={enabled:true,id:m[1],title:$('wvTitle').value,text:$('wvText').value||'أهلا بيكم في فلاشوو شات',everyEntry:false};
+  closeModal('adminModal');maybeShowWelcomeVideo(true);renderWelcomeWall();
 }
 async function saveWelcomeVideo(){
   try{const d=await api('/api/admin',{action:'setWelcomeVideo',url:$('wvUrl').value,
-    text:$('wvText').value,title:$('wvTitle').value,enabled:$('wvEnabled').checked,everyEntry:$('wvEvery').checked});
-    welcomeVideo=d.welcomeVideo;sessionStorage.removeItem('flashoo_welcome_wall_hidden');renderWelcomeWall();alert('اتحفظ فيديو الترحيب 🕌 هيشتغل اتوماتيك عند الدخول وعلى حائط العامة');
+    text:$('wvText').value,title:$('wvTitle').value,enabled:$('wvEnabled').checked,everyEntry:false});
+    welcomeVideo=d.welcomeVideo;renderWelcomeWall();showToast('اتحفظ فيديو الترحيب 🕌 هيشتغل مرة واحدة عند تسجيل دخول كل عضو أو زائر');
   }catch(e){alert(e.message)}
 }
 
@@ -4843,6 +4951,7 @@ function msgOptions(ev,mid,scope){
   }
   const m=msgStore.get(mid);if(!m)return;
   const nick=(m.from&&m.from.nick)||'';
+  const authorId=(m.from&&m.from.id)||'';
   const own=!!(me&&m.from&&m.from.id===me.id);
   const staff=!!(me&&['malik','owner','super','admin','mod'].includes(me.rank));
   const POWER={malik:1000,owner:100,super:99,admin:90,mod:80,pro:65,vip:50,member:10,guest:1};
@@ -4854,6 +4963,9 @@ function msgOptions(ev,mid,scope){
   $('msgCtx').innerHTML=
     (scope==='room'?`<div style="display:flex;gap:4px;padding:8px;flex-wrap:wrap">${['🔥','😂','💥','👑','❤️','👍','😮'].map(e=>
       `<button style="font-size:22px;padding:4px 8px" title="${{ '🔥':'نار','😂':'ضحك','💥':'قصف','👑':'تاج','❤️':'حب','👍':'لايك','😮':'دهشة'}[e]}" onclick="reactMsg('${mid}','${e}')">${e}</button>`).join('')}</div>`:'')+
+    (!own&&nick&&!nick.includes('ميلو')?row('💬','خاص','طلب تحدث خاص مع '+nick,`closeMsgCtx();setTarget('private','${esc(nick)}','${esc(authorId)}')`):'')+
+    (!own&&nick&&!nick.includes('ميلو')?row('🤫','همس','همس إلى '+nick,`closeMsgCtx();setTarget('whisper','${esc(nick)}','${esc(authorId)}')`):'')+
+    (canDetectClient()&&nick&&!nick.includes('ميلو')?row('🔎','كشف العضوية','سجل دخول وجهاز وآي بي '+nick,`closeMsgCtx();openDetectionOne('${esc(nick)}','${esc(authorId)}')`):'')+
     row('↩️','إقتباس','الرد على هذا المنشور',`quoteMsg('${mid}','${scope}')`)+
     row('👁️‍🗨️','ازالة','إخفاء المحتوى',`hideMsg('${mid}')`)+
     row('❗','إبلاغ','الإبلاغ عن هذا المحتوى',`reportMsg('${mid}')`)+
@@ -4907,12 +5019,13 @@ async function modMsgCtx(action,mid){
   if(!nick)return;
   if(action==='ban'&&!confirm('حظر '+nick+' من الشات؟'))return;
   if(action==='kick'&&!confirm('طرد '+nick+' من الشات؟'))return;
-  const u=members.find(x=>x.nick===nick);
-  try{await api('/api/admin',{action,targetId:u?u.id:undefined,targetNick:nick,
+  const authorId=(m.from&&m.from.id)||'';
+  const u=members.find(x=>authorId&&x.id===authorId)||members.find(x=>x.nick===nick);
+  try{await api('/api/admin',{action,targetId:(u&&u.id)||authorId||undefined,targetNick:nick,
       value:action==='mute'?10:undefined});
-    alert(action==='mute'?'اتكتم '+nick+' 10 دقايق 🔇':action==='unmute'?'اتفك كتم '+nick+' 🔊':
+    showToast(action==='mute'?'اتكتم '+nick+' 10 دقايق 🔇':action==='unmute'?'اتفك كتم '+nick+' 🔊':
       action==='kick'?'اتطرد '+nick+' 👢':'اتحظر '+nick+' 🚫');
-  }catch(e){alert(e.message)}
+  }catch(e){showToast(e.message)}
 }
 async function openGameLog(){
   try{const d=await api('/api/games',{action:'log'});
