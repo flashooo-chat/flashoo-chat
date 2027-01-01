@@ -133,6 +133,13 @@ body.dark input,body.dark select{background:#2a2a2a;color:#eee;border-color:#444
 #formatBar{display:none;gap:6px;padding:6px 10px;background:#f5f5f5;flex-wrap:wrap;align-items:center}
 #formatBar button{background:#fff;border:1px solid #ddd;border-radius:8px;padding:5px 10px;font-weight:700}
 #formatBar button.on{background:#000;color:#fff}
+#quizBar{background:linear-gradient(135deg,#3e2723,#6d4c00);color:#fff;padding:10px 14px;border-bottom:3px solid #ffd54f;flex:none}
+#quizBar .qHead{font-weight:900;font-size:16px}
+#quizBar .qMeta{opacity:.92;font-size:13px;margin-top:2px}
+#quizBar .qBtns{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+#quizBar .qBtns button{background:#ffd54f;color:#000;font-weight:900;border-radius:999px;padding:7px 16px}
+#quizBar .qBtns button.alt{background:#ffffff2a;color:#fff}
+#quizCount{font-size:22px;font-weight:900;color:#ffd54f}
 .bannerStk{display:inline-block;font-size:24px;font-weight:900;padding:12px 20px;border-radius:16px;color:#4a2c00;
  background:linear-gradient(90deg,#fff3c4,#ffd54f,#fff3c4,#ffb300);background-size:200% 100%;animation:shine 2s linear infinite,pulse 1.4s infinite;box-shadow:0 4px 14px #ffb30066}
 @keyframes shine{to{background-position:200% 0}}
@@ -253,6 +260,17 @@ audio.voiceMsg{display:block;margin-top:6px;max-width:280px}
 #stickerSheet .tabs button{white-space:nowrap;flex:none;padding:8px 14px}
 #stickerSheet .tabs button.on{background:#000;color:#ffd54f}
 .stk{font-size:42px}
+#stickerSheet{background:#fff}
+#stkTabs{display:flex;gap:6px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:none}
+#stkTabs button{flex:none;background:#f1f1f1;border-radius:999px;padding:8px 14px;font-weight:800;font-size:14px}
+#stkTabs button.on{background:#000;color:#ffd54f}
+#stickerGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;max-height:44dvh;overflow-y:auto;padding:4px}
+#stickerGrid .stkWrap{position:relative;background:#fafafa;border:1px solid #f0f0f0;border-radius:14px;text-align:center;padding:8px 2px}
+#stickerGrid .stkWrap:active{background:#fff8e1}
+#stickerGrid .favBtn{position:absolute;top:1px;inset-inline-end:3px;font-size:14px;color:#f9a825}
+.bannerStk{display:inline-block;background:linear-gradient(135deg,#fff8e1,#ffe082);border:2px solid #ffd54f;border-radius:14px;padding:8px 14px;font-weight:900;color:#6d4c00;animation:pulse 1.6s infinite}
+@keyframes stkSpin{0%,100%{transform:rotate(-8deg) scale(1)}50%{transform:rotate(8deg) scale(1.15)}}
+.stkA0{animation:bounce 1s infinite}.stkA1{animation:wiggle .7s infinite}.stkA2{animation:pulse .9s infinite}.stkA3{animation:stkSpin 1.2s infinite}
 .modal .box{border-radius:16px;padding:14px}
 .moreGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
 .moreGrid button{background:#f5f5f5;border-radius:14px;padding:16px 6px;font-weight:800;font-size:14px}
@@ -431,7 +449,7 @@ body.dark .tabs button.on{background:#ffd54f;color:#000}
 .msgTools button{font-size:13px;padding:1px 2px}
 .sys{font-size:13.5px;padding:6px 8px}
 .giftRow{font-size:15px}
-.sticker{font-size:44px}
+.sticker{font-size:var(--stk-size,54px)}
 .bannerStk{font-size:19px;padding:8px 14px}
 #typing{height:17px;font-size:12px}
 #composer{gap:4px;padding:5px 6px calc(5px + env(safe-area-inset-bottom))}
@@ -728,7 +746,7 @@ body.dark #privateList{background:#1b1b1b}
   <div id="announce"></div>
   <div id="main">
     <div id="chatCol">
-      <div id="roomHead"></div><div id="welcomeWall"></div><div id="pinnedBar"></div><div id="storiesBar"></div><div id="radioBar"></div>
+      <div id="roomHead"></div><div id="quizBar" style="display:none"></div><div id="welcomeWall"></div><div id="pinnedBar"></div><div id="storiesBar"></div><div id="radioBar"></div>
       <div id="msgs"></div>
       <div id="typing"></div><div id="mentionBox"></div>
       <div id="targetBar"></div><div id="quoteBar"></div>
@@ -787,8 +805,11 @@ body.dark #privateList{background:#1b1b1b}
 <div class="sheet" id="stickerSheet">
   <div style="display:flex;justify-content:space-between;align-items:center"><b>إيموشنات وملصقات متحركة</b>
   <button onclick="toggleSheet('stickerSheet')" style="font-size:22px">✕</button></div>
-  <div style="display:flex;gap:8px;margin:8px 0"><input type="text" id="stkSearch" placeholder="ابحث في الإيموشنات.." style="flex:1" oninput="renderStickers()"></div>
-  <div class="tabs" id="stkTabs" style="flex-wrap:wrap"></div>
+  <div style="display:flex;gap:8px;margin:8px 0;align-items:center"><input type="text" id="stkSearch" placeholder="🔎 ابحث: قلب، وردة، صباح الخير.." style="flex:1" oninput="renderStickers()">
+  <span id="stkPreview" title="معاينة الحجم" style="font-size:44px;line-height:1">😀</span>
+  <select id="stkSize" onchange="setStkSize(this.value)" title="حجم الإيموجي الكبير">
+    <option value="44">حجم عادي</option><option value="64">كبير</option><option value="88">عملاق</option></select></div>
+  <div class="tabs" id="stkTabs"></div>
   <div class="grid" id="stickerGrid"></div>
   <hr>
   <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -1056,6 +1077,7 @@ function handle(m){
   if(m.type==='reelDelete'&&typeof reels!=='undefined'){reels=reels.filter(x=>x.id!==m.id)}
   if(m.type==='joinFx'&&m.nick!==me.nick)showJoinFx(m);
   if(m.type==='radio')renderRadio(m);
+  if(m.type==='quizState')renderQuizBar(m);
   if(m.type==='call')handleCall(m);
   if(m.type==='random')handleRandom(m);
   if(m.type==='welcomeVideo'){welcomeVideo=m.welcomeVideo;renderWelcomeWall()}
@@ -1063,15 +1085,38 @@ function handle(m){
     if(pw)ws.send(JSON.stringify({type:'join',room:m.room,password:pw}))}
 }
 function showAnnounce(t){window._announce=t||'';const a=$('announce');a.textContent='📢 '+t;a.style.display=t?'block':'none'}
+let quizBarState=null,quizTick=null;
+function quizCmd(cmd){ws.send(JSON.stringify({type:'msg',text:cmd}))}
+function renderQuizBar(m){
+  if(m)quizBarState=m;
+  const bar=$('quizBar'); if(!bar)return;
+  const r=rooms.find(x=>x.id===curRoom);
+  if(!r||r.name!=='المسابقات'){bar.style.display='none';clearInterval(quizTick);return}
+  const s=quizBarState||{active:false,board:[],gold:50,gems:2,points:20};
+  bar.style.display='block';
+  const board=(s.board||[]).slice(0,5).map((x,i)=>(i+1)+'. '+esc(x.nick)+' 🏆'+x.wins).join(' · ');
+  bar.innerHTML=s.active
+    ?`<div class="qHead">🏆 [${esc(s.category)} · ${esc(s.difficulty)}] ${esc(s.question)}</div>
+      <div class="qMeta">الجائزة ${s.gold} دهب 🪙 و${s.gems} جوهرة 💎 و${s.points} نقطة · باقي <span id="quizCount">--</span> ثانية · تخطي ${s.skipVotes||0}</div>
+      <div class="qBtns"><button onclick="quizCmd('تلميح')">💡 تلميح</button><button class="alt" onclick="quizCmd('تخطي')">⏭️ تخطي</button><button class="alt" onclick="quizCmd('الصدارة')">🏆 الصدارة</button></div>
+      ${board?`<div class="qMeta">${board}</div>`:''}`
+    :`<div class="qHead">🏆 غرفة المسابقات — بوت الأسئلة والجوائز</div>
+      <div class="qMeta">الجولات شغالة لوحدها، والفائز ياخد ${s.gold} دهب و${s.gems} جوهرة وهدية 🏆</div>
+      <div class="qBtns"><button onclick="quizCmd('ابدأ')">▶️ ابدأ سؤال</button><button class="alt" onclick="quizCmd('الصدارة')">🏆 الصدارة</button><button class="alt" onclick="quizCmd('مساعدة')">❓ الأوامر</button></div>
+      ${board?`<div class="qMeta">${board}</div>`:''}`;
+  clearInterval(quizTick);
+  if(s.active&&s.endsAt){const upd=()=>{const el=$('quizCount');if(!el)return;
+    el.textContent=Math.max(0,Math.ceil((s.endsAt-Date.now())/1000))};upd();quizTick=setInterval(upd,500)}
+}
 function renderRoomHead(){const r=rooms.find(x=>x.id===curRoom);
   $('roomHead').innerHTML=r?'<span class="rhName">'+esc(r.name)+'</span> <small>'+esc(r.topic||'')+(r.slowMode?' · 🐢 وضع بطيء '+r.slowMode+'ث':'')+'</small><button class="rhClose" title="إغلاق الموضوع" onclick="this.parentNode.style.display=\'none\'">✕</button>':'';
   $('roomHead').style.display=r?'flex':'none';
   $('msgs').className='theme-'+((r&&r.theme)||'default');
-  renderWelcomeWall();
+  renderWelcomeWall(); renderQuizBar();
   const pb=$('pinnedBar');
   if(r&&r.pinned){pb.style.display='block';pb.textContent='📌 مثبت: '+r.pinned.nick+': '+r.pinned.text}
   else pb.style.display='none';}
-function roomThumbHtml(r){return `<span class="roomThumb">${r.name==='العامة'?'👑':r.name==='أسياد الفوضى'?'🔥':'🏠'}</span>`}
+function roomThumbHtml(r){return `<span class="roomThumb">${r.name==='العامة'?'👑':r.name==='أسياد الفوضى'?'🔥':r.name==='المسابقات'?'🏆':'🏠'}</span>`}
 function roomsHtml(q){
   return rooms.filter(r=>!q||r.name.includes(q)||(r.desc||'').includes(q)).map(r=>{
     const n=members.filter(x=>x.room===r.id).length;
@@ -1229,6 +1274,7 @@ function rpsMenu(nick){
     <button class="btn2" onclick="closeModal('memberModal')">إلغاء</button></div>`;
 }
 function startQuiz(){ws.send(JSON.stringify({type:'quiz'}))}
+function goQuizRoom(){const r=rooms.find(x=>x.name==='المسابقات');if(r)joinRoom(r.id);else alert('غرفة المسابقات لسه بتتجهز')}
 async function loadNotifBadge(){
   if(!me||me.rank==='guest')return;
   try{const d=await api('/api/notifications',{});
@@ -1592,8 +1638,10 @@ let stkCatalog=null,stkTab='وجوه';
 async function loadStickers(){
   if(stkCatalog)return stkCatalog;
   stkCatalog=await api('/api/stickers',{});
+  const icons={'الأخيرة':'🕐','المفضلة':'⭐','وجوه':'😀','قلوب وورود':'❤️🌹','احتفال ولعب':'🎉','ملصقات عربية':'✍️','لافتات ترحيب':'🎊','تيجان':'👑'};
   const tabs=['الأخيرة','المفضلة',...stkCatalog.tabs];
-  $('stkTabs').innerHTML=tabs.map(t=>`<button class="${t===stkTab?'on':''}" onclick="stkTab='${t}';loadStickers().then(renderStickers)">${t}</button>`).join('');
+  $('stkTabs').innerHTML=tabs.map(t=>`<button class="${t===stkTab?'on':''}" onclick="stkTab='${t}';loadStickers().then(renderStickers)">${icons[t]||'😊'} ${t}</button>`).join('');
+  const sz=localStorage.getItem('flashoo_stk_size')||'44'; if($('stkSize'))$('stkSize').value=sz; setStkSize(sz,true);
   return stkCatalog;
 }
 async function renderStickers(){
@@ -1602,24 +1650,29 @@ async function renderStickers(){
   const q=$('stkSearch').value.trim();
   const r=await api('/api/stickers',{tab:q?'':stkTab,q});
   stkCatalog.favStickers=r.favStickers;
-  $('stickerGrid').innerHTML=r.stickers.slice(0,400).map(st=>{
+  const sz=Number(localStorage.getItem('flashoo_stk_size')||44);
+  $('stickerGrid').innerHTML=r.stickers.slice(0,400).map((st,idx)=>{
     const locked=st.premium&&!r.premium&&!['malik','owner','super','admin','mod'].includes(me.rank);
     const fav=(r.favStickers||[]).includes(st.id);
     const inner=st.type==='banner'?`<span class="bannerStk" style="font-size:17px">${esc(st.content)}</span>`
-      :`<span class="stk ${locked?'locked':''}" style="display:inline-block;animation:bounce 1s infinite">${esc(st.content)}${locked?'🔒':''}</span>`;
-    return `<span class="stkWrap"><button title="${esc(st.name)}${locked?' — مميز: محتاج عضوية مميزة':''}" data-content="${esc(st.content)}" onclick="sendStickerId('${st.id}',${locked},this.dataset.content)">${inner}</button>
+      :`<span class="stk stkA${idx%4} ${locked?'locked':''}" style="display:inline-block;font-size:${sz}px;line-height:1.15">${esc(st.content)}${locked?'🔒':''}</span>`;
+    return `<span class="stkWrap" style="${st.type==='banner'?'grid-column:span 3':''}"><button title="${esc(st.name)}${locked?' — مميز: محتاج عضوية مميزة':''}" data-content="${esc(st.content)}" onmouseenter="stkPreview(this.dataset.content)" onclick="sendStickerId('${st.id}',${locked},this.dataset.content)">${inner}</button>
       <button class="favBtn" title="مفضلة" onclick="favSticker('${st.id}')">${fav?'⭐':'☆'}</button></span>`;
   }).join('')||'<p style="color:#888">مافيش ملصقات هنا لسه، جرب تبويب تاني أو ابحث</p>';
 }
 function sendStickerId(id,locked,content){
   if(locked){alert('👑 الملصق ده مميز: اشتري عضوية مميزة من المتجر 🛍️ عشان تفتحه');return}
   if(window._stkPrivate&&privPartner){
-    ws.send(JSON.stringify({type:'private',to:privPartner,text:'',sticker:content||'😊',quoteId:(quoteCtx&&quoteCtx.scope==='private')?quoteCtx.id:''}));clearQuote();
+    ws.send(JSON.stringify({type:'private',to:privPartner,text:'',stickerId:id,sticker:content||'😊',quoteId:(quoteCtx&&quoteCtx.scope==='private')?quoteCtx.id:''}));clearQuote();
     window._stkPrivate=false;
-  } else ws.sendws.send(JSON.stringify({type:'msg',stickerId:id,text:'',quoteId:quoteCtx?quoteCtx.id:''}));
+  } else ws.send(JSON.stringify({type:'msg',stickerId:id,text:'',quoteId:quoteCtx?quoteCtx.id:''}));
   toggleSheet('stickerSheet',false);
 }
 async function favSticker(id){await api('/api/stickers',{action:'fav',id});renderStickers()}
+function setStkSize(v,quiet){localStorage.setItem('flashoo_stk_size',String(v));document.documentElement.style.setProperty('--stk-size',v+'px');
+  const p=$('stkPreview'); if(p)p.style.fontSize=v+'px';
+  if(!quiet&&$('stickerSheet').classList.contains('open'))renderStickers()}
+function stkPreview(content){const p=$('stkPreview'); if(p&&content&&content.length<=4)p.textContent=content}
 const _oldToggleSheet=toggleSheet;
 function syncDrawerBackdrop(){const any=document.querySelector('.drawer.open');const b=$('drawerBackdrop');if(b)b.classList.toggle('open',!!any)}
 function closeDrawers(){document.querySelectorAll('.drawer.open').forEach(x=>x.classList.remove('open'));syncDrawerBackdrop()}
@@ -1812,6 +1865,35 @@ async function openAdmin(){
         <button class="btn2" onclick="previewWelcomeVideo()">👁️ معاينة زي ما العضو هيشوفه</button></div>
         ${welcomeVideo&&welcomeVideo.enabled?'<p style="color:#1b6b3a;font-weight:800">✅ فيديو الترحيب مفعّل دلوقتي'+(welcomeVideo.title?': '+esc(welcomeVideo.title):'')+'</p>':'<p style="color:#c62828;font-weight:800">⚠️ فيديو الترحيب مش مفعّل لسه</p>'}
       </div>`:''}
+      ${me.rank==='malik'?`<div class="welcomeAdmin">
+        <h4>🤖 ذكاء ميلو الاصطناعي</h4>
+        <p style="color:#666">${d.aiStatus&&d.aiStatus.configured?'✅ ميلو مربوطة بذكاء خارجي ('+esc(d.aiStatus.host)+' · '+esc(d.aiStatus.model)+') وبترد بذكاء كامل':'ℹ️ ميلو شغالة بعقلها المحلي الذكي. عشان ذكاء خارجي أقوى حط في Render متغيرات AI_API_KEY واختياري AI_API_URL وAI_MODEL — المفتاح ما بيظهرش هنا ولا في الشات أبدا'}</p>
+        <label><input type="checkbox" id="aiEnabled" ${!d.aiStatus||d.aiStatus.enabled?'checked':''}> ذكاء ميلو شغال</label>
+        <textarea id="aiInstructions" rows="2" placeholder="تعليمات المالك لميلو: أسلوبها، مواضيع تركز عليها.." style="width:100%;margin:8px 0;padding:8px;border:1px solid #ccc;border-radius:8px">${esc((d.aiStatus&&d.aiStatus.instructions)||'')}</textarea>
+        <button class="btn" onclick="saveAiSettings()">حفظ إعدادات ميلو 🤖</button>
+      </div>`:''}
+      ${['malik','owner'].includes(me.rank)?`<div class="welcomeAdmin">
+        <h4>🏆 غرفة المسابقات وبوت الأسئلة</h4>
+        <p style="color:#666">بنك الأسئلة ${d.quizBankSize||0} سؤال في 5 فئات. الجولات التلقائية والجوائز من هنا.</p>
+        <label><input type="checkbox" id="qzEnabled" ${!d.quizSettings||d.quizSettings.enabled?'checked':''}> المسابقات شغالة</label>
+        <label style="margin-inline-start:12px"><input type="checkbox" id="qzAuto" ${!d.quizSettings||d.quizSettings.auto?'checked':''}> جولات تلقائية</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">
+          <label>كل <input type="number" id="qzInterval" value="${d.quizSettings?d.quizSettings.intervalSec:45}" style="width:70px"> ثانية</label>
+          <label>وقت السؤال <input type="number" id="qzSecs" value="${d.quizSettings?d.quizSettings.questionSec:30}" style="width:70px"> ثانية</label>
+          <label>دهب <input type="number" id="qzGold" value="${d.quizSettings?d.quizSettings.gold:50}" style="width:80px"></label>
+          <label>جواهر <input type="number" id="qzGems" value="${d.quizSettings?d.quizSettings.gems:2}" style="width:70px"></label>
+          <label>نقاط <input type="number" id="qzPoints" value="${d.quizSettings?d.quizSettings.points:20}" style="width:80px"></label>
+          <select id="qzCat">${['الكل','عامة','دين','رياضة','جغرافيا','فن'].map(c=>`<option ${d.quizSettings&&d.quizSettings.category===c?'selected':''}>${c}</option>`).join('')}</select>
+          <select id="qzDiff">${['الكل','سهل','متوسط','صعب'].map(c=>`<option ${d.quizSettings&&d.quizSettings.difficulty===c?'selected':''}>${c}</option>`).join('')}</select>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn" onclick="saveQuizSettings()">حفظ إعدادات المسابقات 🏆</button>
+          <button class="btn2" onclick="adminAct('quizControl',null,'start')">▶️ ابدأ جولة</button>
+          <button class="btn2" onclick="adminAct('quizControl',null,'next')">⏭️ سؤال تاني</button>
+          <button class="btn2" onclick="adminAct('quizControl',null,'stop')">⏹️ وقف</button>
+        </div>
+        ${(d.quizBoard&&d.quizBoard.length)?'<p style="margin-top:8px">🏆 الصدارة: '+d.quizBoard.map((x,i)=>(i+1)+'. '+esc(x.nick)+' ('+x.wins+' فوز)').join(' · ')+'</p>':''}
+      </div>`:''}
       ${['malik','owner'].includes(me.rank)?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
         <input type="text" id="annText" placeholder="إعلان لكل الغرف" style="flex:1;min-width:180px">
         <button class="btn" onclick="adminAct('announce',null,document.getElementById('annText').value)">نشر إعلان 📢</button>
@@ -1887,6 +1969,16 @@ async function openAdmin(){
       <button class="btn2" onclick="closeModal('adminModal')">قفل</button>`;
     $('adminModal').classList.add('open');
   }catch(e){alert(e.message)}
+}
+async function saveAiSettings(){
+  try{await api('/api/admin',{action:'setAiSettings',enabled:$('aiEnabled').checked,instructions:$('aiInstructions').value});
+    alert('اتحفظت إعدادات ميلو 🤖');openAdmin()}catch(e){alert(e.message)}
+}
+async function saveQuizSettings(){
+  try{await api('/api/admin',{action:'setQuizSettings',enabled:$('qzEnabled').checked,auto:$('qzAuto').checked,
+    intervalSec:Number($('qzInterval').value),questionSec:Number($('qzSecs').value),gold:Number($('qzGold').value),
+    gems:Number($('qzGems').value),points:Number($('qzPoints').value),category:$('qzCat').value,difficulty:$('qzDiff').value});
+    alert('اتحفظت إعدادات المسابقات 🏆');openAdmin()}catch(e){alert(e.message)}
 }
 async function createRoomAdmin(){
   try{await api('/api/admin',{action:'createRoom',name:$('roomName').value,
@@ -2211,6 +2303,7 @@ function openMore(){
     <button onclick="extraClose();openLive('video')"><span>🔴</span>بث مباشر</button>
     <button onclick="extraClose();openLive('voice')"><span>🎙️</span>بث صوتي</button>
     <button onclick="extraClose();startQuiz()"><span>🎯</span>مسابقة ميلو</button>
+    <button onclick="extraClose();goQuizRoom()"><span>🏆</span>غرفة المسابقات</button>
     <button onclick="extraClose();openSongs()"><span>🎵</span>طلبات الأغاني</button>
     <button onclick="extraClose();openSongs(true)"><span>📺</span>يوتيوب</button>
     <button onclick="extraClose();openLeaderboard()"><span>🏆</span>الصدارة</button>
