@@ -1,4 +1,4 @@
-// فلاشوو شات v3.10.6 — لوحة المالك مظبوطة على الموبايل 👑📱 · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.10.7 — الغلاف والصورة بمكان وقص يظبطه العضو 🖼️🎯 · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -102,7 +102,7 @@ function newUser(nick, pass, rank) {
     ip: '', countryCode: '', device: '', lastSeen: Date.now(),
     streak: 0, lastLoginDay: '', achievements: [], weeklyPoints: 0, weekKey: '',
     dailyChallenge: null, stats: { quizWins: 0, songs: 0, rpsWins: 0, logins: 0 },
-    gems: 5, cover: '', profileSong: null, likes: [], inventory: [], equipped: {}, premiumUntil: 0, vipUntil: 0, vipSource: '', nameStyle:{font:'Cairo',color:'',color2:'',gradient:false,glow:false,bold:true,decoration:'none'}, nameStyleUnlocked:false, neonOwned:[], title: '', favStickers: [], recentStickers: [], hiddenMsgs: [],
+    gems: 5, cover: '', avatarPos:{x:50,y:35,zoom:1}, coverPos:{x:50,y:30,zoom:1}, profileSong: null, likes: [], inventory: [], equipped: {}, premiumUntil: 0, vipUntil: 0, vipSource: '', nameStyle:{font:'Cairo',color:'',color2:'',gradient:false,glow:false,bold:true,decoration:'none'}, nameStyleUnlocked:false, neonOwned:[], title: '', favStickers: [], recentStickers: [], hiddenMsgs: [],
   };
 }
 const MALIK_GOLD_CAP = 1000000; // حد أقصى لمنحة دهب واحدة من المالك
@@ -258,13 +258,15 @@ function ytIdOf(v){
   const m=t.match(/(?:youtube\.com\/(?:watch\?[^#]*v=|shorts\/|live\/|embed\/|v\/)|music\.youtube\.com\/watch\?[^#]*v=|youtu\.be\/)([\w-]{6,20})/);
   return m?m[1]:'';
 }
+function cleanImgPos(v,defY){const p=(v&&typeof v==='object')?v:{};const cl=(n,d,lo,hi)=>{n=Number(n);return Number.isFinite(n)?Math.min(hi,Math.max(lo,Math.round(n*100)/100)):d};
+  return {x:cl(p.x,50,0,100),y:cl(p.y,defY,0,100),zoom:cl(p.zoom,1,1,3)}}
 function publicUser(u) {
   return { id: u.id, nick: u.nick, rank: RANKS[u.rank]?u.rank:'member', rankLabel: rankOf(u).label,
     rankNo: rankOf(u).rankNo, rankPower: rankOf(u).power,
     rankDisplay: rankDisplay(u), badge: rankOf(u).badge,
     color: u.nameColor || u.color || rankOf(u).color,
     points: u.points || 0, gold: goldOf(u), goldInfinite: isMalik(u),
-    goldLabel: isMalik(u) ? '∞ كنز لا ينتهي' : String(u.gold || 0), level: level(u), avatar: u.avatar || '',
+    goldLabel: isMalik(u) ? '∞ كنز لا ينتهي' : String(u.gold || 0), level: level(u), avatar: u.avatar || '', avatarPos: cleanImgPos(u.avatarPos,35), coverPos: cleanImgPos(u.coverPos,30),
     bio: u.bio || '', country: u.country || '', city: u.city || '', countryCode: u.countryCode || '',
     lastSeen: u.showLastSeen===false?null:(u.lastSeen||null),
     flag: flagEmoji(u.countryCode), statusText: u.statusText || '',
@@ -696,7 +698,7 @@ function adminStats(){
   const now=Date.now(), day=86400000, byRank={};
   db.users.forEach(u=>byRank[u.rank]=(byRank[u.rank]||0)+1);
   const online=[...clients].filter(c=>c.user);
-  return {version:'v3.10.6',uptimeSec:Math.floor(process.uptime()),
+  return {version:'v3.10.7',uptimeSec:Math.floor(process.uptime()),
     users:db.users.length,byRank,online:online.length,
     onlineGuests:online.filter(c=>c.user.rank==='guest').length,
     rooms:db.rooms.length,messages:(db.messages||[]).length,privates:(db.privates||[]).length,
@@ -804,7 +806,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 app.get('/api/bootstrap', (req, res) => {
   res.json({ ownerExists: db.users.some(u => u.rank === 'malik'), ownerNick: OWNER_NICK,
-    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.6',
+    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.7',
     ...publicSettings(), welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null, settings:publicSettings(), voiceRooms:voiceList() });
 });
 
@@ -942,6 +944,8 @@ app.post('/api/profile', (req, res) => {
     if(a){const e=imageError(a,'صورة الغلاف'); if(e)return res.status(400).json({error:e});}
     if(a&&a!==me.cover&&imageModerationOn(me)){queueImage(me,'cover',{image:a});pendingImages.push('cover');}
     else me.cover=a;}
+  if (b.avatarPos !== undefined) me.avatarPos = cleanImgPos(b.avatarPos,35);
+  if (b.coverPos !== undefined) me.coverPos = cleanImgPos(b.coverPos,30);
   if (b.profileSong !== undefined){
     if(!b.profileSong)me.profileSong=null;
     else{const url=String(b.profileSong.url||'').slice(0,300);
@@ -2809,7 +2813,7 @@ function announceEntrance(ws,u,roomId){
   const cool=(en.cooldownSec??90)*1000;
   if(last&&((last.room===roomId&&now-last.ts<cool)||now-last.ts<15000))return true;
   lastEntrance.set(u.id,{ts:now,room:roomId});
-  broadcastRoom(roomId,{type:'vipEntrance',room:roomId,nick:u.nick,avatar:u.avatar||'',
+  broadcastRoom(roomId,{type:'vipEntrance',room:roomId,nick:u.nick,avatar:u.avatar||'',avatarPos:cleanImgPos(u.avatarPos,35),
     badge:rankOf(u).badge,rank:u.rank,rankDisplay:rankDisplay(u),title:u.title||'',
     style,sound:en.sound!==false,ts:now});
   return true;
@@ -4689,9 +4693,9 @@ function normalizeDb(){
   db.sessions = db.sessions.filter(x=>x.expires>now);
   db.users.forEach(u=>{ if(!RANKS[u.rank])u.rank='member'; u.achievements=u.achievements||[]; u.streak=u.streak||0;
     u.weeklyPoints=u.weeklyPoints||0; u.weekKey=u.weekKey||'';
-    u.stats=u.stats||{quizWins:0,songs:0,rpsWins:0,logins:0}; u.gems=u.gems??5; u.cover=u.cover||''; u.profileSong=u.profileSong||null; u.likes=u.likes||[]; u.inventory=u.inventory||[]; u.equipped=u.equipped||{}; u.premiumUntil=u.premiumUntil||0; u.vipUntil=u.vipUntil||0; u.vipSource=u.vipSource||''; u.nameStyle=cleanNameStyle(u.nameStyle); u.nameStyleUnlocked=!!u.nameStyleUnlocked; u.neonOwned=Array.isArray(u.neonOwned)?u.neonOwned.filter(id=>NEON_BY_ID[id]):[]; u.title=u.title||''; u.favStickers=u.favStickers||[]; u.recentStickers=u.recentStickers||[]; u.city=u.city||''; u.hiddenMsgs=u.hiddenMsgs||[]; if(u.entranceFx===undefined)u.entranceFx=true; if(u.entranceSound===undefined)u.entranceSound=true; if(u.entranceOn===undefined)u.entranceOn=true; u.voiceCard=u.voiceCard||''; u.theme=u.theme||(u.dark?'dark':'light'); u.whisperMode=u.whisperMode||(u.acceptWhisper===false?'closed':'all'); u.invisibleUntil=u.invisibleUntil||0;
+    u.stats=u.stats||{quizWins:0,songs:0,rpsWins:0,logins:0}; u.gems=u.gems??5; u.cover=u.cover||''; u.avatarPos=cleanImgPos(u.avatarPos,35); u.coverPos=cleanImgPos(u.coverPos,30); u.profileSong=u.profileSong||null; u.likes=u.likes||[]; u.inventory=u.inventory||[]; u.equipped=u.equipped||{}; u.premiumUntil=u.premiumUntil||0; u.vipUntil=u.vipUntil||0; u.vipSource=u.vipSource||''; u.nameStyle=cleanNameStyle(u.nameStyle); u.nameStyleUnlocked=!!u.nameStyleUnlocked; u.neonOwned=Array.isArray(u.neonOwned)?u.neonOwned.filter(id=>NEON_BY_ID[id]):[]; u.title=u.title||''; u.favStickers=u.favStickers||[]; u.recentStickers=u.recentStickers||[]; u.city=u.city||''; u.hiddenMsgs=u.hiddenMsgs||[]; if(u.entranceFx===undefined)u.entranceFx=true; if(u.entranceSound===undefined)u.entranceSound=true; if(u.entranceOn===undefined)u.entranceOn=true; u.voiceCard=u.voiceCard||''; u.theme=u.theme||(u.dark?'dark':'light'); u.whisperMode=u.whisperMode||(u.acceptWhisper===false?'closed':'all'); u.invisibleUntil=u.invisibleUntil||0;
     for(const k of ['showLastSeen','showFriends','showGifts','acceptWhisper','acceptCalls','acceptFriendReq','notifEnabled']) if(u[k]===undefined)u[k]=true; });
 }
 loadDb().then(() => { normalizeDb();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.10.6 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.10.7 شغال على بورت ' + PORT));
 });
