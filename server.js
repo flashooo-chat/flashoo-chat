@@ -1,4 +1,4 @@
-// فلاشوو شات v3.10.15 — صورة الغلاف والخلفية واحدة كاملة من غير قص 🖼️ · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.10.16 — تغيير دولة العضو أو إخفاؤها 🌍 · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -154,7 +154,7 @@ function newUser(nick, pass, rank) {
     id: crypto.randomUUID(), nick, rank, salt, passHash: hashPass(pass, salt),
     points: 0, gold: 20, banned: false, mutedUntil: 0, created: Date.now(),
     lastDaily: '', lastMsgAt: 0, color: '', avatar: '',
-    bio: '', country: '', city: '', statusText: '', email: '', age: null, gender: '',
+    bio: '', country: '', displayCountryCode: '', hideCountry: false, city: '', statusText: '', email: '', age: null, gender: '',
     showLastSeen: true, showFriends: true, showGifts: true, acceptWhisper: true, acceptCalls: true, acceptFriendReq: true, notifEnabled: true, acceptSaraha: true,
     nameColor: '', fontColor: '', fontSize: 16, hidden: false,
     privateMode: 'all', autoWelcome: '', sounds: true, dark: false, entranceFx: true, entranceSound: true, entranceOn: true, voiceCard: '', voiceCardDur: 0, theme: 'light', whisperMode: 'all', invisibleUntil: 0, dailyStats: null, exchangeDay: '', exchangeToday: 0,
@@ -363,7 +363,7 @@ function rankDisplay(u) {
   return 'عضو · مستوى ' + level(u);
 }
 
-// ===== v3.10.15 أوامر النظام كلها في لوحة تحكم المالك =====
+// ===== v3.10.14 أوامر النظام كلها في لوحة تحكم المالك =====
 const CATALOG_KINDS=['stickers','gifts','sounds','backgrounds','neon','shop'];
 function systemSettings(){const st=ownerSettings();
   st.system=st.system||{};const y=st.system;
@@ -518,6 +518,23 @@ function cleanCatalogItem(kind,raw){
   }
   return{error:'نوع كتالوج غلط'};
 }
+// v3.10.16: دولة العرض اختيار العضو، منفصلة عن دولة الاتصال اللي الإدارة بتشوفها في الكشف
+const COUNTRY_CODES=new Set('AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW'.split(' '));
+function validCountryCode(v){const c=String(v||'').trim().toUpperCase();return COUNTRY_CODES.has(c)?c:''}
+function displayCountryOf(u){
+  if(!u||u.hideCountry)return {code:'',name:'',flag:'',hidden:!!(u&&u.hideCountry)};
+  const chosen=validCountryCode(u.displayCountryCode);
+  const detected=validCountryCode(u.countryCode);
+  const code=chosen||detected;
+  const name=chosen?countryNameAr(chosen):(String(u.country||'').trim()||countryNameAr(detected));
+  return {code,name,flag:flagEmoji(code),hidden:false};
+}
+function setDisplayCountry(u,raw){
+  const v=String(raw??'').trim().toUpperCase();
+  if(!v||v==='AUTO'){u.displayCountryCode='';u.country='';return true}
+  const code=validCountryCode(v); if(!code)return false;
+  u.displayCountryCode=code; u.country=countryNameAr(code); return true;
+}
 function flagEmoji(cc) {
   if (!cc || cc.length !== 2) return '';
   return String.fromCodePoint(...[...cc.toUpperCase()].map(c => 127397 + c.charCodeAt(0)));
@@ -541,15 +558,16 @@ function imgUrl(u, kind) {
   return '/api/img/' + u.id + '/' + kind + '?v=' + h.toString(36);
 }
 function publicUser(u) {
+  const dc=displayCountryOf(u);
   return { id: u.id, nick: u.nick, rank: RANKS[u.rank]?u.rank:'member', rankLabel: rankOf(u).label,
     rankNo: rankOf(u).rankNo, rankPower: rankOf(u).power,
     rankDisplay: rankDisplay(u), badge: rankOf(u).badge,
     color: u.nameColor || u.color || rankOf(u).color,
     points: u.points || 0, gold: goldOf(u), goldInfinite: isMalik(u),
     goldLabel: isMalik(u) ? '∞ كنز لا ينتهي' : String(u.gold || 0), level: level(u), avatar: imgUrl(u,'avatar'), avatarPos: cleanImgPos(u.avatarPos,35), coverPos: cleanImgPos(u.coverPos,50),
-    bio: u.bio || '', country: u.country || '', city: u.city || '', countryCode: u.countryCode || '',
+    bio: u.bio || '', country: dc.name, city: dc.hidden?'':(u.city || ''), countryCode: dc.code, hideCountry: !!u.hideCountry,
     lastSeen: u.showLastSeen===false?null:(u.lastSeen||null),
-    flag: flagEmoji(u.countryCode), statusText: u.statusText || '',
+    flag: dc.flag, statusText: u.statusText || '',
     fontColor: u.fontColor || '', fontSize: u.fontSize || 16,
     achievements: u.achievements || [], streak: u.streak || 0,
     gems: gemsOf(u), gemsInfinite: isMalik(u), gemsLabel: isMalik(u)?'∞ كنز لا ينتهي':String(u.gems||0),
@@ -557,7 +575,7 @@ function publicUser(u) {
     equipped: u.equipped||{}, entranceStyle: entranceStyleFor(u), dailyTitle: dailyTitle(u), invisible: (u.invisibleUntil||0)>Date.now(), inventory: u.inventory||[], title: u.title||'', premium: isPremium(u), vip:isVip(u), vipUntil:Math.max(u.premiumUntil||0,u.vipUntil||0), nameStyle:effectiveNameStyle(u), nameStyleUnlocked:nameStyleUnlocked(u), neonOwned:u.neonOwned||[], age: u.age||null, gender: u.gender||'' };
 }
 function privateUser(u) {
-  return { ...publicUser(u), email: u.email || '', nameColor: u.nameColor || '',
+  return { ...publicUser(u), email: u.email || '', displayCountryCode: validCountryCode(u.displayCountryCode), detectedCountryCode: validCountryCode(u.countryCode), detectedCountry: countryNameAr(u.countryCode), hideCountry: !!u.hideCountry, city: u.city || '', nameColor: u.nameColor || '',
     hidden: !!u.hidden, privateMode: u.privateMode || 'all',
     autoWelcome: u.autoWelcome || '', sounds: u.sounds !== false, dark: !!u.dark,
     showLastSeen: u.showLastSeen!==false, showFriends: u.showFriends!==false, showGifts: u.showGifts!==false,
@@ -698,6 +716,7 @@ function isPublicIp(ip){
 function countryNameAr(cc){
   cc=String(cc||'').toUpperCase();
   if(!/^[A-Z]{2}$/.test(cc))return '';
+  if(cc==='PS')return 'فلسطين';
   try{return new Intl.DisplayNames(['ar'],{type:'region'}).of(cc)||cc}catch(e){return cc}
 }
 function detectionSettings(){
@@ -1035,7 +1054,7 @@ function adminActionLabel(a){
   revokeNameStyle:'سحب تشكيل نيم',grantNeon:'منح لون نيون',revokeNeon:'سحب ألوان نيون',setProfileBgSettings:'حفظ خلفيات البروفايل',grantProfileBg:'منح خلفية بروفايل',revokeProfileBg:'سحب خلفيات بروفايل',grantEntrance:'منح دخول ملكي',
   revokeEntrance:'سحب دخول ملكي',clearRoom:'مسح رسائل غرفة',deleteRoom:'حذف غرفة',renameRoom:'تسمية غرفة',setRoomTopic:'تغيير موضوع غرفة',
   setRoomPassword:'تغيير كلمة سر غرفة',toggleRoomClosed:'فتح أو قفل غرفة',setRoomTheme:'تغيير ثيم غرفة',setSlowMode:'تغيير الوضع البطيء',
-  setBannedWords:'حفظ الكلمات المحظورة',announce:'نشر إعلان',resolveReport:'معالجة بلاغ',vpnBan:'حظر VPN تلقائي',vpnUnban:'فك حظر VPN',setVpnSettings:'حفظ إعدادات حظر VPN',setFlagSettings:'حفظ إعدادات علم الدولة',systemFeature:'تشغيل أو قفل ميزة من أوامر النظام',systemCatalogAdd:'إضافة عنصر كتالوج',systemCatalogDelete:'حذف عنصر كتالوج',systemCatalogToggle:'تشغيل أو تعطيل عنصر كتالوج',systemCatalogRestore:'استرجاع عنصر كتالوج',systemCatalogPrice:'تغيير سعر عنصر كتالوج'};
+  setBannedWords:'حفظ الكلمات المحظورة',announce:'نشر إعلان',resolveReport:'معالجة بلاغ',vpnBan:'حظر VPN تلقائي',vpnUnban:'فك حظر VPN',setVpnSettings:'حفظ إعدادات حظر VPN',setFlagSettings:'حفظ إعدادات علم الدولة',setMemberCountry:'تغيير دولة عضو أو إخفاؤها',systemFeature:'تشغيل أو قفل ميزة من أوامر النظام',systemCatalogAdd:'إضافة عنصر كتالوج',systemCatalogDelete:'حذف عنصر كتالوج',systemCatalogToggle:'تشغيل أو تعطيل عنصر كتالوج',systemCatalogRestore:'استرجاع عنصر كتالوج',systemCatalogPrice:'تغيير سعر عنصر كتالوج'};
   if(a.startsWith('reviewImage:'))return a.endsWith('approve')?'الموافقة على صورة':'رفض صورة';
   return m[a]||'إجراء إدارة';
 }
@@ -1075,7 +1094,7 @@ function adminStats(){
   const now=Date.now(), day=86400000, byRank={};
   db.users.forEach(u=>byRank[u.rank]=(byRank[u.rank]||0)+1);
   const online=[...clients].filter(c=>c.user);
-  return {version:'v3.10.15',uptimeSec:Math.floor(process.uptime()),
+  return {version:'v3.10.16',uptimeSec:Math.floor(process.uptime()),
     users:db.users.length,byRank,online:online.length,
     onlineGuests:online.filter(c=>c.user.rank==='guest').length,
     rooms:db.rooms.length,messages:(db.messages||[]).length,privates:(db.privates||[]).length,
@@ -1228,11 +1247,11 @@ app.use(express.static(path.join(__dirname, 'public'),{maxAge:'1d',etag:true}));
 app.get('/api/bootstrap', (req, res) => {
   if(req.query.lite){ // تحديث خفيف لصفحة الدخول: غرف واسم الموقع بس
     const st=ownerSettings();
-    return res.json({lite:true,version:'v3.10.15',rooms:publicRooms(),
+    return res.json({lite:true,version:'v3.10.16',rooms:publicRooms(),
       site:st.site,maintenance:st.maintenance,allowRegistration:st.allowRegistration});
   }
   res.json({ ownerExists: db.users.some(u => u.rank === 'malik'), ownerNick: OWNER_NICK,
-    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.15',
+    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.16',
     ...publicSettings(), welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null, voiceRooms:voiceList() });
 });
 
@@ -1347,9 +1366,12 @@ app.post('/api/profile', (req, res) => {
     else me.avatar = a;
   }
   if (b.bio !== undefined) me.bio = String(b.bio).slice(0, 200);
-  if (b.country !== undefined) me.country = String(b.country).slice(0, 40);
+  if (b.displayCountryCode !== undefined || b.countryCode !== undefined) {
+    if(!setDisplayCountry(me,b.displayCountryCode!==undefined?b.displayCountryCode:b.countryCode))
+      return res.status(400).json({error:'🌍 اختار دولة صح من القائمة'});
+  } else if (b.country !== undefined) me.country = String(b.country).slice(0, 40);
+  if (b.hideCountry !== undefined) me.hideCountry = !!b.hideCountry;
   if (b.city !== undefined) me.city = String(b.city).slice(0, 40);
-  if (b.countryCode !== undefined) me.countryCode = /^[A-Za-z]{2}$/.test(String(b.countryCode).trim()) ? String(b.countryCode).trim().toUpperCase() : me.countryCode;
   if (b.gender !== undefined) me.gender = ['male','female'].includes(b.gender) ? b.gender : me.gender;
   if (b.age !== undefined) { const a=Number(b.age); if(a>=18&&a<=99) me.age=a; }
   for (const k of ['showLastSeen','showFriends','showGifts','acceptWhisper','acceptCalls','acceptFriendReq','notifEnabled','acceptSaraha'])
@@ -1538,13 +1560,23 @@ function quoteOf(id, scope, me) {
   return { id: src.id, nick: src.from?.nick || src.fromNick || '',
     text: String(src.text || src.sticker || '📎 مرفق').slice(0, 300) };
 }
+function refreshAuthorCountry(list){
+  return list.map(m=>{
+    if(!m||!m.from||!m.from.id)return m;
+    const author=db.users.find(u=>u.id===m.from.id)||guests.get(m.from.id);
+    if(!author)return m;
+    const dc=displayCountryOf(author);
+    return {...m,from:{...m.from,country:dc.name,countryCode:dc.code,flag:dc.flag,
+      hideCountry:!!author.hideCountry,city:dc.hidden?'':(author.city||'')}};
+  });
+}
 function visibleHistory(user, roomId) {
   const hidden = new Set(user.hiddenMsgs || []);
-  return db.messages.filter(m => m.room === roomId && !hidden.has(m.id)).slice(-50);
+  return refreshAuthorCountry(db.messages.filter(m => m.room === roomId && !hidden.has(m.id)).slice(-50));
 }
 function visiblePrivates(user) {
   const hidden = new Set(user.hiddenMsgs || []);
-  return (db.privates||[]).filter(p => (p.fromId === user.id || p.toId === user.id) && !hidden.has(p.id)).slice(-100);
+  return refreshAuthorCountry((db.privates||[]).filter(p => (p.fromId === user.id || p.toId === user.id) && !hidden.has(p.id)).slice(-100));
 }
 
 // إخفاء رسالة عندي بس (ازالة) — بيتحفظ على حسابي ويفضل بعد تحديث الصفحة
@@ -2755,8 +2787,9 @@ app.post('/api/admin', (req, res) => {
     return res.json({
       users: db.users.map(u => ({ ...publicUser(u), banned: u.banned, muted: u.mutedUntil > Date.now(),
         ...(me.rank === 'malik' ? {
-          ip: u.ip || 'غير معروف', countryCode: u.countryCode || '',
-          countryName: u.countryCode || 'غير معروف', flag: flagEmoji(u.countryCode),
+          ip: u.ip || 'غير معروف', detectedCountryCode: u.countryCode || '',
+          detectedCountryName: countryNameAr(u.countryCode) || 'غير معروف', detectedFlag: flagEmoji(u.countryCode),
+          displayCountryCode: validCountryCode(u.displayCountryCode), hideCountry: !!u.hideCountry,
           device: u.device || 'غير معروف', lastSeen: u.lastSeen || u.created, email: u.email || '',
         } : {}) })),
       reports: db.reports.slice(-50).reverse().map(r=> (me.rank!=='malik' && (r.sarahaId || r.scope==='private' || r.scope==='whisper'))
@@ -2959,6 +2992,18 @@ app.post('/api/admin', (req, res) => {
     notify(target.id,'imageReview',a?'👑 المالك غير '+(kind==='avatar'?'صورتك الشخصية':'صورة الغلاف والخلفية')
       :'👑 المالك شال '+(kind==='avatar'?'صورتك الشخصية':'صورة الغلاف والخلفية'));
     modLog(me,a?'setMemberImage':'removeMemberImage',target.nick+' · '+kind);
+    save(); broadcastPresence();
+    return res.json({ok:true,user:publicUser(target)});
+  }
+  if (action === 'setMemberCountry') {
+    if (me.rank!=='malik') return res.status(403).json({error:'تغيير دولة العضو للمالك بس 👑'});
+    if(!target)return res.status(404).json({error:'العضو مش موجود'});
+    if(req.body.displayCountryCode!==undefined&&!setDisplayCountry(target,req.body.displayCountryCode))
+      return res.status(400).json({error:'🌍 اختار دولة صح من القائمة'});
+    if(req.body.hideCountry!==undefined)target.hideCountry=!!req.body.hideCountry;
+    const dc=displayCountryOf(target);
+    notify(target.id,'country',target.hideCountry?'👑 المالك أخفى دولتك وعلمك من الشات':'👑 المالك ظبط دولتك الظاهرة: '+(dc.flag?dc.flag+' ':'')+(dc.name||'تلقائي من الاتصال'));
+    modLog(me,'setMemberCountry',target.nick+' · '+(target.hideCountry?'مخفية':(dc.name||'تلقائي')));
     save(); broadcastPresence();
     return res.json({ok:true,user:publicUser(target)});
   }
@@ -4376,7 +4421,7 @@ function handleTalk(ws,me,m){
   db.talkRequests=db.talkRequests||[];
   const action=String(m.action||'list');
   if(action==='list'){send(ws,{type:'talk',action:'list',...talkListFor(me)});return;}
-  // v3.10.15: المالك بس يفتح خاص أي عضو/زائر مباشرة من غير طلب أو قبول.
+  // v3.10.13: المالك بس يفتح خاص أي عضو/زائر مباشرة من غير طلب أو قبول.
   // ده بيفتح محادثة المالك نفسه طرف فيها بس، ومش بيديه أي وصول لخاص بين غيره.
   if(action==='direct'||(action==='request'&&isMalik(me))){
     const target=findPerson(m.toId,m.to);
@@ -5506,10 +5551,10 @@ function normalizeDb(){
     // v3.10.15 توحيد القديم: صورة واحدة في cover والخلفية custom عليها
     if(u.profileBgCustom&&(!u.cover||u.profileBg==='custom'))u.cover=u.profileBgCustom;
     u.profileBgCustom='';
-    if(u.cover&&(!u.profileBg||u.profileBg==='custom')){u.profileBg='custom';u.profileBgUploadUnlocked=true;} u.profileBgOwned=Array.isArray(u.profileBgOwned)?u.profileBgOwned.filter(id=>profileBgById(id)):[]; u.profileBgUploadUnlocked=!!u.profileBgUploadUnlocked; u.title=u.title||''; u.favStickers=u.favStickers||[]; u.recentStickers=u.recentStickers||[]; u.city=u.city||''; u.hiddenMsgs=u.hiddenMsgs||[]; if(u.entranceFx===undefined)u.entranceFx=true; if(u.entranceSound===undefined)u.entranceSound=true; if(u.entranceOn===undefined)u.entranceOn=true; u.voiceCard=u.voiceCard||''; u.theme=u.theme||(u.dark?'dark':'light'); u.whisperMode=u.whisperMode||(u.acceptWhisper===false?'closed':'all'); u.invisibleUntil=u.invisibleUntil||0;
+    if(u.cover&&(!u.profileBg||u.profileBg==='custom')){u.profileBg='custom';u.profileBgUploadUnlocked=true;} u.profileBgOwned=Array.isArray(u.profileBgOwned)?u.profileBgOwned.filter(id=>profileBgById(id)):[]; u.profileBgUploadUnlocked=!!u.profileBgUploadUnlocked; u.title=u.title||''; u.favStickers=u.favStickers||[]; u.recentStickers=u.recentStickers||[]; u.city=u.city||''; u.displayCountryCode=validCountryCode(u.displayCountryCode); u.hideCountry=!!u.hideCountry; u.hiddenMsgs=u.hiddenMsgs||[]; if(u.entranceFx===undefined)u.entranceFx=true; if(u.entranceSound===undefined)u.entranceSound=true; if(u.entranceOn===undefined)u.entranceOn=true; u.voiceCard=u.voiceCard||''; u.theme=u.theme||(u.dark?'dark':'light'); u.whisperMode=u.whisperMode||(u.acceptWhisper===false?'closed':'all'); u.invisibleUntil=u.invisibleUntil||0;
     for(const k of ['showLastSeen','showFriends','showGifts','acceptWhisper','acceptCalls','acceptFriendReq','notifEnabled']) if(u[k]===undefined)u[k]=true; });
 }
 loadDb().then(() => { normalizeDb(); pruneDb(); save();
   setInterval(()=>{ try{ pruneDb(); }catch(e){ console.error('prune',e.message); } }, 30*60*1000).unref();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.10.15 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.10.16 شغال على بورت ' + PORT));
 });
