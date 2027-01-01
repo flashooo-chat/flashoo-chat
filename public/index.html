@@ -374,6 +374,40 @@ body.dark .tabs button.on{background:#ffd54f;color:#000}
 .roomItem b,.memberItem b{font-size:15.5px}
 #privateSheet .notifItem,#friendsBox .notifItem,#notifBox .notifItem{border-radius:10px;padding-inline:8px}
 @media(max-width:640px){.modal{padding:6px}.modal .box{max-height:96dvh}.shopGrid{grid-template-columns:repeat(auto-fill,minmax(128px,1fr))}}
+/* ===== v3.3.4 حائط الترحيب والراديو والبث الصوتي ===== */
+#welcomeWall{display:none;background:linear-gradient(165deg,#0a2415,#14532d 60%,#1b6b3a);color:#fff;padding:12px 14px;border-bottom:3px solid #ffd54f;flex:none}
+#welcomeWall .wwHead{display:flex;align-items:center;gap:8px;font-weight:900}
+#welcomeWall .wwHead small{opacity:.9;font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#welcomeWall .wwClose{background:#ffffff22;color:#fff;border-radius:50%;width:32px;height:32px;flex:none}
+#welcomeWall .wwBody{display:flex;gap:12px;align-items:center;margin-top:10px;flex-wrap:wrap}
+#welcomeWall .wwThumb{position:relative;cursor:pointer;border-radius:12px;overflow:hidden;flex:1 1 260px;max-width:460px}
+#welcomeWall .wwThumb img{width:100%;display:block;aspect-ratio:16/9;object-fit:cover}
+#welcomeWall .wwPlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:56px;color:#fff;text-shadow:0 3px 14px #000}
+#welcomeWall iframe.yt{width:100%;max-width:560px}
+#radioBar{flex-wrap:wrap}
+#radioBar .radioThumb{position:relative;cursor:pointer;border-radius:10px;overflow:hidden;flex:none}
+#radioBar .radioThumb img{width:150px;aspect-ratio:16/9;object-fit:cover;display:block}
+#radioBar .radioThumb span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:38px;color:#fff;text-shadow:0 2px 10px #000}
+#radioBar iframe{width:min(300px,80vw);aspect-ratio:16/9;border:0;border-radius:10px}
+.stage{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;background:#111;border-radius:16px;padding:16px;margin:10px 0}
+.speaker{text-align:center;color:#fff;width:92px}
+.speaker .avatar{width:64px;height:64px;font-size:28px;margin:auto;border:3px solid #444}
+.speaker.talking .avatar{border-color:#00e676;box-shadow:0 0 0 5px #00e67655}
+.speaker small{display:block;margin-top:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.voiceRoomItem{display:flex;gap:8px;align-items:center;border:1px solid #eee;border-radius:12px;padding:10px;margin:8px 0;flex-wrap:wrap}
+
+/* ريلز وحائط وتعليقات */
+.reelFeed{display:flex;flex-direction:column;gap:14px;max-height:68vh;overflow-y:auto;scroll-snap-type:y mandatory;padding:2px}
+.reelCard{scroll-snap-align:start;background:#000;color:#fff;border-radius:16px;overflow:hidden;flex:none}
+.reelMedia{position:relative;aspect-ratio:9/14;max-height:62vh;width:100%;background:#111}
+.reelMedia img,.reelMedia video,.reelMedia iframe{width:100%;height:100%;object-fit:cover;border:0;display:block}
+.reelPlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:64px;cursor:pointer;text-shadow:0 2px 14px #000}
+.reelMeta{padding:10px 12px}.reelMeta .reacts button{background:#222;color:#fff;border:1px solid #444}
+.commentBox{margin-top:10px;border-top:1px solid #ddd;padding-top:8px}
+.commentItem{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px solid #eee;text-align:right}
+.commentItem .avatar{width:32px;height:32px;flex:none}
+.wallPost{border:1px solid #e0e0e0;border-radius:14px;padding:12px;margin-bottom:12px;background:#fff}
+.dark .wallPost{background:#1c1c1c;border-color:#333}
 </style>
 </head>
 <body>
@@ -478,7 +512,7 @@ body.dark .tabs button.on{background:#ffd54f;color:#000}
   <div id="announce"></div>
   <div id="main">
     <div id="chatCol">
-      <div id="roomHead"></div><div id="pinnedBar"></div><div id="storiesBar"></div><div id="radioBar"></div>
+      <div id="roomHead"></div><div id="welcomeWall"></div><div id="pinnedBar"></div><div id="storiesBar"></div><div id="radioBar"></div>
       <div id="msgs"></div>
       <div id="typing"></div><div id="mentionBox"></div>
       <div id="targetBar"></div>
@@ -728,7 +762,7 @@ function connect(){
 }
 function handle(m){
   if(m.type==='welcome'){rooms=m.rooms;curRoom=rooms[0]?.id;renderRooms();renderRoomHead();renderLandingRooms();if(pendingRoom&&rooms.some(r=>r.id===pendingRoom)){const pr=pendingRoom;pendingRoom='';setTimeout(()=>joinRoom(pr),300)}
-    if(m.announcement)showAnnounce(m.announcement); if(m.songs)songs=m.songs; if(m.stories){stories=m.stories;renderStoriesBar()} if(m.welcomeVideo!==undefined){welcomeVideo=m.welcomeVideo;maybeShowWelcomeVideo()} loadNotifBadge();}
+    if(m.announcement)showAnnounce(m.announcement); if(m.songs)songs=m.songs; if(m.stories){stories=m.stories;renderStoriesBar()} if(m.welcomeVideo!==undefined){welcomeVideo=m.welcomeVideo;renderWelcomeWall();maybeShowWelcomeVideo()} if(m.voiceRooms)voiceRooms=m.voiceRooms; loadNotifBadge();}
   if(m.type==='rooms'){rooms=m.rooms;renderRooms();renderRoomHead()}
   if(m.type==='history'&&m.room===curRoom){$('msgs').innerHTML='';m.messages.forEach(addMsg);scrollDown()}
   if(m.type==='msg'&&m.room===curRoom){addMsg(m);scrollDown()}
@@ -744,7 +778,10 @@ function handle(m){
   if(m.type==='me'){me=m.user;updateMe()}
   if(m.type==='error')alert(m.text);
   if(m.type==='kicked'){window._leaving=true;LS.del('flashoo_token');LS.del('flashoo_kind');alert(m.reason);location.reload()}
-  if(m.type==='voice')handleVoice(m);
+  if(m.type==='voiceRooms'){voiceRooms=m.rooms||[];renderVoiceRoomsList()}
+  if(m.type==='voiceState')handleVoiceState(m.room);
+  if(m.type==='voiceSignal')handleVoiceSignal(m);
+  if(m.type==='voiceEnded')handleVoiceEnded(m);
   if(m.type==='msgDelete'){const el=document.querySelector(`[data-mid="${m.msgId}"]`);if(el)el.remove()}
   if(m.type==='clearRoom'&&m.room===curRoom){$('msgs').innerHTML='';addSys('الإدارة مسحت رسائل الغرفة')}
   if(m.type==='settings'){/* إعدادات الإدارة اتحدثت */}
@@ -757,11 +794,14 @@ function handle(m){
   if(m.type==='story'){stories.unshift(m.story);renderStoriesBar()}
   if(m.type==='storyUpdate'){stories=stories.map(x=>x.id===m.story.id?m.story:x);renderStoriesBar()}
   if(m.type==='storyDelete'){stories=stories.filter(x=>x.id!==m.id);renderStoriesBar()}
+  if(m.type==='reel'&&typeof reels!=='undefined'){reels.unshift(m.reel)}
+  if(m.type==='reelUpdate'&&typeof reels!=='undefined'){reels=reels.map(x=>x.id===m.reel.id?m.reel:x)}
+  if(m.type==='reelDelete'&&typeof reels!=='undefined'){reels=reels.filter(x=>x.id!==m.id)}
   if(m.type==='joinFx'&&m.nick!==me.nick)showJoinFx(m);
   if(m.type==='radio')renderRadio(m);
   if(m.type==='call')handleCall(m);
   if(m.type==='random')handleRandom(m);
-  if(m.type==='welcomeVideo'){welcomeVideo=m.welcomeVideo}
+  if(m.type==='welcomeVideo'){welcomeVideo=m.welcomeVideo;renderWelcomeWall()}
   if(m.type==='joinDenied'){const pw=prompt('الغرفة مقفولة بكلمة سر، اكتبها:');
     if(pw)ws.send(JSON.stringify({type:'join',room:m.room,password:pw}))}
 }
@@ -770,6 +810,7 @@ function renderRoomHead(){const r=rooms.find(x=>x.id===curRoom);
   $('roomHead').innerHTML=r?'<span class="rhName">'+esc(r.name)+'</span> <small>'+esc(r.topic||'')+(r.slowMode?' · 🐢 وضع بطيء '+r.slowMode+'ث':'')+'</small><button class="rhClose" title="إغلاق الموضوع" onclick="this.parentNode.style.display=\'none\'">✕</button>':'';
   $('roomHead').style.display=r?'flex':'none';
   $('msgs').className='theme-'+((r&&r.theme)||'default');
+  renderWelcomeWall();
   const pb=$('pinnedBar');
   if(r&&r.pinned){pb.style.display='block';pb.textContent='📌 مثبت: '+r.pinned.nick+': '+r.pinned.text}
   else pb.style.display='none';}
@@ -802,7 +843,7 @@ function memberMenu(nick){
   if(nick===me.nick){openAccount();return}
   if(nick.includes('ميلو')){alert('ميلو 🤖 بوت الشات، ناديها في الغرفة وهترد عليك، واكتب مسابقة عشان تلعب');return}
   const u=members.find(x=>x.nick===nick)||{nick};
-  const POWER={malik:1000,owner:100,super:99,admin:90,mod:80,member:10,guest:1};
+  const POWER={malik:1000,owner:100,super:99,admin:90,mod:80,pro:65,vip:50,member:10,guest:1};
   const canMod=me&&(POWER[me.rank]||0)>=80&&(POWER[u.rank||'member']||10)<(POWER[me.rank]||0)&&u.rank!=='malik';
   const modHtml=canMod?`<div style="border:2px solid #c62828;border-radius:12px;padding:10px;display:grid;gap:8px">
     <b>👑 صلاحيات الإدارة على ${esc(nick)}</b>
@@ -812,8 +853,10 @@ function memberMenu(nick){
     <button class="btn2" style="color:#c62828;font-weight:800" onclick="if(confirm('حظر ${esc(nick)} من الشات؟'))modAct('ban','${esc(nick)}')">🚫 حظر اليوزر</button>
     ${u.rank!=='guest'?`<select onchange="modAct('setRank','${esc(nick)}',this.value)">
       <option value="">⭐ تغيير الرتبة..</option>
-      <option value="owner">اونر 100</option><option value="super">سوبر ادمن 99</option>
-      <option value="admin">ادمن 90</option><option value="mod">مشرف 80</option><option value="member">عضو</option></select>`:''}
+      <option value="owner">اونر · رتبة 100</option><option value="super">سوبر ادمن · رتبة 99</option>
+      <option value="admin">ادمن · رتبة 90</option><option value="mod">مشرف · رتبة 80</option>
+      <option value="pro">عضو محترف · رتبة 65</option><option value="vip">عضو ماسي · رتبة 50</option>
+      <option value="member">عضو</option></select>`:''}
     ${me.rank==='malik'&&u.rank!=='guest'?`<button class="btn2" onclick="modAct('grantGold','${esc(nick)}',prompt('كام دهب؟','100'))">🪙 منح دهب</button>
     <button class="btn2" onclick="modAct('grantGems','${esc(nick)}',prompt('كام جوهرة؟','10'))">💎 منح جواهر</button>
     <button class="btn2" onclick="modAct('setLevel','${esc(nick)}',prompt('المستوى الجديد 1-100؟','10'))">📈 تعديل المستوى</button>
@@ -1019,9 +1062,17 @@ function setTarget(kind,nick){
 }
 function clearTarget(){target=null;$('targetBar').style.display='none'}
 
+function ytIdOf(v){const t=String(v||'').trim();
+  if(/^[\w-]{11}$/.test(t))return t;
+  const m=t.match(/(?:youtube\.com\/(?:watch\?[^#]*v=|shorts\/|live\/|embed\/|v\/)|music\.youtube\.com\/watch\?[^#]*v=|youtu\.be\/)([\w-]{6,20})/);
+  return m?m[1]:''}
 function ytEmbed(text){
-  const m=String(text).match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|live\/)|youtu\.be\/)([\w-]{6,})/);
-  return m?`<iframe class="yt" src="https://www.youtube-nocookie.com/embed/${m[1]}" allowfullscreen loading="lazy"></iframe>`:'';
+  const id=ytIdOf(text);
+  return id?`<iframe class="yt" src="https://www.youtube-nocookie.com/embed/${id}?rel=0&playsinline=1" allow="autoplay; encrypted-media" allowfullscreen loading="lazy"></iframe>`:'';
+}
+function playYtIn(el,id){
+  el.innerHTML=`<iframe class="yt" style="width:100%" src="https://www.youtube-nocookie.com/embed/${esc(id)}?autoplay=1&rel=0&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+  <div style="margin-top:6px"><a href="https://www.youtube.com/watch?v=${esc(id)}" target="_blank" rel="noopener">لو ما اشتغلش هنا افتحه في يوتيوب ↗</a></div>`;
 }
 function richText(text){
   let h=esc(text).replace(/(https?:\/\/[^\s]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>');
@@ -1226,7 +1277,7 @@ function profileHeadHtml(u,closeFn,likeHtml){
     <button class="profClose" onclick="${closeFn}" aria-label="إغلاق">✕</button>
     ${avatarHtml(u)}
     <div class="profName" style="color:${esc(nameColor)}">${esc(u.badge||'')} ${esc(u.nick)} ${esc(u.flag||'')} ${u.title?esc(u.title):''} ${u.premium?'💎':''}</div>
-    <div class="profRank">${esc(u.rankDisplay||u.rankLabel||'')} · مستوى ${u.level||1}</div>
+    <div class="profRank">${esc(u.rankDisplay||u.rankLabel||'')}${['member','vip','pro'].includes(u.rank)?' · مستوى نشاط '+(u.level||1):''}</div>
     ${u.statusText?`<div class="profStatus">💬 ${esc(u.statusText)}</div>`:''}
     ${(u.country||u.city)?`<div class="profStatus">📍 ${esc(u.flag||'')} ${esc(u.country||'')}${u.city?' · '+esc(u.city):''}</div>`:''}
     ${u.lastSeen?`<div class="profStatus">🕐 آخر ظهور ${new Date(u.lastSeen).toLocaleString('ar-EG')}</div>`:''}
@@ -1234,7 +1285,13 @@ function profileHeadHtml(u,closeFn,likeHtml){
     ${likeHtml||''}
   </div>
   ${u.profileSong?`<div class="profSong"><b>🎵 أغنية البروفايل</b><div>${esc(u.profileSong.title||'')}</div>
-    <div id="profileSongBox"><button class="btn" style="margin-top:8px" onclick="document.getElementById('profileSongBox').innerHTML='<iframe class=yt src=https://www.youtube-nocookie.com/embed/${esc(u.profileSong.id)}?autoplay=1 allow=autoplay allowfullscreen></iframe>'">▶️ شغل الأغنية</button></div></div>`:''}`;
+    <div class="profileSongBox">
+      <div class="wwThumb" style="position:relative;cursor:pointer;border-radius:12px;overflow:hidden;max-width:420px;margin:8px auto" data-ytid="${esc(u.profileSong.id)}" onclick="playProfileSong(this)">
+        <img src="https://i.ytimg.com/vi/${esc(u.profileSong.id)}/hqdefault.jpg" alt="" style="width:100%;display:block;aspect-ratio:16/9;object-fit:cover">
+        <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:54px;color:#fff;text-shadow:0 3px 14px #000">▶️</div>
+      </div>
+      <button class="btn" data-ytid="${esc(u.profileSong.id)}" onclick="playProfileSong(this)">▶️ شغل أغنية البروفايل</button>
+    </div></div>`:''}`;
 }
 async function openAccount(tab){
   acctTab=tab||'account';
@@ -1259,8 +1316,11 @@ async function openAccount(tab){
       <input type="file" id="avatarFile" accept="image/jpeg,image/png,image/webp,image/gif" style="display:none" onchange="uploadAvatar(this)">`)+
     row('🌄','صورة الغلاف',`<button class="btn2" onclick="document.getElementById('coverFile').click()">رفع غلاف</button>
       <input type="file" id="coverFile" accept="image/jpeg,image/png,image/webp,image/gif" style="display:none" onchange="uploadCover(this)">`)+
-    row('🎵','أغنية البروفايل',`<input type="text" id="setSongUrl" value="${esc(me.profileSong?me.profileSong.url:'')}" placeholder="رابط يوتيوب أو ابحث بالاسم">
-      <button class="btn2" onclick="searchProfileSong()">بحث 📺</button>`)+
+    row('🎵','أغنية البروفايل',`<input type="text" id="setSongUrl" value="${esc(me.profileSong?me.profileSong.url:'')}" placeholder="اسم الأغنية أو رابط يوتيوب">
+      <input type="hidden" id="setSongId" value="${esc(me.profileSong?me.profileSong.id:'')}">
+      <input type="hidden" id="setSongTitle" value="${esc(me.profileSong?me.profileSong.title:'')}">
+      <button class="btn2" onclick="searchProfileSong()">بحث 📺</button>
+      <div id="profileSongResults" style="flex-basis:100%"></div>`)+
     '<div class="setGroup">📝 بياناتي</div>'+
     row('📝','نبذة عني',`<input type="text" id="setBio" value="${esc(me.bio||'')}" placeholder="اكتب حاجة عنك">`)+
     row('💬','الحالة',`<input type="text" id="setStatus" value="${esc(me.statusText||'')}" placeholder="متاح للدردشة">`)+
@@ -1332,6 +1392,14 @@ function uploadAvatar(input){
 }
 async function saveProfile(){
   try{
+    let songUrl=$('setSongUrl').value.trim(), songId=$('setSongId').value, songTitle=$('setSongTitle').value;
+    if(songUrl&&!ytIdOf(songUrl)&&!ytIdOf(songId)){
+      const d=await api('/api/youtube-search',{q:songUrl});
+      if(!d.results.length)throw new Error('ما لقيناش الأغنية دي في يوتيوب، جرب اسم تاني أو الصق رابط');
+      songUrl=d.results[0].url;songId=d.results[0].id;songTitle=d.results[0].title;
+      $('setSongUrl').value=songUrl;$('setSongId').value=songId;$('setSongTitle').value=songTitle;
+    }
+    if(songUrl&&ytIdOf(songUrl)!==songId){songId=ytIdOf(songUrl);if(!songTitle)songTitle='أغنية '+me.nick}
     const d=await api('/api/profile',{
       bio:$('setBio').value,country:$('setCountry').value,city:$('setCity').value,
       countryCode:$('setCountryCode').value.trim().toUpperCase(),age:Number($('setAge').value)||null,
@@ -1344,7 +1412,7 @@ async function saveProfile(){
       fontSize:Number($('setFontSize').value),hidden:$('setHidden').checked,
       privateMode:$('setPrivateMode').value,autoWelcome:$('setWelcome').value,
       sounds:$('setSounds').checked,dark:$('setDark').checked,email:$('setEmail').value,
-      profileSong:$('setSongUrl').value.trim()?{url:$('setSongUrl').value.trim(),title:'أغنية '+me.nick}:null});
+      profileSong:songUrl?{url:songUrl,id:songId,title:songTitle||('أغنية '+me.nick)}:null});
     me=d.user;acctData=null;updateMe();openAccount('account');alert('اتحفظت إعداداتك ✅');
   }catch(e){alert(e.message)}
 }
@@ -1362,7 +1430,7 @@ async function deleteMyAccount(){
 async function openAdmin(){
   try{
     const d=await api('/api/admin',{action:'list'});
-    const ranks=[['owner','اونر 100'],['super','سوبر ادمن 99'],['admin','ادمن 90'],['mod','مشرف 80'],['member','عضو']];
+    const ranks=[['owner','اونر · رتبة 100'],['super','سوبر ادمن · رتبة 99'],['admin','ادمن · رتبة 90'],['mod','مشرف · رتبة 80'],['pro','عضو محترف · رتبة 65'],['vip','عضو ماسي · رتبة 50'],['member','عضو']];
     $('adminBox').innerHTML=`<h3>👑 ${me.rank==='malik'?'لوحة المالك':'لوحة الإدارة'}</h3>
       ${me.rank==='malik'?`<div class="welcomeAdmin">
         <h4>🕌 فيديو الترحيب (قرآن أو دعاء)</h4>
@@ -1437,7 +1505,7 @@ async function openAdmin(){
          ${r.resolved?'✅ اتعالج':`<button class="btn2" onclick="adminAct('resolveReport',null,'${r.id}')">تعليم كمعالج</button>`}</div>`).join(''):''}
       <table><tr><th>العضو</th><th>الرتبة</th><th>دهب</th>${me.rank==='malik'?'<th>الآي بي والدولة والجهاز</th>':''}<th>إجراءات</th></tr>
       ${d.users.map(u=>`<tr><td><b>${esc(u.badge)} ${esc(u.nick)}</b>${u.banned?' 🚫':''}${u.muted?' 🔇':''}</td>
-        <td>${esc(u.rankLabel)}</td><td>🪙 ${goldTxt(u)}</td>
+        <td>${esc(u.badge||'')} ${esc(u.rankDisplay||u.rankLabel)}</td><td>🪙 ${goldTxt(u)}</td>
         ${me.rank==='malik'?`<td style="font-size:12px">${esc(u.ip||'غير معروف')}<br>${esc(u.flag||'')} ${esc(u.countryName||'غير معروف')}<br>${esc(u.device||'غير معروف')}<br><span class="meta">آخر ظهور: ${u.lastSeen?new Date(u.lastSeen).toLocaleString('ar-EG'):'-'}</span></td>`:''}
         <td><select onchange="adminAct('setRank','${u.id}',this.value)">
           <option value="">تغيير رتبة..</option>${ranks.map(r=>`<option value="${r[0]}">${r[1]}</option>`).join('')}</select>
@@ -1489,33 +1557,73 @@ async function adminAct(action,targetId,value,extra){
 /* البث المباشر والبث الصوتي والتحدي */
 function jitsiUrl(room,voice,muted){
   const cfg=voice
-    ?`#config.startWithVideoMuted=true&config.startWithAudioMuted=${muted}&config.prejoinPageEnabled=false&interfaceConfig.TOOLBAR_BUTTONS=["microphone","hangup","raisehand","chat"]`
+    ?`#config.startWithVideoMuted=true&config.startWithAudioMuted=${muted}&config.prejoinPageEnabled=false`
     :`#config.startWithAudioMuted=${muted}&config.prejoinPageEnabled=false`;
   return 'https://meet.jit.si/'+encodeURIComponent(room)+cfg;
 }
+let voiceRooms=[];
+let voice={roomId:'',host:'',title:'',participants:[],speakers:[],hands:[],stream:null,pcs:{},audios:{},joined:false};
 function openLive(mode){
   liveState.mode=mode;
-  const voice=mode==='voice';
-  $('liveBox').innerHTML=`<h3>${voice?'🎙️ البث الصوتي — غرف صوتية':'🔴 البث المباشر'}</h3>
-    <p style="color:#666">${voice?'المذيع يتكلم والمستمعين يدخلوا صامتين ويرفعوا إيدهم لطلب المايك، والهدايا الدهب شغالة أثناء البث الصوتي.':'افتح بث بالكاميرا أو ادخل بث شغال، واعمل تحدي PK مع عضو تاني.'}</p>
+  const voiceMode=mode==='voice';
+  $('liveBox').innerHTML=`<h3>${voiceMode?'🎙️ البث الصوتي — غرفة الصوت':'🔴 البث المباشر'}</h3>
+    <p style="color:#666">${voiceMode?'ابدأ بث صوتي بصوتك أو ادخل بث شغال واسمع، وارفع إيدك لطلب المايك. الصوت بيشتغل من متصفحك على طول من غير تسجيل دخول لأي موقع تاني.':'افتح بث بالكاميرا أو ادخل بث شغال، واعمل تحدي PK مع عضو تاني.'}</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <input type="text" id="liveTitle" placeholder="عنوان البث" style="flex:1;min-width:180px">
-      <button class="btn" onclick="startLive()">${voice?'بدء بث صوتي 🎙️':'بدء بث مباشر 🔴'}</button>
-      <button class="btn2" onclick="joinLive(prompt('اسم غرفة البث اللي صاحبك قالك عليها'))">دخول بث موجود</button>
-      ${voice?'':'<button class="btn2" onclick="startPK()">تحدي PK ⚔️</button>'}
-      <button class="btn2" onclick="closeModal(\'liveModal\')">قفل</button>
-    </div><div id="liveArea"></div>`;
+      <button class="btn" onclick="startLive()">${voiceMode?'بدء بث صوتي 🎙️':'بدء بث مباشر 🔴'}</button>
+      ${voiceMode?'':'<button class="btn2" onclick="joinLive(prompt(\'اسم غرفة البث اللي صاحبك قالك عليها\'))">دخول بث موجود</button><button class="btn2" onclick="startPK()">تحدي PK ⚔️</button>'}
+      <button class="btn2" onclick="closeModal('liveModal')">قفل</button>
+    </div>
+    ${voiceMode?'<div id="voiceRoomsList"></div>':''}
+    <div id="liveArea"></div>`;
   $('liveModal').classList.add('open');
+  if(voiceMode){renderVoiceRoomsList();if(ws&&ws.readyState===1)ws.send(JSON.stringify({type:'voice',action:'list'}));
+    if(voice.joined)renderVoiceRoom();}
 }
-function startLive(){
+function renderVoiceRoomsList(){
+  const el=$('voiceRoomsList'); if(!el)return;
+  el.innerHTML='<h4>🎙️ بثوث صوتية شغالة دلوقتي</h4>'+(voiceRooms.length?voiceRooms.map(v=>
+    `<div class="voiceRoomItem"><span style="flex:1"><b>${esc(v.title)}</b><br>
+     <small>المذيع ${esc(v.host)} · ${v.participants.length} موجود · ${v.speakers.length} متحدث</small></span>
+     ${voice.roomId===v.roomId&&voice.joined?'<b style="color:#1b6b3a">انت جوه ✅</b>'
+       :`<button class="btn" data-room="${esc(v.roomId)}" onclick="joinVoice(this.dataset.room)">دخول واسمع 🎧</button>`}
+     </div>`).join('')
+    :'<p style="color:#888">مافيش بث صوتي شغال، ابدأ انت أول بث 🎙️</p>');
+}
+async function getMic(){
+  if(voice.stream)return voice.stream;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)
+    throw new Error('المتصفح ده مش بيدعم المايك، جرب من متصفح الجوال نفسه واسمح بالمايك');
+  voice.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true},video:false});
+  return voice.stream;
+}
+async function startLive(){
   const title=$('liveTitle').value.trim()||(liveState.mode==='voice'?'بث صوتي':'بث مباشر');
-  liveState.roomId='flashoo-'+(liveState.mode==='voice'?'voice-':'live-')+me.nick.replace(/\s+/g,'-')+'-'+Date.now().toString(36);
+  if(liveState.mode==='voice'){
+    try{await getMic()}catch(e){
+      $('liveArea').innerHTML=`<p style="color:#c62828;font-weight:800">المايك مش شغال: ${esc(e.message||e)}</p>
+      <p>اسمح للموقع بالمايك من إعدادات المتصفح وبعدين دوس بدء بث صوتي تاني.</p>`;return}
+    leaveVoiceClient(true);
+    voice.roomId='flashoo-voice-'+me.nick.replace(/\s+/g,'-')+'-'+Date.now().toString(36);
+    voice.host=me.nick;voice.title=title;voice.joined=true;
+    voice.participants=[me.nick];voice.speakers=[me.nick];voice.hands=[];
+    liveState.roomId=voice.roomId;liveState.host=me.nick;liveState.isHost=true;
+    ws.send(JSON.stringify({type:'voice',action:'start',roomId:voice.roomId,title}));
+    renderVoiceRoom();return;
+  }
+  liveState.roomId='flashoo-live-'+me.nick.replace(/\s+/g,'-')+'-'+Date.now().toString(36);
   liveState.host=me.nick;liveState.isHost=true;liveState.speakers=[me.nick];liveState.hands=[];
-  if(liveState.mode==='voice')
-    ws.send(JSON.stringify({type:'voice',action:'start',roomId:liveState.roomId,title}));
-  else
-    ws.send(JSON.stringify({type:'live',title:title+' — غرفة البث: '+liveState.roomId}));
+  ws.send(JSON.stringify({type:'live',title:title+' — غرفة البث: '+liveState.roomId}));
   renderLive(title,false);
+}
+async function joinVoice(roomId){
+  const v=voiceRooms.find(x=>x.roomId===roomId);
+  leaveVoiceClient(true);
+  voice.roomId=roomId;voice.host=v?v.host:'';voice.title=v?v.title:'بث صوتي';voice.joined=true;
+  voice.participants=v?v.participants.slice():[];voice.speakers=v?v.speakers.slice():[];voice.hands=v?v.hands.slice():[];
+  liveState.roomId=roomId;liveState.isHost=false;
+  ws.send(JSON.stringify({type:'voice',action:'join',roomId}));
+  renderVoiceRoom();
 }
 function joinLive(roomId){
   if(!roomId)return;
@@ -1523,63 +1631,166 @@ function joinLive(roomId){
   renderLive('بث مباشر',true);
 }
 function renderLive(title,asListener){
-  const voice=liveState.mode==='voice';
   $('liveArea').innerHTML=`
     <p><b>${esc(title)}</b> · غرفة البث: <code>${esc(liveState.roomId)}</code>
-    <button class="btn2" onclick="navigator.clipboard&&navigator.clipboard.writeText('${esc(liveState.roomId)}');alert('اتنسخ اسم غرفة البث، ابعته لصحابك يدخلوا بيه')">نسخ</button></p>
-    ${voice?`<div class="stage" id="stage"></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
-      ${asListener?'<button class="btn" onclick="raiseHand()">✋ ارفع إيدي لطلب المايك</button>':''}
-      <button class="btn2" onclick="giftMenu(prompt('ابعت هدية لمين؟'))">🎁 هدية دهب أثناء البث</button>
-    </div><div id="handsBox"></div>`:''}
-    <iframe class="live" src="${jitsiUrl(liveState.roomId,voice,asListener)}" allow="camera; microphone; fullscreen; display-capture"></iframe>
+    <button class="btn2" onclick="navigator.clipboard&&navigator.clipboard.writeText('${esc(liveState.roomId)}');alert('اتنسخ اسم غرفة البث')">نسخ</button></p>
+    <iframe class="live" src="${jitsiUrl(liveState.roomId,false,asListener)}" allow="camera; microphone; fullscreen; display-capture"></iframe>
     <p style="color:#888;font-size:13px">لو البث ما ظهرش جوه، افتحه من هنا:
-    <a href="${jitsiUrl(liveState.roomId,voice,asListener)}" target="_blank" rel="noopener">فتح البث في صفحة جديدة</a>
-    ${voice?'· الكاميرا مقفولة في البث الصوتي، صوت بس.':''}</p>
+    <a href="${jitsiUrl(liveState.roomId,false,asListener)}" target="_blank" rel="noopener">فتح البث في صفحة جديدة</a></p>
     <div id="scoreBox"></div>`;
-  renderStage();renderHands();
+}
+function renderVoiceRoom(){
+  const el=$('liveArea'); if(!el||!voice.joined)return;
+  const isHost=voice.host===me.nick;
+  const amSpeaker=voice.speakers.includes(me.nick);
+  el.innerHTML=`
+    <p><b>🎙️ ${esc(voice.title)}</b> · المذيع ${esc(voice.host)} ${isHost?'👑 انت المذيع':''}</p>
+    <div class="stage" id="stage"></div>
+    <div id="voiceAudios"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
+      ${amSpeaker?'<button class="btn" id="muteBtn" onclick="toggleMyMic()">🔇 اكتم مايكي</button>'
+                 :'<button class="btn" onclick="raiseHand()">✋ ارفع إيدي لطلب المايك</button>'}
+      <button class="btn2" onclick="giftMenu(prompt('ابعت هدية لمين؟'))">🎁 هدية دهب أثناء البث</button>
+      ${isHost?'<button class="btn2" style="color:#c62828" onclick="endVoice()">إنهاء البث ⏹️</button>'
+              :'<button class="btn2" onclick="leaveVoiceClient()">خروج من البث 🚪</button>'}
+    </div>
+    <div id="handsBox"></div>
+    <p style="color:#888;font-size:13px">لو مش سامع: ارفع صوت الجوال ودوس أي زرار هنا مرة، واسمح بالمايك لو هتتكلم.
+    بديل خارجي: <a href="${jitsiUrl(voice.roomId,true,!amSpeaker)}" target="_blank" rel="noopener">فتح غرفة صوت خارجية</a> (ممكن تطلب تسجيل دخول للمذيع).</p>`;
+  renderStage();renderHands();syncVoicePeers();
+}
+function toggleMyMic(){
+  if(!voice.stream)return;
+  const tr=voice.stream.getAudioTracks()[0]; if(!tr)return;
+  tr.enabled=!tr.enabled;
+  const b=$('muteBtn'); if(b)b.textContent=tr.enabled?'🔇 اكتم مايكي':'🎤 افتح مايكي';
 }
 function renderStage(){
   const s=$('stage');if(!s)return;
-  const speakers=liveState.speakers.length?liveState.speakers:[liveState.host||me.nick];
-  s.innerHTML=speakers.map(n=>`<div class="speaker" id="sp-${esc(n)}">
-    <span class="avatar">${esc(n[0]||'؟')}</span><small>${esc(n)} ${n===liveState.host?'👑 مذيع':'🎤 متحدث'}</small>
-    ${liveState.isHost&&n!==me.nick?`<button style="color:#ffcc80" onclick="voiceAct('demote','${esc(n)}')">إنزال من المسرح</button>`:''}
+  const speakers=voice.speakers.length?voice.speakers:[voice.host||me.nick];
+  const listeners=voice.participants.filter(n=>!speakers.includes(n));
+  s.innerHTML=speakers.map(n=>`<div class="speaker" data-nick="${esc(n)}">
+    <span class="avatar">${esc(n[0]||'؟')}</span><small>${esc(n)} ${n===voice.host?'👑 مذيع':'🎤 متحدث'}</small>
+    ${voice.host===me.nick&&n!==me.nick?`<button style="color:#ffcc80" onclick="voiceAct('demote','${esc(n)}')">إنزال من المسرح</button>`:''}
     </div>`).join('')+
-    `<div class="speaker"><span class="avatar">👂</span><small>المستمعون صامتون</small></div>`;
-  // مؤشر التحدث: نبضة خفيفة على المتحدثين (الصوت نفسه من نافذة البث)
-  clearInterval(window._talk);let i=0;
-  window._talk=setInterval(()=>{document.querySelectorAll('.speaker').forEach(x=>x.classList.remove('talking'));
-    const els=document.querySelectorAll('.speaker');if(els.length>1)els[i++%(els.length-1)].classList.add('talking')},1600);
+    listeners.map(n=>`<div class="speaker" data-nick="${esc(n)}"><span class="avatar">${esc(n[0]||'؟')}</span><small>${esc(n)} 👂 مستمع</small></div>`).join('');
 }
 function renderHands(){
   const b=$('handsBox');if(!b)return;
-  b.innerHTML=liveState.hands.length?'<b>✋ طالبين المايك:</b> '+liveState.hands.map(n=>
-    `${esc(n)} ${liveState.isHost?`<button class="btn2" onclick="voiceAct('approve','${esc(n)}')">قبول متحدث 🎤</button>`:''}`).join(' · '):'';
+  b.innerHTML=voice.hands.length?'<b>✋ طالبين المايك:</b> '+voice.hands.map(n=>
+    `${esc(n)} ${voice.host===me.nick?`<button class="btn2" data-nick="${esc(n)}" onclick="voiceAct('approve',this.dataset.nick)">قبول متحدث 🎤</button>`:''}`).join(' · '):'';
 }
 function raiseHand(){
-  ws.send(JSON.stringify({type:'voice',action:'raise',roomId:liveState.roomId}));
+  ws.send(JSON.stringify({type:'voice',action:'raise',roomId:voice.roomId}));
   alert('رفعت إيدك ✋ استنى المذيع يقبلك متحدث');
 }
 function voiceAct(action,target){
-  ws.send(JSON.stringify({type:'voice',action,roomId:liveState.roomId,target}));
-  if(action==='approve'){liveState.speakers.push(target);liveState.hands=liveState.hands.filter(n=>n!==target);renderStage();renderHands()}
-  if(action==='demote'){liveState.speakers=liveState.speakers.filter(n=>n!==target);renderStage()}
+  ws.send(JSON.stringify({type:'voice',action,roomId:voice.roomId,target}));
 }
-function handleVoice(m){
-  if(m.action==='start'&&m.from!==me.nick){
-    addSys(`🎙️ ${m.from} بدأ بث صوتي: ${m.title} — افتح البث الصوتي وادخل بغرفة: ${m.roomId}`);scrollDown();
+function endVoice(){
+  ws.send(JSON.stringify({type:'voice',action:'end',roomId:voice.roomId}));
+  leaveVoiceClient(true);const el=$('liveArea');if(el)el.innerHTML='<p>خلص البث الصوتي ⏹️</p>';
+}
+function leaveVoiceClient(silent){
+  if(voice.joined&&voice.roomId&&ws&&ws.readyState===1&&!silent)
+    ws.send(JSON.stringify({type:'voice',action:'leave',roomId:voice.roomId}));
+  Object.values(voice.pcs).forEach(pc=>{try{pc.close()}catch(e){}});
+  Object.values(voice.audios).forEach(a=>{try{a.pause();a.remove()}catch(e){}});
+  voice.pcs={};voice.audios={};voice.joined=false;voice.roomId='';voice.participants=[];voice.speakers=[];voice.hands=[];
+  if(!silent){const el=$('liveArea');if(el)el.innerHTML='<p>خرجت من البث الصوتي 🚪</p>';renderVoiceRoomsList()}
+}
+/* WebRTC mesh: كل متحدث يبعت صوته والمستمعين يستقبلوا */
+function voicePeer(nick){
+  if(voice.pcs[nick])return voice.pcs[nick];
+  const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]});
+  voice.pcs[nick]=pc;
+  pc.onicecandidate=e=>{if(e.candidate)ws.send(JSON.stringify({type:'voice',action:'signal',roomId:voice.roomId,target:nick,data:{ice:e.candidate}}))};
+  pc.ontrack=e=>{
+    let a=voice.audios[nick];
+    if(!a){a=document.createElement('audio');a.autoplay=true;a.playsInline=true;voice.audios[nick]=a;
+      const box=$('voiceAudios');if(box)box.appendChild(a);else document.body.appendChild(a)}
+    a.srcObject=e.streams[0];a.play().catch(()=>{});
+    watchSpeaking(nick,e.streams[0]);
+  };
+  pc.onnegotiationneeded=async()=>{
+    try{
+      if(pc.signalingState!=='stable')return;
+      const offer=await pc.createOffer();await pc.setLocalDescription(offer);
+      ws.send(JSON.stringify({type:'voice',action:'signal',roomId:voice.roomId,target:nick,data:{sdp:pc.localDescription}}));
+    }catch(e){}
+  };
+  return pc;
+}
+function watchSpeaking(nick,stream){
+  try{
+    const ctx=window._ac||(window._ac=new (window.AudioContext||window.webkitAudioContext)());
+    const src=ctx.createMediaStreamSource(stream),an=ctx.createAnalyser();an.fftSize=256;src.connect(an);
+    const data=new Uint8Array(an.frequencyBinCount);
+    setInterval(()=>{
+      if(!voice.joined)return;
+      an.getByteFrequencyData(data);
+      const vol=data.reduce((a,b)=>a+b,0)/data.length;
+      document.querySelectorAll('.speaker').forEach(el=>{
+        if(el.dataset.nick===nick)el.classList.toggle('talking',vol>18)});
+    },250);
+  }catch(e){}
+}
+async function syncVoicePeers(){
+  if(!voice.joined||typeof RTCPeerConnection==='undefined')return;
+  const amSpeaker=voice.speakers.includes(me.nick);
+  if(amSpeaker&&!voice.stream){try{await getMic()}catch(e){alert('المايك مش شغال: '+(e.message||e));return}}
+  for(const nick of voice.participants){
+    if(nick===me.nick)continue;
+    const pc=voicePeer(nick);
+    if(amSpeaker&&voice.stream){
+      const have=pc.getSenders().some(s=>s.track&&s.track.kind==='audio');
+      if(!have)voice.stream.getAudioTracks().forEach(t=>pc.addTrack(t,voice.stream));
+    }else if(!pc.getReceivers().length){
+      try{pc.addTransceiver('audio',{direction:'recvonly'})}catch(e){}
+    }
+    // المبادر الحتمي عشان ما يحصلش تصادم عروض
+    if(me.nick<nick&&pc.signalingState==='stable'&&!pc.localDescription){
+      try{const offer=await pc.createOffer();await pc.setLocalDescription(offer);
+        ws.send(JSON.stringify({type:'voice',action:'signal',roomId:voice.roomId,target:nick,data:{sdp:pc.localDescription}}));}catch(e){}
+    }
   }
-  if(m.roomId!==liveState.roomId)return;
-  if(m.action==='raise'&&!liveState.hands.includes(m.from)){liveState.hands.push(m.from);renderHands();
-    if(liveState.isHost)alert('✋ '+m.from+' رافع إيده وطالب المايك')}
-  if(m.action==='approve'){
-    if(!liveState.speakers.includes(m.target))liveState.speakers.push(m.target);
-    liveState.hands=liveState.hands.filter(n=>n!==m.target);renderStage();renderHands();
-    if(m.target===me.nick)alert('المذيع قبلك متحدث 🎤 افتح المايك من نافذة البث واتكلم');
+  for(const nick of Object.keys(voice.pcs)){
+    if(!voice.participants.includes(nick)){try{voice.pcs[nick].close()}catch(e){}delete voice.pcs[nick];
+      if(voice.audios[nick]){voice.audios[nick].remove();delete voice.audios[nick]}}
   }
-  if(m.action==='demote'){liveState.speakers=liveState.speakers.filter(n=>n!==m.target);renderStage();
-    if(m.target===me.nick)alert('المذيع نزلك من المسرح، اقفل المايك وكمل كمستمع')}
+}
+async function handleVoiceSignal(m){
+  if(!voice.joined||m.roomId!==voice.roomId)return;
+  const pc=voicePeer(m.from),data=m.data||{};
+  try{
+    if(data.sdp){
+      await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
+      if(data.sdp.type==='offer'){
+        if(voice.speakers.includes(me.nick)&&voice.stream&&!pc.getSenders().some(s=>s.track))
+          voice.stream.getAudioTracks().forEach(t=>pc.addTrack(t,voice.stream));
+        const ans=await pc.createAnswer();await pc.setLocalDescription(ans);
+        ws.send(JSON.stringify({type:'voice',action:'signal',roomId:voice.roomId,target:m.from,data:{sdp:pc.localDescription}}));
+      }
+    }else if(data.ice){await pc.addIceCandidate(new RTCIceCandidate(data.ice))}
+  }catch(e){}
+}
+function handleVoiceState(v){
+  if(!v)return;
+  const wasSpeaker=voice.speakers.includes(me.nick);
+  voice.roomId=v.roomId;voice.host=v.host;voice.title=v.title;
+  voice.participants=v.participants;voice.speakers=v.speakers;voice.hands=v.hands;voice.joined=true;
+  liveState.roomId=v.roomId;liveState.isHost=v.host===me.nick;liveState.host=v.host;
+  liveState.speakers=v.speakers;liveState.hands=v.hands;
+  if(!wasSpeaker&&v.speakers.includes(me.nick))alert('المذيع قبلك متحدث 🎤 مايكك هيتفتح واتكلم');
+  if(wasSpeaker&&!v.speakers.includes(me.nick)&&v.host!==me.nick)alert('المذيع نزلك من المسرح، كمل كمستمع 👂');
+  if(v.host===me.nick&&v.hands.length)beep();
+  if($('liveModal').classList.contains('open'))renderVoiceRoom();
+  renderVoiceRoomsList();
+}
+function handleVoiceEnded(m){
+  if(voice.roomId===m.roomId){leaveVoiceClient(true);
+    const el=$('liveArea');if(el)el.innerHTML='<p>البث الصوتي خلص ⏹️</p>';}
+  renderVoiceRoomsList();
 }
 function startPK(){
   const rival=prompt('اسم العضو اللي هتتحداه؟');if(!rival)return;
@@ -1640,6 +1851,9 @@ function openMore(){
     <button onclick="extraClose();openSongs()"><span>🎵</span>طلبات الأغاني</button>
     <button onclick="extraClose();openSongs(true)"><span>📺</span>يوتيوب</button>
     <button onclick="extraClose();openLeaderboard()"><span>🏆</span>الصدارة</button>
+    <button onclick="extraClose();openReels()"><span>🎬</span>ريلز</button>
+    <button onclick="extraClose();openWall()"><span>🧱</span>حائط الأصدقاء</button>
+    <button onclick="extraClose();openStories()"><span>📸</span>القصص</button>
     <button onclick="extraClose();openShop()"><span>🛍️</span>المتجر</button>
     <button onclick="extraClose();openGifts()"><span>🎁</span>الهدايا</button>
     <button onclick="extraClose();openAccount()"><span>👤</span>حسابي</button>
@@ -1676,8 +1890,33 @@ function maybeShowWelcomeVideo(){
       <button class="skip" onclick="extraClose()">تخطي ✕</button>
     </div></div>`);
 }
-function playWelcomeVideo(){
-  $('welcomePlayer').innerHTML=`<iframe class="yt" style="width:100%" src="https://www.youtube-nocookie.com/embed/${esc(welcomeVideo.id)}?autoplay=1&rel=0" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
+function playWelcomeVideo(){playYtIn($('welcomePlayer'),welcomeVideo.id)}
+/* فيديو الترحيب على حائط العامة */
+let welcomeWallPlayingId='';
+function renderWelcomeWall(){
+  const wall=$('welcomeWall'); if(!wall)return;
+  const room=rooms.find(r=>r.id===curRoom);
+  const w=welcomeVideo;
+  if(!room||room.name!=='العامة'||!w||!w.enabled||!w.id||sessionStorage.getItem('flashoo_welcome_wall_hidden')){
+    wall.style.display='none';wall.innerHTML='';welcomeWallPlayingId='';return;
+  }
+  if(welcomeWallPlayingId===w.id&&wall.querySelector('iframe')){wall.style.display='block';return}
+  wall.style.display='block';
+  wall.innerHTML=`<div class="wwHead"><span>🕌 فيديو الترحيب</span>
+    <small>${esc(w.text||'أهلا بيكم في فلاشوو شات')}${w.title?' · '+esc(w.title):''}</small>
+    <button class="wwClose" title="إخفاء" onclick="sessionStorage.setItem('flashoo_welcome_wall_hidden','1');renderWelcomeWall()">✕</button></div>
+    <div class="wwBody"><div class="wwThumb" onclick="playWelcomeWall()">
+      <img src="https://i.ytimg.com/vi/${esc(w.id)}/hqdefault.jpg" alt="">
+      <div class="wwPlay">▶️</div></div>
+      <div><button class="btn" style="background:#ffd54f;color:#000;font-weight:900" onclick="playWelcomeWall()">▶️ شغل فيديو الترحيب</button>
+      <div style="opacity:.9;margin-top:6px">قرآن أو دعاء من اختيار المالك 👑 على حائط العامة</div></div>
+    </div><div id="welcomeWallPlayer"></div>`;
+}
+function playWelcomeWall(){
+  if(!welcomeVideo||!welcomeVideo.id)return;
+  welcomeWallPlayingId=welcomeVideo.id;
+  const body=document.querySelector('#welcomeWall .wwBody'); if(body)body.style.display='none';
+  playYtIn($('welcomeWallPlayer'),welcomeVideo.id);
 }
 /* قصص */
 function renderStoriesBar(){
@@ -1690,31 +1929,314 @@ async function openStories(){
     extra(`<h3>📸 حائط القصص — بتفضل 24 ساعة</h3>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
       <input type="text" id="storyText" placeholder="اكتب قصتك.." style="flex:1;min-width:180px">
-      <button class="btn" onclick="postStory()">انشر 📸</button>
+      <button class="btn" id="storyPostBtn" onclick="postStory()">انشر 📸</button>
       <button class="btn2" onclick="document.getElementById('storyFile').click()">صورة 🖼️</button>
-      <input type="file" id="storyFile" accept="image/*" style="display:none" onchange="postStoryImage(this)">
+      <input type="file" id="storyFile" accept="image/*,.heic,.heif" style="display:none" onchange="postStoryImage(this)">
     </div>
+    <div id="storyPreview" style="margin-bottom:12px"></div>
     ${stories.length?stories.map(st=>`<div class="notifItem">${avatarHtml(st.from)} <b>${esc(st.from.nick)}</b>
       <small class="meta">${new Date(st.ts).toLocaleString('ar-EG')}</small>
       <div>${esc(st.text||'')}</div>${st.image?`<img class="msgImg" src="${st.image}">`:''}
       <div class="reacts">${['❤️','😂','👍','🔥'].map(e=>`<button onclick="reactStory('${st.id}','${e}')">${e} ${(st.reactions&&st.reactions[e]||[]).length||''}</button>`).join('')}
+      <button onclick="viewStory('${st.id}')">💬 تعليقات (${(st.comments||[]).length})</button>
       ${(st.from.id===me.id||['malik','owner','super','admin','mod'].includes(me.rank))?`<button onclick="deleteStory('${st.id}')">🗑️ حذف</button>`:''}</div></div>`).join('')
       :'<p style="color:#888">لسه مافيش قصص، كن أول واحد ينشر</p>'}
     <button class="btn2" style="margin-top:10px" onclick="extraClose()">قفل</button>`);
+    storyPreviewHtml();
+  }catch(e){alert(e.message)}
+}
+function commentsHtml(item,kind){
+  const cs=item.comments||[];
+  return `<div class="commentBox"><h4>💬 التعليقات (${cs.length})</h4>
+  ${cs.length?cs.map(c=>`<div class="commentItem">${avatarHtml(c.from)}
+    <span style="flex:1"><b>${esc(c.from.nick)}</b> <small class="meta">${new Date(c.ts).toLocaleString('ar-EG')}</small>
+    <div>${esc(c.text)}</div></span>
+    ${(c.from.id===me.id||item.from.id===me.id||['malik','owner','super','admin','mod'].includes(me.rank))
+      ?`<button class="btn2" onclick="deleteComment('${kind}','${item.id}','${c.id}')">🗑️</button>`:''}
+  </div>`).join(''):'<p style="color:#888">لسه مافيش تعليقات، كن أول واحد يعلق</p>'}
+  <div style="display:flex;gap:8px;margin-top:8px">
+    <input type="text" id="commentText_${kind}_${item.id}" placeholder="اكتب تعليقك.." style="flex:1;min-width:140px"
+      onkeydown="if(event.key==='Enter')addComment('${kind}','${item.id}')">
+    <button class="btn" onclick="addComment('${kind}','${item.id}')">علق 💬</button>
+  </div></div>`;
+}
+async function addComment(kind,id){
+  const inp=$('commentText_'+kind+'_'+id); const text=inp?inp.value.trim():'';
+  if(!text){alert('اكتب تعليق الأول');return}
+  try{
+    if(kind==='story'){const d=await api('/api/stories',{action:'comment',id,text});
+      stories=stories.map(x=>x.id===id?d.story:x); viewStory(id);}
+    else if(kind==='reel'){const d=await api('/api/reels',{action:'comment',id,text});
+      reels=reels.map(x=>x.id===id?d.reel:x); renderReels();}
+    else{const d=await api('/api/wall',{action:'comment',id,text});
+      wallPosts=wallPosts.map(x=>x.id===id?d.post:x); renderWall();}
+  }catch(e){alert(e.message)}
+}
+async function deleteComment(kind,id,commentId){
+  try{
+    if(kind==='story'){const d=await api('/api/stories',{action:'deleteComment',id,commentId});
+      stories=stories.map(x=>x.id===id?d.story:x); viewStory(id);}
+    else if(kind==='reel'){const d=await api('/api/reels',{action:'deleteComment',id,commentId});
+      reels=reels.map(x=>x.id===id?d.reel:x); renderReels();}
+    else{const d=await api('/api/wall',{action:'deleteComment',id,commentId});
+      wallPosts=wallPosts.map(x=>x.id===id?d.post:x); renderWall();}
   }catch(e){alert(e.message)}
 }
 function viewStory(id){const st=stories.find(x=>x.id===id);if(!st)return;
   extra(`<h3>📸 قصة ${esc(st.from.nick)}</h3>${st.image?`<img class="msgImg" style="max-width:100%" src="${st.image}">`:''}
   <p style="font-size:19px">${esc(st.text||'')}</p>
   <div class="reacts">${['❤️','😂','👍','🔥'].map(e=>`<button onclick="reactStory('${st.id}','${e}')">${e} ${(st.reactions&&st.reactions[e]||[]).length||''}</button>`).join('')}</div>
+  ${commentsHtml(st,'story')}
   <button class="btn2" style="margin-top:10px" onclick="openStories()">كل القصص</button>
   <button class="btn2" onclick="extraClose()">قفل</button>`);}
-async function postStory(){try{await api('/api/stories',{action:'post',text:$('storyText').value});openStories()}catch(e){alert(e.message)}}
-function postStoryImage(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();
-  r.onload=async()=>{try{await api('/api/stories',{action:'post',text:$('storyText')?$('storyText').value:'',image:r.result});openStories()}catch(e){alert(e.message)}};
-  r.readAsDataURL(f)}
+/* صورة القصة: ضغط صور الموبايل الكبيرة قبل الإرسال + معاينة قبل النشر */
+let storyPendingImage='', storyImageBusy=false;
+function storyPreviewHtml(msg){
+  const box=$('storyPreview'); if(!box)return;
+  if(storyImageBusy){box.innerHTML='<p style="color:#666">بنجهز الصورة ونضغطها.. ⏳</p>';return}
+  if(!storyPendingImage){box.innerHTML=msg?`<p style="color:#c62828">${esc(msg)}</p>`:'';return}
+  const kb=Math.round(storyPendingImage.length*3/4/1024);
+  box.innerHTML=`<div style="border:2px solid #e91e63;border-radius:14px;padding:10px;text-align:center">
+    <img src="${storyPendingImage}" style="max-width:100%;max-height:340px;border-radius:10px" alt="معاينة صورة القصة">
+    <div style="margin-top:8px">الصورة جاهزة للنشر ✅ (${kb} كيلوبايت بعد الضغط)
+    <button class="btn2" onclick="clearStoryImage()">شيل الصورة ✕</button></div></div>`;
+}
+function clearStoryImage(){storyPendingImage='';storyPreviewHtml()}
+function readFileDataUrl(f){return new Promise((res,rej)=>{const r=new FileReader();
+  r.onload=()=>res(r.result);r.onerror=()=>rej(new Error('ما قدرناش نقرا الصورة'));r.readAsDataURL(f)})}
+async function decodeStoryImage(f){
+  // createImageBitmap بيحترم اتجاه صورة الموبايل (EXIF) في المتصفحات الحديثة
+  if(window.createImageBitmap){
+    try{return await createImageBitmap(f,{imageOrientation:'from-image'})}catch(e){}
+    try{return await createImageBitmap(f)}catch(e){}
+  }
+  const url=URL.createObjectURL(f);
+  try{return await new Promise((res,rej)=>{const img=new Image();
+    const to=setTimeout(()=>rej(new Error('decode timeout')),15000);
+    img.onload=()=>{clearTimeout(to);res(img)};
+    img.onerror=()=>{clearTimeout(to);rej(new Error('decode'))};img.src=url})}
+  finally{setTimeout(()=>URL.revokeObjectURL(url),4000)}
+}
+async function compressStoryImage(f){
+  const isHeic=/heic|heif/i.test(f.type)||/\.(heic|heif)$/i.test(f.name||'');
+  if(!/^image\//.test(f.type)&&!isHeic)
+    throw new Error('الملف ده مش صورة، اختار JPG أو PNG أو WebP أو GIF');
+  if(f.size>30*1024*1024)
+    throw new Error('الصورة أكبر من 30 ميجا، اختار صورة أصغر');
+  // GIF صغير يفضل متحرك زي ما هو
+  if(f.type==='image/gif'&&f.size<=1200000)return readFileDataUrl(f);
+  let bmp;
+  try{bmp=await decodeStoryImage(f)}
+  catch(e){throw new Error(isHeic
+    ?'صيغة HEIC مش مدعومة في متصفحك، حول الصورة JPG أو خد لقطة شاشة وارفعها'
+    :'ما قدرناش نفتح الصورة دي، جرب صورة JPG أو PNG تانية')}
+  const W=bmp.naturalWidth||bmp.width,H=bmp.naturalHeight||bmp.height;
+  if(!W||!H)throw new Error('ما قدرناش نفتح الصورة دي، جرب صورة تانية');
+  const MAXDIM=1280,TARGET=950000; // ~950 ألف حرف base64 ≈ 700 كيلوبايت
+  let scale=Math.min(1,MAXDIM/Math.max(W,H)),out='';
+  for(let attempt=0;attempt<6;attempt++){
+    const w=Math.max(1,Math.round(W*scale)),hh=Math.max(1,Math.round(H*scale));
+    const c=document.createElement('canvas');c.width=w;c.height=hh;
+    const ctx=c.getContext('2d');
+    ctx.fillStyle='#111';ctx.fillRect(0,0,w,hh); // خلفية لصور PNG الشفافة
+    ctx.drawImage(bmp,0,0,w,hh);
+    out='';
+    for(const q of [0.85,0.75,0.65,0.55,0.45]){
+      out=c.toDataURL('image/jpeg',q);
+      if(out.length<=TARGET)break;
+    }
+    if(out.length<=TARGET)break;
+    scale*=0.75;
+  }
+  if(bmp.close)bmp.close();
+  if(!out||out.length>2100000)
+    throw new Error('الصورة لسه كبيرة بعد الضغط، اختار صورة أصغر');
+  return out;
+}
+async function postStoryImage(inp){
+  const f=inp.files&&inp.files[0]; inp.value='';
+  if(!f)return;
+  storyImageBusy=true;storyPreviewHtml();
+  const btn=$('storyPostBtn'); if(btn)btn.disabled=true;
+  try{storyPendingImage=await compressStoryImage(f)}
+  catch(e){storyPendingImage='';storyImageBusy=false;storyPreviewHtml(e.message);
+    if(btn)btn.disabled=false;alert(e.message);return}
+  storyImageBusy=false; if(btn)btn.disabled=false; storyPreviewHtml();
+}
+async function postStory(){
+  if(storyImageBusy){alert('استنى الصورة تجهز الأول ⏳');return}
+  const text=$('storyText')?$('storyText').value:'';
+  if(!text.trim()&&!storyPendingImage){alert('اكتب قصة أو ارفع صورة الأول');return}
+  const btn=$('storyPostBtn'); if(btn){btn.disabled=true;btn.textContent='بننشر.. ⏳'}
+  try{
+    const d=await api('/api/stories',{action:'post',text,image:storyPendingImage});
+    storyPendingImage='';
+    if(d&&d.stories)stories=d.stories;
+    await openStories();
+  }catch(e){alert(e.message)}
+  finally{const b=$('storyPostBtn');if(b){b.disabled=false;b.textContent='انشر 📸'}}
+}
 async function reactStory(id,emoji){try{await api('/api/stories',{action:'react',id,emoji});openStories()}catch(e){alert(e.message)}}
 async function deleteStory(id){try{await api('/api/stories',{action:'delete',id});openStories()}catch(e){alert(e.message)}}
+
+/* ===== ريلز 🎬 ===== */
+let reels=[], reelPendingVideo='';
+async function openReels(){
+  try{const d=await api('/api/reels',{action:'list'});reels=d.reels;renderReels()}
+  catch(e){alert(e.message)}
+}
+function renderReels(){
+  extra(`<h3>🎬 ريلز فلاشووو</h3>
+  <div style="border:1px solid #ddd;border-radius:14px;padding:10px;margin-bottom:12px">
+    <input type="text" id="reelCaption" placeholder="وصف الريلز.." style="width:100%;margin-bottom:8px">
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <input type="text" id="reelUrl" placeholder="رابط يوتيوب شورتس أو ابحث بالاسم" style="flex:1;min-width:180px">
+      <button class="btn2" onclick="searchReel()">🔎 بحث</button>
+      <button class="btn2" onclick="document.getElementById('reelFile').click()">ارفع فيديو 🎥</button>
+      <input type="file" id="reelFile" accept="video/mp4,video/webm" style="display:none" onchange="pickReelVideo(this)">
+      <button class="btn" onclick="postReel()">انشر ريلز 🎬</button>
+    </div>
+    <div id="reelSearchResults"></div><div id="reelVideoInfo"></div>
+    <small style="color:#888">الفيديو المرفوع أقل من 2.5 ميجا، والأكبر حطه يوتيوب شورتس</small>
+  </div>
+  <div class="reelFeed" id="reelFeed">
+  ${reels.length?reels.map(r=>`<div class="reelCard">
+    <div class="reelMedia" id="reelMedia_${r.id}">
+      ${r.video?`<video src="${r.video}" controls playsinline preload="metadata"></video>`
+        :`<img src="https://i.ytimg.com/vi/${esc(r.ytId)}/hqdefault.jpg" alt="">
+          <div class="reelPlay" onclick="playReel('${r.id}','${esc(r.ytId)}')">▶️</div>`}
+    </div>
+    <div class="reelMeta">${avatarHtml(r.from)} <b>${esc(r.from.nick)}</b>
+      <small>${new Date(r.ts).toLocaleString('ar-EG')}</small>
+      <div>${esc(r.caption||'')}</div>
+      <div class="reacts">
+        <button onclick="likeReel('${r.id}')">❤️ ${(r.likes||[]).length||''}</button>
+        <button onclick="document.getElementById('commentText_reel_${r.id}')?.focus()">💬 ${(r.comments||[]).length||''}</button>
+        <button onclick="shareReel('${r.id}')">↗️ مشاركة في الغرفة</button>
+        ${(r.from.id===me.id||['malik','owner','super','admin','mod'].includes(me.rank))
+          ?`<button onclick="deleteReel('${r.id}')">🗑️ حذف</button>`:''}
+      </div>
+      ${commentsHtml(r,'reel')}
+    </div></div>`).join(''):'<p style="color:#888;text-align:center">لسه مافيش ريلز، انشر أول ريلز 🎬</p>'}
+  </div>
+  <button class="btn2" style="margin-top:10px" onclick="extraClose()">قفل</button>`);
+}
+function playReel(id,ytId){
+  const box=$('reelMedia_'+id); if(!box)return;
+  box.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${esc(ytId)}?autoplay=1&rel=0"
+    allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>`;
+}
+async function searchReel(){
+  const q=$('reelUrl').value.trim(); if(!q){alert('اكتب اسم الفيديو أو الصق رابط');return}
+  if(ytIdOf(q)){alert('الرابط جاهز، دوس انشر ريلز 🎬');return}
+  const box=$('reelSearchResults'); box.innerHTML='<p>بندور.. ⏳</p>';
+  try{const d=await api('/api/youtube-search',{q:q+' shorts'});
+    box.innerHTML=d.results.map(r=>`<div class="memberItem">
+      <img src="${esc(r.thumb)}" style="width:72px;border-radius:8px">
+      <span style="flex:1"><b>${esc(r.title)}</b><small>${esc(r.channel||'')} ${esc(r.duration||'')}</small></span>
+      <button class="btn" data-url="${esc(r.url)}" data-title="${esc(r.title)}"
+        onclick="pickReelResult(this)">اختيار</button></div>`).join('')
+      ||'<p>مافيش نتائج، جرب اسم تاني</p>';
+  }catch(e){box.innerHTML='';alert(e.message)}
+}
+function pickReelResult(btn){
+  $('reelUrl').value=btn.dataset.url;
+  if(!$('reelCaption').value)$('reelCaption').value=btn.dataset.title;
+  $('reelSearchResults').innerHTML='<p>اتختار ✅ دوس انشر ريلز</p>';
+}
+function pickReelVideo(inp){
+  const f=inp.files&&inp.files[0]; inp.value=''; if(!f)return;
+  if(!/^video\/(mp4|webm)$/.test(f.type)){alert('الفيديو لازم يكون MP4 أو WebM');return}
+  if(f.size>2500000){alert('الفيديو كبير، خليه أقل من 2.5 ميجا أو حطه يوتيوب شورتس');return}
+  const r=new FileReader();
+  r.onload=()=>{reelPendingVideo=r.result;
+    $('reelVideoInfo').innerHTML='<p>الفيديو جاهز ✅ دوس انشر ريلز</p>'};
+  r.onerror=()=>alert('ما قدرناش نقرا الفيديو');
+  r.readAsDataURL(f);
+}
+async function postReel(){
+  try{const d=await api('/api/reels',{action:'post',caption:$('reelCaption').value,
+      url:$('reelUrl').value,video:reelPendingVideo});
+    reelPendingVideo=''; reels=d.reels; renderReels();
+  }catch(e){alert(e.message)}
+}
+async function likeReel(id){try{const d=await api('/api/reels',{action:'like',id});
+  reels=reels.map(x=>x.id===id?d.reel:x);renderReels()}catch(e){alert(e.message)}}
+async function deleteReel(id){if(!confirm('حذف الريلز؟'))return;
+  try{await api('/api/reels',{action:'delete',id});openReels()}catch(e){alert(e.message)}}
+async function shareReel(id){
+  try{const d=await api('/api/reels',{action:'share',id});
+    if(ws&&ws.readyState===1)ws.send(JSON.stringify({type:'msg',text:d.shareText}));
+    extraClose(); alert('اتشارك في غرفتك الحالية ↗️');
+  }catch(e){alert(e.message)}
+}
+/* ===== حائط الأصدقاء 🧱 ===== */
+let wallPosts=[], wallPendingImage='';
+async function openWall(){
+  try{const d=await api('/api/wall',{action:'list'});wallPosts=d.posts;renderWall()}
+  catch(e){alert(e.message)}
+}
+function renderWall(){
+  extra(`<h3>🧱 حائط الأصدقاء</h3>
+  <p style="color:#888">منشوراتك ومنشورات أصدقائك بس، محدش غير الأصدقاء يشوفها 🔒</p>
+  <div style="border:1px solid #ddd;border-radius:14px;padding:10px;margin-bottom:12px">
+    <textarea id="wallText" placeholder="اكتب منشور لأصدقائك.." style="width:100%;min-height:64px"></textarea>
+    <div id="wallPreview"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+      <button class="btn2" onclick="document.getElementById('wallFile').click()">صورة 🖼️</button>
+      <input type="file" id="wallFile" accept="image/*,.heic,.heif" style="display:none" onchange="pickWallImage(this)">
+      <button class="btn" onclick="postWall()">انشر على الحائط 🧱</button>
+    </div>
+  </div>
+  ${wallPosts.length?wallPosts.map(p=>`<div class="wallPost">
+    ${avatarHtml(p.from)} <b>${esc(p.from.nick)}</b>
+    <small class="meta">${new Date(p.ts).toLocaleString('ar-EG')}</small>
+    <div style="margin:8px 0">${esc(p.text||'')}</div>
+    ${p.image?`<img class="msgImg" style="max-width:100%" src="${p.image}">`:''}
+    <div class="reacts">
+      <button onclick="likeWall('${p.id}')">❤️ ${(p.likes||[]).length||''}</button>
+      <button onclick="document.getElementById('commentText_wall_${p.id}')?.focus()">💬 ${(p.comments||[]).length||''}</button>
+      ${p.from.id!==me.id?`<button onclick="reportWall('${p.id}')">🚩 إبلاغ</button>
+      <button onclick="blockWallAuthor('${esc(p.from.nick)}')">🚫 حظر</button>`:''}
+      ${(p.from.id===me.id||['malik','owner','super','admin','mod'].includes(me.rank))
+        ?`<button onclick="deleteWall('${p.id}')">🗑️ حذف</button>`:''}
+    </div>
+    ${commentsHtml(p,'wall')}
+  </div>`).join(''):'<p style="color:#888;text-align:center">لسه مافيش منشورات، انشر أول منشور أو ضيف أصدقاء 🤝</p>'}
+  <button class="btn2" style="margin-top:10px" onclick="extraClose()">قفل</button>`);
+  if(wallPendingImage)$('wallPreview').innerHTML=
+    `<img src="${wallPendingImage}" style="max-width:100%;max-height:260px;border-radius:10px">
+     <div>الصورة جاهزة ✅ <button class="btn2" onclick="wallPendingImage='';renderWall()">شيلها ✕</button></div>`;
+}
+async function pickWallImage(inp){
+  const f=inp.files&&inp.files[0]; inp.value=''; if(!f)return;
+  $('wallPreview').innerHTML='<p>بنجهز الصورة ونضغطها.. ⏳</p>';
+  try{wallPendingImage=await compressStoryImage(f);renderWall()}
+  catch(e){wallPendingImage='';renderWall();alert(e.message)}
+}
+async function postWall(){
+  const text=$('wallText').value;
+  if(!text.trim()&&!wallPendingImage){alert('اكتب منشور أو ارفع صورة الأول');return}
+  try{const d=await api('/api/wall',{action:'post',text,image:wallPendingImage});
+    wallPendingImage=''; wallPosts=d.posts; renderWall();
+  }catch(e){alert(e.message)}
+}
+async function likeWall(id){try{const d=await api('/api/wall',{action:'like',id});
+  wallPosts=wallPosts.map(x=>x.id===id?d.post:x);renderWall()}catch(e){alert(e.message)}}
+async function deleteWall(id){if(!confirm('حذف المنشور؟'))return;
+  try{const d=await api('/api/wall',{action:'delete',id});wallPosts=d.posts;renderWall()}
+  catch(e){alert(e.message)}}
+async function reportWall(id){
+  const reason=prompt('سبب الإبلاغ؟'); if(reason===null)return;
+  try{await api('/api/wall',{action:'report',id,reason});alert('وصل بلاغك للإدارة 🚩')}
+  catch(e){alert(e.message)}
+}
+async function blockWallAuthor(nick){
+  if(!confirm('حظر '+nick+'؟ مش هتشوف منشوراته ولا يقدر يكلمك'))return;
+  try{await api('/api/friends',{action:'block',targetNick:nick});openWall()}
+  catch(e){alert(e.message)}
+}
+
 /* متجر */
 let shopGiftTo='';
 async function openShop(giftTo){
@@ -1809,16 +2331,85 @@ async function sendWelcome(nick){
   catch(e){alert(e.message)}
 }
 /* راديو الغرفة */
-function toggleRadio(){ws.send(JSON.stringify({type:'radio',action:'toggle'}))}
-function renderRadio(m){
-  const bar=$('radioBar');
-  if(!m.on){bar.style.display='none';bar.innerHTML='';return}
-  const yt=m.song&&m.song.url?String(m.song.url).match(/(?:youtube\.com\/(?:watch\?v=|shorts\/)|youtu\.be\/)([\w-]{6,})/):null;
+let radioClient={on:false,index:0,songId:'',playing:false};
+function radioQueueClient(){
+  const all=songs.map(x=>({...x,ytId:x.ytId||ytIdOf(x.url)})).filter(x=>x.ytId);
+  const fresh=all.filter(x=>!x.played);
+  return fresh.length?fresh:all;
+}
+function toggleRadio(){
+  if(!ws||ws.readyState!==1){alert('الاتصال بيترجع، استنى ثانية ودوس راديو تاني');return}
+  if(radioClient.on){radioClient.on=false;radioClient.playing=false;
+    renderRadio({on:false});ws.send(JSON.stringify({type:'radio',action:'stop'}));return}
+  // تشغيل فوري من نفس دوسة العضو عشان المتصفح يسمح بالصوت
+  const q=radioQueueClient();
+  radioClient.on=true;radioClient.playing=!!q.length;
+  renderRadio({on:true,index:radioClient.index%Math.max(1,q.length),total:q.length,
+    song:q.length?q[radioClient.index%q.length]:null,by:me.nick},true);
+  ws.send(JSON.stringify({type:'radio',action:'play'}));
+}
+function radioNext(dir){
+  const q=radioQueueClient(); if(!q.length)return;
+  radioClient.index=(radioClient.index+(dir||1)+q.length)%q.length;
+  radioClient.on=true;radioClient.playing=true;
+  renderRadio({on:true,index:radioClient.index,total:q.length,song:q[radioClient.index],by:me.nick},true);
+  ws.send(JSON.stringify({type:'radio',action:(dir||1)>0?'next':'prev'}));
+}
+function playRadioNow(){
+  const q=radioQueueClient(); if(!q.length)return;
+  radioClient.playing=true;
+  renderRadio({on:true,index:radioClient.index%q.length,total:q.length,song:q[radioClient.index%q.length],by:me.nick},true);
+}
+function renderRadio(m,fromTap){
+  const bar=$('radioBar'); if(!bar)return;
+  if(!m.on){radioClient.on=false;radioClient.playing=false;radioClient.songId='';
+    bar.style.display='none';bar.innerHTML='';return}
+  radioClient.on=true;
+  if(typeof m.index==='number')radioClient.index=m.index;
+  const song=m.song||null;
+  const ytId=song?(song.ytId||ytIdOf(song.url)):'';
+  // ما نعيدش بناء المشغل لو نفس الأغنية شغالة (عشان ما يقفش الصوت)
+  if(ytId&&radioClient.playing&&radioClient.songId===ytId&&bar.querySelector('iframe')){bar.style.display='flex';return}
   bar.style.display='flex';
-  bar.innerHTML=`<b>📻 راديو الغرفة</b><span>${m.song?esc(m.song.title)+' · طلبها '+esc(m.song.from):'مافيش أغاني في القائمة، اطلب أغنية الأول'}</span>
-    ${yt?`<iframe width="220" height="124" src="https://www.youtube-nocookie.com/embed/${yt[1]}?autoplay=1" allow="autoplay" style="border:0;border-radius:10px"></iframe>`:''}
-    <button class="btn2" onclick="ws.send(JSON.stringify({type:'radio',action:'next'}))">التالي ⏭️</button>
+  if(!song||!ytId){
+    radioClient.playing=false;radioClient.songId='';
+    bar.innerHTML=`<b>📻 راديو الغرفة</b><span>القائمة فاضية، اكتب اسم أغنية وهنشغلها على طول 🎵</span>
+      <input type="text" id="radioQuery" placeholder="اسم الأغنية.." style="flex:1;min-width:140px;padding:9px;border-radius:9px;border:0"
+        onkeydown="if(event.key==='Enter')radioSearchAdd()">
+      <button class="btn" onclick="radioSearchAdd()">ابحث وشغل ▶️</button>
+      <button class="btn2" onclick="openSongs(true)">يوتيوب 📺</button>
+      <button class="btn2" onclick="toggleRadio()">إيقاف ⏹️</button>`;
+    return;
+  }
+  radioClient.songId=ytId;
+  const player=fromTap&&radioClient.playing
+    ?`<iframe src="https://www.youtube-nocookie.com/embed/${esc(ytId)}?autoplay=1&rel=0&playsinline=1" allow="autoplay; encrypted-media" allowfullscreen></iframe>`
+    :`<div class="radioThumb" onclick="playRadioNow()" title="شغل الراديو">
+        <img src="https://i.ytimg.com/vi/${esc(ytId)}/hqdefault.jpg" alt=""><span>▶️</span></div>`;
+  bar.innerHTML=`<b>📻 راديو الغرفة</b>
+    <span style="flex:1;min-width:140px"><b>${esc(song.title||'أغنية')}</b><br>
+    <small>طلبها ${esc(song.from||'')}${m.total?' · '+((m.index||0)+1)+'/'+m.total:''}${fromTap?'':' · دوس ▶️ عشان تسمع'}</small></span>
+    ${player}
+    <button class="btn2" onclick="radioNext(-1)">⏮️ اللي قبلها</button>
+    <button class="btn2" onclick="radioNext(1)">التالي ⏭️</button>
+    <button class="btn2" onclick="openSongs(true)">اطلب أغنية 🎵</button>
     <button class="btn2" onclick="toggleRadio()">إيقاف ⏹️</button>`;
+}
+async function radioSearchAdd(){
+  const q=($('radioQuery')||{}).value?.trim(); if(!q)return;
+  try{
+    const d=await api('/api/youtube-search',{q});
+    if(!d.results.length){alert('مافيش نتائج للأغنية دي');return}
+    const r=d.results[0];
+    const sd=await api('/api/songs',{action:'request',title:r.title,url:r.url});
+    songs=sd.songs;
+    const queue=radioQueueClient();
+    const idx=queue.findIndex(x=>(x.ytId||ytIdOf(x.url))===r.id);
+    radioClient.index=idx>=0?idx:Math.max(0,queue.length-1);
+    radioClient.on=true;radioClient.playing=true;
+    renderRadio({on:true,index:radioClient.index,total:queue.length,song:queue[radioClient.index],by:me.nick},true);
+    ws.send(JSON.stringify({type:'radio',action:'play'}));
+  }catch(e){alert(e.message)}
 }
 /* مكالمات */
 function startCall(nick,video){
@@ -1881,12 +2472,27 @@ function uploadCover(input){
   r.onload=async()=>{try{const d=await api('/api/profile',{cover:r.result});me=d.user;updateMe();alert('اتغير الغلاف ✅')}catch(e){alert(e.message)}};
   r.readAsDataURL(f);input.value='';
 }
+function playProfileSong(el){
+  const id=el.dataset.ytid; if(!id)return;
+  const box=el.closest('.profileSongBox')||el.parentElement;
+  playYtIn(box,id);
+}
 async function searchProfileSong(){
   const q=$('setSongUrl').value.trim();if(!q){alert('اكتب اسم الأغنية الأول');return}
+  const box=$('profileSongResults'); if(box)box.innerHTML='<p>بندور في يوتيوب.. ⏳</p>';
   try{const d=await api('/api/youtube-search',{q});
-    if(!d.results.length){alert('مافيش نتائج');return}
-    const r=d.results[0];$('setSongUrl').value=r.url;alert('لقينا: '+r.title+' — دوس حفظ الإعدادات ✅');
-  }catch(e){alert(e.message)}
+    window._profileSongResults=d.results;
+    if(!d.results.length){if(box)box.innerHTML='<p>مافيش نتائج</p>';return}
+    if(box)box.innerHTML=d.results.map((r,i)=>`<div class="songItem">
+      <img src="${esc(r.thumb)}" style="width:90px;aspect-ratio:16/9;object-fit:cover;border-radius:8px">
+      <span style="flex:1"><b>${esc(r.title)}</b><br><small>${esc(r.channel)} ${esc(r.duration||'')}</small></span>
+      <button class="btn2" onclick="pickProfileSong(${i})">اختيار 🎵</button></div>`).join('');
+  }catch(e){if(box)box.innerHTML='<p style="color:#c62828">'+esc(e.message)+'</p>';else alert(e.message)}
+}
+function pickProfileSong(i){
+  const r=(window._profileSongResults||[])[i]; if(!r)return;
+  $('setSongUrl').value=r.url;$('setSongId').value=r.id;$('setSongTitle').value=r.title;
+  $('profileSongResults').innerHTML='<p style="color:#1b6b3a;font-weight:800">✅ اتختارت: '+esc(r.title)+' — دوس حفظ الإعدادات</p>';
 }
 
 
@@ -1908,7 +2514,7 @@ function previewWelcomeVideo(){
 async function saveWelcomeVideo(){
   try{const d=await api('/api/admin',{action:'setWelcomeVideo',url:$('wvUrl').value,
     text:$('wvText').value,title:$('wvTitle').value,enabled:$('wvEnabled').checked,everyEntry:$('wvEvery').checked});
-    welcomeVideo=d.welcomeVideo;alert('اتحفظ فيديو الترحيب 🕌 أي حد يدخل هيلاقيه');
+    welcomeVideo=d.welcomeVideo;sessionStorage.removeItem('flashoo_welcome_wall_hidden');renderWelcomeWall();alert('اتحفظ فيديو الترحيب 🕌 هيظهر عند الدخول وعلى حائط العامة');
   }catch(e){alert(e.message)}
 }
 </script>
