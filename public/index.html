@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>فلاشوو شات</title>
+<style>
+*{box-sizing:border-box;font-family:system-ui,'Segoe UI',Tahoma,Arial,sans-serif}
+body{margin:0;background:#111;color:#111;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+button{cursor:pointer;border:0;background:none;font-size:inherit}
+input,select{font-size:16px}
+/* شاشة الدخول */
+#login{flex:1;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#000,#263238);padding:16px}
+.card{background:#fff;border-radius:18px;padding:24px;width:100%;max-width:380px;text-align:center;box-shadow:0 12px 40px #0008}
+.card h1{margin:0 0 4px}.card p{color:#666;margin:0 0 16px}
+.card input{width:100%;padding:12px;border:1px solid #ccc;border-radius:12px;margin-bottom:10px;text-align:center}
+.card .big{width:100%;padding:13px;border-radius:12px;background:#000;color:#fff;font-weight:700;margin-bottom:8px}
+.card .alt{width:100%;padding:12px;border-radius:12px;background:#eee;font-weight:600;margin-bottom:8px}
+.err{color:#c62828;min-height:20px;font-size:14px}
+/* الشات */
+#app{display:none;flex:1;flex-direction:column;min-height:0}
+.bar{background:#000;color:#fff;display:flex;align-items:center;gap:6px;padding:8px 10px;flex-wrap:wrap}
+.bar button{color:#fff;font-size:20px;padding:6px;position:relative}
+.bar .lbl{font-size:11px;display:block}
+.badge-dot{position:absolute;top:2px;inset-inline-end:2px;background:#e53935;color:#fff;border-radius:50%;font-size:10px;min-width:16px;height:16px;line-height:16px}
+#meChip{margin-inline-start:auto;display:flex;align-items:center;gap:8px;font-weight:700}
+.avatar{width:38px;height:38px;border-radius:50%;background:#37474f;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:800;flex:none}
+#announce{background:#fff8e1;color:#6d4c00;padding:8px 14px;font-weight:700;display:none;text-align:center}
+#main{flex:1;display:flex;min-height:0;background:#fff}
+#chatCol{flex:1;display:flex;flex-direction:column;min-width:0}
+#roomHead{padding:8px 14px;border-bottom:1px solid #eee;font-weight:800}
+#roomHead small{color:#777;font-weight:400}
+#msgs{flex:1;overflow-y:auto;background:#fff}
+.row{display:flex;gap:8px;padding:8px 12px;align-items:flex-start}
+.row:nth-child(even){background:#f5f5f5}
+.row .body{flex:1;min-width:0;word-break:break-word}
+.nick{font-weight:800}
+.meta{color:#999;font-size:11px}
+.sys{text-align:center;font-weight:800;padding:8px;background:#fafafa}
+.whisper{background:#fff3e0!important}.private{background:#e3f2fd!important}
+.giftRow{background:#fff8e1!important;text-align:center;font-weight:800;font-size:18px}
+.sticker{font-size:54px;display:inline-block;animation:bounce 1s infinite}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px) rotate(-3deg)}}
+@keyframes wiggle{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}
+.wig{animation:wiggle .6s infinite}.pul{animation:pulse .8s infinite}
+.msgImg{max-width:min(320px,80vw);border-radius:12px;display:block;margin-top:6px}
+.yt{width:min(420px,85vw);aspect-ratio:16/9;border:0;border-radius:12px;display:block;margin-top:6px}
+#typing{height:20px;color:#888;font-size:13px;padding:0 14px}
+#composer{display:flex;align-items:center;gap:6px;padding:8px;background:#fff;border-top:1px solid #eee}
+#composer .pill{flex:1;display:flex;align-items:center;background:#f0f0f0;border-radius:999px;padding:2px 6px}
+#text{flex:1;border:0;background:none;padding:10px;outline:none;min-width:0}
+#send{background:#000;color:#fff;width:46px;height:46px;border-radius:50%;font-size:20px;flex:none}
+.iconBtn{font-size:24px;padding:4px}
+#targetBar{display:none;background:#263238;color:#fff;padding:6px 14px;font-size:14px}
+#targetBar button{color:#ffcc80;font-weight:700}
+/* أدراج جانبية */
+.drawer{position:fixed;top:0;bottom:0;width:min(320px,88vw);background:#fff;z-index:40;box-shadow:0 0 30px #0006;overflow-y:auto;padding:14px;display:none}
+.drawer.open{display:block}
+#roomsDrawer{inset-inline-start:0}#membersDrawer{inset-inline-end:0}
+.drawer h3{margin:4px 0 12px}
+.roomItem,.memberItem{display:flex;align-items:center;gap:10px;padding:11px 8px;border-bottom:1px solid #eee;width:100%;text-align:start}
+.roomItem.active{background:#fff8e1;font-weight:800}
+.memberItem small{color:#888;display:block}
+.onlineDot{width:10px;height:10px;border-radius:50%;background:#43a047;flex:none}
+/* لوحات */
+.sheet{position:fixed;inset-inline:0;bottom:0;background:#fff;z-index:50;border-radius:18px 18px 0 0;box-shadow:0 -8px 30px #0005;padding:14px;display:none;max-height:72dvh;overflow-y:auto}
+.sheet.open{display:block}
+.sheet .grid{display:flex;flex-wrap:wrap;gap:8px}
+.stk{font-size:40px;padding:6px;border-radius:12px;background:#fafafa}
+.banner{font-size:22px;font-weight:900;padding:10px 16px;border-radius:12px;background:linear-gradient(90deg,#fff8e1,#ffe0b2);animation:pulse 1.2s infinite}
+.modal{position:fixed;inset:0;background:#000a;z-index:60;display:none;align-items:center;justify-content:center;padding:12px}
+.modal.open{display:flex}
+.modal .box{background:#fff;border-radius:16px;width:100%;max-width:760px;max-height:92dvh;overflow-y:auto;padding:16px}
+.modal h3{margin-top:0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{border-bottom:1px solid #eee;padding:7px 4px;text-align:start}
+select,input[type=text],input[type=number]{padding:8px;border:1px solid #ccc;border-radius:8px}
+.btn{background:#000;color:#fff;border-radius:10px;padding:9px 16px;font-weight:700}
+.btn2{background:#eee;border-radius:10px;padding:9px 16px;font-weight:600}
+iframe.live{width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:#000}
+.pk{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.scoreBar{height:16px;background:#eee;border-radius:99px;overflow:hidden;display:flex;margin:8px 0}
+.scoreBar div{height:100%}
+.stage{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;padding:14px;background:#161616;border-radius:14px;color:#fff}
+.speaker{text-align:center;width:84px}
+.speaker .avatar{width:64px;height:64px;font-size:26px;margin:auto;border:3px solid #444}
+.speaker.talking .avatar{border-color:#43a047;box-shadow:0 0 0 5px #43a04755}
+.speaker small{display:block;margin-top:4px}
+.hand{font-size:22px}
+@media(max-width:640px){.bar .lbl{display:none}}
+</style>
+</head>
+<body>
+
+<div id="login">
+  <div class="card">
+    <h1>👑 فلاشوو شات</h1>
+    <p>غرفتك.. ناسك.. حكايتك</p>
+    <div id="claimBox" style="display:none">
+      <p><b>أول تشغيل:</b> أنشئ حساب المالك وحط كلمة سرك</p>
+      <input id="claimNick" placeholder="اسم المالك">
+      <input id="claimPass" type="password" placeholder="كلمة السر">
+      <button class="big" onclick="claimOwner()">إنشاء حساب المالك 👑</button>
+      <hr>
+    </div>
+    <input id="nick" placeholder="النيك نيم">
+    <input id="pass" type="password" placeholder="كلمة السر">
+    <button class="big" onclick="doLogin()">تسجيل دخول</button>
+    <button class="alt" onclick="doRegister()">عضوية جديدة</button>
+    <button class="alt" onclick="doGuest()">دخول كزائر بالاسم بس</button>
+    <div class="err" id="loginErr"></div>
+  </div>
+</div>
+
+<div id="app">
+  <div class="bar">
+    <button onclick="toggleDrawer('roomsDrawer')">☰<span class="lbl">الغرف</span></button>
+    <button onclick="location.reload()">🔄<span class="lbl">تحديث</span></button>
+    <button onclick="openPrivate()">💬<span class="lbl">التحدث</span><span class="badge-dot" id="privBadge" style="display:none">0</span></button>
+    <button onclick="openPrivate()">✉️<span class="lbl">الخاص</span></button>
+    <button onclick="toggleDrawer('membersDrawer')">👥<span class="lbl">المتصلون</span></button>
+    <button onclick="openLive('video')">🔴<span class="lbl">بث مباشر</span></button>
+    <button onclick="openLive('voice')">🎙️<span class="lbl">بث صوتي</span></button>
+    <div id="meChip"><span id="meInfo"></span><span class="avatar" id="meAvatar">؟</span></div>
+  </div>
+  <div id="announce"></div>
+  <div id="main">
+    <div id="chatCol">
+      <div id="roomHead"></div>
+      <div id="msgs"></div>
+      <div id="typing"></div>
+      <div id="targetBar"></div>
+      <div id="composer">
+        <button class="iconBtn" onclick="document.getElementById('gifFile').click()" title="رفع GIF">＋</button>
+        <input type="file" id="gifFile" accept="image/gif,image/*" style="display:none" onchange="uploadGif(this)">
+        <button class="iconBtn" onclick="voiceNote()" title="مقطع صوتي">🎤</button>
+        <div class="pill">
+          <input id="text" placeholder="اكتب هنا..." onkeydown="if(event.key==='Enter')sendMsg()" oninput="onTyping()">
+          <button class="iconBtn" onclick="toggleSheet('stickerSheet')">😊</button>
+        </div>
+        <button id="send" onclick="sendMsg()">➤</button>
+      </div>
+    </div>
+  </div>
+  <div class="bar">
+    <button onclick="toggleDrawer('membersDrawer')">👥<span class="lbl">الأعضاء</span></button>
+    <button onclick="toggleDrawer('roomsDrawer')">☰<span class="lbl">القائمة</span></button>
+    <button onclick="openLive('voice')">🎙️<span class="lbl">بث صوتي</span></button>
+    <button onclick="openPrivate()">✋<span class="lbl">الخاص</span></button>
+    <button onclick="openGifts()">🎁<span class="lbl">الهدايا</span></button>
+    <button onclick="openAccount()">👤<span class="lbl">حسابي</span></button>
+    <button id="adminBtn" style="display:none" onclick="openAdmin()">👑<span class="lbl">الإدارة</span></button>
+    <button onclick="logout()">🚪<span class="lbl">خروج</span></button>
+  </div>
+</div>
+
+<div class="drawer" id="roomsDrawer"><h3>الغرف</h3><div id="roomsList"></div></div>
+<div class="drawer" id="membersDrawer"><h3>المتصلون الآن</h3><div id="membersList"></div>
+<p style="color:#888;font-size:13px">اضغط على عضو للهمس أو الخاص أو الهدية</p></div>
+
+<div class="sheet" id="stickerSheet">
+  <div style="display:flex;justify-content:space-between;align-items:center"><b>إيموشنات وملصقات متحركة</b>
+  <button onclick="toggleSheet('stickerSheet')" style="font-size:22px">✕</button></div>
+  <div class="grid" id="stickerGrid"></div>
+  <hr>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <input type="text" id="gifUrl" placeholder="الصق رابط GIF هنا" style="flex:1;min-width:180px">
+    <button class="btn" onclick="sendGifUrl()">إرسال GIF</button>
+    <button class="btn2" onclick="document.getElementById('gifFile').click()">رفع GIF من جهازك</button>
+  </div>
+</div>
+
+<div class="sheet" id="privateSheet">
+  <div style="display:flex;justify-content:space-between"><b>الرسائل الخاصة</b>
+  <button onclick="toggleSheet('privateSheet')" style="font-size:22px">✕</button></div>
+  <div id="privateList"><p style="color:#888">لسه مافيش رسائل خاصة. افتح قائمة المتصلين واضغط على عضو واختار خاص.</p></div>
+</div>
+
+<div class="modal" id="memberModal"><div class="box" id="memberBox"></div></div>
+<div class="modal" id="adminModal"><div class="box" id="adminBox"></div></div>
+<div class="modal" id="accountModal"><div class="box" id="accountBox"></div></div>
+<div class="modal" id="liveModal"><div class="box" id="liveBox"></div></div>
+
+<script>
+let token='', me=null, ws=null, rooms=[], curRoom='', members=[], target=null, privCount=0;
+let liveState={mode:'video',roomId:'',host:'',isHost:false,score:{},hands:[],speakers:[]};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+async function api(path,body,method){
+  const r=await fetch(path,{method:method||'POST',headers:{'Content-Type':'application/json','x-token':token},
+    body:body?JSON.stringify(body):undefined});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(d.error||'حصلت مشكلة');
+  return d;
+}
+async function boot(){
+  const b=await api('/api/bootstrap',null,'GET');
+  rooms=b.rooms;
+  if(!b.ownerExists){$('claimBox').style.display='block';$('claimNick').value=b.ownerNick;}
+  if(b.announcement) showAnnounce(b.announcement);
+}
+boot().catch(e=>$('loginErr').textContent=e.message);
+
+async function claimOwner(){try{
+  const d=await api('/api/claim-owner',{nick:$('claimNick').value,password:$('claimPass').value});
+  enter(d);
+}catch(e){$('loginErr').textContent=e.message}}
+async function doLogin(){try{enter(await api('/api/login',{nick:$('nick').value,password:$('pass').value}))}catch(e){$('loginErr').textContent=e.message}}
+async function doRegister(){try{enter(await api('/api/register',{nick:$('nick').value,password:$('pass').value}))}catch(e){$('loginErr').textContent=e.message}}
+async function doGuest(){try{enter(await api('/api/guest',{nick:$('nick').value}))}catch(e){$('loginErr').textContent=e.message}}
+function logout(){location.reload()}
+
+function enter(d){
+  token=d.token; me=d.user;
+  $('login').style.display='none'; $('app').style.display='flex';
+  updateMe();
+  if(['malik','owner','super','admin','mod'].includes(me.rank)) $('adminBtn').style.display='';
+  connect();
+}
+function updateMe(){
+  $('meInfo').textContent=`${me.badge} ${me.nick} · ${me.rankDisplay||me.rankLabel} · 🪙 ${me.gold}`;
+  $('meAvatar').textContent=(me.nick||'؟').trim()[0]||'؟';
+}
+function connect(){
+  ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/?token='+token);
+  ws.onmessage=ev=>{const m=JSON.parse(ev.data); handle(m)};
+  ws.onclose=()=>{addSys('انقطع الاتصال.. حدث الصفحة للدخول تاني')};
+}
+function handle(m){
+  if(m.type==='welcome'){rooms=m.rooms;curRoom=rooms[0]?.id;renderRooms();renderRoomHead();
+    if(m.announcement)showAnnounce(m.announcement);}
+  if(m.type==='rooms'){rooms=m.rooms;renderRooms();renderRoomHead()}
+  if(m.type==='history'&&m.room===curRoom){$('msgs').innerHTML='';m.messages.forEach(addMsg);scrollDown()}
+  if(m.type==='msg'&&m.room===curRoom){addMsg(m);scrollDown()}
+  if(m.type==='system'&&m.room===curRoom){addSys(m.text);scrollDown()}
+  if(m.type==='whisper'){addMsg({...m,cls:'whisper',prefix:'🤫 همس '});scrollDown()}
+  if(m.type==='private'){addPrivate(m);privCount++;const b=$('privBadge');b.style.display='';b.textContent=privCount}
+  if(m.type==='gift'&&m.room===curRoom){addGift(m);scrollDown();
+    if(liveState.roomId){liveState.score[m.to]=(liveState.score[m.to]||0)+m.price;renderScores()}}
+  if(m.type==='presence'){members=m.members;renderMembers();renderRooms()}
+  if(m.type==='typing'&&m.nick!==me.nick){$('typing').textContent=m.nick+' يكتب الآن...';
+    clearTimeout(window._tt);window._tt=setTimeout(()=>$('typing').textContent='',1800)}
+  if(m.type==='announcement')showAnnounce(m.text);
+  if(m.type==='me'){me=m.user;updateMe()}
+  if(m.type==='error')alert(m.text);
+  if(m.type==='kicked'){alert(m.reason);location.reload()}
+  if(m.type==='voice')handleVoice(m);
+}
+function showAnnounce(t){const a=$('announce');a.textContent='📢 '+t;a.style.display=t?'block':'none'}
+function renderRoomHead(){const r=rooms.find(x=>x.id===curRoom);
+  $('roomHead').innerHTML=r?esc(r.name)+' <small>'+esc(r.topic||'')+'</small>':''}
+function renderRooms(){
+  $('roomsList').innerHTML=rooms.map(r=>{
+    const n=members.filter(x=>x.room===r.id).length;
+    return `<button class="roomItem ${r.id===curRoom?'active':''}" onclick="joinRoom('${r.id}')">
+      <span style="flex:1">${esc(r.name)}</span><small>${n} متصل</small></button>`}).join('');
+}
+function joinRoom(id){curRoom=id;renderRooms();renderRoomHead();
+  ws.send(JSON.stringify({type:'join',room:id}));toggleDrawer('roomsDrawer',false)}
+function renderMembers(){
+  const list=[{nick:'ميلو 🤖',rankLabel:'بوت',rankDisplay:'بوت',badge:'🤖',level:50,room:curRoom},...members];
+  $('membersList').innerHTML=list.map(u=>`
+    <button class="memberItem" onclick="memberMenu('${esc(u.nick)}')">
+      <span class="onlineDot"></span><span class="avatar">${esc((u.nick||'؟')[0])}</span>
+      <span style="flex:1"><b style="color:${esc(u.color||'#111')}">${esc(u.badge||'')} ${esc(u.nick)}</b>
+      <small>${esc(u.rankDisplay||u.rankLabel||'')}</small></span></button>`).join('');
+}
+function memberMenu(nick){
+  if(nick===me.nick||nick.includes('ميلو'))return;
+  $('memberBox').innerHTML=`<h3>${esc(nick)}</h3>
+    <div style="display:grid;gap:8px">
+    <button class="btn" onclick="setTarget('whisper','${esc(nick)}')">🤫 همس في الغرفة</button>
+    <button class="btn" onclick="setTarget('private','${esc(nick)}')">✉️ رسالة خاصة</button>
+    <button class="btn2" onclick="giftMenu('${esc(nick)}')">🎁 إرسال هدية دهب</button>
+    <button class="btn2" onclick="closeModal('memberModal')">إلغاء</button></div>`;
+  $('memberModal').classList.add('open');
+}
+function giftMenu(nick){
+  const gifts=[['rose','🌹 وردة · 5'],['heart','❤️ قلب · 10'],['crown','👑 تاج · 50'],['car','🚗 سيارة · 200'],['palace','🏰 قصر · 500']];
+  $('memberBox').innerHTML=`<h3>هدية لـ ${esc(nick)} · دهبك 🪙 ${me.gold}</h3><div style="display:grid;gap:8px">`+
+    gifts.map(g=>`<button class="btn2" onclick="sendGift('${g[0]}','${esc(nick)}')">${g[1]} دهب</button>`).join('')+
+    `<button class="btn2" onclick="closeModal('memberModal')">إلغاء</button></div>`;
+}
+function sendGift(gift,to){ws.send(JSON.stringify({type:'gift',gift,to}));closeModal('memberModal')}
+function openGifts(){toggleDrawer('membersDrawer',true);alert('اختار عضو من المتصلين واضغط عليه وبعدين إرسال هدية دهب')}
+function setTarget(kind,nick){
+  target={kind,nick};closeModal('memberModal');toggleDrawer('membersDrawer',false);
+  const b=$('targetBar');b.style.display='block';
+  b.innerHTML=(kind==='whisper'?'🤫 همس إلى ':'✉️ خاص إلى ')+esc(nick)+
+    ' <button onclick="clearTarget()">إلغاء ✕</button>';
+  $('text').focus();
+}
+function clearTarget(){target=null;$('targetBar').style.display='none'}
+
+function ytEmbed(text){
+  const m=String(text).match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|live\/)|youtu\.be\/)([\w-]{6,})/);
+  return m?`<iframe class="yt" src="https://www.youtube-nocookie.com/embed/${m[1]}" allowfullscreen loading="lazy"></iframe>`:'';
+}
+function richText(text){
+  let h=esc(text).replace(/(https?:\/\/[^\s]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>');
+  const img=String(text).match(/https?:\/\/[^\s]+\.(?:gif|png|jpg|jpeg|webp)(?:\?[^\s]*)?/i);
+  if(img)h+=`<img class="msgImg" src="${esc(img[0])}" loading="lazy">`;
+  return h+ytEmbed(text);
+}
+function addMsg(m){
+  const f=m.from||{};
+  const div=document.createElement('div');
+  div.className='row '+(m.cls||'');
+  div.innerHTML=`<span class="avatar">${esc((f.nick||'؟')[0])}</span>
+    <div class="body"><span class="nick" style="color:${esc(f.color||'#111')}">${esc(f.badge||'')} ${esc(f.nick||'')}</span>
+    <span class="meta">${esc(f.rankDisplay||f.rankLabel||'')} · ${new Date(m.ts||Date.now()).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})}</span>
+    <div>${m.prefix?esc(m.prefix):''}${m.sticker?`<span class="sticker">${esc(m.sticker)}</span>`:''}${richText(m.text||'')}
+    ${m.image?`<img class="msgImg" src="${m.image}">`:''}</div></div>
+    <button onclick="memberMenu('${esc(f.nick||'')}')">···</button>`;
+  $('msgs').appendChild(div);
+}
+function addSys(t){const d=document.createElement('div');d.className='sys';d.textContent=t;$('msgs').appendChild(d)}
+function addGift(m){const d=document.createElement('div');d.className='row giftRow';
+  d.innerHTML=`<span class="sticker">${esc(m.icon)}</span> ${esc(m.from.nick)} أهدى ${esc(m.to)} ${esc(m.name)} بـ ${m.price} دهب`;
+  $('msgs').appendChild(d)}
+function addPrivate(m){
+  const list=$('privateList');
+  if(list.querySelector('p'))list.innerHTML='';
+  const d=document.createElement('div');d.className='row private';
+  d.innerHTML=`<div class="body"><b>${esc(m.from.nick)}</b> ← ${esc(m.to)}<div>${richText(m.text)}</div>
+    <button class="btn2" onclick="setTarget('private','${esc(m.from.nick===me.nick?m.to:m.from.nick)}');toggleSheet('privateSheet',false)">رد</button></div>`;
+  list.appendChild(d);
+}
+function scrollDown(){$('msgs').scrollTop=$('msgs').scrollHeight}
+let typingAt=0;
+function onTyping(){const n=Date.now();if(n-typingAt>1500&&ws){typingAt=n;ws.send(JSON.stringify({type:'typing'}))}}
+function sendMsg(){
+  const text=$('text').value.trim();if(!text)return;
+  if(target)ws.send(JSON.stringify({type:target.kind,to:target.nick,text}));
+  else ws.send(JSON.stringify({type:'msg',text}));
+  $('text').value='';
+}
+function sendSticker(s){ws.send(JSON.stringify({type:'msg',sticker:s,text:''}));toggleSheet('stickerSheet',false)}
+function sendGifUrl(){const u=$('gifUrl').value.trim();if(!u)return;
+  ws.send(JSON.stringify({type:'msg',text:u}));$('gifUrl').value='';toggleSheet('stickerSheet',false)}
+function uploadGif(input){
+  const f=input.files[0];if(!f)return;
+  if(f.size>1400000){alert('الـ GIF كبير، خليه أقل من 1.4 ميجا');return}
+  const r=new FileReader();
+  r.onload=()=>ws.send(JSON.stringify({type:'msg',text:'',image:r.result}));
+  r.readAsDataURL(f);input.value='';
+}
+function voiceNote(){alert('المقاطع الصوتية: افتح البث الصوتي 🎙️ واتكلم لايف مع الغرفة، أو ارفع ملف صوت من علامة ＋')}
+
+/* ملصقات متحركة */
+const STICKERS=['😂','🤣','😍','🥰','😘','😎','🤔','😴','🥳','🔥','❤️','💖','🌹','👑','🎉','🐱','🐶','🦁','⚽','🎵','☕','🌙','⭐','💯'];
+$('stickerGrid').innerHTML=
+  ['WELCOME 🎉','سلام عليكم 🌹','نورت الغرفة ✨','هلا وغلا 💖','صباح الخير ☀️','مساء الورد 🌹','مبروك 🎊']
+  .map(s=>`<button class="banner" onclick="sendSticker('${s}')">${s}</button>`).join('')+
+  STICKERS.map((s,i)=>`<button class="stk ${i%3===0?'wig':i%3===1?'pul':''}" style="display:inline-block;animation:${i%3===0?'wiggle .6s':i%3===1?'pulse .8s':'bounce 1s'} infinite" onclick="sendSticker('${s}')">${s}</button>`).join('');
+
+function toggleDrawer(id,force){const d=$(id);
+  document.querySelectorAll('.drawer').forEach(x=>{if(x.id!==id)x.classList.remove('open')});
+  d.classList.toggle('open',force!==undefined?force:!d.classList.contains('open'))}
+function toggleSheet(id,force){const d=$(id);
+  d.classList.toggle('open',force!==undefined?force:!d.classList.contains('open'))}
+function closeModal(id){$(id).classList.remove('open')}
+function openPrivate(){privCount=0;$('privBadge').style.display='none';toggleSheet('privateSheet',true)}
+
+function openAccount(){
+  $('accountBox').innerHTML=`<div style="background:#000;color:#fff;border-radius:14px;padding:16px;display:flex;gap:12px;align-items:center">
+    <span class="avatar" style="width:64px;height:64px;font-size:28px">${esc(me.nick[0])}</span>
+    <div><b style="font-size:20px">${esc(me.badge)} ${esc(me.nick)}</b>
+    <div>${esc(me.rankDisplay||me.rankLabel)} · نقاط ${me.points} · دهب 🪙 ${me.gold}</div></div></div>
+    <h3>حساب</h3>
+    <p>لون اسمك: <input type="color" id="myColor" value="#263238">
+    <button class="btn2" onclick="alert('لون الاسم هيتطبق من النسخة الجاية، رتبتك ولونها ثابتين دلوقتي')">حفظ</button></p>
+    <h4>تغيير الباسوورد</h4>
+    <input type="password" id="oldPass" placeholder="كلمة السر الحالية" style="width:100%;margin-bottom:8px;padding:10px;border:1px solid #ccc;border-radius:8px">
+    <input type="password" id="newPass" placeholder="كلمة السر الجديدة" style="width:100%;margin-bottom:8px;padding:10px;border:1px solid #ccc;border-radius:8px">
+    <button class="btn" onclick="changePass()">تغيير الباسوورد 🔑</button>
+    <button class="btn2" onclick="closeModal('accountModal')">قفل</button>`;
+  $('accountModal').classList.add('open');
+}
+async function changePass(){try{
+  await api('/api/change-password',{oldPass:$('oldPass').value,newPass:$('newPass').value});
+  alert('اتغيرت كلمة السر ✅');closeModal('accountModal');
+}catch(e){alert(e.message)}}
+
+async function openAdmin(){
+  try{
+    const d=await api('/api/admin',{action:'list'});
+    const ranks=[['owner','اونر 100'],['super','سوبر ادمن 99'],['admin','ادمن 90'],['mod','مشرف 80'],['member','عضو']];
+    $('adminBox').innerHTML=`<h3>👑 لوحة تحكم الإدارة</h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+        <input type="text" id="annText" placeholder="إعلان لكل الغرف" style="flex:1;min-width:180px">
+        <button class="btn" onclick="adminAct('announce',null,document.getElementById('annText').value)">نشر إعلان 📢</button>
+        <input type="text" id="roomName" placeholder="اسم غرفة جديدة" style="flex:1;min-width:140px">
+        <button class="btn2" onclick="adminAct('createRoom',null,document.getElementById('roomName').value)">إنشاء غرفة</button>
+      </div>
+      <div style="margin-bottom:12px"><b>الغرف:</b> ${rooms.map(r=>`${esc(r.name)} <button onclick="if(confirm('حذف غرفة ${esc(r.name)}؟'))adminAct('deleteRoom',null,'${r.id}')">🗑️</button>`).join(' · ')}</div>
+      <table><tr><th>العضو</th><th>الرتبة</th><th>دهب</th><th>إجراءات</th></tr>
+      ${d.users.map(u=>`<tr><td><b>${esc(u.badge)} ${esc(u.nick)}</b>${u.banned?' 🚫':''}${u.muted?' 🔇':''}</td>
+        <td>${esc(u.rankLabel)}</td><td>🪙 ${u.gold}</td>
+        <td><select onchange="adminAct('setRank','${u.id}',this.value)">
+          <option value="">تغيير رتبة..</option>${ranks.map(r=>`<option value="${r[0]}">${r[1]}</option>`).join('')}</select>
+        <button onclick="adminAct('mute','${u.id}',10)">كتم</button>
+        <button onclick="adminAct('unmute','${u.id}')">فك كتم</button>
+        <button onclick="adminAct('kick','${u.id}')">طرد</button>
+        <button onclick="adminAct('${u.banned?'unban':'ban'}','${u.id}')">${u.banned?'فك حظر':'حظر'}</button>
+        ${me.rank==='malik'?`<button onclick="adminAct('grantGold','${u.id}',prompt('كام دهب؟','100'))">منح دهب</button>
+        <button onclick="adminAct('forcePassChange','${u.id}')">فرض تغيير باسورد</button>
+        <button onclick="if(confirm('حذف عضوية ${esc(u.nick)} نهائيا؟'))adminAct('deleteMember','${u.id}')">حذف عضوية</button>`:''}
+        </td></tr>`).join('')}</table>
+      <button class="btn2" onclick="closeModal('adminModal')">قفل</button>`;
+    $('adminModal').classList.add('open');
+  }catch(e){alert(e.message)}
+}
+async function adminAct(action,targetId,value){
+  try{await api('/api/admin',{action,targetId,value});openAdmin()}
+  catch(e){alert(e.message)}
+}
+
+/* البث المباشر والبث الصوتي والتحدي */
+function jitsiUrl(room,voice,muted){
+  const cfg=voice
+    ?`#config.startWithVideoMuted=true&config.startWithAudioMuted=${muted}&config.prejoinPageEnabled=false&interfaceConfig.TOOLBAR_BUTTONS=["microphone","hangup","raisehand","chat"]`
+    :`#config.startWithAudioMuted=${muted}&config.prejoinPageEnabled=false`;
+  return 'https://meet.jit.si/'+encodeURIComponent(room)+cfg;
+}
+function openLive(mode){
+  liveState.mode=mode;
+  const voice=mode==='voice';
+  $('liveBox').innerHTML=`<h3>${voice?'🎙️ البث الصوتي — غرف صوتية':'🔴 البث المباشر'}</h3>
+    <p style="color:#666">${voice?'المذيع يتكلم والمستمعين يدخلوا صامتين ويرفعوا إيدهم لطلب المايك، والهدايا الدهب شغالة أثناء البث الصوتي.':'افتح بث بالكاميرا أو ادخل بث شغال، واعمل تحدي PK مع عضو تاني.'}</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <input type="text" id="liveTitle" placeholder="عنوان البث" style="flex:1;min-width:180px">
+      <button class="btn" onclick="startLive()">${voice?'بدء بث صوتي 🎙️':'بدء بث مباشر 🔴'}</button>
+      <button class="btn2" onclick="joinLive(prompt('اسم غرفة البث اللي صاحبك قالك عليها'))">دخول بث موجود</button>
+      ${voice?'':'<button class="btn2" onclick="startPK()">تحدي PK ⚔️</button>'}
+      <button class="btn2" onclick="closeModal(\'liveModal\')">قفل</button>
+    </div><div id="liveArea"></div>`;
+  $('liveModal').classList.add('open');
+}
+function startLive(){
+  const title=$('liveTitle').value.trim()||(liveState.mode==='voice'?'بث صوتي':'بث مباشر');
+  liveState.roomId='flashoo-'+(liveState.mode==='voice'?'voice-':'live-')+me.nick.replace(/\s+/g,'-')+'-'+Date.now().toString(36);
+  liveState.host=me.nick;liveState.isHost=true;liveState.speakers=[me.nick];liveState.hands=[];
+  if(liveState.mode==='voice')
+    ws.send(JSON.stringify({type:'voice',action:'start',roomId:liveState.roomId,title}));
+  else
+    ws.send(JSON.stringify({type:'live',title:title+' — غرفة البث: '+liveState.roomId}));
+  renderLive(title,false);
+}
+function joinLive(roomId){
+  if(!roomId)return;
+  liveState.roomId=roomId.trim();liveState.isHost=false;
+  renderLive('بث مباشر',true);
+}
+function renderLive(title,asListener){
+  const voice=liveState.mode==='voice';
+  $('liveArea').innerHTML=`
+    <p><b>${esc(title)}</b> · غرفة البث: <code>${esc(liveState.roomId)}</code>
+    <button class="btn2" onclick="navigator.clipboard&&navigator.clipboard.writeText('${esc(liveState.roomId)}');alert('اتنسخ اسم غرفة البث، ابعته لصحابك يدخلوا بيه')">نسخ</button></p>
+    ${voice?`<div class="stage" id="stage"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
+      ${asListener?'<button class="btn" onclick="raiseHand()">✋ ارفع إيدي لطلب المايك</button>':''}
+      <button class="btn2" onclick="giftMenu(prompt('ابعت هدية لمين؟'))">🎁 هدية دهب أثناء البث</button>
+    </div><div id="handsBox"></div>`:''}
+    <iframe class="live" src="${jitsiUrl(liveState.roomId,voice,asListener)}" allow="camera; microphone; fullscreen; display-capture"></iframe>
+    <p style="color:#888;font-size:13px">لو البث ما ظهرش جوه، افتحه من هنا:
+    <a href="${jitsiUrl(liveState.roomId,voice,asListener)}" target="_blank" rel="noopener">فتح البث في صفحة جديدة</a>
+    ${voice?'· الكاميرا مقفولة في البث الصوتي، صوت بس.':''}</p>
+    <div id="scoreBox"></div>`;
+  renderStage();renderHands();
+}
+function renderStage(){
+  const s=$('stage');if(!s)return;
+  const speakers=liveState.speakers.length?liveState.speakers:[liveState.host||me.nick];
+  s.innerHTML=speakers.map(n=>`<div class="speaker" id="sp-${esc(n)}">
+    <span class="avatar">${esc(n[0]||'؟')}</span><small>${esc(n)} ${n===liveState.host?'👑 مذيع':'🎤 متحدث'}</small>
+    ${liveState.isHost&&n!==me.nick?`<button style="color:#ffcc80" onclick="voiceAct('demote','${esc(n)}')">إنزال من المسرح</button>`:''}
+    </div>`).join('')+
+    `<div class="speaker"><span class="avatar">👂</span><small>المستمعون صامتون</small></div>`;
+  // مؤشر التحدث: نبضة خفيفة على المتحدثين (الصوت نفسه من نافذة البث)
+  clearInterval(window._talk);let i=0;
+  window._talk=setInterval(()=>{document.querySelectorAll('.speaker').forEach(x=>x.classList.remove('talking'));
+    const els=document.querySelectorAll('.speaker');if(els.length>1)els[i++%(els.length-1)].classList.add('talking')},1600);
+}
+function renderHands(){
+  const b=$('handsBox');if(!b)return;
+  b.innerHTML=liveState.hands.length?'<b>✋ طالبين المايك:</b> '+liveState.hands.map(n=>
+    `${esc(n)} ${liveState.isHost?`<button class="btn2" onclick="voiceAct('approve','${esc(n)}')">قبول متحدث 🎤</button>`:''}`).join(' · '):'';
+}
+function raiseHand(){
+  ws.send(JSON.stringify({type:'voice',action:'raise',roomId:liveState.roomId}));
+  alert('رفعت إيدك ✋ استنى المذيع يقبلك متحدث');
+}
+function voiceAct(action,target){
+  ws.send(JSON.stringify({type:'voice',action,roomId:liveState.roomId,target}));
+  if(action==='approve'){liveState.speakers.push(target);liveState.hands=liveState.hands.filter(n=>n!==target);renderStage();renderHands()}
+  if(action==='demote'){liveState.speakers=liveState.speakers.filter(n=>n!==target);renderStage()}
+}
+function handleVoice(m){
+  if(m.action==='start'&&m.from!==me.nick){
+    addSys(`🎙️ ${m.from} بدأ بث صوتي: ${m.title} — افتح البث الصوتي وادخل بغرفة: ${m.roomId}`);scrollDown();
+  }
+  if(m.roomId!==liveState.roomId)return;
+  if(m.action==='raise'&&!liveState.hands.includes(m.from)){liveState.hands.push(m.from);renderHands();
+    if(liveState.isHost)alert('✋ '+m.from+' رافع إيده وطالب المايك')}
+  if(m.action==='approve'){
+    if(!liveState.speakers.includes(m.target))liveState.speakers.push(m.target);
+    liveState.hands=liveState.hands.filter(n=>n!==m.target);renderStage();renderHands();
+    if(m.target===me.nick)alert('المذيع قبلك متحدث 🎤 افتح المايك من نافذة البث واتكلم');
+  }
+  if(m.action==='demote'){liveState.speakers=liveState.speakers.filter(n=>n!==m.target);renderStage();
+    if(m.target===me.nick)alert('المذيع نزلك من المسرح، اقفل المايك وكمل كمستمع')}
+}
+function startPK(){
+  const rival=prompt('اسم العضو اللي هتتحداه؟');if(!rival)return;
+  const mins=Number(prompt('مدة التحدي بالدقايق؟','5'))||5;
+  liveState.score={[me.nick]:0,[rival]:0};
+  const roomA='flashoo-pk-'+Date.now().toString(36);
+  $('liveArea').innerHTML=`<h4>⚔️ تحدي PK: ${esc(me.nick)} ضد ${esc(rival)} · ${mins} دقايق</h4>
+    <div id="scoreBox"></div><div class="pk">
+    <iframe class="live" src="${jitsiUrl(roomA+'-a',false,false)}" allow="camera; microphone; fullscreen"></iframe>
+    <iframe class="live" src="${jitsiUrl(roomA+'-b',false,true)}" allow="camera; microphone; fullscreen"></iframe></div>
+    <p style="color:#888">ابعت لصاحبك غرفة البث دي يدخل بيها: <code>${roomA}-b</code> · الهدايا الدهب في الغرفة بتزود نقاط صاحبها في التحدي.</p>
+    <div id="pkTimer" style="font-weight:900;font-size:22px;text-align:center"></div>`;
+  renderScores();
+  let left=mins*60;
+  clearInterval(window._pk);
+  window._pk=setInterval(()=>{left--;
+    $('pkTimer').textContent='⏱️ '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
+    if(left<=0){clearInterval(window._pk);
+      const [a,b]=Object.entries(liveState.score);
+      const win=a[1]===b[1]?'تعادل 🤝':'🏆 الفائز: '+(a[1]>b[1]?a[0]:b[0]);
+      $('pkTimer').textContent=win+' 🎉';}
+  },1000);
+}
+function renderScores(){
+  const b=$('scoreBox');if(!b||!Object.keys(liveState.score).length)return;
+  const [[n1,s1],[n2,s2]]=Object.entries(liveState.score).concat([['',0],['',0]]).slice(0,2);
+  const total=Math.max(1,s1+s2);
+  b.innerHTML=`<div style="display:flex;justify-content:space-between;font-weight:800">
+    <span>${esc(n1)} · ${s1}</span><span>${s2} · ${esc(n2)}</span></div>
+    <div class="scoreBar"><div style="background:#e53935;width:${s1/total*100}%"></div>
+    <div style="background:#1e88e5;width:${s2/total*100}%"></div></div>`;
+}
+document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open')}));
+</script>
+</body>
+</html>
