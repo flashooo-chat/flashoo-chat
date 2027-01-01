@@ -1,4 +1,4 @@
-// فلاشوو شات v3.7.1 — مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.8.0 — مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -42,7 +42,7 @@ const DEFAULT_ROOMS = Object.keys(ROOM_DESCS)
 function freshDb() {
   return { users: [], rooms: DEFAULT_ROOMS.map(r=>({...r,closed:false})), messages: [], privates: [], announcement: '',
     friends: [], blocks: [], talkRequests: [], reports: [], bannedWords: [], notifications: [], songs: [], modLog: [],
-    sessions: [], guestBans: [], gameLog: [], stories: [], newsPosts: [], reels: [], wallPosts: [], giftLog: [], recentJoiners: [], pinned: {}, quizBoard: {}, miloMemory: {}, settings: { allowGuests: true, allowRegistration: true, miloEnabled: true, site:{name:'شات فلاشووو',logo:'💬',color:'#d4a017',tagline:'غرفتك.. ناسك.. حكايتك 👑'}, maintenance:{enabled:false,message:'الشات في صيانة قصيرة دلوقتي، ارجع بعد شوية يا بطل 🛠️'}, antiSpam:{enabled:true,maxPer5s:6,slowSec:0,blockDuplicates:true,blockLinks:false}, features:{live:true,calls:true,games:true,shop:true}, nameStyles:{enabled:true,priceGold:300,priceGems:25,freeForVip:true,allowFonts:true,allowGradient:true,allowGlow:true,allowBold:true,allowDecorations:true}, perks:{enabled:true,priceGold:500,priceGems:40,durationDays:30,quizBonusPct:50,dailyBoostGold:25,items:{vipBadge:true,nameGlow:true,exclusiveStickers:true,pinMessage:true,noSlowMode:true,songPriority:true,quizBonus:true,dailyBoost:true}}, ai: {enabled:true,instructions:''}, quiz: {enabled:true,auto:true,intervalSec:45,questionSec:30,gold:50,gems:2,points:20,category:'الكل',difficulty:'الكل'}, welcomeVideo: {enabled:false,id:'',title:'',text:'أهلا بيكم في فلاشوو شات',everyEntry:false} } };
+    sessions: [], guestBans: [], gameLog: [], stories: [], newsPosts: [], reels: [], tiktoks: [], wallPosts: [], giftLog: [], recentJoiners: [], pinned: {}, quizBoard: {}, miloMemory: {}, settings: { allowGuests: true, allowRegistration: true, miloEnabled: true, site:{name:'شات فلاشووو',logo:'💬',color:'#d4a017',tagline:'غرفتك.. ناسك.. حكايتك 👑'}, maintenance:{enabled:false,message:'الشات في صيانة قصيرة دلوقتي، ارجع بعد شوية يا بطل 🛠️'}, antiSpam:{enabled:true,maxPer5s:6,slowSec:0,blockDuplicates:true,blockLinks:false}, features:{live:true,calls:true,games:true,shop:true,tiktok:true,ludo:true,xo:true}, boardGames:{xoGold:20,ludoGold:100,xoComputerGold:5,ludoComputerGold:25}, nameStyles:{enabled:true,priceGold:300,priceGems:25,freeForVip:true,allowFonts:true,allowGradient:true,allowGlow:true,allowBold:true,allowDecorations:true}, perks:{enabled:true,priceGold:500,priceGems:40,durationDays:30,quizBonusPct:50,dailyBoostGold:25,items:{vipBadge:true,nameGlow:true,exclusiveStickers:true,pinMessage:true,noSlowMode:true,songPriority:true,quizBonus:true,dailyBoost:true}}, ai: {enabled:true,instructions:''}, quiz: {enabled:true,auto:true,intervalSec:45,questionSec:30,gold:50,gems:2,points:20,category:'الكل',difficulty:'الكل'}, welcomeVideo: {enabled:false,id:'',title:'',text:'أهلا بيكم في فلاشوو شات',everyEntry:false} } };
 }
 let db = freshDb();
 let pgPool = null;
@@ -325,7 +325,7 @@ function modLog(actor, action, detail) {
   db.modLog.push({ id: crypto.randomUUID(), actor: actor.nick, action, detail, ts: Date.now() });
   if (db.modLog.length > 1000) db.modLog = db.modLog.slice(-1000);
 }
-// v3.7.1 مركز تحكم المالك: المالك فوق كل قفل، والأقفال على باقي الأعضاء
+// v3.8.0 مركز تحكم المالك: المالك فوق كل قفل، والأقفال على باقي الأعضاء
 function ownerSettings(){
   db.settings=db.settings||{};
   const st=db.settings;
@@ -335,13 +335,14 @@ function ownerSettings(){
   st.site=Object.assign({name:'شات فلاشووو',logo:'💬',color:'#d4a017',tagline:'غرفتك.. ناسك.. حكايتك 👑'},st.site||{});
   st.maintenance=Object.assign({enabled:false,message:'الشات في صيانة قصيرة دلوقتي، ارجع بعد شوية يا بطل 🛠️'},st.maintenance||{});
   st.antiSpam=Object.assign({enabled:true,maxPer5s:6,slowSec:0,blockDuplicates:true,blockLinks:false},st.antiSpam||{});
-  st.features=Object.assign({live:true,calls:true,games:true,shop:true},st.features||{});
+  st.features=Object.assign({live:true,calls:true,games:true,shop:true,tiktok:true,ludo:true,xo:true},st.features||{});
+  st.boardGames=Object.assign({xoGold:20,ludoGold:100,xoComputerGold:5,ludoComputerGold:25},st.boardGames||{});
   st.perks=Object.assign({enabled:true,priceGold:500,priceGems:40,durationDays:30,quizBonusPct:50,dailyBoostGold:25},st.perks||{});
   st.perks.items=Object.assign({vipBadge:true,nameGlow:true,exclusiveStickers:true,pinMessage:true,noSlowMode:true,songPriority:true,quizBonus:true,dailyBoost:true},st.perks.items||{});
   return st;
 }
 function publicSettings(){const st=ownerSettings();return {site:st.site,maintenance:st.maintenance,
-  allowGuests:st.allowGuests,allowRegistration:st.allowRegistration,miloEnabled:st.miloEnabled,features:st.features,perks:st.perks,nameStyles:st.nameStyles};}
+  allowGuests:st.allowGuests,allowRegistration:st.allowRegistration,miloEnabled:st.miloEnabled,features:st.features,boardGames:st.boardGames,perks:st.perks,nameStyles:st.nameStyles};}
 function maintenanceBlock(u){const st=ownerSettings();
   return st.maintenance.enabled&&(!u||u.rank!=='malik')?st.maintenance.message:'';}
 function featureOn(name,u){return isMalik(u)||ownerSettings().features[name]!==false;}
@@ -349,14 +350,14 @@ function adminStats(){
   const now=Date.now(), day=86400000, byRank={};
   db.users.forEach(u=>byRank[u.rank]=(byRank[u.rank]||0)+1);
   const online=[...clients].filter(c=>c.user);
-  return {version:'v3.7.1',uptimeSec:Math.floor(process.uptime()),
+  return {version:'v3.8.0',uptimeSec:Math.floor(process.uptime()),
     users:db.users.length,byRank,online:online.length,
     onlineGuests:online.filter(c=>c.user.rank==='guest').length,
     rooms:db.rooms.length,messages:(db.messages||[]).length,privates:(db.privates||[]).length,
     reportsOpen:(db.reports||[]).filter(r=>!r.resolved).length,reports:(db.reports||[]).length,
     bannedUsers:db.users.filter(u=>u.banned).length,guestBans:(db.guestBans||[]).length,
     mutedUsers:db.users.filter(u=>(u.mutedUntil||0)>now).length,
-    stories:(db.stories||[]).length,reels:(db.reels||[]).length,wallPosts:(db.wallPosts||[]).length,
+    stories:(db.stories||[]).length,reels:(db.reels||[]).length,tiktoks:(db.tiktoks||[]).length,wallPosts:(db.wallPosts||[]).length,
     newsPosts:(db.newsPosts||[]).length,songs:(db.songs||[]).length,gifts:(db.giftLog||[]).length,
     newToday:db.users.filter(u=>now-(u.created||0)<day).length,
     newWeek:db.users.filter(u=>now-(u.created||0)<7*day).length,
@@ -396,7 +397,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 app.get('/api/bootstrap', (req, res) => {
   res.json({ ownerExists: db.users.some(u => u.rank === 'malik'), ownerNick: OWNER_NICK,
-    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.7.1',
+    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.8.0',
     ...publicSettings(), welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null, settings:publicSettings(), voiceRooms:voiceList() });
 });
 
@@ -1202,6 +1203,108 @@ app.post('/api/reels',(req,res)=>{
   }
   res.status(400).json({error:'إجراء مش معروف'});
 });
+
+// ===== تيك توك 🎵: تضمين رسمي فقط من روابط يضيفها المالك أو الأعضاء =====
+// بصراحة: مافيش API عام مجاني لفييد «For You» الشخصي؛ القسم بيعرض الفيديوهات
+// اللي الأعضاء يضيفوها بروابطها الرسمية، والتشغيل بيتم جوه مشغل تيك توك الرسمي.
+function parseTikTokUrl(raw){
+  let t=String(raw||'').trim().slice(0,600);
+  if(!t)return null;
+  if(!/^https?:\/\//i.test(t))t='https://'+t;
+  let u;try{u=new URL(t)}catch(e){return null}
+  const host=u.hostname.toLowerCase().replace(/^www\./,'');
+  if(!['tiktok.com','m.tiktok.com','vm.tiktok.com','vt.tiktok.com'].includes(host))return null;
+  const path=decodeURIComponent(u.pathname||'');
+  let m=path.match(/^\/@([A-Za-z0-9_.-]{1,40})\/(video|photo)\/(\d{8,30})\/?$/);
+  if(m)return {videoId:m[3],author:'@'+m[1],url:'https://www.tiktok.com/@'+m[1]+'/video/'+m[3]};
+  m=path.match(/^\/(?:embed\/v2|v)\/(\d{8,30})(?:\.html)?\/?$/);
+  if(m)return {videoId:m[1],author:'',url:'https://www.tiktok.com/video/'+m[1]};
+  m=path.match(/^\/video\/(\d{8,30})\/?$/);
+  if(m)return {videoId:m[1],author:'',url:'https://www.tiktok.com/video/'+m[1]};
+  if(host==='vm.tiktok.com'||host==='vt.tiktok.com')
+    return {shortUrl:'https://'+host+path};
+  return null;
+}
+async function resolveTikTok(raw){
+  const first=parseTikTokUrl(raw);
+  if(!first||first.videoId)return first;
+  // روابط المشاركة القصيرة: بنتبع التحويلات على نطاقات تيك توك بس، من غير ما نجيب أي صفحة غريبة
+  let cur=first.shortUrl;
+  for(let i=0;i<4;i++){
+    const ctrl=new AbortController();const to=setTimeout(()=>ctrl.abort(),6000);
+    let r;
+    try{
+      r=await fetch(cur,{method:'GET',redirect:'manual',signal:ctrl.signal,
+        headers:{'User-Agent':'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36'}});
+    }catch(e){return null}finally{clearTimeout(to)}
+    const loc=r.headers.get('location')||'';
+    try{if(r.body)await r.body.cancel()}catch(e){}
+    if(!loc)return null;
+    const next=new URL(loc,cur).toString();
+    const parsed=parseTikTokUrl(next);
+    if(parsed&&parsed.videoId)return parsed;
+    if(!parsed)return null;
+    cur=parsed.shortUrl||next;
+  }
+  return null;
+}
+app.post('/api/tiktok',async(req,res)=>{
+  const me=auth(req,res);if(!me)return;
+  if(!featureOn('tiktok',me))return res.status(403).json({error:'🎵 التيك توك مقفول من المالك دلوقتي'});
+  db.tiktoks=db.tiktoks||[];
+  const {action}=req.body||{};
+  const list=()=>db.tiktoks.slice().reverse().slice(0,80);
+  if(action==='list')return res.json({videos:list()});
+  if(me.rank==='guest')return res.status(403).json({error:'إضافة فيديو تيك توك والتفاعل للعضو المسجل بس، وانت تقدر تتفرج وتقلب'});
+  if(action==='post'){
+    const caption=String(req.body.caption||'').trim().slice(0,200);
+    if(bannedHit(caption))return res.status(400).json({error:'في كلمة محظورة في وصف الفيديو'});
+    const parsed=await resolveTikTok(req.body.url);
+    if(!parsed||!parsed.videoId)
+      return res.status(400).json({error:'حط رابط فيديو تيك توك رسمي صح، زي رابط المشاركة من تطبيق تيك توك'});
+    if(db.tiktoks.some(x=>x.videoId===parsed.videoId))
+      return res.status(400).json({error:'الفيديو ده موجود في قسم التيك توك خلاص، قلب هتلاقيه 🎵'});
+    const video={id:crypto.randomUUID(),videoId:parsed.videoId,url:parsed.url,author:parsed.author||'',
+      caption,from:publicUser(me),likes:[],comments:[],shares:0,ts:Date.now()};
+    db.tiktoks.push(video);if(db.tiktoks.length>300)db.tiktoks=db.tiktoks.slice(-300);
+    save();broadcastAll({type:'tiktok',video});
+    return res.json({ok:true,video,videos:list()});
+  }
+  const video=db.tiktoks.find(x=>x.id===req.body.id);
+  if(!video)return res.status(404).json({error:'الفيديو مش موجود'});
+  video.likes=video.likes||[];video.comments=video.comments||[];
+  if(action==='like'){
+    const i=video.likes.indexOf(me.id);
+    if(i>=0)video.likes.splice(i,1);
+    else{video.likes.push(me.id);
+      if(video.from.id!==me.id)notify(video.from.id,'tiktok',me.nick+' أعجب بفيديو التيك توك اللي ضفته ❤️');}
+    save();broadcastAll({type:'tiktokUpdate',video});return res.json({ok:true,video});
+  }
+  if(action==='comment'){
+    if(isBlocked(video.from.id,me.id)||isBlocked(me.id,video.from.id))
+      return res.status(403).json({error:'ما تقدرش تعلق على فيديو العضو ده'});
+    const text=cleanCommentText(req,res);if(!text)return;
+    const c=addComment(video,me,text);save();broadcastAll({type:'tiktokUpdate',video});
+    if(video.from.id!==me.id)notify(video.from.id,'tiktok',me.nick+' علق على فيديو التيك توك بتاعك 💬 '+text.slice(0,60));
+    return res.json({ok:true,video,comment:c});
+  }
+  if(action==='deleteComment'){
+    if(!deleteCommentFrom(video,me,req.body.commentId,res))return;
+    save();broadcastAll({type:'tiktokUpdate',video});return res.json({ok:true,video});
+  }
+  if(action==='share'){
+    video.shares=(video.shares||0)+1;save();broadcastAll({type:'tiktokUpdate',video});
+    return res.json({ok:true,video,shareText:'🎵 تيك توك '+(video.author?video.author+' ':'')+
+      (video.caption?video.caption+' ':'')+video.url});
+  }
+  if(action==='delete'){
+    if(video.from.id!==me.id&&RANKS[me.rank].power<80)
+      return res.status(403).json({error:'ما تقدرش تحذف فيديو غيرك، الحذف لصاحبه أو الإدارة'});
+    db.tiktoks=db.tiktoks.filter(x=>x.id!==video.id);save();
+    broadcastAll({type:'tiktokDelete',id:video.id});return res.json({ok:true});
+  }
+  res.status(400).json({error:'إجراء مش معروف'});
+});
 // حائط الأصدقاء: منشورات الأصدقاء بس (والمالك للإشراف)
 function canSeeWallPost(me,post){
   if(post.from.id!==me.id&&(isBlocked(me.id,post.from.id)||isBlocked(post.from.id,me.id)))return false;
@@ -1383,7 +1486,7 @@ app.get('/api/backup', (req, res) => {
   const me = userByToken(req.headers['x-token'] || req.query.token || '');
   if (!me || me.rank !== 'malik') return res.status(403).json({ error: 'النسخة الاحتياطية للمالك بس' });
   res.setHeader('Content-Disposition', 'attachment; filename="flashoo-chat-backup.json"');
-  res.json({ exportedAt: new Date().toISOString(), version: 'v3.7.1', db: {...db, sessions: []} });
+  res.json({ exportedAt: new Date().toISOString(), version: 'v3.8.0', db: {...db, sessions: []} });
 });
 
 app.post('/api/restore',(req,res)=>{
@@ -1605,6 +1708,15 @@ app.post('/api/admin', (req, res) => {
     modLog(me,action,room.name); save(); broadcastAll({type:'rooms',rooms:publicRooms()});
     return res.json({ok:true,rooms:publicRooms()});
   }
+  if (action === 'setBoardGameSettings') {
+    if (me.rank!=='malik') return res.status(403).json({error:'جوائز لودو وإكس أو للمالك بس'});
+    const bg=boardPrizeSettings();
+    for(const k of ['xoGold','ludoGold','xoComputerGold','ludoComputerGold'])
+      if(req.body[k]!==undefined)bg[k]=Math.min(100000,Math.max(0,Math.floor(Number(req.body[k])||0)));
+    modLog(me,'setBoardGameSettings',JSON.stringify(bg));save();
+    broadcastAll({type:'settings',settings:publicSettings()});
+    return res.json({ok:true,boardGames:bg});
+  }
   if (action === 'setAiSettings') {
     if (me.rank!=='malik') return res.status(403).json({error:'إعدادات ذكاء ميلو للمالك بس'});
     const ai=aiSettings();
@@ -1653,7 +1765,7 @@ app.post('/api/admin', (req, res) => {
       if(a.blockLinks!==undefined)st.antiSpam.blockLinks=!!a.blockLinks;
     }
     if (req.body.features&&typeof req.body.features==='object')
-      for(const k of ['live','calls','games','shop'])
+      for(const k of ['live','calls','games','shop','tiktok','ludo','xo'])
         if(req.body.features[k]!==undefined)st.features[k]=!!req.body.features[k];
     modLog(me,'setSettings',JSON.stringify({allowGuests:st.allowGuests,allowRegistration:st.allowRegistration,miloEnabled:st.miloEnabled,antiSpam:st.antiSpam,features:st.features})); save();
     broadcastAll({type:'settings',settings:publicSettings()});
@@ -2701,6 +2813,308 @@ const GIFTS = { rose: { icon: '🌹', name: 'وردة', price: 5 }, heart: { ico
   crown: { icon: '👑', name: 'تاج', price: 50 }, car: { icon: '🚗', name: 'سيارة', price: 200 }, palace: { icon: '🏰', name: 'قصر', price: 500 } };
 const REACTIONS = ['👍','👎','❤️','😂','😮','😢','🔥'];
 
+
+// ===== ألعاب لوحية 🎲❌⭕: لودو وإكس أو ضد الكمبيوتر أو دعوة عضو لحظيا =====
+// الحالة الحية في الذاكرة والسيرفر هو الحكم في كل نقلة؛ النقاط والدهب والإحصائيات تتحفظ في العضوية.
+const boardGames=new Map();
+const LUDO_SAFE=new Set([0,8,13,21,26,34,39,47]);
+const LUDO_START=[0,26]; // أحمر ثم أصفر على لوحة 52 خانة
+function boardPrizeSettings(){return ownerSettings().boardGames}
+function boardPublic(g){
+  if(!g)return null;
+  const {cpuTimer,...rest}=g;
+  return {...rest,players:g.players.map(p=>({...p})),
+    board:g.board?[...g.board]:undefined,
+    pieces:g.pieces?g.pieces.map(x=>[...x]):undefined,
+    legal:[...(g.legal||[])],log:[...(g.log||[])].slice(-8),score:{...g.score}};
+}
+function boardSend(g,event){
+  const payload={type:'boardGame',event:event||'state',game:boardPublic(g)};
+  for(const p of g.players)if(p.id!=='cpu')sendToNick(p.nick,payload);
+}
+function boardLog(g,text){g.log=g.log||[];g.log.push(text);g.log=g.log.slice(-20);g.updated=Date.now()}
+function boardCleanup(){
+  const now=Date.now();
+  for(const [id,g] of boardGames){
+    if(g.status==='pending'&&now-g.created>2*60000){g.status='cancelled';boardLog(g,'انتهت مدة الدعوة');boardSend(g,'expired')}
+    if(['finished','declined','cancelled'].includes(g.status)&&now-g.updated>30*60000){
+      clearTimeout(g.cpuTimer);boardGames.delete(id);}
+  }
+}
+function boardPlayerUser(p){return db.users.find(u=>u.id===p.id)||null}
+function boardFinish(g,winnerIdx,reason){
+  g.status='finished';g.winner=winnerIdx;g.draw=winnerIdx===null;g.dice=null;g.legal=[];
+  g.rematchBy=null;clearTimeout(g.cpuTimer);
+  if(winnerIdx===null){g.score.draws=(g.score.draws||0)+1;boardLog(g,'🤝 تعادل!')}
+  else{
+    const p=g.players[winnerIdx];g.score[p.nick]=(g.score[p.nick]||0)+1;
+    boardLog(g,'🏆 '+p.nick+' كسب '+(g.kind==='ludo'?'اللودو 🎲':'إكس أو ❌⭕')+(reason?' ('+reason+')':''));
+    const u=boardPlayerUser(p);
+    if(u&&!g.prizeAwarded){
+      g.prizeAwarded=true;
+      const st=boardPrizeSettings();
+      const gold=g.kind==='ludo'
+        ?(g.mode==='computer'?st.ludoComputerGold:st.ludoGold)
+        :(g.mode==='computer'?st.xoComputerGold:st.xoGold);
+      g.prize=Math.max(0,Math.floor(Number(gold)||0));
+      if(g.prize&&!isMalik(u))u.gold=(u.gold||0)+g.prize;
+      addPoints(u,g.kind==='ludo'?30:10);
+      u.stats=u.stats||{};const key=g.kind==='ludo'?'ludoWins':'xoWins';u.stats[key]=(u.stats[key]||0)+1;
+      db.gameLog=db.gameLog||[];
+      db.gameLog.unshift({nick:u.nick,text:'كسب '+(g.kind==='ludo'?'لودو 🎲':'إكس أو ❌⭕')+
+        ' ضد '+g.players[1-winnerIdx].nick+(g.prize?' وخد '+g.prize+' دهب 🪙':''),ts:Date.now()});
+      db.gameLog=db.gameLog.slice(0,200);
+      notify(u.id,'game','🏆 كسبت '+(g.kind==='ludo'?'اللودو':'إكس أو')+(g.prize?' وخدت '+g.prize+' دهب 🪙':''));
+      save();broadcastPresence();
+      for(const c of clients)if(c.user&&c.user.id===u.id)send(c,{type:'me',user:privateUser(u)});
+    }
+  }
+  g.updated=Date.now();boardSend(g,'finished');
+}
+function xoWinner(board){
+  const lines=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  for(const line of lines){const [a,b,c]=line;
+    if(board[a]&&board[a]===board[b]&&board[a]===board[c])return {symbol:board[a],line};}
+  return board.every(Boolean)?{symbol:'draw',line:[]}:null;
+}
+function xoBestMove(board,meSym,oppSym){
+  const empty=board.map((v,i)=>v?null:i).filter(v=>v!==null);
+  const minimax=(b,turn,depth)=>{
+    const w=xoWinner(b);
+    if(w)return w.symbol===meSym?10-depth:w.symbol==='draw'?0:depth-10;
+    let best=turn===meSym?-99:99;
+    for(let i=0;i<9;i++)if(!b[i]){b[i]=turn;const s=minimax(b,turn===meSym?oppSym:meSym,depth+1);b[i]='';
+      best=turn===meSym?Math.max(best,s):Math.min(best,s);}
+    return best;
+  };
+  let best=-99,moves=[];
+  for(const i of empty){board[i]=meSym;const s=minimax(board,oppSym,0);board[i]='';
+    if(s>best){best=s;moves=[i]}else if(s===best)moves.push(i);}
+  return moves[Math.floor(Math.random()*moves.length)];
+}
+function xoCpuMove(g){
+  const cpuIdx=g.players.findIndex(p=>p.id==='cpu');
+  if(cpuIdx<0||g.turn!==cpuIdx||g.status!=='playing')return;
+  const meSym=g.players[cpuIdx].symbol,oppSym=g.players[1-cpuIdx].symbol;
+  const empty=g.board.map((v,i)=>v?null:i).filter(v=>v!==null);
+  if(!empty)return;
+  let cell;
+  const diff=g.difficulty||'normal';
+  if(diff==='easy'&&Math.random()<0.7)cell=empty[Math.floor(Math.random()*empty.length)];
+  else if(diff==='normal'&&Math.random()<0.25)cell=empty[Math.floor(Math.random()*empty.length)];
+  else cell=xoBestMove([...g.board],meSym,oppSym);
+  boardApplyXo(g,cpuIdx,cell);
+}
+function boardApplyXo(g,idx,cell){
+  g.board[cell]=g.players[idx].symbol;g.lastMove=cell;
+  boardLog(g,g.players[idx].nick+' لعب '+g.players[idx].symbol);
+  const w=xoWinner(g.board);
+  if(w){g.winLine=w.line;
+    if(w.symbol==='draw')boardFinish(g,null);
+    else boardFinish(g,g.players.findIndex(p=>p.symbol===w.symbol));
+    return;}
+  g.turn=1-idx;g.updated=Date.now();boardSend(g,'move');boardMaybeCpu(g);
+}
+function ludoAbs(playerIdx,progress){
+  if(progress<0||progress>50)return null;
+  return (LUDO_START[playerIdx]+progress)%52;
+}
+function ludoLegal(g,idx,dice){
+  const out=[];
+  g.pieces[idx].forEach((pos,piece)=>{
+    if(pos===56)return;
+    if(pos===-1){if(dice===6)out.push(piece);return;}
+    if(pos+dice<=56)out.push(piece);
+  });
+  return out;
+}
+function ludoCpuChoose(g,idx){
+  let best=g.legal[0],bestScore=-1e9;
+  for(const piece of g.legal){
+    const from=g.pieces[idx][piece];
+    const to=from===-1?0:from+g.dice;
+    let score=Math.random()*4+to;
+    if(from===-1)score+=35;
+    if(to===56)score+=60;
+    if(to>=51)score+=25;
+    const abs=ludoAbs(idx,to);
+    if(abs!==null&&LUDO_SAFE.has(abs))score+=22;
+    if(abs!==null&&!LUDO_SAFE.has(abs)&&g.pieces[1-idx].some(p=>ludoAbs(1-idx,p)===abs))score+=80;
+    // اهرب لو قطعة مهددة من ورا الخصم
+    const fromAbs=ludoAbs(idx,from);
+    if(fromAbs!==null&&!LUDO_SAFE.has(fromAbs)&&g.pieces[1-idx].some(p=>{
+      const a=ludoAbs(1-idx,p);return a!==null&&((fromAbs-a+52)%52)>=1&&((fromAbs-a+52)%52)<=6;}))score+=30;
+    if(score>bestScore){bestScore=score;best=piece;}
+  }
+  return best;
+}
+function boardApplyLudoRoll(g,idx,forcedDice){
+  const dice=forcedDice||(1+Math.floor(Math.random()*6));
+  g.dice=dice;g.lastDice=dice;g.legal=ludoLegal(g,idx,dice);
+  boardLog(g,'🎲 '+g.players[idx].nick+' رمى '+dice);
+  if(!g.legal.length){
+    boardLog(g,g.players[idx].nick+' ما عندوش نقلة ممكنة، الدور عدى');
+    g.dice=null;g.turn=1-idx;g.updated=Date.now();boardSend(g,'roll');boardMaybeCpu(g);return;
+  }
+  g.updated=Date.now();boardSend(g,'roll');
+  if(g.players[idx].id==='cpu'){
+    clearTimeout(g.cpuTimer);
+    g.cpuTimer=setTimeout(()=>{if(g.status==='playing'&&g.turn===idx&&g.dice)
+      boardApplyLudoMove(g,idx,ludoCpuChoose(g,idx))},750);
+  }
+}
+function boardApplyLudoMove(g,idx,piece){
+  const dice=g.dice,from=g.pieces[idx][piece];
+  const to=from===-1?0:from+dice;
+  g.pieces[idx][piece]=to;g.lastMove={player:idx,piece,from,to};
+  let captured=0;
+  const abs=ludoAbs(idx,to);
+  if(abs!==null&&!LUDO_SAFE.has(abs)){
+    g.pieces[1-idx]=g.pieces[1-idx].map(p=>{
+      if(ludoAbs(1-idx,p)===abs){captured++;return -1;}return p;});
+  }
+  boardLog(g,g.players[idx].nick+' حرك قطعة '+(from===-1?'من البيت للبداية':'لخانة '+(to===56?'النهاية 🏠':to))+
+    (captured?' وأكل '+captured+' من قطع '+g.players[1-idx].nick+' 💥':''));
+  g.dice=null;g.legal=[];
+  if(g.pieces[idx].every(p=>p===56)){boardFinish(g,idx);return;}
+  const extra=dice===6||captured>0||to===56;
+  if(extra)boardLog(g,g.players[idx].nick+' ليه رمية تانية '+(dice===6?'عشان جاب 6 🎲':captured?'عشان أكل 💥':'عشان وصل قطعة للبيت 🏠'));
+  else g.turn=1-idx;
+  g.updated=Date.now();boardSend(g,'move');boardMaybeCpu(g);
+}
+function boardMaybeCpu(g){
+  if(!g||g.status!=='playing'||g.mode!=='computer')return;
+  const idx=g.turn;
+  if(g.players[idx].id!=='cpu')return;
+  clearTimeout(g.cpuTimer);
+  g.cpuTimer=setTimeout(()=>{
+    if(g.status!=='playing'||g.turn!==idx)return;
+    if(g.kind==='xo')xoCpuMove(g);
+    else if(!g.dice)boardApplyLudoRoll(g,idx);
+  },750);
+}
+function boardResetRound(g){
+  g.round=(g.round||1)+1;g.status='playing';g.winner=null;g.draw=false;g.prize=0;g.prizeAwarded=false;
+  g.rematchBy=null;g.dice=null;g.lastDice=null;g.legal=[];g.lastMove=null;g.winLine=[];
+  if(g.kind==='xo'){
+    g.board=Array(9).fill('');
+    g.players[0].symbol=g.round%2?'X':'O';g.players[1].symbol=g.players[0].symbol==='X'?'O':'X';
+    g.turn=g.players.findIndex(p=>p.symbol==='X');
+  }else{
+    g.pieces=[[-1,-1,-1,-1],[-1,-1,-1,-1]];
+    g.turn=(g.round-1)%2;
+  }
+  boardLog(g,'🔁 جولة جديدة رقم '+g.round+'، الدور على '+g.players[g.turn].nick);
+  g.updated=Date.now();boardSend(g,'rematch');boardMaybeCpu(g);
+}
+function boardCreate(kind,me,opponent,mode,difficulty){
+  const g={id:crypto.randomUUID(),kind,mode,status:mode==='computer'?'playing':'pending',
+    difficulty:['easy','normal','hard'].includes(difficulty)?difficulty:'normal',
+    players:[
+      {id:me.id,nick:me.nick,avatar:me.avatar||'',rank:me.rank,symbol:'X',color:'red'},
+      mode==='computer'
+        ?{id:'cpu',nick:'الكمبيوتر 🤖',avatar:'',rank:'guest',symbol:'O',color:'yellow'}
+        :{id:opponent.id,nick:opponent.nick,avatar:opponent.avatar||'',rank:opponent.rank,symbol:'O',color:'yellow'}],
+    turn:0,winner:null,draw:false,score:{},round:1,prize:0,prizeAwarded:false,rematchBy:null,
+    board:kind==='xo'?Array(9).fill(''):undefined,
+    pieces:kind==='ludo'?[[-1,-1,-1,-1],[-1,-1,-1,-1]]:undefined,
+    dice:null,lastDice:null,legal:[],lastMove:null,winLine:[],log:[],created:Date.now(),updated:Date.now()};
+  boardLog(g,mode==='computer'
+    ?'بدأت '+(kind==='ludo'?'لودو 🎲':'إكس أو ❌⭕')+' ضد الكمبيوتر، دورك يا '+me.nick
+    :me.nick+' دعا '+opponent.nick+' للعب '+(kind==='ludo'?'لودو 🎲':'إكس أو ❌⭕'));
+  boardGames.set(g.id,g);
+  return g;
+}
+function handleBoardGame(ws,me,m){
+  boardCleanup();
+  const action=String(m.action||'');
+  const err=text=>send(ws,{type:'error',text});
+  if(action==='list'||action==='sync'){
+    const mine=[...boardGames.values()].filter(g=>g.players.some(p=>p.id===me.id))
+      .sort((a,b)=>b.updated-a.updated).slice(0,10).map(boardPublic);
+    send(ws,{type:'boardGameList',games:mine});return;
+  }
+  if(action==='create'){
+    const kind=m.kind==='ludo'?'ludo':m.kind==='xo'?'xo':'';
+    if(!kind)return err('اختار لعبة صح');
+    if(!featureOn('games',me)||!featureOn(kind,me))
+      return err((kind==='ludo'?'🎲 اللودو':'❌⭕ إكس أو')+' مقفولة من المالك دلوقتي');
+    const mode=m.mode==='member'?'member':'computer';
+    if(mode==='computer'){
+      const g=boardCreate(kind,me,null,mode,m.difficulty);boardSend(g,'created');return;
+    }
+    if(me.rank==='guest')return err('دعوة عضو للعب للعضو المسجل بس، وانت تقدر تلعب ضد الكمبيوتر');
+    const targetNick=cleanNick(m.to);
+    const target=db.users.find(u=>u.nick===targetNick);
+    if(!target||target.id===me.id)return err('اختار عضو تاني تدعوه للعب');
+    if(isBlocked(target.id,me.id)||isBlocked(me.id,target.id))return err('ما تقدرش تدعي العضو ده');
+    if(![...clients].some(c=>c.user&&c.user.id===target.id))return err(targetNick+' مش متصل دلوقتي');
+    const existing=[...boardGames.values()].find(g=>g.kind===kind&&['pending','playing'].includes(g.status)&&
+      g.players.some(p=>p.id===me.id)&&g.players.some(p=>p.id===target.id));
+    if(existing){send(ws,{type:'boardGame',event:'state',game:boardPublic(existing)});
+      return err('فيه لعبة شغالة أو دعوة مستنية بينك وبين '+targetNick+' خلاص');}
+    const g=boardCreate(kind,me,target,mode,m.difficulty);
+    boardSend(g,'invite');
+    notify(target.id,'game',me.nick+' دعاك تلعب '+(kind==='ludo'?'لودو 🎲':'إكس أو ❌⭕'));
+    return;
+  }
+  const g=boardGames.get(String(m.gameId||''));
+  if(!g)return err('اللعبة دي خلصت أو مش موجودة');
+  const idx=g.players.findIndex(p=>p.id===me.id);
+  if(idx<0)return err('انت مش طرف في اللعبة دي');
+  if(!featureOn('games',me)||!featureOn(g.kind,me))
+    return err('اللعبة دي مقفولة من المالك دلوقتي');
+  if(action==='accept'){
+    if(g.status!=='pending'||idx!==1)return err('الدعوة دي مش مستنية قبولك');
+    g.status='playing';g.turn=0;boardLog(g,'✅ '+me.nick+' قبل الدعوة، الدور على '+g.players[0].nick);
+    g.updated=Date.now();boardSend(g,'accepted');return;
+  }
+  if(action==='decline'){
+    if(g.status!=='pending'||idx!==1)return err('الدعوة دي مش مستنية ردك');
+    g.status='declined';boardLog(g,'❌ '+me.nick+' رفض الدعوة');g.updated=Date.now();boardSend(g,'declined');return;
+  }
+  if(action==='cancel'){
+    if(g.status!=='pending'||idx!==0)return err('ما تقدرش تلغي الدعوة دي');
+    g.status='cancelled';boardLog(g,me.nick+' لغى الدعوة');g.updated=Date.now();boardSend(g,'cancelled');return;
+  }
+  if(action==='resign'||action==='leave'){
+    if(g.status==='pending'){g.status='cancelled';boardLog(g,me.nick+' ساب الدعوة');g.updated=Date.now();boardSend(g,'cancelled');return;}
+    if(g.status!=='playing')return err('اللعبة خلصت خلاص');
+    boardFinish(g,1-idx,me.nick+' انسحب');return;
+  }
+  if(action==='rematch'){
+    if(g.status!=='finished')return err('الريماتش بعد ما اللعبة تخلص');
+    if(g.mode==='computer'){boardResetRound(g);return;}
+    if(g.rematchBy&&g.rematchBy!==me.nick){boardResetRound(g);return;}
+    g.rematchBy=me.nick;boardLog(g,'🔁 '+me.nick+' طلب ريماتش، مستني موافقة '+g.players[1-idx].nick);
+    g.updated=Date.now();boardSend(g,'rematchRequest');
+    const other=boardPlayerUser(g.players[1-idx]);
+    if(other)notify(other.id,'game',me.nick+' طلب ريماتش '+(g.kind==='ludo'?'لودو 🎲':'إكس أو ❌⭕'));
+    return;
+  }
+  if(action==='rematchDecline'){
+    if(g.status!=='finished'||!g.rematchBy||g.rematchBy===me.nick)return err('مافيش طلب ريماتش مستني ردك');
+    boardLog(g,me.nick+' رفض الريماتش');g.rematchBy=null;g.updated=Date.now();boardSend(g,'rematchDeclined');return;
+  }
+  if(g.status!=='playing')return err('اللعبة مش شغالة دلوقتي');
+  if(g.turn!==idx)return err('استنى دورك يا بطل، الدور على '+g.players[g.turn].nick);
+  if(g.kind==='xo'&&action==='cell'){
+    const cell=Number(m.cell);
+    if(!Number.isInteger(cell)||cell<0||cell>8||g.board[cell])return err('الخانة دي مش فاضية');
+    boardApplyXo(g,idx,cell);return;
+  }
+  if(g.kind==='ludo'&&action==='roll'){
+    if(g.dice)return err('انت رميت خلاص، اختار قطعة تحركها');
+    boardApplyLudoRoll(g,idx);return;
+  }
+  if(g.kind==='ludo'&&action==='move'){
+    const piece=Number(m.piece);
+    if(!g.dice||!g.legal.includes(piece))return err('النقلة دي مش ممكنة، اختار قطعة منورة');
+    boardApplyLudoMove(g,idx,piece);return;
+  }
+  err('أمر لعبة مش معروف');
+}
+
 wss.on('connection', (ws, req) => {
   const url = new URL(req.url, 'http://x');
   const user = userByToken(url.searchParams.get('token') || '');
@@ -2726,6 +3140,7 @@ wss.on('connection', (ws, req) => {
   }
   if (user.autoWelcome) sysMsg(ws.room, '✋ ' + user.nick + ': ' + user.autoWelcome);
   broadcastPresence();
+  handleBoardGame(ws,user,{action:'list'});
   if (user.mustChangePass) send(ws, { type: 'system', room: ws.room, text: 'الإدارة طلبت تغيير كلمة سرك من إعدادات حسابك', ts: Date.now() });
 
   ws.on('message', raw => {
@@ -2801,6 +3216,7 @@ wss.on('connection', (ws, req) => {
       return;
     }
     if (m.type === 'quiz') { if(!featureOn('games',me)){send(ws,{type:'error',text:'🎮 الألعاب مقفولة من المالك دلوقتي'});return;} if(db.settings&&db.settings.miloEnabled===false){send(ws,{type:'error',text:'ميلو مقفولة من الإدارة دلوقتي'});return;} startQuiz(ws.room, me.nick); return; }
+    if (m.type === 'boardGame') { handleBoardGame(ws, me, m); return; }
     if (m.type === 'rps') {
       if(!featureOn('games',me)){send(ws,{type:'error',text:'🎮 الألعاب مقفولة من المالك دلوقتي'});return;}
       if (me.rank === 'guest') { send(ws, { type: 'error', text: 'التحدي للعضو المسجل بس' }); return; }
@@ -3072,7 +3488,7 @@ wss.on('connection', (ws, req) => {
 
 function normalizeDb(){
   ownerSettings();
-  db.sessions = db.sessions||[]; db.guestBans = db.guestBans||[]; db.stories=db.stories||[]; db.newsPosts=db.newsPosts||[];
+  db.sessions = db.sessions||[]; db.guestBans = db.guestBans||[]; db.stories=db.stories||[]; db.newsPosts=db.newsPosts||[]; db.tiktoks=db.tiktoks||[]; db.reels=db.reels||[];
   if(db.announcement&&!db.newsPosts.length)
     db.newsPosts.push({id:'news-legacy-'+Date.now(),from:{id:'admin',nick:'الإدارة',rank:'malik'},
       text:db.announcement,image:'',video:'',ytId:'',reactions:{},comments:[],ts:Date.now()}); db.giftLog=db.giftLog||[]; db.recentJoiners=db.recentJoiners||[]; db.pinned=db.pinned||{}; pruneStories();
@@ -3087,5 +3503,5 @@ function normalizeDb(){
     for(const k of ['showLastSeen','showFriends','showGifts','acceptWhisper','acceptCalls','acceptFriendReq','notifEnabled']) if(u[k]===undefined)u[k]=true; });
 }
 loadDb().then(() => { normalizeDb();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.7.1 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.8.0 شغال على بورت ' + PORT));
 });
