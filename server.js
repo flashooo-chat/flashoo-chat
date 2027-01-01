@@ -1,4 +1,4 @@
-// فلاشوو شات v3.5.0 — مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.5.1 — مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -722,13 +722,25 @@ function buildStickers(){
   // v3.2.1: كتالوج من غير تكرار — كل محتوى بصري مرة واحدة بس في كل التبويبات
   const out=[]; const seen=new Set();
   const keyOf=c=>String(c).replace(/️/g,'').replace(/\s+/g,' ').trim();
+  // v3.5.1: تبويبات اللوحة بنفس ترتيب اسكرينات احمد: وجوه 🙂 ثم عربية C ثم احتفال 🥉 ثم تيجان 👑 وبعدها حب ❤️ ورقص 💃
+  const CAT={'وجوه':'وجوه','ملصقات عربية':'عربية','لافتات ترحيب':'عربية','احتفال ولعب':'احتفال','تيجان':'تيجان','قلوب وورود':'حب','حب':'حب','رقص':'رقص'};
   const add=(tab,name,content,type,premium)=>{
     const k=keyOf(content); if(!k||seen.has(k))return; seen.add(k);
     let h=5381; for(const ch of tab+'|'+content)h=((h<<5)+h+ch.codePointAt(0))>>>0;
-    out.push({id:'stk'+h.toString(36),tab,name,content,type:type||'emoji',premium:!!premium});
+    const t=type||'emoji';
+    const span=t==='banner'?(content.includes('WELCOME')||content.includes('سلام')||content.length>=20?'full':4):(t==='wide'?3:1);
+    out.push({id:'stk'+h.toString(36),tab,cat:CAT[tab]||tab,name,content,type:t,span,anim:h%6,premium:!!premium});
   };
   const range=(a,b)=>{const r=[];for(let i=a;i<=b;i++)r.push(String.fromCodePoint(i));return r};
   const many=(tab,label,list,premiumFrom)=>list.forEach((e,i)=>add(tab,label+' '+e,e,'emoji',premiumFrom!==undefined&&i>=premiumFrom));
+  // لافتات عريضة وصفوف قلوب زي الاسكرين بالترتيب: WELCOME ثم سلام عليكم ثم WELCOME وردي ثم وعليكم السلام مع السلامه
+  add('لافتات ترحيب','WELCOME ترحيب','😊 WELCOME 😊','banner');
+  add('ملصقات عربية','سلام عليكم','سلام عليكم','banner');
+  add('لافتات ترحيب','WELCOME وردي','💖 WELCOME 💖','banner');
+  add('ملصقات عربية','وعليكم السلام مع السلامه','وعليكم السلام مع السلامه','banner');
+  add('وجوه','قلوب حمرا صف','❤️❤️ ❤️❤️ ❤️❤️ ❤️❤️','wide');
+  add('وجوه','بطريق سنعود','🐧 سنعود','wide');
+  add('وجوه','قلبين وردي','💕 💕','wide');
   // وجوه وحيوانات وإيماءات — كل واحد شكله مختلف
   many('وجوه','وجه',[...range(0x1F600,0x1F644),...range(0x1F910,0x1F92F),...range(0x1F970,0x1F976),
     ...range(0x1F978,0x1F97A),'🥲','🫠','🫡','🫥','🫤','🫣','🫢','🫨','🙂','🙃','🫥','😶','🫠']);
@@ -747,6 +759,18 @@ function buildStickers(){
   const welcome=['WELCOME','نورت الغرفة','أهلا بيك عندنا','منور يا بطل','نورتي يا قمر','هلا بالغالي','يا مرحبا','دخولك عيد','الغرفة نورت','أحلى دخلة','نورت فلاشوو شات','هلا وغلا فيك','أهلا بالغالي','أهلا بالغالية','نورت يا وحش','نورتي يا نجمة','حياك الله','يا هلا ومسهلا','الدار دارك','مكانك بينا','تشرفنا بوجودك','سعدنا بدخولك','فرحتنا بدخولك','أهلا بأحلى عضو','أهلا بأحلى عضوة','منور الدنيا','نورت السهرة','نورت الليلة','أهلا وسهلا ومرحبا','يا مرحبا بالحبايب','دخلة الملوك','دخلة الأميرات','النجم وصل','النجمة وصلت','أهلا يا أسطورة','نورت يا أسطورة'];
   welcome.forEach((t,i)=>{const d=deco[(i+3)%deco.length];add('لافتات ترحيب','ترحيب '+t,'🎊 '+t+' 🎊 '+d,'banner')});
   // تيجان وكنوز: آخر جزء مميز مقفول
+  // حب ❤️: قلوب وورود وكلام حب متحرك (إضافة احمد)
+  const loveHearts=['❤️','💖','💗','💓','💞','💕','💘','💝','🧡','💛','💜','🩷'];
+  const loveDeco=['🌹','🌸','✨','💋','🎀','🦋','🌷','💐','⭐','🫶'];
+  loveHearts.forEach((h,i)=>loveDeco.forEach((d,j)=>{ if((i+j)%2===0) add('حب','حب '+h+d,h+d+((i+j)%3===0?h:''),'emoji'); }));
+  ['بحبك','وحشتني','انت قلبي','يا عمري','نور عيني','حبك جنني','قلبي ليك','عشقي انت','يا روحي','أحلى حب','حب للأبد','انت وبس'].forEach((t,i)=>{
+    add('حب',t,(i%2?'💖 ':'❤️ ')+t+(i%2?' 💖':' ❤️'),'banner'); });
+  // رقص 💃: راقصات وموسيقى وسهرة (إضافة احمد)
+  const dancers=['💃','🕺','👯','👯‍♀️','👯‍♂️','🩰','💃🏽','🕺🏽','🤸','🧑‍🤝‍🧑','👩‍🎤','🧑‍🎤'];
+  const danceDeco=['🎵','🎶','🎉','✨','🪩','🎤','🥁','🎸','💖','🌹','🔥','🎺'];
+  dancers.forEach((d,i)=>danceDeco.forEach((m,j)=>{ if((i+j)%2===0) add('رقص','رقص '+d+m,d+m+((i+j)%3===0?d:''),'emoji'); }));
+  ['يلا نرقص','رقصة فلاشوو','سهرة ورقص','ارقص يا بطل','ارقصي يا قمر','دبكة وسهرة','طبلة وزفة','أحلى رقصة'].forEach((t,i)=>{
+    add('رقص',t,'💃 '+t+' 🕺','banner'); });
   many('تيجان','تاج وكنز',['👑','♛','♔','♚','♕','🏆','🥇','🥈','🥉','🏅','🎖️','💎','🔱','⚜️','🪙','💰','💵','💴','💶','💷','🤑','💸','💳','🧾','⚖️','🗝️','🔑','🪄','🔮','🧿','🪬','🏰','🕌','⛪','🛕','🕍','⛩️','🗽','🗼','🎡','🎢','🎠','⛲','🌉','🌃','🌆','🌇','🌁','💠','🔷','🔶','🔹','🔸','🔺','🔻','💍','👒','🎩','🧢','⛑️','🪖','🎓','👓','🕶️','🥽','🦺','👔','👕','👗','👘','🥻','🦸','🦹','🧙','🧚','🧛','🧜','🧝','🧞','🧟','👼','🎅','🤶','👸','🤴','👰','🤵'],40);
   return out;
 }
@@ -764,9 +788,10 @@ app.post('/api/stickers',(req,res)=>{
   let list=STICKERS;
   if(tab==='المفضلة')list=(me.favStickers||[]).map(id=>STICKER_BY_ID.get(id)).filter(Boolean);
   else if(tab==='الأخيرة')list=(me.recentStickers||[]).map(id=>STICKER_BY_ID.get(id)).filter(Boolean);
-  else if(tab)list=list.filter(x=>x.tab===tab);
+  else if(tab)list=list.filter(x=>x.cat===tab||x.tab===tab);
   if(q){const nq=normLoose(q);list=list.filter(x=>normLoose(x.name).includes(nq)||normLoose(x.content).includes(nq)||x.content.includes(q));}
-  res.json({total:STICKERS.length,tabs:[...new Set(STICKERS.map(x=>x.tab))],stickers:list.slice(0,400),
+  const tabOrder=['وجوه','عربية','احتفال','تيجان','حب','رقص'];
+  res.json({total:STICKERS.length,tabs:tabOrder,tabCounts:Object.fromEntries(tabOrder.map(t=>[t,STICKERS.filter(x=>x.cat===t).length])),stickers:list.slice(0,400),
     favStickers:me.favStickers||[],recentStickers:me.recentStickers||[],premium:isPremium(me)});
 });
 const SHOP=[
@@ -2312,7 +2337,7 @@ wss.on('connection', (ws, req) => {
         me.recentStickers=[st.id,...(me.recentStickers||[]).filter(x=>x!==st.id)].slice(0,30); }
       const payload = { type: m.type, id: crypto.randomUUID(), room: ws.room, from: publicUser(me),
         fromId: me.id, to: targetNick, toId: tUser ? tUser.id : '', text,
-        quote: quoteOf(m.quoteId, 'private', me), sticker: privSticker, audio: (m.audio&&/^data:audio\/(webm|ogg|mpeg|mp4|wav|x-m4a);base64,/.test(String(m.audio))&&String(m.audio).length<=2500000)?String(m.audio):'', ts: now };
+        quote: quoteOf(m.quoteId, 'private', me), sticker: privSticker, stickerId: m.stickerId||'', audio: (m.audio&&/^data:audio\/(webm|ogg|mpeg|mp4|wav|x-m4a);base64,/.test(String(m.audio))&&String(m.audio).length<=2500000)?String(m.audio):'', ts: now };
       db.privates = db.privates || [];
       db.privates.push(payload);
       if (db.privates.length > 2000) db.privates = db.privates.slice(-2000);
@@ -2340,5 +2365,5 @@ function normalizeDb(){
     for(const k of ['showLastSeen','showFriends','showGifts','acceptWhisper','acceptCalls','acceptFriendReq','notifEnabled']) if(u[k]===undefined)u[k]=true; });
 }
 loadDb().then(() => { normalizeDb();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.5.0 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.5.1 شغال على بورت ' + PORT));
 });
