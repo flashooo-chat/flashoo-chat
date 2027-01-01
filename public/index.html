@@ -1054,6 +1054,12 @@ body.dark .cropBox{background:#1c1c1c;color:#eee}
 .profBgPreview{border-radius:18px;overflow:hidden;color:#fff;text-align:center;padding:26px 14px 20px;margin:10px 0;background:#000;background-size:cover;background-repeat:no-repeat;box-shadow:inset 0 -70px 70px #000a}
 .profBgPreview .avatar{width:76px!important;height:76px!important;font-size:34px;margin:0 auto 8px;border:3px solid #ffd54f}
 
+/* ===== v3.10.10 «إيه اللي فاتني» لوحة خاصة بالطالب بس ===== */
+.missedPrivate{background:linear-gradient(135deg,#fff8e1,#ffe0b2);border:1px dashed #ffb300;border-radius:18px;padding:16px;line-height:1.9;font-size:16px;overflow-wrap:anywhere;box-shadow:0 8px 24px #0002}
+body.dark .missedPrivate{background:linear-gradient(135deg,#33270a,#4a3205);color:#fff3d6;border-color:#d4a017}
+.missedPrivateLock{display:block;margin-top:12px;font-size:13px;font-weight:900;color:#8a6d00}
+body.dark .missedPrivateLock{color:#ffd54f}
+
 </style>
 </head>
 <body>
@@ -1636,6 +1642,7 @@ function handle(m){
   if(m.type==='history'&&m.room===curRoom){$('msgs').innerHTML='';m.messages.forEach(addMsg);scrollDown()}
   if(m.type==='msg'&&m.room===curRoom){addMsg(m);scrollDown()}
   if(m.type==='system'&&m.room===curRoom){addSys(m.text);scrollDown()}
+  if(m.type==='missedSummary')showMissedSummary(m);
   if(m.type==='whisper'){addMsg({...m,cls:'whisper',prefix:'🤫 همس '});scrollDown()}
   if(m.type==='privateHistory'){(m.messages||[]).forEach(p=>addPrivate(p,true))}
   if(m.type==='privateDelete'){const el=document.querySelector(`#privateList [data-mid="${m.msgId}"]`);if(el)el.remove();msgStore.delete(m.msgId)}
@@ -2290,8 +2297,37 @@ function mentionNick(nick){
   toggleDrawer('membersDrawer',false);
   el.focus();
 }
+function isMissedSummaryText(text){
+  let t=String(text||'').trim().toLowerCase()
+    .replace(/[ً-ٰٟ]/g,'').replace(/إ|أ|آ/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي')
+    .replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim();
+  t=t.replace(/^(يا\s+)?ميلو\s+/,'').replace(/\s+(يا\s+)?ميلو$/,'').trim();
+  return /^(ايه|اي|شو|شنو)?\s*(اللي\s+)?فاتني(\s+ايه)?$/.test(t)
+    || /^فاتني\s+ايه$/.test(t)
+    || /^(لخص|لخصي|ملخص)(\s+(الغرفه|القعده|الكلام|اخر\s+.*|اللي\s+فاتني))?$/.test(t)
+    || /^ايه\s+اللي\s+حصل(\s+في\s+الغرفه)?$/.test(t);
+}
+function requestMissedSummary(){
+  if(!ws||ws.readyState!==1){showToast('⏰ الاتصال بيجهز، جرب تاني بعد ثانية');return}
+  ws.send(JSON.stringify({type:'missedSummary'}));
+}
+function showMissedSummary(m){
+  extra(`<h3>${esc(m.title||'⏰ إيه اللي فاتني آخر 10 دقايق')}</h3>
+    <div class="missedPrivate">🤫 ${esc(m.text||'')}
+      <span class="missedPrivateLock">🔒 الملخص ده خاص بيك انت بس ومحدش شايفه في العام</span>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <button class="btn" style="flex:1" onclick="extraClose()">تمام 👌</button>
+      <button class="btn2" style="flex:1" onclick="requestMissedSummary()">🔄 حدّث الملخص</button>
+    </div>`);
+  beep();
+}
 function sendMsg(){
   const text=$('text').value.trim();if(!text)return;
+  if(!target&&isMissedSummaryText(text)){
+    $('text').value='';$('mentionBox').style.display='none';clearQuote();
+    requestMissedSummary();return;
+  }
   const q=quoteCtx?quoteCtx.id:'';
   if(target)ws.send(JSON.stringify({type:target.kind,to:target.nick,toId:target.id||'',text,quoteId:q}));
   else ws.send(JSON.stringify({type:'msg',text,format:currentFormat(),quoteId:q}));
@@ -4162,7 +4198,7 @@ function openMore(){
     ${featureClient('tiktok')?`<button onclick="extraClose();openTikTok()"><span>🎵</span>تيك توك</button>`:''}
     ${featureClient('games')&&featureClient('ludo')?`<button onclick="extraClose();openBoardGame('ludo')"><span>🎲</span>لودو</button>`:''}
     ${featureClient('games')&&featureClient('xo')?`<button onclick="extraClose();openBoardGame('xo')"><span>❌⭕</span>إكس أو</button>`:''}
-    <button onclick="extraClose();sendTextCmd('ايه اللي فاتني')"><span>⏰</span>ايه اللي فاتني</button>
+    <button onclick="extraClose();requestMissedSummary()"><span>⏰</span>ايه اللي فاتني</button>
     <button onclick="extraClose();artPrompt()"><span>🎨</span>ملصق فوري من ميلو</button>
     <button onclick="extraClose();openWall()"><span>🧱</span>حائط الأصدقاء</button>
     <button onclick="extraClose();openStories()"><span>📸</span>القصص</button>
@@ -4188,7 +4224,7 @@ function openPlus(){
     <button onclick="extraClose();openGifts()">🎁 إرسال هدية</button>
     <button onclick="extraClose();openSongs()">🎵 طلب أغنية</button>
     <button onclick="extraClose();artPrompt()">🎨 ملصق/صورة فورية من ميلو</button>
-    <button onclick="extraClose();sendTextCmd('ايه اللي فاتني')">⏰ ايه اللي فاتني آخر 10 دقايق</button>
+    <button onclick="extraClose();requestMissedSummary()">⏰ ايه اللي فاتني آخر 10 دقايق</button>
   </div>`);
 }
 
