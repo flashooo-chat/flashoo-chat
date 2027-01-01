@@ -775,6 +775,136 @@ body.dark #stickerSheet,body.dark .stkHead,body.dark .stkTools,body.dark #sticke
 .gradName{background:linear-gradient(90deg,var(--nc1,#d4a017),var(--nc2,#e91e63));-webkit-background-clip:text;background-clip:text;color:transparent!important}
 .nameGlow{text-shadow:0 0 8px var(--nc1,#d4a017),0 0 16px var(--nc1,#d4a017)}
 #namePreview{font-size:26px;text-align:center;padding:14px;background:#111;border-radius:12px;margin:8px 0}
+
+/* ===== v3.8 تيك توك ولودو وإكس أو ===== */
+.ttAdd{border:1px solid #ddd;border-radius:14px;padding:10px;margin-bottom:10px;background:#fff}
+.dark .ttAdd{background:#1c1c1c;border-color:#333}
+.ttFeed{display:flex;flex-direction:column;gap:14px;height:min(76dvh,760px);overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;padding:2px;scrollbar-width:thin}
+.ttCard{position:relative;scroll-snap-align:start;scroll-snap-stop:always;flex:0 0 100%;min-height:520px;background:#000;color:#fff;border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
+.ttMedia{position:relative;flex:1;min-height:0;background:radial-gradient(circle at 50% 35%,#263238,#000 72%);display:flex;align-items:center;justify-content:center}
+.ttMedia iframe{width:min(100%,430px);height:100%;border:0;display:block;background:#000}
+.ttPlaceholder{text-align:center;padding:24px;color:#eee}
+.ttPlaceholder .ttLogo{font-size:64px;line-height:1;text-shadow:3px 3px 0 #25f4ee,-3px -3px 0 #fe2c55}
+.ttPlaceholder button{margin-top:14px;background:#fe2c55;color:#fff;border-radius:999px;padding:12px 22px;font-weight:900;font-size:17px;min-height:48px}
+.ttMeta{padding:10px 12px;background:#111}
+.ttMeta .reacts button{background:#222;color:#fff;border:1px solid #444;min-height:42px}
+.ttSide{position:absolute;inset-inline-end:8px;bottom:92px;display:flex;flex-direction:column;gap:8px;z-index:3}
+.ttSide button{width:52px;min-height:52px;border-radius:50%;background:#000a;color:#fff;font-size:21px;border:1px solid #fff5;backdrop-filter:blur(3px)}
+.ttSide button.liked{color:#fe2c55;border-color:#fe2c55}
+.ttSide small{display:block;font-size:11px;line-height:1}
+.ttComments{display:none;position:absolute;inset-inline:0;bottom:0;max-height:58%;overflow-y:auto;background:#fff;color:#111;z-index:4;border-radius:18px 18px 0 0;padding:4px 12px 12px;box-shadow:0 -8px 30px #0008}
+.ttComments.open{display:block}
+.ttComments .commentBox{border-top:0}
+.boardHub{display:grid;gap:10px}
+.boardChoice{border:1px solid #ddd;border-radius:14px;padding:12px;background:#fff}
+.dark .boardChoice{background:#1c1c1c;border-color:#333}
+.boardChoice select{width:100%;padding:11px;border-radius:10px;margin:8px 0}
+.boardTop{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#111;color:#fff;border-radius:14px;padding:10px 12px;margin-bottom:10px}
+.boardTop .bp{text-align:center;flex:1;min-width:0}
+.boardTop .bp b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.boardTop .bp.on{color:#ffd54f}
+.boardStatus{text-align:center;font-weight:900;font-size:17px;margin:8px 0}
+.boardLog{background:#f5f5f5;border-radius:12px;padding:8px 12px;font-size:13.5px;max-height:92px;overflow-y:auto;margin-top:10px}
+.dark .boardLog{background:#222}
+.boardBtns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+.boardBtns button{min-height:46px}
+.xoGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:390px;margin:10px auto}
+.xoGrid button{aspect-ratio:1;border-radius:16px;background:#f5f5f5;border:2px solid #ddd;font-size:56px;font-weight:900;min-height:88px}
+.dark .xoGrid button{background:#222;border-color:#444;color:#eee}
+.xoGrid button.x{color:#c62828}.xoGrid button.o{color:#1565c0}
+.xoGrid button.win{background:#fff8e1;border-color:#f9a825;box-shadow:0 0 0 3px #f9a82555}
+.xoGrid button:disabled{opacity:1}
+.ludoWrap{position:relative;width:min(100%,520px);aspect-ratio:1;margin:8px auto;background:#fff;border:3px solid #333;border-radius:12px;overflow:hidden;direction:ltr}
+.ludoGrid{position:absolute;inset:0;display:grid;grid-template-columns:repeat(15,1fr);grid-template-rows:repeat(15,1fr)}
+.ludoCell{border:1px solid #bbb;background:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;color:#777;min-width:0;min-height:0}
+.ludoCell.yardRed{background:#ffcdd2}.ludoCell.yardGreen{background:#c8e6c9}
+.ludoCell.yardYellow{background:#fff9c4}.ludoCell.yardBlue{background:#bbdefb}
+.ludoCell.homeRed{background:#ef5350}.ludoCell.homeGreen{background:#66bb6a}
+.ludoCell.homeYellow{background:#ffee58}.ludoCell.homeBlue{background:#42a5f5}
+.ludoCell.startRed{background:#ef5350;color:#fff}.ludoCell.startYellow{background:#ffee58}
+.ludoCell.center{background:conic-gradient(from 45deg,#ef5350 0 25%,#66bb6a 0 50%,#ffee58 0 75%,#42a5f5 0);border-color:#888}
+.ludoPiece{position:absolute;width:5.6%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:2px solid #fff;box-shadow:0 2px 7px #0008;color:#fff;font-weight:900;font-size:13px;display:flex;align-items:center;justify-content:center;z-index:3;padding:0}
+.ludoPiece.red{background:radial-gradient(circle at 35% 30%,#ff8a80,#c62828 70%)}
+.ludoPiece.yellow{background:radial-gradient(circle at 35% 30%,#fff59d,#f9a825 72%);color:#5d4037}
+.ludoPiece.legal{animation:ludoPulse .65s ease-in-out infinite alternate;cursor:pointer;z-index:5}
+@keyframes ludoPulse{from{box-shadow:0 0 0 2px #00e67688,0 2px 7px #0008}to{box-shadow:0 0 0 7px #00e676cc,0 2px 7px #0008}}
+.diceBtnBig{font-size:30px!important;padding:8px 22px!important;border-radius:16px!important}
+@media(max-width:430px){.ttCard{min-height:500px}.ttFeed{height:74dvh}.xoGrid button{font-size:46px;min-height:76px}.ludoPiece{font-size:11px;border-width:1.5px}}
+
+/* ===== v3.8 غرفة الصوت زي اسكرين احمد: نافذة داكنة في النص ===== */
+#liveModal.voicePopupMode{align-items:center;justify-content:center;background:#0007;padding:10px}
+#liveBox.voiceBox{width:min(560px,96vw);max-height:92dvh;overflow-y:auto;padding:0;border-radius:22px;color:#e8f6ff;
+  background:linear-gradient(180deg,#1b1035 0,#0d1026 18%,#080b1c 55%,#05060f 100%);
+  box-shadow:0 18px 60px #000c,inset 0 0 0 1px #35c4ff33;scrollbar-width:thin}
+#liveBox.voiceBox.light{color:#10233a;background:linear-gradient(180deg,#e8f7ff,#f7fbff 45%,#eef4ff)}
+.vpHead{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:10px;padding:14px 16px;
+  background:linear-gradient(90deg,#160b33,#101b3d);border-bottom:1px solid #35c4ff55;border-radius:22px 22px 0 0}
+#liveBox.voiceBox.light .vpHead{background:linear-gradient(90deg,#dff3ff,#eaf7ff)}
+.vpTitle{display:flex;align-items:center;gap:8px;color:#22d3ee;font-weight:900;font-size:19px;white-space:nowrap}
+.vpDot{width:15px;height:15px;border-radius:50%;background:#00e676;box-shadow:0 0 12px #00e676;flex:none}
+.vpDot.muted{background:#ff1744;box-shadow:0 0 12px #ff1744}
+.vpDot.idle{background:#78909c;box-shadow:none}
+.vpControls{margin-inline-start:auto;display:flex;align-items:center;gap:7px;direction:ltr}
+.vpBtn{width:44px;height:44px;border-radius:12px;background:#ffffff14;color:#dbeafe;border:1px solid #ffffff2e;
+  font-size:19px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.vpBtn:active{background:#ffffff2b}
+.vpBtn.mute{color:#ff5277;border-color:#ff1744aa}
+.vpBtn.mute.on{background:#ff1744;color:#fff;box-shadow:0 0 14px #ff174488}
+.vpCount{min-width:58px;height:44px;border-radius:999px;border:1px solid #22d3ee88;color:#a5f3fc;
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;font-weight:900;padding:0 10px;background:#082f49aa}
+.vpBody{min-height:292px;padding:22px 18px 14px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.vpEmptyIcon{font-size:52px;color:#22d3ee;line-height:1;margin-bottom:16px;text-shadow:0 0 18px #22d3ee88}
+.vpEmptyTitle{font-size:21px;font-weight:800;color:#dbeafe}
+.vpEmptySub{color:#94a3b8;margin-top:10px;font-size:15px;line-height:1.8}
+#liveBox.voiceBox.light .vpEmptyTitle{color:#12324f}
+#liveBox.voiceBox.light .vpEmptySub{color:#5b7186}
+.vpFoot{border-top:1px solid #35c4ff33;padding:18px 16px calc(18px + env(safe-area-inset-bottom));text-align:center}
+.vpTitleInput{width:min(420px,100%);background:#ffffff12!important;border:1px solid #ffffff2e!important;color:#fff!important;
+  border-radius:999px!important;padding:11px 16px!important;text-align:center;margin-bottom:14px}
+.vpTitleInput::placeholder{color:#94a3b8}
+#liveBox.voiceBox.light .vpTitleInput{background:#fff!important;color:#12324f!important;border-color:#bcd9ea!important}
+.vpBigMic{width:104px;height:104px;border-radius:50%;border:3px solid #22d3ee;color:#22d3ee;background:#082f4966;
+  font-size:48px;display:inline-flex;align-items:center;justify-content:center;
+  box-shadow:0 0 28px #22d3ee88,inset 0 0 24px #22d3ee33;animation:vpGlow 1.8s ease-in-out infinite}
+.vpBigMic:active{transform:scale(.96)}
+@keyframes vpGlow{0%,100%{box-shadow:0 0 18px #22d3ee66,inset 0 0 18px #22d3ee22}50%{box-shadow:0 0 38px #22d3eebb,inset 0 0 30px #22d3ee55}}
+.vpStartLbl{color:#cbd5e1;margin-top:10px;font-size:16px}
+.vpLiveTitle{font-size:19px;font-weight:900;color:#fff}
+.vpLiveSub{color:#94a3b8;margin-top:4px}
+#liveBox.voiceBox .stage{background:transparent;padding:14px 4px 4px;margin:4px 0;width:100%}
+#liveBox.voiceBox .speaker{width:96px;color:#e8f6ff}
+#liveBox.voiceBox.light .speaker{color:#12324f}
+#liveBox.voiceBox .speaker .avatar{width:72px;height:72px;border:3px solid #22d3ee88;background:#12324f;color:#fff}
+#liveBox.voiceBox .speaker.host .avatar{width:92px;height:92px;border-color:#00e676;box-shadow:0 0 24px #00e67666}
+#liveBox.voiceBox .speaker.talking .avatar{border-color:#00e676;box-shadow:0 0 0 6px #00e67644,0 0 24px #00e67688}
+.vpSection{width:100%;text-align:right;font-weight:900;color:#a5f3fc;margin:12px 0 4px}
+.vpListeners{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;width:100%}
+.vpListener{background:#ffffff14;border:1px solid #ffffff24;border-radius:999px;padding:7px 12px;font-size:14px}
+.vpControlsRow{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.vpControlsRow button{min-height:48px;border-radius:999px;padding:10px 18px;font-weight:900}
+.vpMicBtn{background:#082f49;color:#a5f3fc;border:2px solid #22d3ee}
+.vpMicBtn.muted{background:#ff1744;color:#fff;border-color:#ff8a80}
+.vpRaiseBtn{background:#00c853;color:#fff}
+.vpGiftBtn{background:#3b2b00;color:#ffd54f;border:1px solid #ffd54f88}
+.vpLeaveBtn{background:#ffffff14;color:#fecdd3;border:1px solid #ff527788}
+.vpEndBtn{background:#ff1744;color:#fff}
+.vpRoomItem{width:100%;display:flex;gap:10px;align-items:center;text-align:right;background:#ffffff10;
+  border:1px solid #ffffff24;border-radius:16px;padding:12px;margin:7px 0}
+.vpRoomItem .btn{min-height:46px;border-radius:999px}
+.vpHands{width:100%;margin-top:10px;color:#fde68a}
+.vpHands button{min-height:42px;border-radius:999px;margin:3px}
+.vpNote{color:#94a3b8;font-size:13px;line-height:1.8;margin-top:12px}
+.vpNote a{color:#22d3ee}
+#voiceMini{position:fixed;z-index:59;bottom:calc(76px + env(safe-area-inset-bottom));inset-inline-start:12px;
+  background:linear-gradient(90deg,#160b33,#082f49);color:#a5f3fc;border:1px solid #22d3ee88;border-radius:999px;
+  padding:11px 16px;font-weight:900;box-shadow:0 8px 28px #000a;display:none;align-items:center;gap:8px;min-height:48px}
+#voiceMini.open{display:inline-flex}
+#voiceMini .vpDot{width:11px;height:11px}
+@media(max-width:430px){
+  .vpHead{padding:11px 10px;gap:6px}.vpTitle{font-size:16px}.vpBtn{width:40px;height:40px;border-radius:10px}
+  .vpCount{min-width:50px;height:40px;padding:0 7px}.vpBody{min-height:270px;padding:18px 12px 10px}
+  .vpBigMic{width:96px;height:96px;font-size:44px}.vpEmptyTitle{font-size:19px}
+}
 </style>
 </head>
 <body>
@@ -1289,6 +1419,13 @@ function handle(m){
   if(m.type==='reel'&&typeof reels!=='undefined'){reels.unshift(m.reel)}
   if(m.type==='reelUpdate'&&typeof reels!=='undefined'){reels=reels.map(x=>x.id===m.reel.id?m.reel:x)}
   if(m.type==='reelDelete'&&typeof reels!=='undefined'){reels=reels.filter(x=>x.id!==m.id)}
+  if(m.type==='tiktok'&&typeof tiktoks!=='undefined'){if(!tiktoks.some(x=>x.id===m.video.id))tiktoks.unshift(m.video);
+    const feed=$('ttFeed');if(feed){const empty=feed.querySelector('p');if(empty)empty.remove();
+      feed.insertAdjacentHTML('afterbegin',ttCardHtml(m.video));observeTikTokCards()}}
+  if(m.type==='tiktokUpdate'&&typeof tiktoks!=='undefined'){tiktoks=tiktoks.map(x=>x.id===m.video.id?m.video:x);syncTikTokCard(m.video)}
+  if(m.type==='tiktokDelete'&&typeof tiktoks!=='undefined'){tiktoks=tiktoks.filter(x=>x.id!==m.id);
+    const card=document.querySelector(`[data-tt="${m.id}"]`);if(card)card.remove()}
+  if((m.type==='boardGame'||m.type==='boardGameList')&&typeof handleBoardGameMsg==='function')handleBoardGameMsg(m);
   if(m.type==='joinFx'&&m.nick!==me.nick)showJoinFx(m);
   if(m.type==='radio')renderRadio(m);
   if(m.type==='quizState')renderQuizBar(m);
@@ -1455,6 +1592,8 @@ function memberMenu(nick){
       <button onclick="friendAct('request','${esc(nick)}')">🤝 طلب صداقة</button>
       <button onclick="startCall('${esc(nick)}',true)">📹 مكالمة فيديو</button>
       <button onclick="rpsMenu('${esc(nick)}')">✊ تحدي</button>
+      ${featureClient('games')&&featureClient('ludo')?`<button data-nick="${esc(nick)}" onclick="inviteBoardGame('ludo',this.dataset.nick)">🎲 ادعوه لودو</button>`:''}
+      ${featureClient('games')&&featureClient('xo')?`<button data-nick="${esc(nick)}" onclick="inviteBoardGame('xo',this.dataset.nick)">❌⭕ ادعوه إكس أو</button>`:''}
       <button onclick="reportMember('${esc(nick)}')">🚩 إبلاغ</button>
       <button onclick="openShop('${esc(nick)}')">🛍️ المتجر</button>
     </div>
@@ -2254,7 +2393,7 @@ async function openAdmin(){
           <div class="ownerStat"><b>${stats.totalGold||0}</b>دهب الأعضاء 🪙</div>
           <div class="ownerStat"><b>${stats.quizWins||0}</b>فوز مسابقات 🏆</div>
         </div>
-        <p class="meta">أونر 100: ${(stats.byRank||{}).owner||0} · سوبر ادمن 99: ${(stats.byRank||{}).super||0} · ادمن 90: ${(stats.byRank||{}).admin||0} · مشرف 80: ${(stats.byRank||{}).mod||0} · قصص ${stats.stories||0} · ريلز ${stats.reels||0} · أغاني ${stats.songs||0} · هدايا ${stats.gifts||0}${(stats.topRooms&&stats.topRooms.length)?' · أنشط غرف: '+stats.topRooms.map(r=>esc(r.name)+' ('+r.online+')').join('، '):''}</p>
+        <p class="meta">أونر 100: ${(stats.byRank||{}).owner||0} · سوبر ادمن 99: ${(stats.byRank||{}).super||0} · ادمن 90: ${(stats.byRank||{}).admin||0} · مشرف 80: ${(stats.byRank||{}).mod||0} · قصص ${stats.stories||0} · ريلز ${stats.reels||0} · تيك توك ${stats.tiktoks||0} · أغاني ${stats.songs||0} · هدايا ${stats.gifts||0}${(stats.topRooms&&stats.topRooms.length)?' · أنشط غرف: '+stats.topRooms.map(r=>esc(r.name)+' ('+r.online+')').join('، '):''}</p>
       </div>
       <div class="welcomeAdmin">
         <h4>🎨 اسم وشعار ولون الموقع</h4>
@@ -2283,8 +2422,18 @@ async function openAdmin(){
           <label><input type="checkbox" id="featCalls" ${feat.calls!==false?'checked':''}> 📞 المكالمات</label>
           <label><input type="checkbox" id="featGames" ${feat.games!==false?'checked':''}> 🎮 الألعاب والمسابقات</label>
           <label><input type="checkbox" id="featShop" ${feat.shop!==false?'checked':''}> 🛍️ المتجر وشراء VIP</label>
+          <label><input type="checkbox" id="featTikTok" ${feat.tiktok!==false?'checked':''}> 🎵 التيك توك</label>
+          <label><input type="checkbox" id="featLudo" ${feat.ludo!==false?'checked':''}> 🎲 اللودو</label>
+          <label><input type="checkbox" id="featXo" ${feat.xo!==false?'checked':''}> ❌⭕ إكس أو</label>
         </div>
-        <button class="btn" style="margin-top:8px" onclick="saveFeatures()">حفظ مفاتيح الميزات 🔘</button>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px">
+          <b>🏆 جوائز الألعاب بالدهب:</b>
+          <label>إكس أو ضد عضو <input type="number" id="bgXoGold" value="${(st.boardGames||{}).xoGold??20}" style="width:80px"></label>
+          <label>إكس أو ضد كمبيوتر <input type="number" id="bgXoCpuGold" value="${(st.boardGames||{}).xoComputerGold??5}" style="width:80px"></label>
+          <label>لودو ضد عضو <input type="number" id="bgLudoGold" value="${(st.boardGames||{}).ludoGold??100}" style="width:80px"></label>
+          <label>لودو ضد كمبيوتر <input type="number" id="bgLudoCpuGold" value="${(st.boardGames||{}).ludoComputerGold??25}" style="width:80px"></label>
+        </div>
+        <button class="btn" style="margin-top:8px" onclick="saveFeatures()">حفظ مفاتيح الميزات وجوائز الألعاب 🔘</button>
       </div>
       <div class="welcomeAdmin">
         <h4>🚫 مكافحة الإزعاج والوضع البطيء العام</h4>
@@ -2476,7 +2625,8 @@ async function saveMaintenance(){try{
   await api('/api/admin',{action:'setMaintenance',enabled:$('maintOn').checked,message:$('maintMsg').value});
   alert('اتحفظت الصيانة والتسجيل 🛠️');openAdmin()}catch(e){alert(e.message)}}
 async function saveFeatures(){try{
-  await api('/api/admin',{action:'setSettings',features:{live:$('featLive').checked,calls:$('featCalls').checked,games:$('featGames').checked,shop:$('featShop').checked}});
+  await api('/api/admin',{action:'setSettings',features:{live:$('featLive').checked,calls:$('featCalls').checked,games:$('featGames').checked,shop:$('featShop').checked,tiktok:$('featTikTok').checked,ludo:$('featLudo').checked,xo:$('featXo').checked}});
+  await api('/api/admin',{action:'setBoardGameSettings',xoGold:Number($('bgXoGold').value),xoComputerGold:Number($('bgXoCpuGold').value),ludoGold:Number($('bgLudoGold').value),ludoComputerGold:Number($('bgLudoCpuGold').value)});
   alert('اتحفظت مفاتيح الميزات 🔘');openAdmin()}catch(e){alert(e.message)}}
 async function saveAntiSpam(){try{
   await api('/api/admin',{action:'setSettings',antiSpam:{enabled:$('antiOn').checked,maxPer5s:Number($('antiMax').value),slowSec:Number($('antiSlow').value),blockDuplicates:$('antiDup').checked,blockLinks:$('antiLinks').checked}});
@@ -2542,33 +2692,127 @@ function jitsiUrl(room,voice,muted){
 }
 let voiceRooms=[];
 let voice={roomId:'',host:'',title:'',participants:[],speakers:[],hands:[],stream:null,pcs:{},audios:{},joined:false};
+/* غرفة الصوت زي الاسكرين: نافذة داكنة في النص، وكل أزرارها شغالة */
+Object.assign(voice,{outputMuted:false,micMuted:false,theme:LS.get('flashoo_voice_theme')||'dark',error:''});
+function voiceListenersCount(){
+  if(voice.joined)return voice.participants.length;
+  const inRoom=voiceRooms.filter(v=>v.chatRoom===curRoom);
+  if(inRoom.length)return inRoom.reduce((a,v)=>a+(v.participants||[]).length,0);
+  return members.filter(u=>u.room===curRoom).length;
+}
+function voiceMiniEl(){
+  let el=$('voiceMini');
+  if(!el){el=document.createElement('button');el.id='voiceMini';el.type='button';
+    el.onclick=()=>openLive('voice');document.body.appendChild(el);}
+  return el;
+}
+function updateVoiceMini(show){
+  const el=voiceMiniEl();
+  const should=show===undefined?(voice.joined&&!$('liveModal').classList.contains('open')):show;
+  el.classList.toggle('open',!!should);
+  if(should)el.innerHTML=`<span class="vpDot ${voice.micMuted?'muted':''}"></span>🎙️ غرفة الصوت · ${voiceListenersCount()} 👥`;
+}
+function closeVoicePopup(){
+  closeModal('liveModal');updateVoiceMini(voice.joined);
+}
+function minimizeVoicePopup(){
+  closeModal('liveModal');updateVoiceMini(true);
+}
+function toggleVoiceTheme(){
+  voice.theme=voice.theme==='light'?'dark':'light';
+  LS.set('flashoo_voice_theme',voice.theme);renderVoicePopup();
+}
+function toggleVoiceOutputMute(){
+  voice.outputMuted=!voice.outputMuted;
+  Object.values(voice.audios).forEach(a=>{a.muted=voice.outputMuted});
+  renderVoicePopup();
+}
+function voicePopupHeadHtml(){
+  const dotCls=voice.joined?(voice.micMuted?'muted':''):'idle';
+  return `<div class="vpHead">
+    <div class="vpTitle"><span class="vpDot ${dotCls}"></span><span>🎙️</span><span>غرفة الصوت</span></div>
+    <div class="vpControls">
+      <button class="vpBtn" onclick="closeVoicePopup()" title="إغلاق" aria-label="إغلاق">✕</button>
+      <button class="vpBtn" onclick="toggleVoiceTheme()" title="تغيير الثيم" aria-label="تغيير الثيم">${voice.theme==='light'?'🌙':'☀️'}</button>
+      <button class="vpBtn" onclick="minimizeVoicePopup()" title="تصغير" aria-label="تصغير">▢</button>
+      <button class="vpBtn mute ${voice.outputMuted?'on':''}" onclick="toggleVoiceOutputMute()"
+        title="${voice.outputMuted?'تشغيل صوت البث عندي':'كتم صوت البث عندي'}" aria-label="كتم صوت البث">${voice.outputMuted?'🔇':'🔊'}</button>
+      <span class="vpCount" title="المستمعين والموجودين">👥 ${voiceListenersCount()}</span>
+    </div>
+  </div>`;
+}
 function openLive(mode){
   liveState.mode=mode;
   const voiceMode=mode==='voice';
-  $('liveBox').innerHTML=`<h3>${voiceMode?'🎙️ البث الصوتي — غرفة الصوت':'🔴 البث المباشر'}</h3>
-    <p style="color:#666">${voiceMode?'ابدأ بث صوتي بصوتك أو ادخل بث شغال واسمع، وارفع إيدك لطلب المايك. الصوت بيشتغل من متصفحك على طول من غير تسجيل دخول لأي موقع تاني.':'افتح بث بالكاميرا أو ادخل بث شغال، واعمل تحدي PK مع عضو تاني.'}</p>
-    <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <input type="text" id="liveTitle" placeholder="عنوان البث" style="flex:1;min-width:180px">
-      <button class="btn" onclick="startLive()">${voiceMode?'بدء بث صوتي 🎙️':'بدء بث مباشر 🔴'}</button>
-      ${voiceMode?'':'<button class="btn2" onclick="joinLive(prompt(\'اسم غرفة البث اللي صاحبك قالك عليها\'))">دخول بث موجود</button><button class="btn2" onclick="startPK()">تحدي PK ⚔️</button>'}
-      <button class="btn2" onclick="closeModal('liveModal')">قفل</button>
-    </div>
-    ${voiceMode?'<div id="voiceRoomsList"></div>':''}
-    <div id="liveArea"></div>`;
-  $('liveModal').classList.add('open');
-  if(voiceMode){renderVoiceRoomsList();if(ws&&ws.readyState===1)ws.send(JSON.stringify({type:'voice',action:'list'}));
-    if(voice.joined)renderVoiceRoom();}
+  const modal=$('liveModal'),box=$('liveBox');
+  modal.classList.toggle('voicePopupMode',voiceMode);
+  if(!voiceMode){
+    box.className='box';
+    box.innerHTML=`<h3>🔴 البث المباشر</h3>
+      <p style="color:#666">افتح بث بالكاميرا أو ادخل بث شغال، واعمل تحدي PK مع عضو تاني.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <input type="text" id="liveTitle" placeholder="عنوان البث" style="flex:1;min-width:180px">
+        <button class="btn" onclick="startLive()">بدء بث مباشر 🔴</button>
+        <button class="btn2" onclick="joinLive(prompt('اسم غرفة البث اللي صاحبك قالك عليها'))">دخول بث موجود</button>
+        <button class="btn2" onclick="startPK()">تحدي PK ⚔️</button>
+        <button class="btn2" onclick="closeModal('liveModal')">قفل</button>
+      </div><div id="liveArea"></div>`;
+    modal.classList.add('open');return;
+  }
+  voice.error='';
+  box.className='box voiceBox'+(voice.theme==='light'?' light':'');
+  box.innerHTML=`<div id="voicePopup"></div>`;
+  modal.classList.add('open');
+  updateVoiceMini(false);
+  renderVoicePopup();
+  if(ws&&ws.readyState===1)ws.send(JSON.stringify({type:'voice',action:'list'}));
 }
-function renderVoiceRoomsList(){
-  const el=$('voiceRoomsList'); if(!el)return;
-  el.innerHTML='<h4>🎙️ بثوث صوتية شغالة دلوقتي</h4>'+(voiceRooms.length?voiceRooms.map(v=>
-    `<div class="voiceRoomItem"><span style="flex:1"><b>${esc(v.title)}</b><br>
-     <small>المذيع ${esc(v.host)} · ${v.participants.length} موجود · ${v.speakers.length} متحدث</small></span>
-     ${voice.roomId===v.roomId&&voice.joined?'<b style="color:#1b6b3a">انت جوه ✅</b>'
-       :`<button class="btn" data-room="${esc(v.roomId)}" onclick="joinVoice(this.dataset.room)">دخول واسمع 🎧</button>`}
-     </div>`).join('')
-    :'<p style="color:#888">مافيش بث صوتي شغال، ابدأ انت أول بث 🎙️</p>');
+function renderVoicePopup(){
+  const wrap=$('voicePopup');if(!wrap)return;
+  const box=$('liveBox');
+  box.className='box voiceBox'+(voice.theme==='light'?' light':'');
+  if(voice.joined){
+    wrap.innerHTML=voicePopupHeadHtml()+'<div class="vpBody" id="liveArea"></div><div class="vpFoot" id="voiceFoot"></div>';
+    renderVoiceRoom();return;
+  }
+  const roomsHere=voiceRooms.filter(v=>v.chatRoom===curRoom);
+  const otherRooms=voiceRooms.filter(v=>v.chatRoom!==curRoom);
+  const shown=roomsHere.length?roomsHere:otherRooms;
+  let body='';
+  if(voice.error){
+    body=`<div class="vpEmptyIcon">🎙️</div>
+      <div class="vpEmptyTitle" style="color:#fb7185">المايك مش شغال</div>
+      <div class="vpEmptySub">${esc(voice.error)}<br>اسمح للموقع بالمايك من إعدادات المتصفح وبعدين دوس ابدأ البث تاني.</div>`;
+  }else if(shown.length){
+    body=`<div class="vpLiveTitle">🎙️ فيه بث شغال دلوقتي</div>
+      <div class="vpLiveSub">${roomsHere.length?'في غرفتك الحالية':'في غرفة تانية'} — ادخل واسمع أو ابدأ بثك</div>
+      <div style="width:100%;margin-top:12px" id="voiceRoomsList"></div>`;
+  }else{
+    body=`<div class="vpEmptyIcon">🔇</div>
+      <div class="vpEmptyTitle">لا يوجد بث في هذه الغرفة الآن</div>
+      <div class="vpEmptySub">ابدأ البث أو انضم إلى غرفة مباشرة بالأسفل</div>`;
+  }
+  wrap.innerHTML=voicePopupHeadHtml()+
+    `<div class="vpBody" id="liveArea">${body}</div>
+     <div class="vpFoot" id="voiceFoot">
+       <input type="text" id="liveTitle" class="vpTitleInput" placeholder="عنوان البث (اختياري)">
+       <br><button class="vpBigMic" onclick="startLive()" title="ابدأ البث" aria-label="ابدأ البث">🎙️</button>
+       <div class="vpStartLbl">ابدأ البث</div>
+     </div>`;
+  if(shown.length)renderVoiceRoomsList(shown);
 }
+function renderVoiceRoomsList(shown){
+  const el=$('voiceRoomsList');
+  if(!el){if(liveState.mode==='voice'&&$('liveModal').classList.contains('open'))renderVoicePopup();updateVoiceMini();return;}
+  const list=shown||voiceRooms;
+  el.innerHTML=list.map(v=>`<div class="vpRoomItem">
+      <span style="flex:1;min-width:0"><b>${esc(v.title)}</b><br>
+      <small style="color:#94a3b8">المذيع ${esc(v.host)} · 👥 ${(v.participants||[]).length} موجود · 🎤 ${(v.speakers||[]).length} متحدث</small></span>
+      ${voice.roomId===v.roomId&&voice.joined?'<b style="color:#00e676">انت جوه ✅</b>'
+        :`<button class="btn" data-room="${esc(v.roomId)}" onclick="joinVoice(this.dataset.room)">دخول واسمع 🎧</button>`}
+    </div>`).join('');
+}
+
 async function getMic(){
   if(voice.stream)return voice.stream;
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)
@@ -2577,18 +2821,18 @@ async function getMic(){
   return voice.stream;
 }
 async function startLive(){
-  const title=$('liveTitle').value.trim()||(liveState.mode==='voice'?'بث صوتي':'بث مباشر');
+  const title=(($('liveTitle')||{}).value||'').trim()||(liveState.mode==='voice'?'بث صوتي':'بث مباشر');
   if(liveState.mode==='voice'){
-    try{await getMic()}catch(e){
-      $('liveArea').innerHTML=`<p style="color:#c62828;font-weight:800">المايك مش شغال: ${esc(e.message||e)}</p>
-      <p>اسمح للموقع بالمايك من إعدادات المتصفح وبعدين دوس بدء بث صوتي تاني.</p>`;return}
+    try{await getMic()}catch(e){voice.error=String(e.message||e);renderVoicePopup();return}
+    voice.error='';voice.micMuted=false;
+    if(voice.stream)voice.stream.getAudioTracks().forEach(t=>t.enabled=true);
     leaveVoiceClient(true);
     voice.roomId='flashoo-voice-'+me.nick.replace(/\s+/g,'-')+'-'+Date.now().toString(36);
     voice.host=me.nick;voice.title=title;voice.joined=true;
     voice.participants=[me.nick];voice.speakers=[me.nick];voice.hands=[];
     liveState.roomId=voice.roomId;liveState.host=me.nick;liveState.isHost=true;
     ws.send(JSON.stringify({type:'voice',action:'start',roomId:voice.roomId,title}));
-    renderVoiceRoom();return;
+    renderVoicePopup();return;
   }
   liveState.roomId='flashoo-live-'+me.nick.replace(/\s+/g,'-')+'-'+Date.now().toString(36);
   liveState.host=me.nick;liveState.isHost=true;liveState.speakers=[me.nick];liveState.hands=[];
@@ -2602,7 +2846,7 @@ async function joinVoice(roomId){
   voice.participants=v?v.participants.slice():[];voice.speakers=v?v.speakers.slice():[];voice.hands=v?v.hands.slice():[];
   liveState.roomId=roomId;liveState.isHost=false;
   ws.send(JSON.stringify({type:'voice',action:'join',roomId}));
-  renderVoiceRoom();
+  renderVoicePopup();
 }
 function joinLive(roomId){
   if(!roomId)return;
@@ -2619,41 +2863,50 @@ function renderLive(title,asListener){
     <div id="scoreBox"></div>`;
 }
 function renderVoiceRoom(){
-  const el=$('liveArea'); if(!el||!voice.joined)return;
+  const el=$('liveArea'),foot=$('voiceFoot');
+  if(!el||!voice.joined)return;
   const isHost=voice.host===me.nick;
   const amSpeaker=voice.speakers.includes(me.nick);
   el.innerHTML=`
-    <p><b>🎙️ ${esc(voice.title)}</b> · المذيع ${esc(voice.host)} ${isHost?'👑 انت المذيع':''}</p>
+    <div class="vpLiveTitle">🎙️ ${esc(voice.title)}</div>
+    <div class="vpLiveSub">المذيع ${esc(voice.host)} ${isHost?'👑 انت المذيع':''} · 👥 ${voice.participants.length} موجود</div>
     <div class="stage" id="stage"></div>
     <div id="voiceAudios"></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
-      ${amSpeaker?'<button class="btn" id="muteBtn" onclick="toggleMyMic()">🔇 اكتم مايكي</button>'
-                 :'<button class="btn" onclick="raiseHand()">✋ ارفع إيدي لطلب المايك</button>'}
-      <button class="btn2" onclick="giftMenu(prompt('ابعت هدية لمين؟'))">🎁 هدية دهب أثناء البث</button>
-      ${isHost?'<button class="btn2" style="color:#c62828" onclick="endVoice()">إنهاء البث ⏹️</button>'
-              :'<button class="btn2" onclick="leaveVoiceClient()">خروج من البث 🚪</button>'}
-    </div>
-    <div id="handsBox"></div>
-    <p style="color:#888;font-size:13px">لو مش سامع: ارفع صوت الجوال ودوس أي زرار هنا مرة، واسمح بالمايك لو هتتكلم.
+    <div class="vpHands" id="handsBox"></div>
+    <p class="vpNote">لو مش سامع: ارفع صوت الجوال، واتأكد إن زرار الكتم الأحمر فوق مش شغال.
     بديل خارجي: <a href="${jitsiUrl(voice.roomId,true,!amSpeaker)}" target="_blank" rel="noopener">فتح غرفة صوت خارجية</a> (ممكن تطلب تسجيل دخول للمذيع).</p>`;
+  if(foot)foot.innerHTML=`<div class="vpControlsRow">
+      ${amSpeaker?`<button class="vpMicBtn ${voice.micMuted?'muted':''}" id="muteBtn" onclick="toggleMyMic()">${voice.micMuted?'🎤 افتح مايكي':'🔇 اكتم مايكي'}</button>`
+                 :`<button class="vpRaiseBtn" onclick="raiseHand()">✋ ارفع إيدي لطلب المايك</button>`}
+      <button class="vpGiftBtn" onclick="giftMenu(prompt('ابعت هدية لمين؟'))">🎁 هدية دهب</button>
+      ${isHost?'<button class="vpEndBtn" onclick="endVoice()">إنهاء البث ⏹️</button>'
+              :'<button class="vpLeaveBtn" onclick="leaveVoiceClient()">خروج من البث 🚪</button>'}
+    </div>
+    <div class="vpStartLbl">${amSpeaker?(voice.micMuted?'مايكك مكتوم 🔇':'مايكك مفتوح وبيتسمع 🎙️'):'انت مستمع 👂 ارفع إيدك لو عايز تتكلم'}</div>`;
+  const audioBox=$('voiceAudios');
+  Object.values(voice.audios).forEach(a=>{a.muted=voice.outputMuted;if(audioBox)audioBox.appendChild(a)});
   renderStage();renderHands();syncVoicePeers();
 }
 function toggleMyMic(){
-  if(!voice.stream)return;
-  const tr=voice.stream.getAudioTracks()[0]; if(!tr)return;
-  tr.enabled=!tr.enabled;
-  const b=$('muteBtn'); if(b)b.textContent=tr.enabled?'🔇 اكتم مايكي':'🎤 افتح مايكي';
+  if(!voice.stream){getMic().then(()=>toggleMyMic()).catch(e=>alert('المايك مش شغال: '+(e.message||e)));return;}
+  const tr=voice.stream.getAudioTracks()[0];if(!tr)return;
+  tr.enabled=!tr.enabled;voice.micMuted=!tr.enabled;
+  renderVoicePopup();
 }
 function renderStage(){
   const s=$('stage');if(!s)return;
   const speakers=voice.speakers.length?voice.speakers:[voice.host||me.nick];
+  const ordered=[voice.host,...speakers.filter(n=>n!==voice.host)].filter(Boolean);
   const listeners=voice.participants.filter(n=>!speakers.includes(n));
-  s.innerHTML=speakers.map(n=>`<div class="speaker" data-nick="${esc(n)}">
-    <span class="avatar">${esc(n[0]||'؟')}</span><small>${esc(n)} ${n===voice.host?'👑 مذيع':'🎤 متحدث'}</small>
-    ${voice.host===me.nick&&n!==me.nick?`<button style="color:#ffcc80" onclick="voiceAct('demote','${esc(n)}')">إنزال من المسرح</button>`:''}
+  s.innerHTML=ordered.map(n=>`<div class="speaker ${n===voice.host?'host':''}" data-nick="${esc(n)}">
+      <span class="avatar">${esc(n[0]||'؟')}</span>
+      <small>${esc(n)} ${n===voice.host?'👑 مذيع':'🎤 متحدث'}${n===me.nick&&voice.micMuted?' 🔇':''}</small>
+      ${voice.host===me.nick&&n!==me.nick?`<button style="color:#ffcc80" data-nick="${esc(n)}" onclick="voiceAct('demote',this.dataset.nick)">إنزال من المسرح</button>`:''}
     </div>`).join('')+
-    listeners.map(n=>`<div class="speaker" data-nick="${esc(n)}"><span class="avatar">${esc(n[0]||'؟')}</span><small>${esc(n)} 👂 مستمع</small></div>`).join('');
+    (listeners.length?`<div class="vpSection">👂 المستمعين (${listeners.length})</div>
+      <div class="vpListeners">${listeners.map(n=>`<span class="vpListener" data-nick="${esc(n)}">${esc(n)}${voice.hands.includes(n)?' ✋':''}</span>`).join('')}</div>`:'');
 }
+
 function renderHands(){
   const b=$('handsBox');if(!b)return;
   b.innerHTML=voice.hands.length?'<b>✋ طالبين المايك:</b> '+voice.hands.map(n=>
@@ -2668,7 +2921,7 @@ function voiceAct(action,target){
 }
 function endVoice(){
   ws.send(JSON.stringify({type:'voice',action:'end',roomId:voice.roomId}));
-  leaveVoiceClient(true);const el=$('liveArea');if(el)el.innerHTML='<p>خلص البث الصوتي ⏹️</p>';
+  leaveVoiceClient(true);voice.error='';renderVoicePopup();updateVoiceMini(false);
 }
 function leaveVoiceClient(silent){
   if(voice.joined&&voice.roomId&&ws&&ws.readyState===1&&!silent)
@@ -2676,7 +2929,7 @@ function leaveVoiceClient(silent){
   Object.values(voice.pcs).forEach(pc=>{try{pc.close()}catch(e){}});
   Object.values(voice.audios).forEach(a=>{try{a.pause();a.remove()}catch(e){}});
   voice.pcs={};voice.audios={};voice.joined=false;voice.roomId='';voice.participants=[];voice.speakers=[];voice.hands=[];
-  if(!silent){const el=$('liveArea');if(el)el.innerHTML='<p>خرجت من البث الصوتي 🚪</p>';renderVoiceRoomsList()}
+  voice.micMuted=false;if(!silent){renderVoicePopup();updateVoiceMini(false)}
 }
 /* WebRTC mesh: كل متحدث يبعت صوته والمستمعين يستقبلوا */
 function voicePeer(nick){
@@ -2688,7 +2941,7 @@ function voicePeer(nick){
     let a=voice.audios[nick];
     if(!a){a=document.createElement('audio');a.autoplay=true;a.playsInline=true;voice.audios[nick]=a;
       const box=$('voiceAudios');if(box)box.appendChild(a);else document.body.appendChild(a)}
-    a.srcObject=e.streams[0];a.play().catch(()=>{});
+    a.srcObject=e.streams[0];a.muted=voice.outputMuted;a.play().catch(()=>{});
     watchSpeaking(nick,e.streams[0]);
   };
   pc.onnegotiationneeded=async()=>{
@@ -2763,13 +3016,14 @@ function handleVoiceState(v){
   if(!wasSpeaker&&v.speakers.includes(me.nick))alert('المذيع قبلك متحدث 🎤 مايكك هيتفتح واتكلم');
   if(wasSpeaker&&!v.speakers.includes(me.nick)&&v.host!==me.nick)alert('المذيع نزلك من المسرح، كمل كمستمع 👂');
   if(v.host===me.nick&&v.hands.length)beep();
-  if($('liveModal').classList.contains('open'))renderVoiceRoom();
-  renderVoiceRoomsList();
+  if($('liveModal').classList.contains('open')&&liveState.mode==='voice')renderVoicePopup();
+  updateVoiceMini();
 }
 function handleVoiceEnded(m){
-  if(voice.roomId===m.roomId){leaveVoiceClient(true);
-    const el=$('liveArea');if(el)el.innerHTML='<p>البث الصوتي خلص ⏹️</p>';}
-  renderVoiceRoomsList();
+  if(voice.roomId===m.roomId){leaveVoiceClient(true);voice.error='';
+    if($('liveModal').classList.contains('open')&&liveState.mode==='voice')renderVoicePopup();
+    updateVoiceMini(false);alert('البث الصوتي خلص ⏹️');}
+  else if($('liveModal').classList.contains('open')&&liveState.mode==='voice'&&!voice.joined)renderVoicePopup();
 }
 function startPK(){
   const rival=prompt('اسم العضو اللي هتتحداه؟');if(!rival)return;
@@ -2802,12 +3056,16 @@ function renderScores(){
     <div class="scoreBar"><div style="background:#e53935;width:${s1/total*100}%"></div>
     <div style="background:#1e88e5;width:${s2/total*100}%"></div></div>`;
 }
-document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open')}));
+document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m){m.classList.remove('open');
+  if(m.id==='liveModal'&&typeof updateVoiceMini==='function')updateVoiceMini()}}));
 
 /* ===== v3.2 واجهة: متجر وقصص وشريك وترحيب وراديو وبروفايل وفيديو ترحيب ===== */
-function extra(html){$('extraBox').innerHTML=html;$('extraModal').classList.add('open')}
+function extra(html){$('extraBox').innerHTML=html;$('extraBox').dataset.board='';$('extraModal').classList.add('open')}
 // newsOpen يتقفل لما أي نافذة تانية تفتح فوق الأخبار
-function extraClose(){if(typeof newsOpen!=='undefined')newsOpen=false;closeModal('extraModal')}
+function extraClose(){if(typeof newsOpen!=='undefined')newsOpen=false;
+  if(typeof ttObserver!=='undefined'&&ttObserver)ttObserver.disconnect();
+  document.querySelectorAll('#ttFeed iframe').forEach(f=>f.remove());
+  $('extraBox').dataset.board='';closeModal('extraModal')}
 const _toggleSheetOrig=toggleSheet;
 toggleSheet=function(id,force){_toggleSheetOrig(id,force);
   if(id==='stickerSheet'&&$('stickerSheet').classList.contains('open'))renderStickers().catch(e=>alert(e.message));};
@@ -2833,6 +3091,9 @@ function openMore(){
     <button onclick="extraClose();openSongs(true)"><span>📺</span>يوتيوب</button>
     <button onclick="extraClose();openLeaderboard()"><span>🏆</span>الصدارة</button>
     <button onclick="extraClose();openReels()"><span>🎬</span>ريلز</button>
+    ${featureClient('tiktok')?`<button onclick="extraClose();openTikTok()"><span>🎵</span>تيك توك</button>`:''}
+    ${featureClient('games')&&featureClient('ludo')?`<button onclick="extraClose();openBoardGame('ludo')"><span>🎲</span>لودو</button>`:''}
+    ${featureClient('games')&&featureClient('xo')?`<button onclick="extraClose();openBoardGame('xo')"><span>❌⭕</span>إكس أو</button>`:''}
     <button onclick="extraClose();openWall()"><span>🧱</span>حائط الأصدقاء</button>
     <button onclick="extraClose();openStories()"><span>📸</span>القصص</button>
     <button onclick="extraClose();openShop()"><span>🛍️</span>المتجر</button>
@@ -3057,6 +3318,9 @@ async function addComment(kind,id){
       const inp2=$('commentText_news_'+id);if(inp2)inp2.value='';}
     else if(kind==='reel'){const d=await api('/api/reels',{action:'comment',id,text});
       reels=reels.map(x=>x.id===id?d.reel:x); renderReels();}
+    else if(kind==='tiktok'){const d=await api('/api/tiktok',{action:'comment',id,text});
+      tiktoks=tiktoks.map(x=>x.id===id?d.video:x);appendLiveComments('tiktok',d.video);
+      const inp2=$('commentText_tiktok_'+id);if(inp2)inp2.value='';}
     else{const d=await api('/api/wall',{action:'comment',id,text});
       wallPosts=wallPosts.map(x=>x.id===id?d.post:x); renderWall();}
   }catch(e){alert(e.message)}
@@ -3069,6 +3333,8 @@ async function deleteComment(kind,id,commentId){
       newsPosts=newsPosts.map(x=>x.id===id?d.post:x);appendLiveComments('news',d.post);}
     else if(kind==='reel'){const d=await api('/api/reels',{action:'deleteComment',id,commentId});
       reels=reels.map(x=>x.id===id?d.reel:x); renderReels();}
+    else if(kind==='tiktok'){const d=await api('/api/tiktok',{action:'deleteComment',id,commentId});
+      tiktoks=tiktoks.map(x=>x.id===id?d.video:x);appendLiveComments('tiktok',d.video);}
     else{const d=await api('/api/wall',{action:'deleteComment',id,commentId});
       wallPosts=wallPosts.map(x=>x.id===id?d.post:x); renderWall();}
   }catch(e){alert(e.message)}
@@ -3870,6 +4136,9 @@ function openSideMenu(){
     <div class="smSep">
     ${staff?row('👑',me.rank==='malik'?'لوحة المالك':'لوحة الإدارة','openAdmin()'):''}
     ${row('🎬','ريلز','openReels()')}
+    ${featureClient('tiktok')?row('🎵','تيك توك','openTikTok()'):''}
+    ${featureClient('games')&&featureClient('ludo')?row('🎲','لودو',"openBoardGame('ludo')"):''}
+    ${featureClient('games')&&featureClient('xo')?row('❌⭕','إكس أو',"openBoardGame('xo')"):''}
     ${row('📸','القصص','openStories()')}
     ${row('🔴','بث مباشر',"openLive('video')")}
     ${row('🎙️','بث صوتي',"openLive('voice')")}
@@ -4098,6 +4367,335 @@ async function playKeno(btn){
     $('kenoResult').textContent='السحب: '+d.draw.join(' · ')+' — تطابق '+d.matches+(d.prize?' 🎉 كسبت '+d.prize+' دهب':'، حظ أوفر المرة الجاية');
     if(me&&me.rank!=='malik')me.gold=d.gold;
   }catch(e){alert(e.message);btn.disabled=false}
+}
+
+/* ===== v3.8 تيك توك 🎵 + لودو 🎲 + إكس أو ❌⭕ ===== */
+let tiktoks=[], ttObserver=null;
+let boardGame=null, boardGamesList=[], boardKind='xo';
+function featureClient(name){
+  if(me&&me.rank==='malik')return true;
+  const f=(siteSettings&&siteSettings.features)||{};
+  return f[name]!==false;
+}
+function boardPrizeClient(kind,mode){
+  const bg=(siteSettings&&siteSettings.boardGames)||{};
+  if(kind==='ludo')return mode==='computer'?(bg.ludoComputerGold??25):(bg.ludoGold??100);
+  return mode==='computer'?(bg.xoComputerGold??5):(bg.xoGold??20);
+}
+/* --- تيك توك: فييد عمودي بتضمين رسمي، والفيديوهات من روابط الأعضاء --- */
+async function openTikTok(){
+  if(!featureClient('tiktok')){alert('🎵 التيك توك مقفول من المالك دلوقتي');return}
+  try{const d=await api('/api/tiktok',{action:'list'});tiktoks=d.videos||[];renderTikTok()}
+  catch(e){alert(e.message)}
+}
+function ttCardHtml(v){
+  const liked=me&&(v.likes||[]).includes(me.id);
+  return `<article class="ttCard" data-tt="${v.id}">
+    <div class="ttMedia" data-tt-media="${v.id}">
+      <div class="ttPlaceholder"><div class="ttLogo">♪</div>
+        <div style="font-weight:900;font-size:19px;margin-top:8px">${esc(v.author||'فيديو تيك توك')}</div>
+        <small>بيشتغل في مشغل تيك توك الرسمي لما توصله وانت بتقلب</small><br>
+        <button onclick="loadTikTokFrame('${v.id}','${esc(v.videoId)}',true)">▶️ شغل الفيديو</button>
+      </div>
+    </div>
+    <div class="ttSide">
+      <button class="${liked?'liked':''}" data-tt-like="${v.id}" onclick="likeTikTok('${v.id}')" title="إعجاب">❤️<small data-tt-likes>${(v.likes||[]).length||''}</small></button>
+      <button onclick="toggleTikTokComments('${v.id}')" title="التعليقات">💬<small data-ccount="tiktok:${v.id}">${(v.comments||[]).length||''}</small></button>
+      <button onclick="shareTikTok('${v.id}')" title="مشاركة في الغرفة">↗️<small>${v.shares||''}</small></button>
+      <button onclick="window.open('${esc(v.url)}','_blank','noopener')" title="افتح في تيك توك">♪</button>
+    </div>
+    <div class="ttMeta">${avatarHtml(v.from)} <b>${esc(v.from.nick)}</b>
+      ${v.author?`<span style="color:#25f4ee;font-weight:800">${esc(v.author)}</span>`:''}
+      <small style="color:#aaa">${new Date(v.ts).toLocaleString('ar-EG')}</small>
+      <div>${esc(v.caption||'')}</div>
+      ${(v.from.id===me.id||['malik','owner','super','admin','mod'].includes(me.rank))
+        ?`<div class="reacts"><button onclick="deleteTikTok('${v.id}')">🗑️ حذف الفيديو</button></div>`:''}
+    </div>
+    <div class="ttComments" id="ttComments_${v.id}">
+      <button class="btn2" style="float:left" onclick="toggleTikTokComments('${v.id}')">قفل ✕</button>
+      ${commentsHtml(v,'tiktok')}
+    </div>
+  </article>`;
+}
+function renderTikTok(){
+  const canPost=me&&me.rank!=='guest';
+  extra(`<h3>🎵 تيك توك فلاشووو</h3>
+  <p style="color:#888;margin-top:-6px">قلب لفوق وتحت في الفيديوهات 📱 الفيديوهات دي الأعضاء ضايفينها بروابط تيك توك الرسمية وبتشتغل في مشغل تيك توك نفسه، مش فييد حسابك الشخصي.</p>
+  ${canPost?`<div class="ttAdd">
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <input type="text" id="ttUrl" placeholder="الصق رابط فيديو تيك توك أو رابط المشاركة" style="flex:1;min-width:190px">
+      <input type="text" id="ttCaption" placeholder="وصف صغير (اختياري)" style="flex:1;min-width:140px">
+      <button class="btn" id="ttPostBtn" onclick="postTikTok()">ضيف الفيديو 🎵</button>
+    </div>
+    <small style="color:#888">من تطبيق تيك توك: مشاركة ← نسخ الرابط، والصقه هنا.</small>
+  </div>`:'<p style="color:#888">انت تقدر تتفرج وتقلب كزائر، وإضافة فيديو والتفاعل للعضو المسجل.</p>'}
+  <div class="ttFeed" id="ttFeed">
+    ${tiktoks.length?tiktoks.map(ttCardHtml).join('')
+      :'<p style="color:#888;text-align:center;padding:34px 12px">لسه مافيش فيديوهات تيك توك، ضيف أول رابط 🎵</p>'}
+  </div>
+  <button class="btn2" style="margin-top:10px" onclick="extraClose()">قفل</button>`);
+  observeTikTokCards();
+}
+function loadTikTokFrame(id,videoId,manual){
+  const box=document.querySelector(`[data-tt-media="${id}"]`);
+  if(!box||box.querySelector('iframe'))return;
+  box.innerHTML=`<iframe title="فيديو تيك توك" loading="lazy"
+    src="https://www.tiktok.com/embed/v2/${esc(videoId)}?lang=ar"
+    allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen
+    referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+  if(manual)box.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function unloadTikTokFrame(card){
+  const box=card.querySelector('[data-tt-media]');
+  const frame=box&&box.querySelector('iframe');
+  if(!frame)return;
+  const v=tiktoks.find(x=>x.id===card.dataset.tt);
+  box.innerHTML=`<div class="ttPlaceholder"><div class="ttLogo">♪</div>
+    <div style="font-weight:900;font-size:19px;margin-top:8px">${esc((v&&v.author)||'فيديو تيك توك')}</div>
+    <button onclick="loadTikTokFrame('${card.dataset.tt}','${esc(v?v.videoId:'')}',true)">▶️ شغل الفيديو</button></div>`;
+}
+function observeTikTokCards(){
+  if(ttObserver)ttObserver.disconnect();
+  const feed=$('ttFeed');if(!feed||!('IntersectionObserver' in window))return;
+  ttObserver=new IntersectionObserver(entries=>{
+    for(const en of entries){
+      const v=tiktoks.find(x=>x.id===en.target.dataset.tt);
+      if(en.isIntersecting&&en.intersectionRatio>=0.55&&v)loadTikTokFrame(v.id,v.videoId,false);
+      else if(!en.isIntersecting)unloadTikTokFrame(en.target);
+    }
+  },{root:feed,threshold:[0,0.55]});
+  feed.querySelectorAll('.ttCard').forEach(c=>ttObserver.observe(c));
+}
+async function postTikTok(){
+  const btn=$('ttPostBtn');if(btn){btn.disabled=true;btn.textContent='بنضيف.. ⏳'}
+  try{
+    const d=await api('/api/tiktok',{action:'post',url:$('ttUrl').value,caption:$('ttCaption').value});
+    tiktoks=d.videos||[d.video,...tiktoks];renderTikTok();
+  }catch(e){alert(e.message);if(btn){btn.disabled=false;btn.textContent='ضيف الفيديو 🎵'}}
+}
+function syncTikTokCard(v){
+  document.querySelectorAll(`[data-tt-like="${v.id}"]`).forEach(b=>{
+    b.classList.toggle('liked',!!(me&&(v.likes||[]).includes(me.id)));
+    const s=b.querySelector('[data-tt-likes]');if(s)s.textContent=(v.likes||[]).length||'';
+  });
+  appendLiveComments('tiktok',v);
+}
+async function likeTikTok(id){
+  try{const d=await api('/api/tiktok',{action:'like',id});
+    tiktoks=tiktoks.map(x=>x.id===id?d.video:x);syncTikTokCard(d.video);}
+  catch(e){alert(e.message)}
+}
+function toggleTikTokComments(id){
+  const box=$('ttComments_'+id);if(box)box.classList.toggle('open');
+}
+async function shareTikTok(id){
+  try{const d=await api('/api/tiktok',{action:'share',id});
+    tiktoks=tiktoks.map(x=>x.id===id?d.video:x);
+    if(ws&&ws.readyState===1)ws.send(JSON.stringify({type:'msg',text:d.shareText}));
+    alert('اتشارك في غرفتك الحالية ↗️');}
+  catch(e){alert(e.message)}
+}
+async function deleteTikTok(id){
+  if(!confirm('حذف الفيديو من قسم التيك توك؟'))return;
+  try{await api('/api/tiktok',{action:'delete',id});
+    tiktoks=tiktoks.filter(x=>x.id!==id);renderTikTok();}
+  catch(e){alert(e.message)}
+}
+/* --- لودو وإكس أو --- */
+function boardSend(payload){
+  if(!ws||ws.readyState!==1){alert('الاتصال بيجهز، استنى ثانية وجرب تاني');return false}
+  ws.send(JSON.stringify({type:'boardGame',...payload}));return true;
+}
+function openBoardGame(kind){
+  boardKind=kind==='ludo'?'ludo':'xo';
+  if(!featureClient('games')||!featureClient(boardKind)){
+    alert((boardKind==='ludo'?'🎲 اللودو':'❌⭕ إكس أو')+' مقفولة من المالك دلوقتي');return;}
+  boardSend({action:'list'});
+  const cur=boardGame&&boardGame.kind===boardKind&&['pending','playing'].includes(boardGame.status)
+    &&boardGame.players.some(p=>p.id===me.id)?boardGame:null;
+  if(cur){renderBoardGame(cur);return;}
+  renderBoardHub();
+}
+function renderBoardHub(){
+  const kind=boardKind,isLudo=kind==='ludo';
+  const online=members.filter(u=>u.id!==me.id&&u.rank!=='guest');
+  const mine=boardGamesList.filter(g=>g.kind===kind&&['pending','playing'].includes(g.status));
+  extra(`<h3>${isLudo?'🎲 لودو فلاشووو':'❌⭕ إكس أو فلاشووو'}</h3>
+  <p style="color:#888;margin-top:-6px">${isLudo
+    ?'ارمي النرد، طلع قطعك بـ6، كل قطع الخصم بره الخانات الآمنة ⭐، ووصّل الأربع قطع للبيت الأول. الفوز ضد عضو جائزته '+boardPrizeClient(kind,'member')+' دهب، وضد الكمبيوتر '+boardPrizeClient(kind,'computer')+' دهب.'
+    :'اعمل صف 3 من علامتك قبل خصمك. الفوز ضد عضو جائزته '+boardPrizeClient(kind,'member')+' دهب، وضد الكمبيوتر '+boardPrizeClient(kind,'computer')+' دهب، وفيه ريماتش ونتيجة متراكمة.'}</p>
+  <div class="boardHub">
+    <div class="boardChoice"><b>🤖 العب ضد الكمبيوتر</b>
+      ${isLudo?'':'<select id="xoDifficulty"><option value="easy">سهل 😊</option><option value="normal" selected>متوسط 🔥</option><option value="hard">صعب 🧠</option></select>'}
+      <button class="btn" style="width:100%;min-height:48px" onclick="createBoardGame('computer')">ابدأ ضد الكمبيوتر ${isLudo?'🎲':'❌⭕'}</button>
+    </div>
+    <div class="boardChoice"><b>🤝 ادعي عضو متصل</b>
+      ${me.rank==='guest'?'<p style="color:#888">دعوة الأعضاء للعضو المسجل بس، والكمبيوتر متاح ليك دلوقتي.</p>'
+      :online.length?`<select id="boardInviteNick">${online.map(u=>`<option value="${esc(u.nick)}">${esc(u.badge||'')} ${esc(u.nick)} · ${esc(u.rankDisplay||'')}</option>`).join('')}</select>
+      <button class="btn" style="width:100%;min-height:48px" onclick="createBoardGame('member')">ابعت الدعوة 📩</button>`
+      :'<p style="color:#888">مافيش أعضاء متصلين دلوقتي غيرك، العب ضد الكمبيوتر أو استنى حد يدخل.</p>'}
+    </div>
+    ${mine.length?`<div class="boardChoice"><b>🎮 ألعابك الشغالة</b>
+      ${mine.map(g=>`<div class="setRow"><span style="flex:1">ضد <b>${esc(g.players.find(p=>p.id!==me.id)?.nick||'')}</b>
+        <small class="meta">${g.status==='pending'?'دعوة مستنية':'لعبة شغالة'}</small></span>
+        <button class="btn2" onclick="resumeBoardGame('${g.id}')">كمّل ▶️</button></div>`).join('')}
+    </div>`:''}
+  </div>
+  <button class="btn2" style="margin-top:12px" onclick="extraClose()">قفل</button>`);
+  $('extraBox').dataset.board='';
+}
+function createBoardGame(mode){
+  const payload={action:'create',kind:boardKind,mode};
+  if(mode==='member'){const sel=$('boardInviteNick');if(!sel)return;payload.to=sel.value;}
+  else if(boardKind==='xo')payload.difficulty=($('xoDifficulty')||{}).value||'normal';
+  boardSend(payload);
+}
+function inviteBoardGame(kind,nick){
+  boardKind=kind;closeModal('memberModal');
+  if(me.rank==='guest'){alert('دعوة الأعضاء للعضو المسجل بس، العب ضد الكمبيوتر دلوقتي 🤖');openBoardGame(kind);return}
+  if(boardSend({action:'create',kind,mode:'member',to:nick}))
+    extra(`<h3>${kind==='ludo'?'🎲 لودو':'❌⭕ إكس أو'}</h3><p style="text-align:center;font-size:17px">بعتنا الدعوة لـ<b>${esc(nick)}</b> 📩<br>استنى يقبل وهتفتح اللعبة عندكم انتم الاتنين.</p>
+    <button class="btn2" style="width:100%" onclick="extraClose()">قفل</button>`);
+}
+function resumeBoardGame(id){
+  const g=boardGamesList.find(x=>x.id===id)||(boardGame&&boardGame.id===id?boardGame:null);
+  if(g){boardGame=g;boardKind=g.kind;renderBoardGame(g);}
+  boardSend({action:'list'});
+}
+function boardMyIdx(g){return g.players.findIndex(p=>p.id===me.id)}
+function renderBoardGame(g){
+  boardGame=g;boardKind=g.kind;
+  const idx=boardMyIdx(g),other=g.players[1-idx]||g.players[1];
+  const isLudo=g.kind==='ludo';
+  let status='';
+  if(g.status==='pending')status=idx===1
+    ?'📩 '+g.players[0].nick+' دعاك تلعب '+(isLudo?'لودو 🎲':'إكس أو ❌⭕')
+    :'📩 مستني '+other.nick+' يقبل الدعوة..';
+  else if(g.status==='playing')status=g.turn===idx?'✅ دورك يا '+me.nick:'⏳ دور '+g.players[g.turn].nick;
+  else if(g.status==='finished')status=g.draw?'🤝 تعادل!':(g.winner===idx?'🏆 كسبت يا بطل!'+(g.prize?' +'+g.prize+' دهب 🪙':''):'🏆 '+g.players[g.winner].nick+' كسب الجولة');
+  else if(g.status==='declined')status='❌ الدعوة اترفضت';
+  else status='الدعوة اتلغت';
+  const scoreTxt=g.players.map(p=>esc(p.nick)+' '+(g.score[p.nick]||0)).join(' · ')+
+    (g.score.draws?' · تعادل '+g.score.draws:'');
+  extra(`<h3>${isLudo?'🎲 لودو':'❌⭕ إكس أو'} · جولة ${g.round||1}</h3>
+  <div class="boardTop">
+    ${g.players.map((p,i)=>`<div class="bp ${g.status==='playing'&&g.turn===i?'on':''}">
+      <b>${isLudo?(i===0?'🔴':'🟡'):esc(p.symbol)} ${esc(p.nick)}${p.id===me.id?' (انت)':''}</b>
+      <small>فوز ${g.score[p.nick]||0}</small></div>`).join('<div style="font-weight:900">ضد</div>')}
+  </div>
+  <div class="boardStatus">${esc(status)}</div>
+  <p style="text-align:center;color:#888;margin:0">النتيجة: ${scoreTxt} · جائزة الفوز ${boardPrizeClient(g.kind,g.mode)} دهب 🪙</p>
+  ${isLudo?ludoBoardHtml(g,idx):xoBoardHtml(g,idx)}
+  ${boardActionsHtml(g,idx)}
+  <div class="boardLog">${(g.log||[]).map(x=>'<div>'+esc(x)+'</div>').join('')||'اللعبة جاهزة'}</div>
+  <button class="btn2" style="margin-top:10px" onclick="extraClose()">قفل (اللعبة تفضل شغالة)</button>`);
+  $('extraBox').dataset.board=g.id;
+}
+function boardActionsHtml(g,idx){
+  const btns=[];
+  if(g.status==='pending'&&idx===1){
+    btns.push(`<button class="btn" onclick="boardAct('accept')">اقبل والعب ✅</button>`);
+    btns.push(`<button class="btn2" onclick="boardAct('decline')">ارفض ❌</button>`);
+  }else if(g.status==='pending'&&idx===0){
+    btns.push(`<button class="btn2" onclick="boardAct('cancel')">إلغاء الدعوة</button>`);
+  }else if(g.status==='playing'){
+    if(g.kind==='ludo'&&g.turn===idx&&!g.dice)
+      btns.push(`<button class="btn diceBtnBig" onclick="boardAct('roll')">🎲 ارمي النرد</button>`);
+    if(g.kind==='ludo'&&g.dice)
+      btns.push(`<span style="font-size:30px;font-weight:900">${['','⚀','⚁','⚂','⚃','⚄','⚅'][g.dice]} ${g.dice}</span>
+        <span>${g.turn===idx?'اختار قطعة منورة':'الكمبيوتر/خصمك بيحرك'}</span>`);
+    btns.push(`<button class="btn2" onclick="if(confirm('تنسحب وتخسر الجولة؟'))boardAct('resign')">🏳️ انسحاب</button>`);
+  }else if(g.status==='finished'){
+    if(g.rematchBy&&g.rematchBy!==me.nick){
+      btns.push(`<button class="btn" onclick="boardAct('rematch')">اقبل الريماتش 🔁</button>`);
+      btns.push(`<button class="btn2" onclick="boardAct('rematchDecline')">ارفض الريماتش</button>`);
+    }else if(g.rematchBy===me.nick){
+      btns.push(`<span style="font-weight:800">🔁 مستني موافقة خصمك على الريماتش..</span>`);
+    }else{
+      btns.push(`<button class="btn" onclick="boardAct('rematch')">ريماتش 🔁</button>`);
+    }
+    btns.push(`<button class="btn2" onclick="openBoardGame('${g.kind}')">لعبة جديدة</button>`);
+  }else{
+    btns.push(`<button class="btn" onclick="openBoardGame('${g.kind}')">العب من جديد</button>`);
+  }
+  return `<div class="boardBtns">${btns.join('')}</div>`;
+}
+function boardAct(action,extraPayload){
+  if(!boardGame)return;
+  boardSend({action,gameId:boardGame.id,...(extraPayload||{})});
+}
+function xoBoardHtml(g,idx){
+  const myTurn=g.status==='playing'&&g.turn===idx;
+  return `<div class="xoGrid">${g.board.map((v,i)=>`<button
+    class="${v?v.toLowerCase():''} ${(g.winLine||[]).includes(i)?'win':''}"
+    ${myTurn&&!v?`onclick="boardAct('cell',{cell:${i}})"`:'disabled'}>${esc(v)}</button>`).join('')}</div>`;
+}
+const LUDO_TRACK=[[1,6],[2,6],[3,6],[4,6],[5,6],[6,5],[6,4],[6,3],[6,2],[6,1],[6,0],[7,0],[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[9,6],[10,6],[11,6],[12,6],[13,6],[14,6],[14,7],[14,8],[13,8],[12,8],[11,8],[10,8],[9,8],[8,9],[8,10],[8,11],[8,12],[8,13],[8,14],[7,14],[6,14],[6,13],[6,12],[6,11],[6,10],[6,9],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8],[0,7],[0,6]];
+const LUDO_HOME=[[[1,7],[2,7],[3,7],[4,7],[5,7]],[[13,7],[12,7],[11,7],[10,7],[9,7]]];
+const LUDO_BASE=[[[1.6,1.6],[4.4,1.6],[1.6,4.4],[4.4,4.4]],[[10.6,10.6],[13.4,10.6],[10.6,13.4],[13.4,13.4]]];
+function ludoCoord(player,progress,piece){
+  if(progress===-1)return LUDO_BASE[player][piece];
+  if(progress===56)return player===0?[6.5,7.5]:[8.5,7.5];
+  if(progress>=51)return LUDO_HOME[player][progress-51].map(n=>n+0.5);
+  const abs=([0,26][player]+progress)%52;
+  return LUDO_TRACK[abs].map(n=>n+0.5);
+}
+function ludoCellClass(x,y){
+  if(x>=6&&x<=8&&y>=6&&y<=8)return 'center';
+  if(x<6&&y<6)return 'yardRed';if(x>8&&y<6)return 'yardGreen';
+  if(x>8&&y>8)return 'yardYellow';if(x<6&&y>8)return 'yardBlue';
+  if(y===7&&x>=1&&x<=5)return 'homeRed';
+  if(y===7&&x>=9&&x<=13)return 'homeYellow';
+  if(x===7&&y>=1&&y<=5)return 'homeGreen';
+  if(x===7&&y>=9&&y<=13)return 'homeBlue';
+  if(x===1&&y===6)return 'startRed';
+  if(x===13&&y===8)return 'startYellow';
+  return '';
+}
+function ludoBoardHtml(g,idx){
+  let cells='';
+  for(let y=0;y<15;y++)for(let x=0;x<15;x++){
+    const trackIdx=LUDO_TRACK.findIndex(c=>c[0]===x&&c[1]===y);
+    const safe=[0,8,13,21,26,34,39,47].includes(trackIdx);
+    cells+=`<div class="ludoCell ${ludoCellClass(x,y)}">${safe?'⭐':''}</div>`;
+  }
+  const placed={};
+  let pieces='';
+  g.pieces.forEach((arr,player)=>{
+    arr.forEach((progress,piece)=>{
+      const [cx,cy]=ludoCoord(player,progress,piece);
+      const key=cx+','+cy;const n=placed[key]=(placed[key]||0)+1;
+      const off=(n-1)*1.7;
+      const legal=g.status==='playing'&&g.turn===idx&&player===idx&&(g.legal||[]).includes(piece);
+      pieces+=`<button class="ludoPiece ${player===0?'red':'yellow'} ${legal?'legal':''}"
+        style="left:calc(${cx/15*100}% + ${off}px);top:calc(${cy/15*100}% + ${off}px)"
+        title="${esc(g.players[player].nick)} قطعة ${piece+1}"
+        ${legal?`onclick="boardAct('move',{piece:${piece}})"`:'disabled'}>${piece+1}</button>`;
+    });
+  });
+  return `<div class="ludoWrap"><div class="ludoGrid">${cells}</div>${pieces}</div>
+  <p style="text-align:center;color:#888;margin:4px 0">🔴 ${esc(g.players[0].nick)} · 🟡 ${esc(g.players[1].nick)} · ⭐ خانة آمنة · القطعة المنورة تقدر تتحرك</p>`;
+}
+function handleBoardGameMsg(m){
+  if(m.type==='boardGameList'){
+    boardGamesList=m.games||[];
+    const active=boardGamesList.find(g=>['pending','playing'].includes(g.status));
+    if(active&&!boardGame)boardGame=active;
+    return;
+  }
+  if(m.type!=='boardGame'||!m.game)return;
+  const g=m.game;boardGame=g;
+  boardGamesList=[g,...boardGamesList.filter(x=>x.id!==g.id)];
+  const idx=boardMyIdx(g);
+  const boardOpen=$('extraModal').classList.contains('open')&&$('extraBox').dataset.board===g.id;
+  if(m.event==='invite'&&idx===1){mentionTone();renderBoardGame(g);return;}
+  if(m.event==='rematchRequest'&&g.rematchBy!==me.nick){mentionTone();renderBoardGame(g);return;}
+  if(boardOpen){renderBoardGame(g);return;}
+  if(m.event==='created'||m.event==='invite'||m.event==='accepted'){renderBoardGame(g);return;}
+  if(m.event==='finished'){
+    beep();
+    if(g.winner===idx)alert('🏆 كسبت '+(g.kind==='ludo'?'اللودو':'إكس أو')+(g.prize?' وخدت '+g.prize+' دهب 🪙':''));
+  }
 }
 </script>
 </body>
