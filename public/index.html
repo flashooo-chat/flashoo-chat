@@ -458,6 +458,128 @@ body.dark .tabs button.on{background:#ffd54f;color:#000}
  .iconBtn{font-size:21px}
  #send{width:40px;height:40px}
 }
+
+/* ===== v3.4.0 الداخل زي اسكرينات شات سوريا بالظبط (كود ورسومات أصلية) ===== */
+#roomHead,#storiesBar{display:none!important}
+.bar.syTop{background:#111;min-height:58px;padding:4px 8px;gap:2px;overflow:hidden}
+.bar.syTop button{font-size:23px;padding:4px 7px;color:#fff;min-width:40px}
+.bar.syTop .lbl{font-size:10px;color:#eee}
+.bar.syTop .ham{margin-inline-start:auto;font-size:27px}
+.bar.syTop .checkSq{position:relative}
+.bar.syTop .checkSq i{position:absolute;top:3px;inset-inline-start:4px;width:13px;height:13px;border-radius:50%;background:#e53935;border:2px solid #111}
+#meChip{margin-inline-start:0;position:relative;padding-inline-end:2px}
+#meInfo{display:none!important}
+#meChip .avatar{width:45px;height:45px;border:0}
+#meChip::after{content:'🕐';position:absolute;bottom:-3px;inset-inline-end:-2px;background:#ffc107;color:#000;border-radius:50%;width:19px;height:19px;font-size:11px;display:flex;align-items:center;justify-content:center;border:2px solid #111}
+.bar button.adminBtn{display:none!important}
+#msgs{background:#f2f2f2}
+.row{align-items:center;padding:7px 10px;min-height:56px;background:#fff}
+.row:nth-child(even){background:#f0f0f0}
+.row .avatar{width:43px;height:43px}
+.row .body{font-size:15px;line-height:1.5;text-align:right}
+.row .nick{text-shadow:0 0 6px currentColor,0 1px 2px #0003;font-size:15px}
+.row .colon{font-weight:900;margin:0 2px}
+.row .meta{display:none}
+.row .msgTools{display:none}
+.msgMenu{margin-inline-start:auto;color:#222;font-weight:900;letter-spacing:1px}
+.sys{background:#f7f7f7;text-align:right;font-size:14.5px;padding:7px 10px;display:flex;align-items:center;gap:8px;min-height:56px}
+.sys:nth-child(even){background:#ececec}
+.sys .avatar{width:43px;height:43px}
+.sys b{font-size:15px}
+#composer{background:#fff;padding:8px 8px calc(8px + env(safe-area-inset-bottom));gap:7px}
+#composer .pill{background:#f1f1f1;border:1px solid #e3e3e3;height:48px;padding:0 6px}
+#text{font-size:15px;text-align:right}
+#send{width:50px;height:50px;font-size:21px;transform:scaleX(-1)}
+.iconBtn{color:#777}
+.bottomBar{background:#111;min-height:60px;padding:3px 6px calc(3px + env(safe-area-inset-bottom));gap:2px}
+.bottomBar button{font-size:25px;color:#fff;padding:3px 4px}
+.bottomBar .lbl{font-size:10px;color:#eee}
+.bottomBar .playBtn{margin-inline-start:auto;width:46px;height:46px;border:3px solid #fff;border-radius:50%;font-size:19px;flex:none}
+.bottomBar .diceBtn{background:#2b2110;border:1px solid #8a6d1f;border-radius:12px;flex:none;width:52px}
+.bottomBar .diceBtn .lbl{color:#ffd54f}
+.bottomBar .androidIc{display:inline-flex;width:34px;height:34px;border-radius:9px;background:#7ac74f;color:#123d00;align-items:center;justify-content:center;font-size:22px}
+/* كارت العضو */
+#memberModal{align-items:center;padding:10px}
+#memberBox{max-width:430px;border-radius:6px;padding:0 0 12px;max-height:94dvh}
+.syCard{position:relative;text-align:center;padding:26px 16px 8px;overflow:hidden;background:
+ radial-gradient(ellipse 90px 46px at 12% 8%,#7fbf4d 0 55%,transparent 56%),
+ radial-gradient(ellipse 110px 52px at 2% 26%,#5da23a 0 55%,transparent 56%),
+ radial-gradient(ellipse 80px 42px at 22% 2%,#9ccc65 0 55%,transparent 56%),#fff}
+.syCard .avatar{width:92px;height:92px;font-size:38px;margin:6px auto 4px;border:3px solid #fff;box-shadow:0 2px 10px #0003;display:flex}
+.syCard .syName{font-size:24px;font-weight:900;text-shadow:0 0 7px currentColor}
+.syCard .sySub{color:#999;font-size:14px;margin:2px 0}
+.syCard .syFlag{font-size:30px;line-height:1.1}
+.syRows{margin-top:8px}
+.syRow{display:flex;align-items:center;gap:12px;width:100%;padding:15px 22px;border-top:1px solid #eee;font-size:18px;background:#fff;text-align:right}
+.syRow .ic{font-size:23px;width:32px;text-align:center;flex:none}
+.syRow:active{background:#f5f5f5}
+.syExtra{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:12px 14px 0}
+.syExtra button{background:#f5f5f5;border-radius:10px;padding:10px 4px;font-weight:700;font-size:13.5px}
+/* القائمة الجانبية */
+#sideMenu{left:6px;right:auto;top:62px;bottom:66px;width:min(335px,88vw);border-radius:14px;padding:0;box-shadow:0 8px 34px #0007}
+#sideMenu .smHead{display:flex;align-items:center;gap:12px;padding:16px;border-bottom:1px solid #eee}
+#sideMenu .smHead small{color:#888;display:block}
+#sideMenu .smHead b{font-size:19px}
+.roomThumb{width:62px;height:62px;border-radius:10px;flex:none;display:flex;align-items:center;justify-content:center;font-size:30px;color:#ffd54f;background:radial-gradient(circle at 50% 35%,#7b1d12,#2a0a06 70%);box-shadow:inset 0 0 0 2px #ffd54f55}
+.smRow{display:flex;align-items:center;gap:14px;width:100%;padding:14px 20px;font-size:17px;background:#fff;text-align:right}
+.smRow .ic{color:#039be5;font-size:23px;width:30px;text-align:center;flex:none}
+.smRow:active{background:#f2f8fd}
+.smSep{border-top:1px solid #eee;margin:6px 0;padding-top:6px}
+.smSep .smRow{font-size:15px;padding:11px 20px}
+/* قائمة الرومات */
+#roomsDrawer{inset-inline-start:0;width:min(440px,97vw);padding:0}
+.drawerHead{display:flex;align-items:center;padding:15px 16px;border-bottom:1px solid #eee;background:#fff;color:#111}
+.drawerHead b{font-size:20px;flex:1}
+.drawerHead .x{font-size:24px;color:#111;background:none;width:auto;height:auto}
+.drawerSearch{margin:14px;background:#f5f5f5;border:1px solid #e5e5e5;border-radius:10px;padding:13px 16px;width:calc(100% - 28px);text-align:right}
+.roomRow{display:flex;gap:13px;align-items:center;width:100%;padding:13px 16px;border-bottom:1px solid #f0f0f0;background:#fff;text-align:right}
+.roomRow .roomThumb{width:66px;height:66px}
+.roomRow .rrBody{flex:1;min-width:0}
+.roomRow b{font-size:17px}
+.roomRow small{color:#777;display:block;line-height:1.6}
+.roomRow .rrMeta{display:flex;flex-direction:column;align-items:center;gap:5px;color:#555;font-weight:800;min-width:44px}
+.roomRow.active{background:#fff8e1}
+/* الأعضاء */
+#membersDrawer{inset-inline-start:0;width:min(350px,82vw);padding:0}
+.memTabs{display:flex;align-items:center;border-bottom:1px solid #eee;background:#fff}
+.memTabs button{flex:1;font-size:24px;padding:13px 4px;color:#333}
+.memTabs button.on{background:#eee}
+.memTabs .x{flex:none;padding-inline:14px}
+.connectedPill{display:flex;align-items:center;gap:8px;padding:10px 16px;font-weight:800}
+.connectedPill span{background:#039be5;color:#fff;border-radius:50%;width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center}
+.memberRow{display:flex;align-items:center;gap:11px;width:100%;padding:9px 14px;border-bottom:1px solid #f0f0f0;background:#fff;text-align:right}
+.memberRow .avatar{width:52px;height:52px}
+.memberRow .mrBody{flex:1;min-width:0}
+.memberRow b{font-size:16.5px;text-shadow:0 0 6px currentColor}
+.memberRow small{color:#888;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.memberRow .mrSide{font-size:21px;color:#999;display:flex;gap:6px;align-items:center}
+/* الخاص */
+#privateSheet{padding:0;max-height:82dvh;border-top:0}
+#privateSheet.full{max-height:100dvh;height:100dvh}
+.privHead{background:#111;color:#fff;display:flex;align-items:center;gap:10px;padding:8px 10px}
+.privHead .avatar{width:42px;height:42px}
+.privHead b{font-size:17px}
+.privHead .phBtns{margin-inline-start:auto;display:flex;gap:2px}
+.privHead button{color:#fff;font-size:21px;padding:6px 8px}
+#privateList{padding:10px}
+.kenoGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:12px 0}
+.kenoGrid button{background:#f0f0f0;border-radius:12px;padding:14px 0;font-weight:900;font-size:17px}
+.kenoGrid button.sel{background:#000;color:#ffd54f}
+.kenoGrid button.hit{background:#2e7d32;color:#fff}
+.wheel{font-size:86px;text-align:center;transition:transform 1.2s cubic-bezier(.2,.8,.3,1)}
+body.dark .syCard,body.dark .syRow,body.dark #sideMenu,body.dark .smRow,body.dark .drawerHead,body.dark .roomRow,body.dark .memberRow,body.dark .memTabs{background:#1d1d1d;color:#eee}
+body.dark .syRow,body.dark .roomRow,body.dark .memberRow{border-color:#333}
+
+@media(max-width:430px){
+ .bar.syTop{padding:4px 3px;gap:0}
+ .bar.syTop button{min-width:34px;font-size:19px;padding:3px 3px}
+ .bar.syTop .ham{font-size:23px}
+ #meChip .avatar{width:39px;height:39px}
+ .bottomBar button{font-size:21px;padding:3px 2px}
+ .bottomBar .diceBtn{width:46px}
+ .bottomBar .playBtn{width:42px;height:42px}
+ .row{padding:6px 7px}.row .avatar{width:39px;height:39px}
+}
 </style>
 </head>
 <body>
@@ -547,17 +669,16 @@ body.dark .tabs button.on{background:#ffd54f;color:#000}
 </div></div>
 
 <div id="app">
-  <div class="bar">
-    <div class="topLogo">💬 شات <b>فلاشووو</b></div>
-    <button id="adminBtnTop" class="adminBtn" onclick="openAdmin()" title="لوحة المالك">👑<span class="lbl" id="adminLblTop">لوحة المالك</span></button>
-    <button onclick="location.reload()" title="تحديث">🔄<span class="lbl">تحديث</span></button>
-    <button onclick="openStories()" title="Story Wall">📸<span class="lbl">القصص</span></button>
-    <button onclick="openPrivate()" title="التحدث">💬<span class="lbl">التحدث</span><span class="badge-dot" id="privBadge" style="display:none">0</span></button>
-    <button onclick="openPrivate()" title="البريد الخاص">✉️<span class="lbl">البريد</span></button>
-    <button onclick="openFriends()" title="طلبات الصداقة">🤝<span class="lbl">صداقة</span></button>
-    <button onclick="openNotifs()" title="الإشعارات">🔔<span class="lbl">إشعارات</span><span class="badge-dot" id="notifBadge" style="display:none">0</span></button>
-    <button onclick="openMore()" title="المزيد">⋯<span class="lbl">المزيد</span></button>
+  <div class="bar syTop">
     <div id="meChip" onclick="openAccount()" title="حسابي"><span id="meInfo"></span><span class="avatar" id="meAvatar">؟</span></div>
+    <button onclick="openRequests()" title="طلباتي">⚑</button>
+    <button onclick="openNotifs()" title="الإشعارات">🔔<span class="badge-dot" id="notifBadge" style="display:none">0</span></button>
+    <button onclick="openFriends()" title="إضافة صديق">👤<span style="font-size:15px;vertical-align:top">+</span></button>
+    <button onclick="openPrivate()" title="البريد الخاص">✉️<span class="badge-dot" id="privBadge" style="display:none">0</span></button>
+    <button onclick="openPrivate()" title="التحدث">💬<span class="lbl">التحدث</span></button>
+    <button class="checkSq" onclick="openRequests()" title="طلباتي"><i></i>☑️</button>
+    <button onclick="location.reload()" title="تحديث">🔄<span class="lbl">تحديث</span></button>
+    <button class="ham" onclick="openSideMenu()" title="القائمة">☰</button>
   </div>
   <div id="announce"></div>
   <div id="main">
@@ -575,30 +696,45 @@ body.dark .tabs button.on{background:#ffd54f;color:#000}
         <button onclick="clearFmt()">بدون تنسيق</button>
       </div>
       <div id="composer">
-        <button class="iconBtn" onclick="openPlus()" title="المزيد">＋</button>
-        <input type="file" id="gifFile" accept="image/gif,image/*" style="display:none" onchange="uploadGif(this)">
-        <button class="iconBtn" onclick="voiceNote()" title="تسجيل مقطع صوتي" id="micBtn">🎤</button>
-        <div class="pill">
-          <input id="text" placeholder="اكتب هنا..." onkeydown="if(event.key==='Enter')sendMsg()" oninput="onTyping();mentionAutocomplete()">
-          <button class="iconBtn" onclick="toggleSheet('stickerSheet')" title="إيموشنات">😊</button>
-        </div>
         <button id="send" onclick="sendMsg()" title="إرسال">➤</button>
+        <div class="pill">
+          <button class="iconBtn" onclick="toggleSheet('stickerSheet')" title="إيموشنات">😊</button>
+          <input id="text" placeholder="اكتب هنا..." onkeydown="if(event.key==='Enter')sendMsg()" oninput="onTyping();mentionAutocomplete()">
+        </div>
+        <button class="iconBtn" onclick="voiceNote()" title="تسجيل مقطع صوتي" id="micBtn">🎤</button>
+        <input type="file" id="gifFile" accept="image/gif,image/*" style="display:none" onchange="uploadGif(this)">
+        <button class="iconBtn" onclick="openPlus()" title="المزيد">＋</button>
       </div>
     </div>
   </div>
   <div class="bar bottomBar">
-    <button id="adminBtnBottom" class="adminBtn" onclick="openAdmin()" title="لوحة المالك">👑<span class="lbl" id="adminLblBottom">لوحة المالك</span></button>
-    <button onclick="toggleRadio()">📻<span class="lbl">راديو</span></button>
-    <button onclick="openLive('voice')">🎙️<span class="lbl">غرفة الصوت</span></button>
-    <button onclick="openWelcome()">👋<span class="lbl">رحب بالزوار</span></button>
-    <button onclick="toggleDrawer('membersDrawer')">👥<span class="lbl">الأعضاء</span></button>
-    <button onclick="openRandom()">🎲<span class="lbl">شريك عشوائي</span></button>
+    <button class="diceBtn" onclick="openRandom()" title="شريك عشوائي">🎲<span class="lbl">شريك</span></button>
+    <button onclick="openSideMenu()" title="القائمة">☰</button>
+    <button onclick="openMore()" title="التطبيق"><span class="androidIc">🤖</span><span class="lbl">تطبيق</span></button>
+    <button onclick="openWelcome()" title="رحب بالزوار">👋</button>
+    <button onclick="openLive('voice')" title="غرفة الصوت">📡</button>
+    <button class="playBtn" onclick="toggleRadio()" title="الراديو">▶</button>
   </div>
 </div>
 <div id="drawerBackdrop" onclick="closeDrawers()" aria-hidden="true"></div>
-<div class="drawer" id="roomsDrawer"><h3>💬 الغرف<button class="drawerClose" onclick="closeDrawers()" aria-label="إغلاق">✕</button></h3><div class="drawerBody"><div id="roomsList"></div></div></div>
-<div class="drawer" id="membersDrawer"><h3>👥 المتصلون الآن<button class="drawerClose" onclick="closeDrawers()" aria-label="إغلاق">✕</button></h3><div class="drawerBody"><div id="membersList"></div>
-<p style="color:#888;font-size:13px">اضغط على الاسم للمنشن، وعلى الصورة أو ··· للقائمة</p></div></div>
+<div class="drawer" id="sideMenu"></div>
+<div class="drawer" id="roomsDrawer">
+  <div class="drawerHead"><b>قائمة الرومات</b><button class="x" onclick="closeDrawers()">✕</button></div>
+  <input class="drawerSearch" id="roomSearch" placeholder="بحث" oninput="renderRooms()">
+  <div id="roomsList"></div>
+</div>
+<div class="drawer" id="membersDrawer">
+  <div class="memTabs">
+    <button id="mtSearch" onclick="memberTabGo('search')" title="بحث">🔍</button>
+    <button id="mtPerson" onclick="memberTabGo('person')" title="أصدقائي">👤</button>
+    <button id="mtGroups" class="on" onclick="memberTabGo('groups')" title="المتصلون">👥</button>
+    <button id="mtHome" onclick="memberTabGo('home')" title="الرومات">🏠</button>
+    <button class="x" onclick="closeDrawers()">✕</button>
+  </div>
+  <input class="drawerSearch" id="memberSearch" placeholder="بحث" oninput="renderMembers()">
+  <div class="connectedPill">متصل <span id="connectedCount">0</span></div>
+  <div id="membersList"></div>
+</div>
 
 <div class="sheet" id="stickerSheet">
   <div style="display:flex;justify-content:space-between;align-items:center"><b>إيموشنات وملصقات متحركة</b>
@@ -615,8 +751,16 @@ body.dark .tabs button.on{background:#ffd54f;color:#000}
 </div>
 
 <div class="sheet" id="privateSheet">
-  <div style="display:flex;justify-content:space-between"><b>الرسائل الخاصة</b>
-  <button onclick="toggleSheet('privateSheet')" style="font-size:22px">✕</button></div>
+  <div class="privHead">
+    <span id="privAvatar"><span class="avatar">💬</span></span><b id="privName">الرسائل الخاصة</b>
+    <span class="phBtns">
+      <button onclick="document.getElementById('privateSheet').classList.toggle('full')" title="ملء الشاشة">⛶</button>
+      <button onclick="toggleSheet('privateSheet',false)" title="تصغير">—</button>
+      <button onclick="privCall()" title="مكالمة">📞</button>
+      <button onclick="toggleSheet('privateSheet',false);openAccount()" title="الإعدادات">⚙️</button>
+      <button onclick="toggleSheet('privateSheet',false)" title="إغلاق">✕</button>
+    </span>
+  </div>
   <div id="privateList"><p style="color:#888">لسه مافيش رسائل خاصة. افتح قائمة المتصلين واضغط على عضو واختار خاص.</p></div>
 </div>
 
@@ -855,7 +999,7 @@ function handle(m){
   if(m.type==='joinDenied'){const pw=prompt('الغرفة مقفولة بكلمة سر، اكتبها:');
     if(pw)ws.send(JSON.stringify({type:'join',room:m.room,password:pw}))}
 }
-function showAnnounce(t){const a=$('announce');a.textContent='📢 '+t;a.style.display=t?'block':'none'}
+function showAnnounce(t){window._announce=t||'';const a=$('announce');a.textContent='📢 '+t;a.style.display=t?'block':'none'}
 function renderRoomHead(){const r=rooms.find(x=>x.id===curRoom);
   $('roomHead').innerHTML=r?'<span class="rhName">'+esc(r.name)+'</span> <small>'+esc(r.topic||'')+(r.slowMode?' · 🐢 وضع بطيء '+r.slowMode+'ث':'')+'</small><button class="rhClose" title="إغلاق الموضوع" onclick="this.parentNode.style.display=\'none\'">✕</button>':'';
   $('roomHead').style.display=r?'flex':'none';
@@ -864,11 +1008,16 @@ function renderRoomHead(){const r=rooms.find(x=>x.id===curRoom);
   const pb=$('pinnedBar');
   if(r&&r.pinned){pb.style.display='block';pb.textContent='📌 مثبت: '+r.pinned.nick+': '+r.pinned.text}
   else pb.style.display='none';}
+function roomThumbHtml(r){return `<span class="roomThumb">${r.name==='العامة'?'👑':r.name==='أسياد الفوضى'?'🔥':'🏠'}</span>`}
 function renderRooms(){
-  $('roomsList').innerHTML=rooms.map(r=>{
+  const q=(($('roomSearch')||{}).value||'').trim();
+  $('roomsList').innerHTML=rooms.filter(r=>!q||r.name.includes(q)||(r.desc||'').includes(q)).map(r=>{
     const n=members.filter(x=>x.room===r.id).length;
-    return `<button class="roomItem ${r.id===curRoom?'active':''}" onclick="joinRoom('${r.id}')">
-      <span style="flex:1">${r.locked?'🔒 ':''}${r.closed?'🚪 ':''}${esc(r.name)}${r.closed?' (مقفولة)':''}</span><small>${n} متصل</small></button>`}).join('');
+    return `<button class="roomRow ${r.id===curRoom?'active':''}" onclick="joinRoom('${r.id}')">
+      ${roomThumbHtml(r)}
+      <span class="rrBody"><b>${esc(r.name)}</b><small>${esc(r.desc||r.topic||'')}</small></span>
+      <span class="rrMeta"><span>👤 ${n}</span><span>${r.locked?'🔒':'🌐'}${r.id===curRoom?' 📌':''}</span></span>
+    </button>`}).join('')||'<p style="padding:16px;color:#888">مافيش روم بالاسم ده</p>';
 }
 function joinRoom(id){
   const r=rooms.find(x=>x.id===id);
@@ -879,15 +1028,28 @@ function joinRoom(id){
   }
   curRoom=id;renderRooms();renderRoomHead();
   ws.send(JSON.stringify({type:'join',room:id,password}));toggleDrawer('roomsDrawer',false)}
+let memberTab='groups';
+function memberTabGo(t){
+  if(t==='home'){toggleDrawer('roomsDrawer',true);return}
+  memberTab=t;
+  ['Search','Person','Groups','Home'].forEach(x=>{const b=$('mt'+x);if(b)b.classList.toggle('on',x.toLowerCase()===t)});
+  renderMembers();
+  if(t==='search')setTimeout(()=>$('memberSearch').focus(),80);
+}
 function renderMembers(){
-  const list=[{nick:'ميلو 🤖',rankLabel:'بوت',rankDisplay:'بوت',badge:'🤖',level:50,room:curRoom},...members];
+  const q=(($('memberSearch')||{}).value||'').trim();
+  let list=[{nick:'ميلو 🤖',rankLabel:'بوت',rankDisplay:'بوت الشات',badge:'🤖',level:50,room:curRoom,statusText:'نادي عليا في الغرفة'},...members];
+  if(memberTab==='person')list=list.filter(u=>u.nick===(me&&me.nick));
+  if(q)list=list.filter(u=>u.nick.includes(q));
+  const cc=$('connectedCount');if(cc)cc.textContent=members.length+1;
   $('membersList').innerHTML=list.map(u=>`
-    <div class="memberItem">
-      <span class="onlineDot"></span>
-      <button class="avatarBtn" title="الملف والقائمة" data-nick="${esc(u.nick)}" onclick="memberMenu(this.dataset.nick)">${avatarHtml(u)}</button>
-      <button class="memberName" title="اضغط للمنشن في خانة الكتابة" data-nick="${esc(u.nick)}" onclick="mentionNick(this.dataset.nick)"><b style="color:${esc(u.gender==='female'&&!u.nameColor?'#e91e63':(u.color||'#111'))}"><span class="medal">${esc(u.badge||'')}</span> ${esc(u.nick)} ${esc(u.flag||'')}</b>
-      <small>${esc(u.rankDisplay||u.rankLabel||'')}${u.statusText?' · '+esc(u.statusText):''}</small></button>
-      <button title="القائمة" data-nick="${esc(u.nick)}" onclick="memberMenu(this.dataset.nick)">···</button></div>`).join('');
+    <button class="memberRow" data-nick="${esc(u.nick)}" onclick="memberMenu(this.dataset.nick)">
+      ${avatarHtml(u)}
+      <span class="mrBody"><b style="color:${esc(u.gender==='female'&&!u.nameColor?'#e91e63':(u.color||'#111'))}">${esc(u.nick)}</b>
+      <small>${esc(u.statusText||u.rankDisplay||u.rankLabel||'')}</small></span>
+      <span class="mrSide">${esc(u.flag||'')}<span title="${esc(u.rankDisplay||'')}">${esc(u.badge||'🎖️')}</span></span>
+    </button>`).join('')||'<p style="padding:16px;color:#888">مافيش حد هنا</p>';
+  renderRooms();
 }
 function memberMenu(nick){
   if(nick===me.nick){openAccount();return}
@@ -914,21 +1076,33 @@ function memberMenu(nick){
     <button class="btn2" onclick="modAct('forceLogout','${esc(nick)}')">🚪 تسجيل خروجه</button>
     <button class="btn2" style="color:#c62828" onclick="if(confirm('حذف عضوية ${esc(nick)} نهائيا؟'))modAct('deleteMember','${esc(nick)}')">🗑️ حذف العضوية</button>`:''}
   </div>`:'';
-  $('memberBox').innerHTML=profileHeadHtml(u,"closeModal('memberModal')")+
-    `<div style="display:grid;gap:8px;margin:14px 16px 0">
-    <button class="btn" onclick="openProfileView('${esc(nick)}')">👤 عرض الملف الشخصي</button>
-    <button class="btn" onclick="setTarget('whisper','${esc(nick)}')">🤫 همس في الغرفة</button>
-    <button class="btn2" onclick="startCall('${esc(nick)}',false)">📞 مكالمة صوتية</button>
-    <button class="btn2" onclick="startCall('${esc(nick)}',true)">📹 مكالمة فيديو</button>
-    <button class="btn" onclick="setTarget('private','${esc(nick)}')">✉️ رسالة خاصة</button>
-    <button class="btn2" onclick="giftMenu('${esc(nick)}')">🎁 إرسال هدية دهب</button>
-    <button class="btn2" onclick="friendAct('request','${esc(nick)}')">🤝 طلب صداقة</button>
-    <button class="btn2" onclick="rpsMenu('${esc(nick)}')">✊ تحدي حجر ورقة مقص</button>
-    <button class="btn2" onclick="reportMember('${esc(nick)}')">🚩 إبلاغ الإدارة</button>
-    <button class="btn2" onclick="friendAct('block','${esc(nick)}')">🚫 تجاهل إجباري / حظر شخصي</button>
-    <button class="btn2" onclick="openShop('${esc(nick)}')">🛍️ إهداء من المتجر</button>
-    ${modHtml}
-    <button class="btn2" onclick="closeModal('memberModal')">إلغاء</button></div>`;
+  const gTxt=u.gender==='female'?'أنثى':u.gender==='male'?'ذكر':'';
+  $('memberBox').innerHTML=`
+    <div class="syCard">
+      <button class="profClose" onclick="closeModal('memberModal')" aria-label="إغلاق">✕</button>
+      ${u.cover?`<img src="${u.cover}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.35">`:''}
+      <div style="position:relative">${avatarHtml(u)}
+      <div class="syName" style="color:${esc(u.gender==='female'&&!u.nameColor?'#e91e63':(u.color||'#222'))}">${esc(u.nick)}</div>
+      <div class="sySub">${u.age?esc(u.age)+' سنوات · ':''}${gTxt}${esc(u.rankDisplay||'')}</div>
+      <div class="syFlag">${esc(u.flag||'🌐')}</div></div>
+    </div>
+    <div class="syRows">
+      <button class="syRow" onclick="openProfileView('${esc(nick)}')"><span class="ic">👤</span>عرض الملف الشخصي</button>
+      <button class="syRow" onclick="setTarget('private','${esc(nick)}')"><span class="ic">💬</span>رسالة</button>
+      <button class="syRow" onclick="startCall('${esc(nick)}',false)"><span class="ic">📞</span>مكالمة</button>
+      <button class="syRow" onclick="document.getElementById('syCmds').scrollIntoView({behavior:'smooth'})"><span class="ic">✔️</span>الأوامر</button>
+      <button class="syRow" onclick="setTarget('whisper','${esc(nick)}')"><span class="ic">↩️</span>همس</button>
+      <button class="syRow" onclick="friendAct('block','${esc(nick)}')"><span class="ic">🚫</span>طلب تجاهل إجباري</button>
+    </div>
+    <div class="syExtra" id="syCmds">
+      <button onclick="giftMenu('${esc(nick)}')">🎁 هدية دهب</button>
+      <button onclick="friendAct('request','${esc(nick)}')">🤝 طلب صداقة</button>
+      <button onclick="startCall('${esc(nick)}',true)">📹 مكالمة فيديو</button>
+      <button onclick="rpsMenu('${esc(nick)}')">✊ تحدي</button>
+      <button onclick="reportMember('${esc(nick)}')">🚩 إبلاغ</button>
+      <button onclick="openShop('${esc(nick)}')">🛍️ المتجر</button>
+    </div>
+    ${modHtml?`<div style="margin:12px 14px 0">${modHtml}</div>`:''}`;
   $('memberModal').classList.add('open');
 }
 async function modAct(action,nick,value){
@@ -1104,7 +1278,7 @@ function giftMenu(nick){
 function sendGift(gift,to){ws.send(JSON.stringify({type:'gift',gift,to}));closeModal('memberModal')}
 function openGifts(){toggleDrawer('membersDrawer',true);alert('اختار عضو من المتصلين واضغط عليه وبعدين إرسال هدية دهب')}
 function setTarget(kind,nick){
-  target={kind,nick};closeModal('memberModal');toggleDrawer('membersDrawer',false);
+  target={kind,nick};if(kind==='private')setPrivHead(nick);closeModal('memberModal');toggleDrawer('membersDrawer',false);
   const b=$('targetBar');b.style.display='block';
   b.innerHTML=(kind==='whisper'?'🤫 همس إلى ':'✉️ خاص إلى ')+esc(nick)+
     ' <button onclick="clearTarget()">إلغاء ✕</button>';
@@ -1158,11 +1332,8 @@ function msgHtml(m){
       ${m.audio?`<audio class="voiceMsg" controls src="${m.audio}"></audio>`:''}
       ${m.edited?' <small class="meta">(تم التعديل)</small>':''}`;
   return `<div class="row ${m.cls||''}" data-mid="${m.id||''}"><button class="avatarBtn" title="الملف والقائمة" data-nick="${esc(f.nick||'')}" onclick="memberMenu(this.dataset.nick)">${avatarHtml(f)}</button>
-    <div class="body"><span class="nick ${(f.equipped&&f.equipped.glow)?'glowName':''}" title="اضغط للمنشن في خانة الكتابة" data-nick="${esc(f.nick||'')}" onclick="mentionNick(this.dataset.nick)" style="color:${esc(f.gender==='female'&&!f.nameColor?'#e91e63':(f.color||'#111'))}"><span class="medal">${esc(f.badge||'')}</span> ${esc(f.nick||'')} ${esc(f.flag||'')} ${f.title?esc(f.title):''} ${f.premium?'💎':''}</span>
-    <span class="meta">${esc(f.rankDisplay||f.rankLabel||'')} · ${new Date(m.ts||Date.now()).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'})}</span>
-    <div>${body}</div>
-</div>
-    ${tools}<button class="msgMenu" title="القائمة" data-nick="${esc(f.nick||'')}" onclick="memberMenu(this.dataset.nick)">···</button></div>`;
+    <div class="body"><span class="medal">${esc(f.badge||'🎖️')}</span> <span class="nick ${(f.equipped&&f.equipped.glow)?'glowName':''}" title="اضغط للمنشن" data-nick="${esc(f.nick||'')}" onclick="mentionNick(this.dataset.nick)" style="color:${esc(f.gender==='female'&&!f.nameColor?'#e91e63':(f.color||'#111'))}">${esc(f.nick||'')}</span><span class="colon">:</span> ${body}</div>
+    ${tools}<button class="msgMenu" title="القائمة" data-nick="${esc(f.nick||'')}" data-mid="${m.id||''}" onclick="msgOptions(this.dataset.nick,this.dataset.mid)">···</button></div>`;
 }
 function addMsg(m){
   const tmp=document.createElement('div');
@@ -1175,11 +1346,24 @@ function editMsg(id){
   const text=prompt('عدل رسالتك:',cur.trim());
   if(text!==null)ws.send(JSON.stringify({type:'edit',msgId:id,text}));
 }
-function addSys(t){const d=document.createElement('div');d.className='sys';d.textContent=t;$('msgs').appendChild(d)}
+function addSys(t){
+  const d=document.createElement('div');d.className='sys';
+  const m=String(t).match(/^(.+?) : has joined the room \[ (.+) \]$/);
+  if(m){const u=members.find(x=>x.nick===m[1])||{nick:m[1]};
+    d.innerHTML=`<button class="avatarBtn" data-nick="${esc(m[1])}" onclick="memberMenu(this.dataset.nick)">${avatarHtml(u)}</button>
+    <span style="flex:1"><b>${esc(m[1])}</b> : has joined the room [ ${esc(m[2])} ]</span>
+    <button class="msgMenu" data-nick="${esc(m[1])}" onclick="memberMenu(this.dataset.nick)">···</button>`;
+  }else d.textContent=t;
+  $('msgs').appendChild(d);
+}
 function addGift(m){const d=document.createElement('div');d.className='row giftRow';
   d.innerHTML=`<span class="sticker">${esc(m.icon)}</span> ${esc(m.from.nick)} أهدى ${esc(m.to)} ${esc(m.name)} بـ ${m.price} دهب`;
   $('msgs').appendChild(d)}
+let privPartner='';
+function setPrivHead(nick){privPartner=nick;const u=members.find(x=>x.nick===nick);$('privName').textContent=nick;$('privAvatar').innerHTML=avatarHtml(u||{nick})}
+function privCall(){if(privPartner)startCall(privPartner,false);else alert('اختار عضو الأول من المتصلين')}
 function addPrivate(m){
+  setPrivHead(m.from.nick===me.nick?m.to:m.from.nick);
   const list=$('privateList');
   if(list.querySelector('p'))list.innerHTML='';
   const d=document.createElement('div');d.className='row private';
@@ -2561,6 +2745,122 @@ async function saveWelcomeVideo(){
     text:$('wvText').value,title:$('wvTitle').value,enabled:$('wvEnabled').checked,everyEntry:$('wvEvery').checked});
     welcomeVideo=d.welcomeVideo;sessionStorage.removeItem('flashoo_welcome_wall_hidden');renderWelcomeWall();alert('اتحفظ فيديو الترحيب 🕌 هيظهر عند الدخول وعلى حائط العامة');
   }catch(e){alert(e.message)}
+}
+
+/* ===== v3.4.0 قائمة جانبية وأخبار وطلبات وألعاب ===== */
+function openSideMenu(){
+  const r=rooms.find(x=>x.id===curRoom)||{name:'العامة'};
+  const staff=me&&['malik','owner','super','admin','mod'].includes(me.rank);
+  const row=(ic,label,fn)=>`<button class="smRow" onclick="closeDrawers();${fn}"><span class="ic">${ic}</span>${label}</button>`;
+  $('sideMenu').innerHTML=`
+    <div class="smHead">${roomThumbHtml(r)}<span><small>الغرفة الحالية</small><b>${esc(r.name)}</b></span>
+      <button class="x" style="margin-inline-start:auto;font-size:22px" onclick="closeDrawers()">✕</button></div>
+    ${row('🛍️','المتجر','openShop()')}
+    ${row('🏠','قائمة الرومات',"toggleDrawer('roomsDrawer',true)")}
+    ${row('📡','حائط الأصدقاء','openWall()')}
+    ${row('📰','الأخبار','openNews()')}
+    ${row('🎮','سجل اللعبة','openGameLog()')}
+    ${row('⬆️','Top Chat','openLeaderboard()')}
+    ${row('🗄️','بالحظ | By Luck','openLuck()')}
+    ${row('🔢','Keno','openKeno()')}
+    ${row('⬆️','Top leaderboard','openLeaderboard()')}
+    ${row('⚙️','طلباتي','openRequests()')}
+    <div class="smSep">
+    ${staff?row('👑',me.rank==='malik'?'لوحة المالك':'لوحة الإدارة','openAdmin()'):''}
+    ${row('🎬','ريلز','openReels()')}
+    ${row('📸','القصص','openStories()')}
+    ${row('🔴','بث مباشر',"openLive('video')")}
+    ${row('🎙️','بث صوتي',"openLive('voice')")}
+    ${row('🎵','طلبات الأغاني','openSongs()')}
+    ${row('👤','حسابي','openAccount()')}
+    ${row('🚪','خروج','logout()')}
+    </div>`;
+  toggleDrawer('sideMenu',true);
+}
+async function openNews(){
+  let notifs=[];
+  try{const d=await api('/api/notifications',{});notifs=d.notifications||d.items||[]}catch(e){}
+  extra(`<h3>📰 الأخبار</h3>
+    ${window._announce?`<div style="background:#fff8e1;border-radius:12px;padding:14px;font-weight:800">📢 ${esc(window._announce)}</div>`:'<p style="color:#888">مافيش إعلان من الإدارة دلوقتي</p>'}
+    ${notifs.slice(0,15).map(n=>`<div class="notifItem">${esc(n.text||'')}<div class="meta">${n.ts?new Date(n.ts).toLocaleString('ar-EG'):''}</div></div>`).join('')}
+    <button class="btn2" style="margin-top:12px" onclick="extraClose()">قفل</button>`);
+}
+async function openRequests(){
+  let pend=[];
+  try{const d=await api('/api/friends',{action:'list'});pend=(d.friends||[]).filter(f=>f.status==='pending')}catch(e){}
+  extra(`<h3>⚙️ طلباتي</h3>
+    <h4>طلبات الصداقة (${pend.length})</h4>
+    ${pend.length?pend.map(f=>`<div class="memberRow">${avatarHtml(f)}<span class="mrBody"><b>${esc(f.nick)}</b><small>${f.incoming?'طلب جايلك':'طلب مرسل'}</small></span>
+      ${f.incoming?`<button class="btn" onclick="friendListAct('accept','${esc(f.nick)}').then(openRequests)">قبول</button>
+      <button class="btn2" onclick="friendListAct('reject','${esc(f.nick)}').then(openRequests)">رفض</button>`
+      :`<button class="btn2" onclick="friendListAct('cancel','${esc(f.nick)}').then(openRequests)">إلغاء</button>`}</div>`).join('')
+      :'<p style="color:#888">مافيش طلبات صداقة معلقة</p>'}
+    <div style="display:grid;gap:8px;margin-top:14px">
+      <button class="btn" onclick="extraClose();openPrivate()">✉️ الرسائل الخاصة ${privCount?'('+privCount+' جديدة)':''}</button>
+      <button class="btn2" onclick="extraClose();openFriends()">🤝 كل الأصدقاء والحظر</button>
+      <button class="btn2" onclick="extraClose()">قفل</button>
+    </div>`);
+}
+function msgOptions(nick,mid){
+  memberMenu(nick);
+  if(!mid)return;
+  const own=me&&nick===me.nick, staff=me&&['malik','owner','super','admin','mod'].includes(me.rank);
+  const box=$('memberBox');
+  const div=document.createElement('div');
+  div.className='syExtra';
+  div.innerHTML=`
+    ${own?`<button onclick="closeModal('memberModal');editMsg('${mid}')">✏️ تعديل الرسالة</button>`:''}
+    ${(own||staff)?`<button style="color:#c62828" onclick="if(confirm('حذف الرسالة دي من العام؟')){ws.send(JSON.stringify({type:'delete',msgId:'${mid}'}));closeModal('memberModal')}">🗑️ حذف الرسالة</button>`:''}
+    <button onclick="ws.send(JSON.stringify({type:'pin',msgId:'${mid}'}));closeModal('memberModal')">📌 تثبيت</button>
+    ${!own?`<button onclick="reportMember('${esc(nick)}','${mid}')">🚩 إبلاغ عن الرسالة</button>`:''}`;
+  box.appendChild(div);
+}
+async function openGameLog(){
+  try{const d=await api('/api/games',{action:'log'});
+    extra(`<h3>🎮 سجل اللعبة</h3>
+    ${d.log.length?d.log.map(g=>`<div class="notifItem"><b>${esc(g.nick)}</b> ${esc(g.text)}<div class="meta">${new Date(g.ts).toLocaleString('ar-EG')}</div></div>`).join(''):'<p style="color:#888">لسه مافيش لعب، جرب بالحظ أو Keno من القائمة</p>'}
+    <button class="btn2" style="margin-top:12px" onclick="extraClose()">قفل</button>`);
+  }catch(e){alert(e.message)}
+}
+function openLuck(){
+  extra(`<h3>🗄️ بالحظ | By Luck</h3>
+    <p style="text-align:center;color:#666">لف عجلة الحظ مرة كل يوم واكسب دهب</p>
+    <div class="wheel" id="luckWheel">🎡</div>
+    <p id="luckResult" style="text-align:center;font-weight:900;font-size:19px"></p>
+    <button class="btn" style="width:100%;font-size:19px;padding:14px" onclick="spinLuck(this)">لف العجلة 🎡</button>
+    <button class="btn2" style="width:100%;margin-top:8px" onclick="extraClose()">قفل</button>`);
+}
+async function spinLuck(btn){
+  btn.disabled=true;
+  const w=$('luckWheel');w.style.transform='rotate('+(720+Math.random()*360)+'deg)';
+  try{const d=await api('/api/games',{action:'luck'});
+    setTimeout(()=>{$('luckResult').textContent='🎉 كسبت '+d.prize+' دهب! رصيدك 🪙 '+d.gold;if(me&&me.rank!=='malik')me.gold=d.gold},900);
+  }catch(e){setTimeout(()=>{$('luckResult').textContent=e.message},900)}
+}
+let kenoPicks=[];
+function openKeno(){
+  kenoPicks=[];
+  extra(`<h3>🔢 Keno</h3>
+    <p style="color:#666">اختار 3 أرقام من 1 ل20، والسحب 5 أرقام. تطابق 3 يكسب 100 دهب، و2 يكسب 30، وواحد يكسب 5.</p>
+    <div class="kenoGrid" id="kenoGrid">${Array.from({length:20},(_,i)=>`<button onclick="kenoPick(${i+1},this)">${i+1}</button>`).join('')}</div>
+    <p id="kenoResult" style="text-align:center;font-weight:900;font-size:18px"></p>
+    <button class="btn" style="width:100%;font-size:18px;padding:13px" onclick="playKeno(this)">اسحب 🎲</button>
+    <button class="btn2" style="width:100%;margin-top:8px" onclick="extraClose()">قفل</button>`);
+}
+function kenoPick(n,btn){
+  if(kenoPicks.includes(n)){kenoPicks=kenoPicks.filter(x=>x!==n);btn.classList.remove('sel')}
+  else if(kenoPicks.length<3){kenoPicks.push(n);btn.classList.add('sel')}
+  else alert('اختار 3 أرقام بس');
+}
+async function playKeno(btn){
+  if(kenoPicks.length!==3){alert('اختار 3 أرقام الأول');return}
+  btn.disabled=true;
+  try{const d=await api('/api/games',{action:'keno',picks:kenoPicks});
+    document.querySelectorAll('#kenoGrid button').forEach(b=>{
+      if(d.draw.includes(Number(b.textContent)))b.classList.add('hit')});
+    $('kenoResult').textContent='السحب: '+d.draw.join(' · ')+' — تطابق '+d.matches+(d.prize?' 🎉 كسبت '+d.prize+' دهب':'، حظ أوفر المرة الجاية');
+    if(me&&me.rank!=='malik')me.gold=d.gold;
+  }catch(e){alert(e.message);btn.disabled=false}
 }
 </script>
 </body>
