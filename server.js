@@ -1,4 +1,4 @@
-// فلاشوو شات v3.10.7 — الغلاف والصورة بمكان وقص يظبطه العضو 🖼️🎯 · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.10.8 — الغلاف والصورة بمكان وقص يظبطه العضو 🖼️🎯 · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -53,6 +53,21 @@ async function loadDb() {
       pgPool = new Pool({ connectionString: process.env.DATABASE_URL,
         ssl: /localhost|127\.0\.0\.1/.test(process.env.DATABASE_URL) ? false : { rejectUnauthorized: false } });
       await pgPool.query('CREATE TABLE IF NOT EXISTS app_state (id INT PRIMARY KEY, data JSONB NOT NULL)');
+      // v3.10.8: لو قاعدة البيانات كبرت من نسخ الصور المكررة، نضفها جوه PostgreSQL
+      // قبل ما توصل للسيرفر عشان التحميل نفسه ما يوقعش الذاكرة
+      try {
+        const keys = ['messages','privates','stories','newsPosts','wallPosts','reels','tiktoks','imageQueue'];
+        const strip = k => `'${k}', COALESCE((SELECT jsonb_agg(
+          CASE WHEN jsonb_typeof(elem->'from')='object' AND (elem->'from'->>'cover' LIKE 'data:%' OR elem->'from'->>'avatar' LIKE 'data:%')
+            THEN jsonb_set(jsonb_set(elem,'{from,cover}','""'::jsonb),'{from,avatar}',
+              CASE WHEN elem->'from'->>'avatar' LIKE 'data:%'
+                THEN to_jsonb('/api/img/' || COALESCE(elem->'from'->>'id','') || '/avatar')
+                ELSE elem->'from'->'avatar' END)
+            ELSE elem END ORDER BY ord)
+          FROM jsonb_array_elements(data->'${k}') WITH ORDINALITY AS t(elem,ord)), '[]'::jsonb)`;
+        await pgPool.query(`UPDATE app_state SET data = data || jsonb_build_object(${keys.map(strip).join(',')})
+          WHERE id=1 AND pg_column_size(data) > 20000000`);
+      } catch (e) { console.error('pg pre-strip skipped:', e.message); }
       const r = await pgPool.query('SELECT data FROM app_state WHERE id=1');
       if (r.rows.length) db = Object.assign(freshDb(), r.rows[0].data);
       else if (fs.existsSync(DB_FILE)) {
@@ -69,19 +84,62 @@ async function loadDb() {
     if (fs.existsSync(DB_FILE)) db = Object.assign(freshDb(), JSON.parse(fs.readFileSync(DB_FILE, 'utf8')));
   } catch (e) { console.error('data.json load error', e.message); }
 }
-let saveTimer = null;
+let saveTimer = null, saveInFlight = false, saveAgain = false, lastDbBytes = 0;
 function save() {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(async () => {
+  saveTimer = setTimeout(runSave, 800);
+}
+async function runSave() {
+  if (saveInFlight) { saveAgain = true; return; }
+  saveInFlight = true;
+  try {
+    const payload = JSON.stringify(db);
+    lastDbBytes = payload.length;
     if (pgPool) {
-      try { await pgPool.query(
+      await pgPool.query(
         'INSERT INTO app_state(id,data) VALUES(1,$1) ON CONFLICT(id) DO UPDATE SET data=$1',
-        [JSON.stringify(db)]); }
-      catch (e) { console.error('pg save error', e.message); }
+        [payload]);
     } else {
-      try { fs.writeFileSync(DB_FILE, JSON.stringify(db)); } catch (e) { console.error(e.message); }
+      fs.writeFileSync(DB_FILE, payload);
     }
-  }, 300);
+  } catch (e) { console.error('save error', e.message); }
+  saveInFlight = false;
+  if (saveAgain) { saveAgain = false; save(); }
+}
+
+
+// v3.10.8: تنضيف الذاكرة — شيل نسخ الصور المكررة جوه الرسائل والمنشورات القديمة
+// وقص المجموعات لحدود ثابتة عشان قاعدة البيانات ما تكبرش لحد ما تخنق السيرفر
+function stripEmbedded(list) {
+  for (const item of list || []) {
+    const f = item && item.from;
+    if (f) {
+      if (f.avatar && String(f.avatar).startsWith('data:')) {
+        const owner = db.users.find(u => u.id === f.id);
+        f.avatar = owner ? imgUrl(owner, 'avatar') : '';
+      }
+      if (f.cover && String(f.cover).startsWith('data:')) {
+        const owner = db.users.find(u => u.id === f.id);
+        f.cover = owner ? imgUrl(owner, 'cover') : '';
+      }
+      delete f.inventory; delete f.neonOwned; delete f.achievements;
+    }
+    if (item && Array.isArray(item.comments)) stripEmbedded(item.comments);
+  }
+}
+function pruneDb() {
+  const cap = (k, n) => { if (Array.isArray(db[k]) && db[k].length > n) db[k] = db[k].slice(-n); };
+  cap('messages', 2000); cap('privates', 2000); cap('notifications', 3000);
+  cap('modLog', 1000); cap('saraha', 3000); cap('giftLog', 1000);
+  cap('gameLog', 500); cap('recentJoiners', 100); cap('songs', 200);
+  cap('reports', 500); cap('imageQueue', 100); cap('wallPosts', 500);
+  cap('newsPosts', 200); cap('reels', 200); cap('tiktoks', 300);
+  db.sessions = (db.sessions || []).filter(x => x.expires > Date.now());
+  db.talkRequests = (db.talkRequests || []).filter(t => Date.now() - (t.ts || 0) < 7 * 24 * 3600 * 1000);
+  const storyCut = Date.now() - 24 * 3600 * 1000;
+  db.stories = (db.stories || []).filter(x => x.ts > storyCut).slice(-200);
+  for (const k of ['messages','privates','stories','newsPosts','wallPosts','reels','tiktoks','imageQueue'])
+    stripEmbedded(db[k]);
 }
 
 const sessions = new Map();
@@ -260,20 +318,30 @@ function ytIdOf(v){
 }
 function cleanImgPos(v,defY){const p=(v&&typeof v==='object')?v:{};const cl=(n,d,lo,hi)=>{n=Number(n);return Number.isFinite(n)?Math.min(hi,Math.max(lo,Math.round(n*100)/100)):d};
   return {x:cl(p.x,50,0,100),y:cl(p.y,defY,0,100),zoom:cl(p.zoom,1,1,3)}}
+// v3.10.8: الصور الشخصية والغلاف بتتقدم من رابط خفيف بدل ما تتكرر base64
+// في كل رسالة وقائمة متواجدين وبروفايل — ده كان بيخنق ذاكرة الاستضافة المجانية
+function imgUrl(u, kind) {
+  const v = u && u[kind];
+  if (!v) return '';
+  if (!String(v).startsWith('data:')) return v;
+  let h = v.length;
+  for (let i = 0; i < v.length; i += 9973) h = (h * 31 + v.charCodeAt(i)) >>> 0;
+  return '/api/img/' + u.id + '/' + kind + '?v=' + h.toString(36);
+}
 function publicUser(u) {
   return { id: u.id, nick: u.nick, rank: RANKS[u.rank]?u.rank:'member', rankLabel: rankOf(u).label,
     rankNo: rankOf(u).rankNo, rankPower: rankOf(u).power,
     rankDisplay: rankDisplay(u), badge: rankOf(u).badge,
     color: u.nameColor || u.color || rankOf(u).color,
     points: u.points || 0, gold: goldOf(u), goldInfinite: isMalik(u),
-    goldLabel: isMalik(u) ? '∞ كنز لا ينتهي' : String(u.gold || 0), level: level(u), avatar: u.avatar || '', avatarPos: cleanImgPos(u.avatarPos,35), coverPos: cleanImgPos(u.coverPos,30),
+    goldLabel: isMalik(u) ? '∞ كنز لا ينتهي' : String(u.gold || 0), level: level(u), avatar: imgUrl(u,'avatar'), avatarPos: cleanImgPos(u.avatarPos,35), coverPos: cleanImgPos(u.coverPos,30),
     bio: u.bio || '', country: u.country || '', city: u.city || '', countryCode: u.countryCode || '',
     lastSeen: u.showLastSeen===false?null:(u.lastSeen||null),
     flag: flagEmoji(u.countryCode), statusText: u.statusText || '',
     fontColor: u.fontColor || '', fontSize: u.fontSize || 16,
     achievements: u.achievements || [], streak: u.streak || 0,
     gems: gemsOf(u), gemsInfinite: isMalik(u), gemsLabel: isMalik(u)?'∞ كنز لا ينتهي':String(u.gems||0),
-    cover: u.cover||'', profileSong: u.profileSong||null, likesCount:(u.likes||[]).length,
+    cover: imgUrl(u,'cover'), profileSong: u.profileSong||null, likesCount:(u.likes||[]).length,
     equipped: u.equipped||{}, entranceStyle: entranceStyleFor(u), dailyTitle: dailyTitle(u), invisible: (u.invisibleUntil||0)>Date.now(), inventory: u.inventory||[], title: u.title||'', premium: isPremium(u), vip:isVip(u), vipUntil:Math.max(u.premiumUntil||0,u.vipUntil||0), nameStyle:effectiveNameStyle(u), nameStyleUnlocked:nameStyleUnlocked(u), neonOwned:u.neonOwned||[], age: u.age||null, gender: u.gender||'' };
 }
 function privateUser(u) {
@@ -698,7 +766,7 @@ function adminStats(){
   const now=Date.now(), day=86400000, byRank={};
   db.users.forEach(u=>byRank[u.rank]=(byRank[u.rank]||0)+1);
   const online=[...clients].filter(c=>c.user);
-  return {version:'v3.10.7',uptimeSec:Math.floor(process.uptime()),
+  return {version:'v3.10.8',uptimeSec:Math.floor(process.uptime()),
     users:db.users.length,byRank,online:online.length,
     onlineGuests:online.filter(c=>c.user.rank==='guest').length,
     rooms:db.rooms.length,messages:(db.messages||[]).length,privates:(db.privates||[]).length,
@@ -713,7 +781,7 @@ function adminStats(){
     totalGems:db.users.filter(u=>u.rank!=='malik').reduce((a,u)=>a+(u.gems||0),0),
     totalPoints:db.users.reduce((a,u)=>a+(u.points||0),0),
     quizWins:db.users.reduce((a,u)=>a+((u.stats&&u.stats.quizWins)||0),0),vipMembers:db.users.filter(u=>isVip(u)&&u.rank!=='malik').length,
-    dbBytes:JSON.stringify(db).length,
+    dbBytes:lastDbBytes,
     topRooms:db.rooms.map(r=>({name:r.name,online:online.filter(c=>c.room===r.id).length}))
       .sort((a,b)=>b.online-a.online).slice(0,5)};
 }
@@ -806,8 +874,21 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 app.get('/api/bootstrap', (req, res) => {
   res.json({ ownerExists: db.users.some(u => u.rank === 'malik'), ownerNick: OWNER_NICK,
-    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.7',
+    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.8',
     ...publicSettings(), welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null, settings:publicSettings(), voiceRooms:voiceList() });
+});
+
+app.get('/api/img/:id/:kind', (req, res) => {
+  const kind = req.params.kind;
+  if (kind !== 'avatar' && kind !== 'cover') return res.status(404).end();
+  const u = db.users.find(x => x.id === req.params.id);
+  const v = u && u[kind];
+  if (!v || !String(v).startsWith('data:')) return res.status(404).end();
+  const m = String(v).match(/^data:(image\/[a-z+]+);base64,([\s\S]+)$/);
+  if (!m) return res.status(404).end();
+  res.set('Content-Type', m[1]);
+  res.set('Cache-Control', 'public, max-age=86400');
+  res.send(Buffer.from(m[2], 'base64'));
 });
 
 app.post('/api/claim-owner', (req, res) => {
@@ -2780,20 +2861,34 @@ const server = http.createServer(app);
 const wss = new WebSocketServer({ server, maxPayload: 16*1024*1024 });
 
 function send(ws, obj) { if (ws.readyState === 1) ws.send(JSON.stringify(obj)); }
-function broadcastAll(obj) { for (const c of clients) send(c, obj); }
-function broadcastRoom(room, obj) { for (const c of clients) if (c.room === room) send(c, obj); }
-function presenceFor(viewer) {
+function sendRaw(ws, str) { if (ws.readyState === 1) ws.send(str); }
+function broadcastAll(obj) { const str = JSON.stringify(obj); for (const c of clients) sendRaw(c, str); }
+function broadcastRoom(room, obj) { const str = JSON.stringify(obj); for (const c of clients) if (c.room === room) sendRaw(c, str); }
+function presenceList() {
   const seen = new Map();
   for (const c of clients) {
     if (!c.user) continue;
     const u = db.users.find(x => x.id === c.user.id) || c.user;
-    if (u.hidden && RANKS[viewer.rank].power < 80 && u.id !== viewer.id) continue;
-    seen.set(u.id, { ...publicUser(u), room: c.room });
+    seen.set(u.id, { pub: { ...publicUser(u), room: c.room }, hidden: !!u.hidden, id: u.id });
   }
   return [...seen.values()];
 }
+function presenceFor(viewer) {
+  return presenceList()
+    .filter(e => !e.hidden || RANKS[viewer.rank].power >= 80 || e.id === viewer.id)
+    .map(e => e.pub);
+}
 function broadcastPresence() {
-  for (const c of clients) if (c.user) send(c, { type: 'presence', members: presenceFor(c.user) });
+  const list = presenceList();
+  const staffStr = JSON.stringify({ type: 'presence', members: list.map(e => e.pub) });
+  const normalStr = JSON.stringify({ type: 'presence', members: list.filter(e => !e.hidden).map(e => e.pub) });
+  for (const c of clients) {
+    if (!c.user) continue;
+    if (RANKS[c.user.rank] && RANKS[c.user.rank].power >= 80) sendRaw(c, staffStr);
+    else if (list.some(e => e.hidden && e.id === c.user.id))
+      send(c, { type: 'presence', members: list.filter(e => !e.hidden || e.id === c.user.id).map(e => e.pub) });
+    else sendRaw(c, normalStr);
+  }
 }
 function kickUser(userId, reason) {
   for (const c of clients) if (c.user && c.user.id === userId) { send(c, { type: 'kicked', reason }); c.close(); }
@@ -2813,7 +2908,7 @@ function announceEntrance(ws,u,roomId){
   const cool=(en.cooldownSec??90)*1000;
   if(last&&((last.room===roomId&&now-last.ts<cool)||now-last.ts<15000))return true;
   lastEntrance.set(u.id,{ts:now,room:roomId});
-  broadcastRoom(roomId,{type:'vipEntrance',room:roomId,nick:u.nick,avatar:u.avatar||'',avatarPos:cleanImgPos(u.avatarPos,35),
+  broadcastRoom(roomId,{type:'vipEntrance',room:roomId,nick:u.nick,avatar:imgUrl(u,'avatar'),avatarPos:cleanImgPos(u.avatarPos,35),
     badge:rankOf(u).badge,rank:u.rank,rankDisplay:rankDisplay(u),title:u.title||'',
     style,sound:en.sound!==false,ts:now});
   return true;
@@ -3953,10 +4048,10 @@ function boardCreate(kind,me,opponent,mode,difficulty){
   const g={id:crypto.randomUUID(),kind,mode,status:mode==='computer'?'playing':'pending',
     difficulty:['easy','normal','hard'].includes(difficulty)?difficulty:'normal',
     players:[
-      {id:me.id,nick:me.nick,avatar:me.avatar||'',rank:me.rank,symbol:'X',color:'red'},
+      {id:me.id,nick:me.nick,avatar:imgUrl(me,'avatar'),rank:me.rank,symbol:'X',color:'red'},
       mode==='computer'
         ?{id:'cpu',nick:'الكمبيوتر 🤖',avatar:'',rank:'guest',symbol:'O',color:'yellow'}
-        :{id:opponent.id,nick:opponent.nick,avatar:opponent.avatar||'',rank:opponent.rank,symbol:'O',color:'yellow'}],
+        :{id:opponent.id,nick:opponent.nick,avatar:imgUrl(opponent,'avatar'),rank:opponent.rank,symbol:'O',color:'yellow'}],
     turn:0,winner:null,draw:false,score:{},round:1,prize:0,prizeAwarded:false,rematchBy:null,
     board:kind==='xo'?Array(9).fill(''):undefined,
     pieces:kind==='ludo'?[[-1,-1,-1,-1],[-1,-1,-1,-1]]:undefined,
@@ -4696,6 +4791,7 @@ function normalizeDb(){
     u.stats=u.stats||{quizWins:0,songs:0,rpsWins:0,logins:0}; u.gems=u.gems??5; u.cover=u.cover||''; u.avatarPos=cleanImgPos(u.avatarPos,35); u.coverPos=cleanImgPos(u.coverPos,30); u.profileSong=u.profileSong||null; u.likes=u.likes||[]; u.inventory=u.inventory||[]; u.equipped=u.equipped||{}; u.premiumUntil=u.premiumUntil||0; u.vipUntil=u.vipUntil||0; u.vipSource=u.vipSource||''; u.nameStyle=cleanNameStyle(u.nameStyle); u.nameStyleUnlocked=!!u.nameStyleUnlocked; u.neonOwned=Array.isArray(u.neonOwned)?u.neonOwned.filter(id=>NEON_BY_ID[id]):[]; u.title=u.title||''; u.favStickers=u.favStickers||[]; u.recentStickers=u.recentStickers||[]; u.city=u.city||''; u.hiddenMsgs=u.hiddenMsgs||[]; if(u.entranceFx===undefined)u.entranceFx=true; if(u.entranceSound===undefined)u.entranceSound=true; if(u.entranceOn===undefined)u.entranceOn=true; u.voiceCard=u.voiceCard||''; u.theme=u.theme||(u.dark?'dark':'light'); u.whisperMode=u.whisperMode||(u.acceptWhisper===false?'closed':'all'); u.invisibleUntil=u.invisibleUntil||0;
     for(const k of ['showLastSeen','showFriends','showGifts','acceptWhisper','acceptCalls','acceptFriendReq','notifEnabled']) if(u[k]===undefined)u[k]=true; });
 }
-loadDb().then(() => { normalizeDb();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.10.7 شغال على بورت ' + PORT));
+loadDb().then(() => { normalizeDb(); pruneDb(); save();
+  setInterval(()=>{ try{ pruneDb(); }catch(e){ console.error('prune',e.message); } }, 30*60*1000).unref();
+  server.listen(PORT, () => console.log('فلاشوو شات v3.10.8 شغال على بورت ' + PORT));
 });
