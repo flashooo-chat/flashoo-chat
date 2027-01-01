@@ -1,4 +1,4 @@
-// فلاشوو شات v3.8.0 — مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.9.0 — مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -41,7 +41,7 @@ const DEFAULT_ROOMS = Object.keys(ROOM_DESCS)
 
 function freshDb() {
   return { users: [], rooms: DEFAULT_ROOMS.map(r=>({...r,closed:false})), messages: [], privates: [], announcement: '',
-    friends: [], blocks: [], talkRequests: [], reports: [], bannedWords: [], notifications: [], songs: [], modLog: [],
+    friends: [], blocks: [], talkRequests: [], reports: [], saraha: [], sarahaBlocks: [], bannedWords: [], notifications: [], songs: [], modLog: [],
     sessions: [], guestBans: [], gameLog: [], stories: [], newsPosts: [], reels: [], tiktoks: [], wallPosts: [], giftLog: [], recentJoiners: [], pinned: {}, quizBoard: {}, miloMemory: {}, settings: { allowGuests: true, allowRegistration: true, miloEnabled: true, site:{name:'شات فلاشووو',logo:'💬',color:'#d4a017',tagline:'غرفتك.. ناسك.. حكايتك 👑'}, maintenance:{enabled:false,message:'الشات في صيانة قصيرة دلوقتي، ارجع بعد شوية يا بطل 🛠️'}, antiSpam:{enabled:true,maxPer5s:6,slowSec:0,blockDuplicates:true,blockLinks:false}, features:{live:true,calls:true,games:true,shop:true,tiktok:true,ludo:true,xo:true}, boardGames:{xoGold:20,ludoGold:100,xoComputerGold:5,ludoComputerGold:25}, nameStyles:{enabled:true,priceGold:300,priceGems:25,freeForVip:true,allowFonts:true,allowGradient:true,allowGlow:true,allowBold:true,allowDecorations:true}, perks:{enabled:true,priceGold:500,priceGems:40,durationDays:30,quizBonusPct:50,dailyBoostGold:25,items:{vipBadge:true,nameGlow:true,exclusiveStickers:true,pinMessage:true,noSlowMode:true,songPriority:true,quizBonus:true,dailyBoost:true}}, ai: {enabled:true,instructions:''}, quiz: {enabled:true,auto:true,intervalSec:45,questionSec:30,gold:50,gems:2,points:20,category:'الكل',difficulty:'الكل'}, welcomeVideo: {enabled:false,id:'',title:'',text:'أهلا بيكم في فلاشوو شات',everyEntry:false} } };
 }
 let db = freshDb();
@@ -96,7 +96,7 @@ function newUser(nick, pass, rank) {
     points: 0, gold: 20, banned: false, mutedUntil: 0, created: Date.now(),
     lastDaily: '', lastMsgAt: 0, color: '', avatar: '',
     bio: '', country: '', city: '', statusText: '', email: '', age: null, gender: '',
-    showLastSeen: true, showFriends: true, showGifts: true, acceptWhisper: true, acceptCalls: true, acceptFriendReq: true, notifEnabled: true,
+    showLastSeen: true, showFriends: true, showGifts: true, acceptWhisper: true, acceptCalls: true, acceptFriendReq: true, notifEnabled: true, acceptSaraha: true,
     nameColor: '', fontColor: '', fontSize: 16, hidden: false,
     privateMode: 'all', autoWelcome: '', sounds: true, dark: false,
     ip: '', countryCode: '', device: '', lastSeen: Date.now(),
@@ -183,7 +183,7 @@ function privateUser(u) {
     autoWelcome: u.autoWelcome || '', sounds: u.sounds !== false, dark: !!u.dark,
     showLastSeen: u.showLastSeen!==false, showFriends: u.showFriends!==false, showGifts: u.showGifts!==false,
     acceptWhisper: u.acceptWhisper!==false, acceptCalls: u.acceptCalls!==false,
-    acceptFriendReq: u.acceptFriendReq!==false, notifEnabled: u.notifEnabled!==false,
+    acceptFriendReq: u.acceptFriendReq!==false, notifEnabled: u.notifEnabled!==false, acceptSaraha: u.acceptSaraha!==false,
     dailyChallenge: u.dailyChallenge || null, stats: u.stats || {}, weeklyPoints: u.weeklyPoints || 0,
     inventory: u.inventory||[], favStickers:u.favStickers||[], recentStickers:u.recentStickers||[], premiumUntil:u.premiumUntil||0, vipUntil:u.vipUntil||0, vipSource:u.vipSource||'', hiddenMsgs:u.hiddenMsgs||[] };
 }
@@ -350,7 +350,7 @@ function adminStats(){
   const now=Date.now(), day=86400000, byRank={};
   db.users.forEach(u=>byRank[u.rank]=(byRank[u.rank]||0)+1);
   const online=[...clients].filter(c=>c.user);
-  return {version:'v3.8.0',uptimeSec:Math.floor(process.uptime()),
+  return {version:'v3.9.0',uptimeSec:Math.floor(process.uptime()),
     users:db.users.length,byRank,online:online.length,
     onlineGuests:online.filter(c=>c.user.rank==='guest').length,
     rooms:db.rooms.length,messages:(db.messages||[]).length,privates:(db.privates||[]).length,
@@ -492,7 +492,7 @@ app.post('/api/profile', (req, res) => {
   if (b.countryCode !== undefined) me.countryCode = /^[A-Za-z]{2}$/.test(String(b.countryCode).trim()) ? String(b.countryCode).trim().toUpperCase() : me.countryCode;
   if (b.gender !== undefined) me.gender = ['male','female'].includes(b.gender) ? b.gender : me.gender;
   if (b.age !== undefined) { const a=Number(b.age); if(a>=18&&a<=99) me.age=a; }
-  for (const k of ['showLastSeen','showFriends','showGifts','acceptWhisper','acceptCalls','acceptFriendReq','notifEnabled'])
+  for (const k of ['showLastSeen','showFriends','showGifts','acceptWhisper','acceptCalls','acceptFriendReq','notifEnabled','acceptSaraha'])
     if (b[k] !== undefined) me[k] = !!b[k];
   if (b.statusText !== undefined) me.statusText = String(b.statusText).slice(0, 80);
   if (b.email !== undefined) me.email = String(b.email).slice(0, 120);
@@ -641,8 +641,14 @@ app.post('/api/report', (req, res) => {
     msg = (db.privates||[]).find(p => p.id === req.body.msgId &&
       (p.fromId === me.id || p.toId === me.id)) || null;
   }
-  db.reports.push({ id: crypto.randomUUID(), from: me.nick, target: target ? target.nick : cleanNick(req.body.targetNick),
+  const isPrivateReport = !!(msg && (msg.toId !== undefined || msg.type === 'private' || msg.type === 'whisper'));
+  db.reports.push({ id: crypto.randomUUID(), from: me.nick, fromId: me.id, target: target ? target.nick : cleanNick(req.body.targetNick),
+    targetId: target ? target.id : (msg && msg.fromId) || '',
     reason: String(req.body.reason || '').slice(0, 300),
+    scope: isPrivateReport ? (msg.type || 'private') : 'public',
+    room: msg && msg.room ? (db.rooms.find(r=>r.id===msg.room)||{}).name || '' : '',
+    msgId: msg ? msg.id : '',
+    // نص الرسالة الخاصة المبلَّغ عنها للمالك بس (بيتفلتر في لوحة الإدارة لغير المالك)
     msgText: msg ? String(msg.text || msg.sticker || '').slice(0, 300) : '',
     resolved: false, ts: Date.now() });
   save();
@@ -1508,6 +1514,199 @@ app.post('/api/restore',(req,res)=>{
   res.json({ok:true,users:db.users.length,rooms:db.rooms.length});
 });
 
+
+// ===== v3.9.0 سجل المالك 📜 + رسالة الصراحة 💌 =====
+// حدود الخصوصية ثابتة: السجل للمالك (malik) بس — حتى الأونر 100 لا.
+// العام بيظهر بنصه (هو عام أصلا)، والخاص/الهمس بيانات وصفية بس (مين كلم مين وامتى)
+// من غير أي محتوى، إلا رسالة خاصة أو صراحة اتبلغ عنها فبتوصل للمالك بنصها.
+// رسالة الصراحة: المستقبل ما يعرفش المرسل أبدا، والمالك بس اللي يشوف مين بعت.
+function sarahaInboxView(m){
+  // من غير أي بيانات عن المرسل
+  return { id:m.id, text:m.text, reply:m.reply||'', replyTs:m.replyTs||0,
+    reported:!!m.reported, read:!!m.read, ts:m.ts };
+}
+function sarahaSentView(m){
+  return { id:m.id, toNick:m.toNick, text:m.text, reply:m.reply||'', replyTs:m.replyTs||0,
+    reported:!!m.reported, read:!!m.read, ts:m.ts };
+}
+const sarahaRate = new Map();
+app.post('/api/saraha', (req, res) => {
+  const me = memberOnly(req, res); if (!me) return;
+  db.saraha = db.saraha || []; db.sarahaBlocks = db.sarahaBlocks || [];
+  const action = String(req.body.action || 'list');
+  if (action === 'list') {
+    const inbox = db.saraha.filter(m=>m.toId===me.id && !m.deletedByReceiver)
+      .slice(-100).reverse().map(sarahaInboxView);
+    const sent = db.saraha.filter(m=>m.fromId===me.id && !m.deletedBySender)
+      .slice(-100).reverse().map(sarahaSentView);
+    return res.json({ inbox, sent, unread: inbox.filter(m=>!m.read).length,
+      acceptSaraha: me.acceptSaraha!==false,
+      blockedCount: db.sarahaBlocks.filter(b=>b.receiverId===me.id).length,
+      members: db.users.filter(u=>u.id!==me.id && !u.banned).map(u=>({nick:u.nick,rank:u.rank,badge:rankOf(u).badge})) });
+  }
+  if (action === 'send') {
+    const target = db.users.find(u=>u.nick===cleanNick(req.body.toNick) || u.id===req.body.toId);
+    const text = String(req.body.text || '').trim().slice(0, 500);
+    if (!target) return res.status(404).json({ error: 'العضو مش موجود' });
+    if (target.id === me.id) return res.status(400).json({ error: 'ما ينفعش تبعت رسالة صراحة لنفسك' });
+    if (target.banned) return res.status(400).json({ error: 'العضو ده مش متاح دلوقتي' });
+    if (!text) return res.status(400).json({ error: 'اكتب رسالة الصراحة الأول' });
+    if (bannedHit(text)) return res.status(400).json({ error: 'في كلمة محظورة في رسالتك وما اتبعتتش' });
+    if (me.mutedUntil && me.mutedUntil > Date.now()) return res.status(403).json({ error: 'انت مكتوم مؤقتا من الإدارة' });
+    if (target.acceptSaraha === false)
+      return res.status(403).json({ error: target.nick + ' قافل رسايل الصراحة في حسابه' });
+    if (isBlocked(target.id, me.id) || db.sarahaBlocks.some(b=>b.receiverId===target.id && b.senderId===me.id))
+      return res.status(403).json({ error: target.nick + ' مش بيستقبل رسايل صراحة منك دلوقتي' });
+    const now = Date.now();
+    const times = (sarahaRate.get(me.id)||[]).filter(t=>now-t<600000);
+    if (times.length >= 5) return res.status(429).json({ error: 'هدي شوية: أقصى 5 رسايل صراحة كل 10 دقايق' });
+    times.push(now); sarahaRate.set(me.id, times);
+    const msg = { id: crypto.randomUUID(), fromId: me.id, fromNick: me.nick,
+      toId: target.id, toNick: target.nick, text, reply:'', replyTs:0,
+      reported:false, reportReason:'', read:false, deletedByReceiver:false, deletedBySender:false, ts: now };
+    db.saraha.push(msg);
+    if (db.saraha.length > 3000) db.saraha = db.saraha.slice(-3000);
+    save();
+    notify(target.id, 'saraha', '💌 وصلك رسالة صراحة جديدة من غير اسم، افتح حسابك واقراها');
+    for (const c of clients) if (c.user && c.user.id === target.id)
+      send(c, { type:'saraha', message: sarahaInboxView(msg) });
+    return res.json({ ok:true, sent: sarahaSentView(msg),
+      note:'وصلت من غير اسمك. تنبيه: المالك بس هو اللي يقدر يشوف مين بعتها لو حصل اختلاف.' });
+  }
+  const msg = db.saraha.find(m=>m.id===String(req.body.id||''));
+  if (action === 'readAll') {
+    db.saraha.forEach(m=>{ if (m.toId===me.id) m.read=true; });
+    save(); return res.json({ ok:true });
+  }
+  if (action === 'unblockAll') {
+    const before = db.sarahaBlocks.length;
+    db.sarahaBlocks = db.sarahaBlocks.filter(b=>b.receiverId!==me.id);
+    save(); return res.json({ ok:true, unblocked: before - db.sarahaBlocks.length });
+  }
+  if (!msg) return res.status(404).json({ error: 'الرسالة مش موجودة' });
+  if (action === 'reply') {
+    if (msg.toId !== me.id) return res.status(403).json({ error: 'الرد لصاحب الرسالة المستقبلة بس' });
+    const reply = String(req.body.text || '').trim().slice(0, 500);
+    if (!reply) return res.status(400).json({ error: 'اكتب الرد الأول' });
+    if (bannedHit(reply)) return res.status(400).json({ error: 'في كلمة محظورة في ردك' });
+    msg.reply = reply; msg.replyTs = Date.now(); msg.read = true;
+    save();
+    notify(msg.fromId, 'sarahaReply', '💌 ' + me.nick + ' رد على رسالة صراحتك');
+    for (const c of clients) if (c.user && c.user.id === msg.fromId)
+      send(c, { type:'sarahaReply', message: sarahaSentView(msg) });
+    return res.json({ ok:true, message: sarahaInboxView(msg) });
+  }
+  if (action === 'report') {
+    if (msg.toId !== me.id) return res.status(403).json({ error: 'الإبلاغ لصاحب الرسالة المستقبلة بس' });
+    const reason = String(req.body.reason || '').slice(0, 300);
+    msg.reported = true; msg.reportReason = reason; msg.read = true;
+    db.reports = db.reports || [];
+    // البلاغ في لوحة الإدارة من غير اسم المرسل: المالك بس يعرف مين من سجله
+    db.reports.push({ id: crypto.randomUUID(), from: me.nick, fromId: me.id,
+      target: 'رسالة صراحة مجهولة 💌', targetId: '', reason: 'صراحة: ' + reason,
+      scope: 'saraha', sarahaId: msg.id, msgId: msg.id,
+      msgText: msg.text.slice(0, 300), resolved: false, ts: Date.now() });
+    save();
+    return res.json({ ok:true, note:'وصل بلاغك للمالك بنص الرسالة، واسم اللي بعتها هيظهر للمالك بس' });
+  }
+  if (action === 'block') {
+    if (msg.toId !== me.id) return res.status(403).json({ error: 'الحظر لصاحب الرسالة المستقبلة بس' });
+    if (!db.sarahaBlocks.some(b=>b.receiverId===me.id && b.senderId===msg.fromId))
+      db.sarahaBlocks.push({ receiverId: me.id, senderId: msg.fromId, ts: Date.now() });
+    msg.read = true; save();
+    return res.json({ ok:true, note:'اتحظر اللي بعتها من رسايل الصراحة ليك، من غير ما تعرف هو مين' });
+  }
+  if (action === 'delete') {
+    if (msg.toId === me.id) msg.deletedByReceiver = true;
+    else if (msg.fromId === me.id) msg.deletedBySender = true;
+    else return res.status(403).json({ error: 'دي مش رسالتك' });
+    save(); return res.json({ ok:true });
+  }
+  return res.status(400).json({ error: 'إجراء مش معروف' });
+});
+
+// سجل المالك: مين كلم مين ومين شتم مين وقاله ايه، عشان يتصرف من غير ما يظلم حد
+app.post('/api/owner-log', (req, res) => {
+  const me = auth(req, res); if (!me) return;
+  if (me.rank !== 'malik') return res.status(403).json({ error: 'سجل المالك للمالك بس 👑' });
+  const action = String(req.body.action || 'list');
+  if (action === 'deleteMsg') {
+    const msg = (db.messages||[]).find(m=>m.id===String(req.body.msgId||''));
+    if (!msg) return res.status(404).json({ error: 'الرسالة مش موجودة' });
+    db.messages = db.messages.filter(m=>m.id!==msg.id);
+    modLog(me, 'deleteMsg', (msg.from?.nick||'') + ' من سجل المالك');
+    save(); broadcastRoom(msg.room, { type:'msgDelete', msgId: msg.id, room: msg.room });
+    return res.json({ ok:true });
+  }
+  if (action === 'resolveReport') {
+    const r = (db.reports||[]).find(x=>x.id===String(req.body.id||''));
+    if (r) { r.resolved = true; save(); }
+    return res.json({ ok:true });
+  }
+  const q = String(req.body.q || '').trim().toLowerCase();
+  const userQ = String(req.body.user || '').trim().toLowerCase();
+  const roomQ = String(req.body.room || '').trim();
+  const kind = String(req.body.kind || 'all');
+  const fromTs = Number(req.body.fromTs) || 0;
+  const toTs = Number(req.body.toTs) || 0;
+  const limit = Math.min(300, Math.max(10, Number(req.body.limit) || 150));
+  const roomName = id => (db.rooms.find(r=>r.id===id)||{}).name || id || '';
+  const entries = [];
+  if (kind==='all' || kind==='public') {
+    for (const m of (db.messages||[])) {
+      const text = String(m.text || '');
+      const toNick = (m.quote && m.quote.nick) ||
+        ((text.match(/@([^\s@]{1,30})/)||[])[1] || '');
+      entries.push({ kind:'public', id:m.id, ts:m.ts||0, room:roomName(m.room),
+        fromNick:(m.from&&m.from.nick)||'', fromId:(m.from&&m.from.id)||'', toNick,
+        text: text || (m.sticker ? '😊 ملصق: '+String(m.sticker).slice(0,80) : m.image ? '🖼️ صورة' : m.audio ? '🎙️ مقطع صوتي' : '') });
+    }
+  }
+  if (kind==='all' || kind==='private') {
+    // بيانات وصفية بس: مين كلم مين وامتى ونوعها، من غير أي محتوى خاص
+    for (const p of (db.privates||[])) {
+      entries.push({ kind: p.type==='whisper' ? 'whisper' : 'private', id:p.id, ts:p.ts||0,
+        room: roomName(p.room), fromNick:(p.from&&p.from.nick)||'', fromId:p.fromId||'',
+        toNick:p.to||'', toId:p.toId||'', text:'', metaOnly:true });
+    }
+  }
+  if (kind==='all' || kind==='reports') {
+    for (const r of (db.reports||[])) {
+      entries.push({ kind:'report', id:r.id, ts:r.ts||0, room:r.room||'',
+        fromNick:r.from||'', fromId:r.fromId||'', toNick:r.target||'', toId:r.targetId||'',
+        text:r.msgText||'', reason:r.reason||'', scope:r.scope||'public',
+        sarahaId:r.sarahaId||'', resolved:!!r.resolved });
+    }
+  }
+  if (kind==='all' || kind==='saraha') {
+    for (const m of (db.saraha||[])) {
+      entries.push({ kind:'saraha', id:m.id, ts:m.ts||0, room:'',
+        fromNick:m.fromNick||'', fromId:m.fromId||'', toNick:m.toNick||'', toId:m.toId||'',
+        text:m.text||'', reply:m.reply||'', reported:!!m.reported, reason:m.reportReason||'' });
+    }
+  }
+  if (kind==='all' || kind==='mod') {
+    for (const l of (db.modLog||[])) {
+      entries.push({ kind:'mod', id:l.id, ts:l.ts||0, room:'', fromNick:l.actor||'', fromId:'',
+        toNick:'', text:(l.action||'') + (l.detail ? ' · ' + l.detail : '') });
+    }
+  }
+  const filtered = entries.filter(e=>{
+    if (fromTs && e.ts < fromTs) return false;
+    if (toTs && e.ts > toTs) return false;
+    if (roomQ && e.room !== roomQ) return false;
+    if (userQ && !(e.fromNick.toLowerCase().includes(userQ) || (e.toNick||'').toLowerCase().includes(userQ))) return false;
+    if (q && !((e.text||'').toLowerCase().includes(q) || (e.reason||'').toLowerCase().includes(q) ||
+                e.fromNick.toLowerCase().includes(q) || (e.toNick||'').toLowerCase().includes(q))) return false;
+    return true;
+  }).sort((a,b)=>b.ts-a.ts);
+  return res.json({ entries: filtered.slice(0, limit), total: filtered.length,
+    rooms: db.rooms.map(r=>r.name),
+    counts: { public:(db.messages||[]).length, private:(db.privates||[]).length,
+      reports:(db.reports||[]).length, reportsOpen:(db.reports||[]).filter(r=>!r.resolved).length,
+      saraha:(db.saraha||[]).length, sarahaReported:(db.saraha||[]).filter(m=>m.reported).length } });
+});
+
 // لوحة الإدارة
 app.post('/api/admin', (req, res) => {
   const me = auth(req, res); if (!me) return;
@@ -1525,7 +1724,8 @@ app.post('/api/admin', (req, res) => {
           countryName: u.countryCode || 'غير معروف', flag: flagEmoji(u.countryCode),
           device: u.device || 'غير معروف', lastSeen: u.lastSeen || u.created, email: u.email || '',
         } : {}) })),
-      reports: db.reports.slice(-50).reverse(),
+      reports: db.reports.slice(-50).reverse().map(r=> (me.rank!=='malik' && (r.sarahaId || r.scope==='private' || r.scope==='whisper'))
+        ? { ...r, msgText: '', msgHidden: true } : r),
       bannedWords: db.bannedWords,
       modLog: db.modLog.slice(-50).reverse(),
       settings: ownerSettings(), stats: me.rank==='malik'?adminStats():null,
@@ -3492,7 +3692,7 @@ function normalizeDb(){
   if(db.announcement&&!db.newsPosts.length)
     db.newsPosts.push({id:'news-legacy-'+Date.now(),from:{id:'admin',nick:'الإدارة',rank:'malik'},
       text:db.announcement,image:'',video:'',ytId:'',reactions:{},comments:[],ts:Date.now()}); db.giftLog=db.giftLog||[]; db.recentJoiners=db.recentJoiners||[]; db.pinned=db.pinned||{}; pruneStories();
-  db.privates=db.privates||[]; db.rooms.forEach(r=>{ if(r.closed===undefined) r.closed=false; if(!r.desc) r.desc=ROOM_DESCS[r.name]||''; });
+  db.privates=db.privates||[]; db.saraha=db.saraha||[]; db.sarahaBlocks=db.sarahaBlocks||[]; db.reports=db.reports||[]; db.rooms.forEach(r=>{ if(r.closed===undefined) r.closed=false; if(!r.desc) r.desc=ROOM_DESCS[r.name]||''; });
   for (const dr of DEFAULT_ROOMS) if (!db.rooms.some(r=>r.name===dr.name))
     db.rooms.push({...dr, id:'r'+Date.now().toString(36)+Math.floor(Math.random()*999), closed:false});
   const now=Date.now();
@@ -3503,5 +3703,5 @@ function normalizeDb(){
     for(const k of ['showLastSeen','showFriends','showGifts','acceptWhisper','acceptCalls','acceptFriendReq','notifEnabled']) if(u[k]===undefined)u[k]=true; });
 }
 loadDb().then(() => { normalizeDb();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.8.0 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.9.0 شغال على بورت ' + PORT));
 });
