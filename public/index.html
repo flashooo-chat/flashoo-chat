@@ -1357,6 +1357,26 @@ body.dark .zoomFontPreview,body.neon .zoomFontPreview{background:#2a2205;color:#
 .lpTabs button{padding-inline:4px}
 @media(max-width:420px){.lpTabs button{font-size:14px}.bottomBar #registerBottomBtn{font-size:20px}}
 
+
+/* ⬇️ v3.10.45 عن التطبيق والمطور وتحميل التطبيق */
+.lpAppBtns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.lpDownloadBtn,.lpAboutBtn{border:0;border-radius:999px;padding:13px 22px;font-size:17px;font-weight:900;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
+.lpDownloadBtn{background:linear-gradient(180deg,#ffd54f,#f9a825);color:#231a00;box-shadow:0 6px 20px #f9a82566}
+.lpAboutBtn{background:#1c2740;color:#fff;border:1px solid #ffd54f88}
+.appAboutCard{max-width:760px;margin:0 auto;background:#141d31;border:1px solid #ffd54f55;border-radius:20px;padding:22px;text-align:center;color:#eef3ff;line-height:1.9}
+.appAboutCard .appIcon{font-size:58px;line-height:1}
+.appAboutCard h3{margin:8px 0 4px;font-size:27px;color:#ffd54f}
+.appAboutCard .dev{font-weight:900;color:#fff}
+.appAboutCard .ver{color:#c7d2e8}
+.aboutBox{text-align:center;line-height:1.9}
+.aboutBox .appIcon{font-size:64px;line-height:1.1}
+.aboutBox h3{margin:6px 0}
+.aboutBtns{display:grid;gap:10px;margin-top:16px}
+.aboutBtns a,.aboutBtns button{border:0;border-radius:14px;padding:14px;font-size:17px;font-weight:900;cursor:pointer;text-decoration:none}
+.aboutBtns .dl{background:linear-gradient(180deg,#ffd54f,#f9a825);color:#231a00}
+.aboutBtns .share{background:#1565c0;color:#fff}
+.aboutBtns .closeB{background:#eee;color:#222}
+.bottomBar #appDownloadBtn .lbl{color:#ffd54f;font-weight:900}
 </style>
 </head>
 <body>
@@ -1369,6 +1389,8 @@ body.dark .zoomFontPreview,body.neon .zoomFontPreview{background:#2a2205;color:#
       <button onclick="openPolicy('privacy')">الخصوصية</button>
       <button onclick="openPolicy('terms')">الشروط</button>
       <button onclick="openPolicy('sitemap')">خريطة الموقع</button>
+      <button onclick="openAppAbout()">عن التطبيق</button>
+      <button onclick="downloadApp()">⬇️ تحميل التطبيق</button>
     </nav>
   </header>
 
@@ -1376,6 +1398,10 @@ body.dark .zoomFontPreview,body.neon .zoomFontPreview{background:#2a2205;color:#
   <section class="lpHero">
     <h1 id="siteTitle">شات فلاشووو - دردشة عربية كتابية وصوتية</h1>
     <p>ادخل بسرعة من الجوال أو الكمبيوتر بدون تحميل أي برامج، واتكلم كتابة وصوت مع ناسك في غرف لكل الدول والاهتمامات.<br><span id="siteTagline">غرفتك.. ناسك.. حكايتك 👑</span></p>
+    <div class="lpAppBtns">
+      <a class="lpDownloadBtn" href="/download/flashoo-chat.apk" download="flashoo-chat.apk">⬇️ تحميل التطبيق</a>
+      <button class="lpAboutBtn" onclick="openAppAbout()">ℹ️ عن التطبيق والمطور</button>
+    </div>
   </section>
 
   <div class="lpCardWrap"><div class="lpCard" id="loginCard">
@@ -1429,6 +1455,20 @@ body.dark .zoomFontPreview,body.neon .zoomFontPreview{background:#2a2205;color:#
     <div class="err" id="loginErr"></div>
   </div></div>
 
+  <section class="lpSection" id="appAboutSection">
+    <div class="appAboutCard">
+      <div class="appIcon">👑💬</div>
+      <h3>فلاشوو شات</h3>
+      <p>تطبيق دردشة عربية كتابية وصوتية: غرف لكل الدول والاهتمامات، خاص وهمس، بث صوتي ومرئي، مكالمات، إيموشنات وإفيهات وكومكس، قصص وألعاب ومسابقات مع ميلو.</p>
+      <p class="dev">المطور: Ahmed Ataallah · فلاشوو 👑</p>
+      <p class="ver">إصدار التطبيق 1.3 · غرفتك.. ناسك.. حكايتك</p>
+      <div class="lpAppBtns">
+        <a class="lpDownloadBtn" href="/download/flashoo-chat.apk" download="flashoo-chat.apk">⬇️ تحميل التطبيق</a>
+        <button class="lpAboutBtn" onclick="shareApp()">🔗 مشاركة رابط التحميل</button>
+      </div>
+    </div>
+  </section>
+
   <section class="lpSection">
     <h2>غرف دردشة لكل الدول والاهتمامات</h2>
     <div class="lpRooms" id="lpRooms"><p style="text-align:center;color:#c7d2e8">جاري تحميل الغرف...</p></div>
@@ -1450,7 +1490,9 @@ body.dark .zoomFontPreview,body.neon .zoomFontPreview{background:#2a2205;color:#
     <div>
       <button onclick="openPolicy('privacy')">الخصوصية</button>|
       <button onclick="openPolicy('terms')">الشروط</button>|
-      <button onclick="openPolicy('sitemap')">خريطة الموقع</button>
+      <button onclick="openPolicy('sitemap')">خريطة الموقع</button>|
+      <button onclick="openAppAbout()">عن التطبيق</button>|
+      <button onclick="downloadApp()">⬇️ تحميل التطبيق</button>
     </div>
     <p id="siteFooter">© 2027 شات فلاشووو - جميع الحقوق محفوظة</p>
   </footer>
@@ -1524,7 +1566,7 @@ body.dark .zoomFontPreview,body.neon .zoomFontPreview{background:#2a2205;color:#
   <div class="bar bottomBar">
     <button class="diceBtn" onclick="openRandom()" title="شريك عشوائي">🎲<span class="lbl">شريك</span></button>
     <button onclick="openPeople('members')" title="الأعضاء والأصدقاء والرومات">👥<span class="lbl">الأعضاء</span></button>
-    <button onclick="openMore()" title="التطبيق"><span class="androidIc">🤖</span><span class="lbl">تطبيق</span></button>
+    <button id="appDownloadBtn" onclick="openAppAbout()" title="عن التطبيق وتحميله" aria-label="عن التطبيق وتحميله"><span class="androidIc">⬇️</span><span class="lbl">تحميل التطبيق</span></button>
     <button onclick="openWelcome()" title="رحب بالزوار">👋</button>
     <button onclick="openLive('voice')" title="غرفة الصوت">📡</button>
     <button id="registerBottomBtn" onclick="openRegister()" title="تسجيل عضوية جديدة" aria-label="تسجيل عضوية جديدة">📝<span class="lbl">تسجيل</span></button>
@@ -2092,6 +2134,41 @@ function openPolicy(k){
   const p=POLICIES[k]; if(!p)return;
   $('policyTitle').textContent=p.t; $('policyBody').innerHTML=p.b;
   const sr=$('sitemapRooms'); if(sr)sr.textContent=rooms.map(r=>r.name).join(' · ');
+  $('policyModal').classList.add('open');
+}
+
+const APP_INFO={name:'فلاشوو شات',developer:'Ahmed Ataallah',developerNick:'فلاشوو',version:'1.3',
+  description:'تطبيق دردشة عربية كتابية وصوتية: غرف لكل الدول والاهتمامات، خاص وهمس، بث صوتي ومرئي، مكالمات، إيموشنات وإفيهات وكومكس، قصص وألعاب ومسابقات مع ميلو.',
+  downloadPath:'/download/flashoo-chat.apk'};
+function appDownloadUrl(){return location.origin+APP_INFO.downloadPath}
+function downloadApp(){
+  if(window.FlashooNative&&FlashooNative.downloadApp){FlashooNative.downloadApp();return}
+  const a=document.createElement('a');a.href=APP_INFO.downloadPath;a.download='flashoo-chat.apk';
+  document.body.appendChild(a);a.click();a.remove();
+}
+async function shareApp(){
+  const url=appDownloadUrl();
+  if(window.FlashooNative&&FlashooNative.shareApp){FlashooNative.shareApp();return}
+  const data={title:'فلاشوو شات 👑',text:'نزّل تطبيق فلاشوو شات من هنا ⬇️ غرفتك.. ناسك.. حكايتك 👑',url};
+  try{if(navigator.share){await navigator.share(data);return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(url);alert('اتنسخ رابط تحميل التطبيق ✅\n'+url)}
+  catch(e){prompt('انسخ رابط تحميل التطبيق:',url)}
+}
+function openAppAbout(){
+  const inApp=!!(window.FlashooNative&&FlashooNative.isApp);
+  const html=`<div class="aboutBox"><div class="appIcon">👑💬</div>
+    <h3>فلاشوو شات</h3>
+    <p>${APP_INFO.description}</p>
+    <p><b>المطور: Ahmed Ataallah · فلاشوو 👑</b></p>
+    <p>إصدار التطبيق ${APP_INFO.version}${inApp?' · انت داخل التطبيق دلوقتي 📱':''}<br>غرفتك.. ناسك.. حكايتك 👑</p>
+    <div class="aboutBtns">
+      <a class="dl" href="/download/flashoo-chat.apk" download="flashoo-chat.apk" onclick="if(window.FlashooNative&&FlashooNative.downloadApp){event.preventDefault();downloadApp()}">⬇️ تحميل التطبيق</a>
+      <button class="share" onclick="shareApp()">🔗 مشاركة رابط التحميل</button>
+      ${inApp?'<button class="closeB" onclick="if(window.FlashooNative&&FlashooNative.openAbout)FlashooNative.openAbout()">ℹ️ تعريف التطبيق من الأندرويد</button>':''}
+      <button class="closeB" onclick="closeModal('policyModal')">إغلاق</button>
+    </div></div>`;
+  $('policyTitle').textContent='ℹ️ عن التطبيق والمطور';
+  $('policyBody').innerHTML=html;
   $('policyModal').classList.add('open');
 }
 async function boot(){
@@ -6065,6 +6142,8 @@ function renderBattle(b){
 }
 function openMore(){
   extra(`<h3>⋯ المزيد</h3><div class="moreGrid">
+    <button onclick="extraClose();downloadApp()"><span>⬇️</span>تحميل التطبيق</button>
+    <button onclick="extraClose();openAppAbout()"><span>ℹ️</span>عن التطبيق والمطور</button>
     <button onclick="extraClose();openStories()"><span>📸</span>القصص · Room wall${storiesBadgeHtml()}</button>
     <button onclick="extraClose();openZoomFont()"><span>🔎</span>تكبير وتصغير العام والخط</button>
     <button onclick="extraClose();toggleDrawer('roomsDrawer',true)"><span>☰</span>الغرف</button>
@@ -7302,6 +7381,8 @@ function openSideMenu(){
     <div class="smHead">${roomThumbHtml(r)}<span><small>الغرفة الحالية</small><b>${esc(r.name)}</b></span>
       <button class="x" style="margin-inline-start:auto;font-size:22px" onclick="closeDrawers()">✕</button></div>
     <button class="smRow" onclick="closeDrawers();openStories()"><span class="ic">📸</span>القصص · Room wall${storiesBadgeHtml()}</button>
+    ${row('⬇️','تحميل التطبيق','downloadApp()')}
+    ${row('ℹ️','عن التطبيق والمطور','openAppAbout()')}
     ${row('🔎','تكبير وتصغير العام والخط','openZoomFont()')}
     ${row('🛍️','المتجر','openShop()')}
     ${row('👥','الأعضاء والأصدقاء والرومات',"openPeople('members')")}
