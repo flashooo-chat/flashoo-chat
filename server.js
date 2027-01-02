@@ -1,4 +1,4 @@
-// فلاشوو شات v3.10.68 — فك الحظر الموحّد لكل الطبقات · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.10.70 — زرار التحديث ظاهر فوق الشات للكل + تحديث المالك عند الكل · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -7,8 +7,8 @@ const crypto = require('crypto');
 const zlib = require('zlib');
 const { WebSocketServer } = require('ws');
 
-const SITE_VERSION='v3.10.68';
-const ASSET_VERSION='68';
+const SITE_VERSION='v3.10.70';
+const ASSET_VERSION='70';
 const PORT = process.env.PORT || 3000;
 const OWNER_NICK = process.env.OWNER_NICKNAME || 'فلاشوو';
 const DB_FILE = path.join(__dirname, 'data.json');
@@ -217,19 +217,55 @@ function entranceSettings(){const st=ownerSettings();
   st.entrance.prices=Object.assign({royal:800,fire:600,neon:500,diamond:1000},st.entrance.prices||{});
   st.entrance.hologram=st.entrance.hologram!==false;
   st.entrance.volume=Math.min(100,Math.max(0,Math.floor(Number(st.entrance.volume??80)||0)));
+  // 🎬 v3.10.70 إتاحة الهولوغرام للكل بتحكم المالك: كل تأثير مجاني افتراضيا، والمالك يخليه بسعر/VIP/رتبة أو يقفله
+  st.entrance.access=st.entrance.access&&typeof st.entrance.access==='object'?st.entrance.access:{};
+  for(const k of ENTRANCE_STYLES){
+    const a=st.entrance.access[k]&&typeof st.entrance.access[k]==='object'?st.entrance.access[k]:{};
+    st.entrance.access[k]={enabled:a.enabled!==false,
+      mode:['free','price','vip','rank'].includes(a.mode)?a.mode:'free',
+      price:Math.min(1000000,Math.max(0,Math.floor(Number(a.price!==undefined?a.price:(st.entrance.prices[k]||0))||0))),
+      minPower:Math.min(100,Math.max(0,Math.floor(Number(a.minPower)||0)))};
+    st.entrance.prices[k]=st.entrance.access[k].mode==='price'?st.entrance.access[k].price:0;
+  }
   return st.entrance;}
+function holoAccess(u,style){
+  if(style==='malik')return isMalik(u);
+  const a=entranceSettings().access[style];
+  if(!a||a.enabled===false)return false;
+  if(isMalik(u))return true;
+  if(!u)return a.mode==='free';
+  if(a.mode==='free')return true;
+  if(a.mode==='vip')return isVip(u)||rankOf(u).power>=50;
+  if(a.mode==='rank')return rankOf(u).power>=(a.minPower||0);
+  if(a.mode==='price')return (u.inventory||[]).includes('entrance-'+style);
+  return false;
+}
+function holoFallback(u){
+  for(const k of ['neon','royal','fire','diamond','lion','car','dragon','rocket','plane','tank','tiger','wolf','eagle','horse'])
+    if(holoAccess(u,k))return k;
+  return '';
+}
+function holoAccessLabel(style){
+  const a=entranceSettings().access[style]; if(!a)return '';
+  if(a.enabled===false)return 'مقفول من المالك';
+  if(a.mode==='free')return 'مجاني للكل';
+  if(a.mode==='price')return a.price+' دهب';
+  if(a.mode==='vip')return 'VIP بس';
+  return 'رتبة قوة '+a.minPower+'+';
+}
 function entranceStyleFor(u){
-  if(!u||u.rank==='guest'||u.entranceOn===false)return '';
+  if(!u||u.entranceOn===false)return '';
+  if(isMalik(u))return 'malik';
   const eq=u.equipped&&u.equipped.entrance;
   const chosen=eq?String(eq).replace(/^entrance[-_]/,''):'';
-  if(chosen&&ENTRANCE_STYLES.includes(chosen)&&((u.inventory||[]).includes(eq)||isMalik(u)))
-    return chosen; // اختيار العضو القديم/المشترى (ناري/أسد...) ما يضيعش ورا رتبته
-  if(isMalik(u))return 'malik';
+  if(chosen&&ENTRANCE_STYLES.includes(chosen)&&holoAccess(u,chosen))return chosen;
   const p=rankOf(u).power;
-  if(p>=100)return 'royal'; if(p>=99)return 'fire'; if(p>=80)return 'neon';
-  if(p>=50)return 'diamond';
-  if(perkOn(u,'vipEntrance')&&isVip(u))return 'diamond';
-  return 'neon'; // v3.10.65: كل عضو مسجل له دخولية هولوغرام افتراضية (الزائر لا)
+  let auto='neon';
+  if(p>=100)auto='royal'; else if(p>=99)auto='fire'; else if(p>=80)auto='neon';
+  else if(p>=50)auto='diamond';
+  else if(perkOn(u,'vipEntrance')&&isVip(u))auto='diamond';
+  if(holoAccess(u,auto))return auto;
+  return holoFallback(u); // الكل ليه هولوغرام متاح، حتى الزائر
 }
 function funSettings(){const st=ownerSettings();
   st.images=Object.assign({maxKb:650,moderation:false},st.images||{});
@@ -2586,8 +2622,49 @@ function forcedIgnoreIdsFor(id){
   return (db.forcedIgnores||[]).filter(x=>x.active!==false&&(x.aId===id||x.bId===id))
     .map(x=>x.aId===id?x.bId:x.aId);
 }
+function normalIgnore(aId,bId){return db.blocks.some(x=>x.a===aId&&x.b===bId)}
 function isBlocked(aId, bId) {
-  return db.blocks.some(x => x.a === aId && x.b === bId) || !!forcedIgnoreBetween(aId,bId);
+  return normalIgnore(aId,bId) || !!forcedIgnoreBetween(aId,bId);
+}
+// v3.10.69 رسالة دقيقة: التجاهل العادي غير الإجباري غير الكتم غير الحظر
+function ignoreError(me,target){
+  if(!me||!target||me.id===target.id)return '';
+  if(forcedIgnoreBetween(me.id,target.id))
+    return '🔒 في تجاهل إجباري من الإدارة بينك وبين '+target.nick+'، فكه من الإدارة بس';
+  if(normalIgnore(target.id,me.id))
+    return '🚫 '+target.nick+' متجاهلك تجاهل عادي من عنده، مش هيوصله منك همس ولا خاص ولا هدية لحد ما يفك التجاهل';
+  if(normalIgnore(me.id,target.id))
+    return '🚫 انت متجاهل '+target.nick+' تجاهل عادي، فك التجاهل الأول من إدارة التجاهل';
+  return '';
+}
+function sendIgnoreUpdate(uid){
+  for(const c of clients)if(c.user&&c.user.id===uid)
+    send(c,{type:'ignoreUpdate',forcedIgnoreIds:forcedIgnoreIdsFor(uid),
+      blockedIds:db.blocks.filter(x=>x.a===uid).map(x=>x.b)});
+}
+// v3.10.69 فك الكتم من كل الطبقات: عضوية + نسخة زائر بنفس المعرف + عدّادات الإزعاج
+function unmuteAllLayers(target){
+  let cleared=0;
+  if(target.mutedUntil){target.mutedUntil=0;cleared++;}
+  const g=guests.get(target.id);
+  if(g&&g!==target&&g.mutedUntil){g.mutedUntil=0;cleared++;}
+  target._msgTimes=[];target._lastText='';target._lastTextAt=0;
+  return cleared;
+}
+// v3.10.69 انتهاء الكتم المؤقت تلقائيا زي الحظر: مجدول + عند كل رسالة
+function expireTimedMutes(){
+  const now=Date.now();const restored=[];
+  for(const u of [...db.users,...guests.values()]){
+    if(u.mutedUntil&&u.mutedUntil<=now){u.mutedUntil=0;u._msgTimes=[];restored.push(u);}
+  }
+  if(!restored.length)return 0;
+  save();
+  for(const u of restored){
+    if(u.rank!=='guest')notify(u.id,'mute','🔊 انتهت مدة كتمك، تقدر تتكلم وتهمس وتبعت خاص وهدايا');
+    moderationNotice({nick:'السيستم'},u.nick,'unmute',0,'انتهت مدة الكتم');
+    broadcastBanStatus(u);
+  }
+  return restored.length;
 }
 function areFriends(aId, bId) {
   return db.friends.some(f => f.status === 'accepted' &&
@@ -2647,7 +2724,7 @@ function adminActionLabel(a){
   revokeNameStyle:'سحب تشكيل نيم',grantNeon:'منح لون نيون',revokeNeon:'سحب ألوان نيون',setProfileBgSettings:'حفظ خلفيات البروفايل',grantProfileBg:'منح خلفية بروفايل',revokeProfileBg:'سحب خلفيات بروفايل',grantEntrance:'منح دخول ملكي',
   revokeEntrance:'سحب دخول ملكي',clearRoom:'مسح رسائل غرفة',deleteRoom:'حذف غرفة',renameRoom:'تسمية غرفة',setRoomTopic:'تغيير موضوع غرفة',
   setRoomPassword:'تغيير كلمة سر غرفة',toggleRoomClosed:'فتح أو قفل غرفة',setRoomTheme:'تغيير ثيم غرفة',setSlowMode:'تغيير الوضع البطيء',
-  setBannedWords:'حفظ الكلمات المحظورة',announce:'نشر إعلان',resolveReport:'معالجة بلاغ',vpnBan:'حظر VPN تلقائي',vpnUnban:'فك حظر VPN',vpnExemptBind:'ربط استثناء VPN لددلع',vpnExemptBypass:'دخول ددلع باستثناء VPN',vpnExemptToggle:'تشغيل أو قفل استثناء VPN لددلع',setVpnSettings:'حفظ إعدادات حظر VPN',setFlagSettings:'حفظ إعدادات علم الدولة',setMemberCountry:'تغيير دولة عضو أو إخفاؤها',systemFeature:'تشغيل أو قفل ميزة من أوامر النظام',systemCatalogAdd:'إضافة عنصر كتالوج',systemCatalogEdit:'تعديل إفيه أو كومكس',systemCatalogDelete:'حذف عنصر كتالوج',systemCatalogToggle:'تشغيل أو تعطيل عنصر كتالوج',systemCatalogRestore:'استرجاع عنصر كتالوج',systemCatalogPrice:'تغيير سعر عنصر كتالوج',thiefSettings:'إعدادات بوت الحرامي',forcedIgnoreAdd:'تجاهل إجباري بين عضوين',forcedIgnoreRemove:'فك تجاهل إجباري',securityBan:'حظر أمني طبقي',securityUnban:'فك حظر أمني',banTypeSave:'حفظ نوع حظر',banTypeDelete:'حذف نوع حظر',banTypeToggle:'تشغيل أو تعطيل نوع حظر',setSecuritySettings:'حفظ إعدادات الحماية القصوى',securityWhitelist:'تعديل القائمة البيضاء للحماية',ownerRecovery:'استرجاع عضوية المالك',ownerRecoveryCodes:'إنشاء أكواد استرجاع المالك',ownerSessionRevoke:'إلغاء جلسة مالك'};
+  setBannedWords:'حفظ الكلمات المحظورة',announce:'نشر إعلان',resolveReport:'معالجة بلاغ',vpnBan:'حظر VPN تلقائي',vpnUnban:'فك حظر VPN',vpnExemptBind:'ربط استثناء VPN لددلع',vpnExemptBypass:'دخول ددلع باستثناء VPN',vpnExemptToggle:'تشغيل أو قفل استثناء VPN لددلع',setVpnSettings:'حفظ إعدادات حظر VPN',setFlagSettings:'حفظ إعدادات علم الدولة',setMemberCountry:'تغيير دولة عضو أو إخفاؤها',systemFeature:'تشغيل أو قفل ميزة من أوامر النظام',systemCatalogAdd:'إضافة عنصر كتالوج',systemCatalogEdit:'تعديل إفيه أو كومكس',systemCatalogDelete:'حذف عنصر كتالوج',systemCatalogToggle:'تشغيل أو تعطيل عنصر كتالوج',systemCatalogRestore:'استرجاع عنصر كتالوج',systemCatalogPrice:'تغيير سعر عنصر كتالوج',thiefSettings:'إعدادات بوت الحرامي',forcedIgnoreAdd:'تجاهل إجباري بين عضوين',forcedIgnoreRemove:'فك تجاهل إجباري',normalIgnoreRemove:'فك تجاهل عادي من الإدارة',securityBan:'حظر أمني طبقي',securityUnban:'فك حظر أمني',banTypeSave:'حفظ نوع حظر',banTypeDelete:'حذف نوع حظر',banTypeToggle:'تشغيل أو تعطيل نوع حظر',setSecuritySettings:'حفظ إعدادات الحماية القصوى',securityWhitelist:'تعديل القائمة البيضاء للحماية',ownerRecovery:'استرجاع عضوية المالك',ownerRecoveryCodes:'إنشاء أكواد استرجاع المالك',ownerSessionRevoke:'إلغاء جلسة مالك'};
   if(a.startsWith('reviewImage:'))return a.endsWith('approve')?'الموافقة على صورة':'رفض صورة';
   return m[a]||'إجراء إدارة';
 }
@@ -3104,7 +3181,7 @@ app.use((req,res,next)=>{
 });
 
 // ⬇️ v3.10.49 تحميل تطبيق الأندرويد من الشات نفسه — نفس ملف APK الحالي دايمًا
-const APP_INFO={name:'فلاشوو شات',developer:'احمد فلاشووو',developerNick:'فلاشووو',version:'2.3',versionCode:14,
+const APP_INFO={name:'فلاشوو شات',developer:'احمد فلاشووو',developerNick:'فلاشووو',version:'2.5',versionCode:16,
   description:'تطبيق دردشة عربية كتابية وصوتية: غرف لكل الدول والاهتمامات، خاص وهمس، بث صوتي ومرئي، مكالمات، إيموشنات وإفيهات وكومكس، قصص وألعاب ومسابقات مع ميلو.',
   downloadPath:'/download/flashoo-chat.apk'};
 function appApkFile(){return path.join(__dirname,'public','download','flashoo-chat.apk')}
@@ -3116,6 +3193,19 @@ function appInfo(){
 }
 app.get('/api/version',(req,res)=>{res.set('Cache-Control','no-store, no-cache, must-revalidate, max-age=0');res.set('Pragma','no-cache');res.set('Expires','0');res.set('X-Flashoo-Version',SITE_VERSION);res.json({version:SITE_VERSION,assetVersion:ASSET_VERSION,serverTime:Date.now()})});
 app.get('/api/app-info',(req,res)=>{res.set('Cache-Control','no-store, no-cache, must-revalidate, max-age=0');res.set('X-Flashoo-Version',SITE_VERSION);res.json(appInfo())});
+// 🔄 v3.10.70 المالك يحدّث الشات عند كل المتصلين (كل عميل يرجع لنفس مكانه)
+let _lastRefreshAll=0;
+app.post('/api/owner-refresh-all',(req,res)=>{
+  const me=auth(req,res); if(!me)return;
+  if(me.rank!=='malik')return res.status(403).json({error:'تحديث الشات عند الكل للمالك بس 👑'});
+  const now=Date.now();
+  if(now-_lastRefreshAll<30000)return res.status(429).json({error:'استنى شوية قبل تحديث الكل تاني 🔄'});
+  _lastRefreshAll=now;
+  let nClients=0; try{nClients=[...clients].filter(c=>c.readyState===1).length}catch(e){}
+  broadcastAll({type:'forceRefresh',ts:now,by:me.nick});
+  modLog(me,'refreshAllClients','تحديث الشات عند '+nClients+' متصل'); save();
+  res.json({ok:true,clients:nClients});
+});
 app.get('/download/flashoo-chat.apk',(req,res)=>{
   const file=appApkFile();
   if(!fs.existsSync(file))return res.status(404).send('التطبيق مش متاح للتحميل دلوقتي');
@@ -3515,9 +3605,9 @@ app.post('/api/profile', (req, res) => {
     const v=String(b.entranceStyle||'auto');
     me.equipped=me.equipped||{};
     if(v==='auto') delete me.equipped.entrance;
-    else if(ENTRANCE_STYLES.includes(v)&&((me.inventory||[]).includes('entrance-'+v)||isMalik(me)))
+    else if(ENTRANCE_STYLES.includes(v)&&holoAccess(me,v))
       me.equipped.entrance='entrance-'+v;
-    else return res.status(403).json({error:'تأثير الدخول ده مش عندك، اشتريه من المتجر الأول 👑'});
+    else return res.status(403).json({error:'تأثير الدخول ده مش متاح ليك دلوقتي: '+(ENTRANCE_STYLES.includes(v)?holoAccessLabel(v):'غير معروف')+' 👑'});
   }
   if (b.dark !== undefined) me.dark = !!b.dark;
   if (b.theme !== undefined) { me.theme=['light','dark','neon'].includes(b.theme)?b.theme:'light'; me.dark=me.theme!=='light'; }
@@ -3638,9 +3728,7 @@ app.post('/api/friends', (req, res) => {
     return res.status(400).json({ error: 'الزائر ما عندوش طلبات صداقة، ابعتله خاص أو همس' });
   if (action === 'request') {
     if (target.acceptFriendReq===false) return res.status(403).json({ error: 'العضو قافل طلبات الصداقة' });
-    if (forcedIgnoreBetween(me.id,target.id)) return res.status(403).json({ error: '🔒 في تجاهل إجباري من الإدارة بينك وبين العضو ده' });
-    if (isBlocked(target.id, me.id)) return res.status(403).json({ error: 'العضو ده حاظرك' });
-    if (isBlocked(me.id, target.id)) return res.status(403).json({ error: 'انت متجاهل العضو ده، فك التجاهل الأول' });
+    const _ie=ignoreError(me,target); if(_ie)return res.status(403).json({error:_ie});
     if (db.friends.some(f => (f.a === me.id && f.b === target.id) || (f.a === target.id && f.b === me.id)))
       return res.status(400).json({ error: 'في طلب أو صداقة موجودة بالفعل' });
     db.friends.push({ a: me.id, b: target.id, status: 'pending', ts: Date.now() });
@@ -3663,7 +3751,7 @@ app.post('/api/friends', (req, res) => {
       return res.status(403).json({ error:'🔒 ده تجاهل إجباري من الإدارة بينك وبين '+target.nick+'، فكه من الإدارة بس',forced:true,removedNormal:hadNormal });
     }
   } else return res.status(400).json({ error: 'إجراء مش معروف' });
-  save();
+  save(); sendIgnoreUpdate(me.id);
   res.json({ ok: true, targetNick:target.nick,
     blockedIds:db.blocks.filter(x=>x.a===me.id).map(x=>x.b),
     forcedIgnoreIds:forcedIgnoreIdsFor(me.id) });
@@ -4439,6 +4527,19 @@ app.post('/api/exchange',(req,res)=>{
   save();broadcastPresence();
   res.json({ok:true,...view()});
 });
+// 🎬 v3.10.70 اختيار دخولية الهولوغرام للعضو والزائر حسب إتاحة المالك
+app.post('/api/entrance-choice',(req,res)=>{
+  const me=auth(req,res); if(!me)return;
+  const v=String((req.body||{}).style||'auto');
+  me.equipped=me.equipped||{};
+  if(v==='auto'){delete me.equipped.entrance;}
+  else if(ENTRANCE_STYLES.includes(v)){
+    if(!holoAccess(me,v))return res.status(403).json({error:'التأثير ده مش متاح ليك دلوقتي: '+holoAccessLabel(v)});
+    me.equipped.entrance='entrance-'+v; me.entranceOn=true;
+  } else return res.status(400).json({error:'تأثير غير معروف'});
+  save(); broadcastPresence();
+  res.json({ok:true,style:entranceStyleFor(me),user:privateUser(me),entrance:entranceSettings()});
+});
 app.post('/api/shop',(req,res)=>{
   const me=memberOnly(req,res); if(!me)return;
   if(!featureOn('shop',me))return res.status(403).json({error:'🛍️ المتجر مقفول من المالك دلوقتي'});
@@ -4458,7 +4559,11 @@ app.post('/api/shop',(req,res)=>{
   if(!target)return res.status(404).json({error:'العضو مش موجود'});
   if(item.id==='invisible30')item.gold=funSettings().invisiblePriceGold;
   if(item.kind==='entrance'){
-    item.gold=entranceSettings().prices[item.value]??item.gold;
+    const _acc=entranceSettings().access[item.value];
+    if(_acc&&_acc.enabled===false)return res.status(403).json({error:'التأثير ده مقفول من المالك دلوقتي'});
+    if(_acc&&(_acc.mode==='vip'||_acc.mode==='rank')&&!holoAccess(target,item.value))
+      return res.status(403).json({error:'التأثير ده مش متاح: '+holoAccessLabel(item.value)});
+    item.gold=_acc&&_acc.mode==='price'?_acc.price:0;
     if((target.inventory||[]).includes(item.id))
       return res.status(400).json({error:(action==='gift'?target.nick+' عنده':'عندك')+' تأثير الدخول ده خلاص 👑 فعّله من المتجر أو حسابك'});
   }
@@ -5752,7 +5857,10 @@ app.post('/api/admin', async (req, res) => {
       onlineGuests: [...guests.values()].filter(g=>[...clients].some(c=>c.user&&c.user.id===g.id))
         .map(g=>({id:g.id,nick:g.nick,rank:'guest',muted:(g.mutedUntil||0)>Date.now(),
           ...(me.rank==='malik'?{ip:g.ip||'غير معروف'}:{})})),
-      thiefSettings:thiefSettings(), thiefLog:(db.thiefLog||[]).slice(-50).reverse(), forcedIgnores:(db.forcedIgnores||[]).filter(x=>x.active!==false).slice().reverse(), bannedUsers: db.users.filter(u=>u.banned&&canModerate(me,u)).map(u=>({id:u.id,nick:u.nick,rank:u.rank,vpn:!!u.vpnBan})),
+      thiefSettings:thiefSettings(), thiefLog:(db.thiefLog||[]).slice(-50).reverse(), forcedIgnores:(db.forcedIgnores||[]).filter(x=>x.active!==false).slice().reverse(),
+      normalIgnores:(db.blocks||[]).map(x=>{const a=db.users.find(u=>u.id===x.a),b=db.users.find(u=>u.id===x.b);
+        return (a&&b&&(me.rank==='malik'||(RANKS[a.rank].power<myPower&&RANKS[b.rank].power<myPower)))
+          ?{aId:a.id,aNick:a.nick,bId:b.id,bNick:b.nick,ts:x.ts||0}:null;}).filter(Boolean).reverse(), bannedUsers: db.users.filter(u=>u.banned&&canModerate(me,u)).map(u=>({id:u.id,nick:u.nick,rank:u.rank,vpn:!!u.vpnBan})),
       guestBans: db.guestBans||[],
       vpnSettings: {...vpnSettings(),dalouaaBound:!!vpnSettings().dalouaaUserId,dalouaaNick:(db.users.find(u=>u.id===vpnSettings().dalouaaUserId)||{}).nick||''}, flagSettings: flagSettings(), security: securityAdminView(me), bridges: me.rank==='malik'?bridgeAdminView():[],
       vpnBans: me.rank==='malik'?(db.vpnBans||[]).filter(b=>b.active!==false).slice().reverse().slice(0,100):[],
@@ -5914,6 +6022,23 @@ app.post('/api/admin', async (req, res) => {
     const out=thiefSettings();
     modLog(me,'thiefSettings',JSON.stringify(out));save();
     return res.json({ok:true,thiefSettings:out});
+  }
+  if (action === 'normalIgnoreRemove') {
+    // v3.10.69 الإدارة تفك تجاهل عادي قديم عالق بين عضوين
+    if (myPower < 80) return res.status(403).json({ error: '🚫 فك التجاهل العادي من الإدارة للإدارة والمالك بس' });
+    const a=db.users.find(u=>u.id===String(req.body.aId||''));
+    const b=db.users.find(u=>u.id===String(req.body.bId||''));
+    if(!a||!b)return res.status(404).json({error:'العضوين مش موجودين'});
+    if(me.rank!=='malik'&&(RANKS[a.rank].power>=myPower||RANKS[b.rank].power>=myPower))
+      return res.status(403).json({error:'ما تقدرش تفك تجاهل رتبة زيك أو أعلى منك'});
+    const before=db.blocks.length;
+    db.blocks=db.blocks.filter(x=>!(x.a===a.id&&x.b===b.id));
+    if(db.blocks.length===before)return res.status(404).json({error:'مافيش تجاهل عادي بينهم أصلا'});
+    modLog(me,'normalIgnoreRemove',a.nick+' كان متجاهل '+b.nick+' والإدارة فكت التجاهل العادي');
+    notify(a.id,'forcedIgnore','✅ الإدارة فكت تجاهلك العادي عن '+b.nick);
+    notify(b.id,'forcedIgnore','✅ الإدارة فكت التجاهل العادي اللي كان عليك من '+a.nick);
+    save(); sendIgnoreUpdate(a.id); sendIgnoreUpdate(b.id); broadcastPresence();
+    return res.json({ok:true,aNick:a.nick,bNick:b.nick});
   }
   if (action === 'forcedIgnoreAdd' || action === 'forcedIgnoreRemove') {
     if (myPower < 80) return res.status(403).json({ error: '🔒 التجاهل الإجباري للإدارة والمالك بس' });
@@ -6148,8 +6273,16 @@ app.post('/api/admin', async (req, res) => {
     if(req.body.volume!==undefined)en.volume=Math.min(100,Math.max(0,Math.floor(Number(req.body.volume)||0)));
     if(req.body.cooldownSec!==undefined)en.cooldownSec=Math.min(3600,Math.max(0,Math.floor(Number(req.body.cooldownSec)||0)));
     if(req.body.prices&&typeof req.body.prices==='object')
-      for(const k of ENTRANCE_STYLES)if(req.body.prices[k]!==undefined)
+      for(const k of ENTRANCE_STYLES)if(req.body.prices[k]!==undefined){
         en.prices[k]=Math.min(1000000,Math.max(0,Math.floor(Number(req.body.prices[k])||0)));
+        if(en.access[k])en.access[k].price=en.prices[k];}
+    if(req.body.access&&typeof req.body.access==='object')
+      for(const k of ENTRANCE_STYLES){const a=req.body.access[k];if(!a||typeof a!=='object')continue;
+        if(a.enabled!==undefined)en.access[k].enabled=!!a.enabled;
+        if(['free','price','vip','rank'].includes(a.mode))en.access[k].mode=a.mode;
+        if(a.price!==undefined)en.access[k].price=Math.min(1000000,Math.max(0,Math.floor(Number(a.price)||0)));
+        if(a.minPower!==undefined)en.access[k].minPower=Math.min(100,Math.max(0,Math.floor(Number(a.minPower)||0)));
+        en.prices[k]=en.access[k].mode==='price'?en.access[k].price:0;}
     modLog(me,'setEntranceSettings',JSON.stringify(en));save();
     broadcastAll({type:'settings',settings:publicSettings()});
     return res.json({ok:true,entranceSettings:en});
@@ -6512,7 +6645,7 @@ app.post('/api/admin', async (req, res) => {
     if(!canModerate(me,guestTarget))return res.status(403).json({error:'ما تقدرش تتصرف مع رتبة زيك أو أعلى منك'});
     const mins=action==='mute'?(modMinutes||10):modMinutes;
     if (action==='mute') guestTarget.mutedUntil=Date.now()+mins*60000;
-    if (action==='unmute') guestTarget.mutedUntil=0;
+    if (action==='unmute') unmuteAllLayers(guestTarget);
     if (action==='ban'){ db.guestBans=db.guestBans||[];
       guestTarget.banned=true;guestTarget.banReason=modReason||'حظر بقرار الإدارة';
       guestTarget.banExpires=mins?Date.now()+mins*60000:0;guestTarget.banBy=me.nick;
@@ -6527,7 +6660,7 @@ app.post('/api/admin', async (req, res) => {
     moderationNotice(me,guestTarget.nick,action,mins,modReason);
     if(action==='kick')kickUser(guestTarget.id,'اتطردت من الشات'+(modReason?' · '+modReason:''));
     if(action==='ban')kickUser(guestTarget.id,'لقد تم حظرك',banPayload(guestTarget,guestTarget.banReason,mins,me.nick));
-    broadcastPresence();
+    if(['mute','unmute'].includes(action))broadcastBanStatus(guestTarget);else broadcastPresence();
     return res.json({ok:true,targetNick:guestTarget.nick,targetId:guestTarget.id,targetKind:'guest',muted:(guestTarget.mutedUntil||0)>Date.now(),banned:!!guestTarget.banned,ban:action==='ban'?banPayload(guestTarget,guestTarget.banReason,mins,me.nick):undefined});
   }
   if (!target) return res.status(404).json({ error: 'العضو مش موجود' });
@@ -6544,8 +6677,8 @@ app.post('/api/admin', async (req, res) => {
     target.mutedUntil = Date.now() + (modMinutes || 10) * 60000;
     notify(target.id,'mute','🔇 '+me.nick+' كتمك لمدة '+modDurationLabel(modMinutes||10)+(modReason?' · السبب: '+modReason:''));
   } else if (action === 'unmute') {
-    target.mutedUntil = 0;
-    notify(target.id,'mute','🔊 '+me.nick+' فك كتمك، تقدر تتكلم');
+    unmuteAllLayers(target);
+    notify(target.id,'mute','🔊 '+me.nick+' فك كتمك، تقدر تتكلم وتهمس وتبعت خاص وهدايا');
   } else if (action === 'ban') {
     target.banned = true; target.banKind='manual'; target.bannedAt=Date.now();
     target.banReason=modReason||'حظر بقرار الإدارة'; target.banBy=me.nick;
@@ -7631,9 +7764,10 @@ function executeTypedCommand(ws,me,text){
     confirm='🔇 '+me.nick+' كتم '+target.nick+' لمدة '+cmd.minutes+' دقيقة';
     if(target.kind==='user')notify(t.id,'mute','🔇 الإدارة كتمتك '+cmd.minutes+' دقيقة');
   }else if(cmd.action==='unmute'){
-    t.mutedUntil=0;
+    unmuteAllLayers(t);
     confirm='🔊 '+me.nick+' فك كتم '+target.nick;
-    if(target.kind==='user')notify(t.id,'mute','🔊 الإدارة فكت كتمك، تقدر تتكلم');
+    if(target.kind==='user')notify(t.id,'mute','🔊 الإدارة فكت كتمك، تقدر تتكلم وتهمس وتبعت خاص وهدايا');
+    broadcastBanStatus(t);
   }else if(cmd.action==='kick'){
     confirm='👢 '+me.nick+' طرد '+target.nick+' من الشات';
     kickUser(t.id,'اتطردت من الغرفة');
@@ -7802,7 +7936,7 @@ function handleCallSignal(ws,me,m){
     if(targetNick.includes('ميلو'))return fail('offline','ميلو بوت، ناديها في الغرفة وهترد كتابة 🤖');
     const tUser=target.rank!=='guest'?target:null;
     if(tUser&&tUser.acceptCalls===false&&RANKS[me.rank].power<80)return fail('rejected',targetNick+' قافل المكالمات');
-    if(tUser&&isBlocked(tUser.id,me.id))return fail('rejected',targetNick+' حاظرك');
+    if(tUser&&ignoreError(me,tUser))return fail('rejected',ignoreError(me,tUser));
     if(callBusy(me.nick,me.id))return fail('busy','انت في مكالمة دلوقتي');
     if(callBusy(targetNick,target.id))return fail('busy',targetNick+' في مكالمة دلوقتي، جرب بعد شوية');
     const online=personSessions(target.id,targetNick).length>0;
@@ -8007,8 +8141,7 @@ function handleTalk(ws,me,m){
     const fail=text=>send(ws,{type:'talk',action:'failed',to:targetNick,toId:target?target.id:'',reason:text});
     if(!isMalik(me))return fail('الدخول المباشر للخاص للمالك بس 👑');
     if(!target||target.id===me.id)return fail('اختار عضو أو يوزر تاني تفتح خاصه');
-    if(isBlocked(target.id,me.id))return fail(targetNick+' حاظرك');
-    if(isBlocked(me.id,target.id))return fail('انت حاظر '+targetNick+'، فك الحظر الأول');
+    if(ignoreError(me,target))return fail(ignoreError(me,target));
     let req=db.talkRequests.find(t=>t.state==='accepted'&&
       ((t.fromId===me.id&&t.toId===target.id)||(t.fromId===target.id&&t.toId===me.id)||
        (t.from===me.nick&&t.to===targetNick)||(t.from===targetNick&&t.to===me.nick)));
@@ -8032,8 +8165,7 @@ function handleTalk(ws,me,m){
     const fail=text=>send(ws,{type:'talk',action:'failed',to:targetNick,toId:target?target.id:'',reason:text});
     if(!target||target.id===me.id)return fail('اختار عضو أو زائر تاني من المتصلين تطلب التحدث معاه');
     if(target.rank==='guest'&&!personOnline(target.id))return fail(targetNick+' مش متصل دلوقتي، جرب لما يدخل');
-    if(isBlocked(target.id,me.id))return fail(targetNick+' حاظرك');
-    if(isBlocked(me.id,target.id))return fail('انت حاظر '+targetNick+'، فك الحظر الأول');
+    if(ignoreError(me,target))return fail(ignoreError(me,target));
     if(target.rank!=='guest'&&target.privateMode==='closed'&&!isMalik(me))
       return fail(targetNick+' قافل طلبات التحدث');
     if(target.rank!=='guest'&&target.privateMode==='friends'&&!areFriends(me.id,target.id)&&!isMalik(me))
@@ -8116,10 +8248,13 @@ function giftHoloStyle(id,price){return GIFT_HOLO[String(id||'')]||(Number(price
 const giftHoloLast=new Map(); // userId -> ts آخر فيلم هدية (ضد الإزعاج)
 function giftHoloFor(me,id,price){const f=funSettings();
   if(f.giftHologram===false)return null;
+  const _style=giftHoloStyle(id,price);
+  const _allowed=holoAccess(me,_style)?_style:holoFallback(me);
+  if(!_allowed)return null;
   const cd=(f.giftHologramCooldownSec??3)*1000,now=Date.now();
   if(cd&&!isMalik(me)&&now-(giftHoloLast.get(me.id)||0)<cd)return null; // الهدية توصل، الفيلم بس يتهدّى
   giftHoloLast.set(me.id,now);
-  return giftHoloStyle(id,price);}
+  return _allowed;}
 // v3.10.65 هدية العضو غير المتصل: الفيلم يفضل معلق في سجل الهدية ويتعرض للمستلم أول دخول
 function sendPendingGiftHolograms(ws,user){
   if(!user||user.rank==='guest')return;
@@ -8577,7 +8712,7 @@ function handleRoast(ws,me,text){
   const targetNick=cleanNick(m[1]);
   const target=[...db.users,...guests.values()].find(u=>u.nick===targetNick);
   if(!target){send(ws,{type:'error',text:'مش لاقي '+targetNick+' عشان أقصفه، اكتب اسمه بالظبط'});return true;}
-  if(isBlocked(target.id,me.id)){send(ws,{type:'error',text:targetNick+' حاظرك، مافيش قصف'});return true;}
+  if(isBlocked(target.id,me.id)){send(ws,{type:'error',text:ignoreError(me,target)||(targetNick+' متجاهلك، مافيش قصف')});return true;}
   const last=roastCool.get(me.id)||0;
   if(Date.now()-last<20000){send(ws,{type:'error',text:'هدي القصف شوية يا بطل، استنى ثواني 💥'});return true;}
   roastCool.set(me.id,Date.now());
@@ -8702,6 +8837,7 @@ wss.on('connection', (ws, req) => {
     if (nowR - (ws._rateWin || 0) > 10000) { ws._rateWin = nowR; ws._rateCount = 0; }
     if (++ws._rateCount > 300) { try { ws.close(1008, 'rate'); } catch (e) {} return; }
     let m; try { m = JSON.parse(raw); } catch { return; }
+    expireTimedMutes();
     const me = refreshBanExpiry(userById(ws.user.id) || guests.get(ws.user.id) || ws.user);
     ws.user = me;
     if(m.type==='ping'){send(ws,{type:'pong',ts:Date.now(),room:ws.room});return;}
@@ -9032,8 +9168,7 @@ wss.on('connection', (ws, req) => {
         if(!person){send(ws,{type:'error',text:'اختار عضو أو زائر الأول 💬'});return;}
         if(person.id===me.id){send(ws,{type:'error',text:'ما ينفعش تبعت إفيه لنفسك 🎭'});return;}
         const tUser=person.rank!=='guest'?person:null;
-        if(tUser&&isBlocked(tUser.id,me.id)){send(ws,{type:'error',text:person.nick+' حاظرك'});return;}
-        if(tUser&&isBlocked(me.id,tUser.id)){send(ws,{type:'error',text:'انت حاظر '+person.nick+'، فك الحظر الأول'});return;}
+        if(tUser&&ignoreError(me,tUser)){send(ws,{type:'error',text:ignoreError(me,tUser)});return;}
         const hadHistory=(db.privates||[]).some(x=>(x.fromId===me.id&&x.toId===person.id)||(x.fromId===person.id&&x.toId===me.id));
         const malikConversation=isMalik(me)||(isMalik(person)&&(hadHistory||talkAcceptedBetween(me.nick,person.nick,me.id,person.id)));
         if(!isMalik(me)&&!areFriends(me.id,person.id)&&!hadHistory&&!talkAcceptedBetween(me.nick,person.nick,me.id,person.id)){
@@ -9090,8 +9225,7 @@ wss.on('connection', (ws, req) => {
         if(!person){send(ws,{type:'error',text:'اختار عضو أو زائر الأول 💬'});return;}
         if(person.id===me.id){send(ws,{type:'error',text:'ما ينفعش تبعت كومكس لنفسك 🗯️'});return;}
         const tUser=person.rank!=='guest'?person:null;
-        if(tUser&&isBlocked(tUser.id,me.id)){send(ws,{type:'error',text:person.nick+' حاظرك'});return;}
-        if(tUser&&isBlocked(me.id,tUser.id)){send(ws,{type:'error',text:'انت حاظر '+person.nick+'، فك الحظر الأول'});return;}
+        if(tUser&&ignoreError(me,tUser)){send(ws,{type:'error',text:ignoreError(me,tUser)});return;}
         const hadHistory=(db.privates||[]).some(x=>(x.fromId===me.id&&x.toId===person.id)||(x.fromId===person.id&&x.toId===me.id));
         const malikConversation=isMalik(me)||(isMalik(person)&&(hadHistory||talkAcceptedBetween(me.nick,person.nick,me.id,person.id)));
         if(!isMalik(me)&&!areFriends(me.id,person.id)&&!hadHistory&&!talkAcceptedBetween(me.nick,person.nick,me.id,person.id)){
@@ -9263,16 +9397,14 @@ wss.on('connection', (ws, req) => {
       const tUser = person && person.rank !== 'guest' ? person : null;
       if(!person&&!m.group&&!targetNick.includes('ميلو')){
         send(ws,{type:'error',text:'العضو '+targetNick+' مش موجود، اختاره من قائمة المتصلين'});return;}
-      if (tUser && isBlocked(tUser.id, me.id)) { send(ws, { type: 'error', text: targetNick + ' حاظرك' }); return; }
+      if (tUser && !m.group && ignoreError(me,tUser)) { send(ws, { type: 'error', text: ignoreError(me,tUser) }); return; }
       if (m.type === 'whisper' && tUser && RANKS[me.rank].power<80) {
         const wm=tUser.whisperMode||(tUser.acceptWhisper===false?'closed':'all');
         if(wm==='closed'){send(ws, { type: 'error', text: targetNick + ' قافل الهمس' }); return;}
         if(wm==='friends'&&!areFriends(me.id,tUser.id)){
           send(ws, { type: 'error', text: targetNick + ' بيستقبل همس من الأصدقاء بس' }); return;}
       }
-      if ((m.type==='private'||m.type==='whisper') && tUser && isBlocked(me.id,tUser.id)) {
-        send(ws, { type: 'error', text: 'انت حاظر '+targetNick+'، فك الحظر الأول من إدارة التجاهل' }); return;
-      }
+      // التجاهل بنوعيه اتفحص فوق برسالة دقيقة قبل الهمس/الخاص/الهدية
       if (m.type === 'private' && person) {
         const hadHistory=(db.privates||[]).some(x=>(x.fromId===me.id&&x.toId===person.id)||(x.fromId===person.id&&x.toId===me.id));
         const malikConversation=isMalik(me)||(isMalik(person)&&
@@ -9445,8 +9577,8 @@ function normalizeDb(){
     if(u.cover&&(!u.profileBg||u.profileBg==='custom')){u.profileBg='custom';u.profileBgUploadUnlocked=true;} u.profileBgOwned=Array.isArray(u.profileBgOwned)?u.profileBgOwned.filter(id=>profileBgById(id)):[]; u.profileBgUploadUnlocked=!!u.profileBgUploadUnlocked; u.title=u.title||''; u.favStickers=u.favStickers||[]; u.recentStickers=u.recentStickers||[]; u.city=u.city||''; u.displayCountryCode=validCountryCode(u.displayCountryCode); u.hideCountry=!!u.hideCountry; u.hiddenMsgs=u.hiddenMsgs||[]; if(u.entranceFx===undefined)u.entranceFx=true; if(u.entranceSound===undefined)u.entranceSound=true; if(u.entranceOn===undefined)u.entranceOn=true; u.voiceCard=u.voiceCard||''; u.theme=u.theme||(u.dark?'dark':'light'); u.whisperMode=u.whisperMode||(u.acceptWhisper===false?'closed':'all'); u.invisibleUntil=u.invisibleUntil||0;
     for(const k of ['showLastSeen','showFriends','showGifts','acceptWhisper','acceptCalls','acceptFriendReq','notifEnabled']) if(u[k]===undefined)u[k]=true; });
 }
-loadDb().then(() => { normalizeDb(); pruneDb(); expireTimedBans(); save();
-  setInterval(()=>{try{expireTimedBans()}catch(e){console.error('ban expiry',e.message)}},5000).unref();
+loadDb().then(() => { normalizeDb(); pruneDb(); expireTimedBans(); expireTimedMutes(); save();
+  setInterval(()=>{try{expireTimedBans();expireTimedMutes()}catch(e){console.error('ban/mute expiry',e.message)}},5000).unref();
   setInterval(()=>{ try{ pruneDb(); }catch(e){ console.error('prune',e.message); } }, 30*60*1000).unref();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.10.68 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.10.70 شغال على بورت ' + PORT));
 });
