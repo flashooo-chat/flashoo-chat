@@ -1474,6 +1474,23 @@ body.dark #quickIcons{background:#181818;border-color:#333}body.dark #quickIcons
 .diceRoll{perspective:700px;transform-style:preserve-3d;filter:drop-shadow(0 14px 18px #0005)}
 .diceRoll.rolling{animation:diceFantasy .6s cubic-bezier(.2,.8,.3,1)}
 @keyframes diceFantasy{0%{transform:rotateX(0) rotateY(0) rotateZ(0) scale(.82)}22%{transform:rotateX(190deg) rotateY(140deg) rotateZ(35deg) scale(1.18)}48%{transform:rotateX(360deg) rotateY(300deg) rotateZ(-28deg) scale(1.05)}72%{transform:rotateX(520deg) rotateY(470deg) rotateZ(14deg) scale(1.13)}100%{transform:rotateX(720deg) rotateY(720deg) rotateZ(0) scale(1)}}
+
+/* ✨ v3.10.53 شريط ذكر ذهبي أعلى الشات: يظهر ويختفي من غير ما يحجب الشات */
+#dhikrBar{display:none;align-items:center;gap:10px;margin:8px 10px 2px;padding:10px 12px;border-radius:16px;color:#3a2700;
+ background:linear-gradient(110deg,#8a5a00,#f6c453 28%,#fff0b3 50%,#f6c453 72%,#8a5a00);background-size:220% 100%;
+ border:1px solid #ffe082;box-shadow:0 4px 18px rgba(212,160,23,.38),inset 0 1px 0 rgba(255,255,255,.75);
+ font-weight:900;font-size:16px;line-height:1.55;text-align:center;opacity:0;transform:translateY(-8px);
+ transition:opacity .45s ease,transform .45s ease;animation:dhikrShine 5s linear infinite}
+#dhikrBar.show{display:flex;opacity:1;transform:translateY(0)}
+#dhikrBar .dhikrIcon{font-size:21px;flex:0 0 auto;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
+#dhikrText{flex:1;min-width:0;overflow-wrap:anywhere}
+#dhikrClose{flex:0 0 auto;width:34px;height:34px;border:0;border-radius:50%;background:rgba(58,39,0,.16);color:#3a2700;
+ font-size:18px;font-weight:900;cursor:pointer;line-height:1}
+#dhikrClose:active{background:rgba(58,39,0,.3)}
+@keyframes dhikrShine{to{background-position:-220% 0}}
+@media(max-width:520px){#dhikrBar{margin:6px 7px 2px;padding:9px 10px;font-size:15px;border-radius:14px}}
+@media(prefers-reduced-motion:reduce){#dhikrBar{animation:none;transition:none}}
+body.lightMode #dhikrBar{animation:none}
 </style>
 </head>
 <body>
@@ -1640,6 +1657,7 @@ body.dark #quickIcons{background:#181818;border-color:#333}body.dark #quickIcons
   </div>
   <div id="connBar" role="status"></div>
   <div id="announce"></div>
+  <div id="dhikrBar" role="status" aria-live="polite"><span class="dhikrIcon">✨</span><span id="dhikrText"></span><button id="dhikrClose" onclick="closeDhikrBar()" title="إغلاق شريط الذكر" aria-label="إغلاق شريط الذكر">✕</button></div>
   <div id="ttLivePlayer" aria-label="مشغل بث تيك توك المباشر">
     <div class="ttlHead"><span>🔴</span><b id="ttLiveTitle">بث تيك توك</b>
       <button onclick="toggleTikTokLiveMin()" id="ttLiveMinBtn" title="تصغير أو تكبير">▁</button>
@@ -2188,6 +2206,169 @@ function applyCatalogs(st){
     try{stkCache={}}catch(e){}
   }catch(e){}
 }
+
+/* ✨ v3.10.53 شريط الذكر الذهبي: يظهر أعلى الشات ويختفي، وزر الإغلاق للعضو */
+let dhikrShowTimer=null,dhikrHideTimer=null,dhikrSig='',dhikrLastId='';
+function dhikrCfg(){return (siteSettings&&siteSettings.dhikr)||{enabled:true,intervalMin:30,durationSec:20,items:[]}}
+function dhikrInChat(){const a=$('app');return !!(me&&a&&getComputedStyle(a).display!=='none')}
+function hideDhikrBar(){const b=$('dhikrBar');if(b)b.classList.remove('show');clearTimeout(dhikrHideTimer);dhikrHideTimer=null}
+function scheduleDhikr(delayMs){
+  clearTimeout(dhikrShowTimer);dhikrShowTimer=null;
+  const c=dhikrCfg();if(c.enabled===false||!(c.items||[]).length){hideDhikrBar();return}
+  const intervalMs=Math.max(1,Number(c.intervalMin)||30)*60000;
+  dhikrShowTimer=setTimeout(showDhikrBar,delayMs===undefined?1500:Math.max(0,delayMs));
+  dhikrShowTimer._intervalMs=intervalMs;
+}
+function showDhikrBar(){
+  const c=dhikrCfg(),items=c.items||[],bar=$('dhikrBar'),txt=$('dhikrText');
+  if(!bar||!txt||c.enabled===false||!items.length){hideDhikrBar();return}
+  if(!dhikrInChat()||document.hidden){scheduleDhikr(30000);return}
+  const intervalMs=Math.max(1,Number(c.intervalMin)||30)*60000;
+  let ix=Math.floor(Date.now()/intervalMs)%items.length;
+  const lastIx=items.findIndex(x=>x.id===dhikrLastId);
+  if(lastIx>=0)ix=(lastIx+1)%items.length; // كل ظهور دعاء مختلف عن اللي قبله
+  dhikrLastId=items[ix].id;txt.textContent=items[ix].text;
+  bar.classList.add('show');
+  clearTimeout(dhikrHideTimer);
+  dhikrHideTimer=setTimeout(()=>{hideDhikrBar();scheduleDhikr(intervalMs)},Math.max(5,Number(c.durationSec)||20)*1000);
+}
+function closeDhikrBar(){
+  hideDhikrBar();
+  const c=dhikrCfg();
+  scheduleDhikr(Math.max(1,Number(c.intervalMin)||30)*60000);
+}
+function syncDhikrBar(){
+  const c=dhikrCfg(),sig=JSON.stringify(c);
+  if(sig===dhikrSig)return;dhikrSig=sig;
+  if(c.enabled===false||!(c.items||[]).length){clearTimeout(dhikrShowTimer);hideDhikrBar();return}
+  scheduleDhikr(dhikrInChat()?800:1500);
+  if(me)loadPrayerTimes(false);
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&dhikrCfg().enabled!==false&&!dhikrShowTimer&&!dhikrHideTimer)scheduleDhikr(1500);if(!document.hidden)checkPrayerReminder()});
+/* 🕌 تنبيه الأذان: باسم الصلاة حسب مدينة العضو أو منطقته الزمنية */
+let prayerData=null,prayerTimer=null,prayerShownKey='',prayerFetchKey='';
+const PRAYER_NAMES={Fajr:'الفجر',Dhuhr:'الظهر',Asr:'العصر',Maghrib:'المغرب',Isha:'العشاء'};
+function prayerLocalSettings(){
+  try{return JSON.parse(LS.get('flashoo_prayer_settings')||'{}')||{}}catch(e){return{}}
+}
+function prayerMemberSettings(){
+  const d=dhikrCfg(),local=prayerLocalSettings(),browserTz=Intl.DateTimeFormat().resolvedOptions().timeZone||'';
+  if(me&&me.rank!=='guest')return{enabled:me.prayerEnabled!==false,
+    city:me.prayerCity||me.city||d.defaultCity||'القاهرة',
+    countryCode:me.prayerCountryCode||me.displayCountryCode||me.detectedCountryCode||me.countryCode||d.defaultCountryCode||'EG',
+    timezone:me.prayerTimezone||browserTz||d.defaultTimezone||'Africa/Cairo',method:me.prayerMethod||0};
+  return{enabled:local.enabled!==false,city:local.city||d.defaultCity||'القاهرة',
+    countryCode:local.countryCode||d.defaultCountryCode||'EG',
+    timezone:local.timezone||browserTz||d.defaultTimezone||'Africa/Cairo',method:local.method||0};
+}
+async function loadPrayerTimes(force){
+  const c=dhikrCfg(),p=prayerMemberSettings();
+  if(c.enabled===false||c.prayerEnabled===false||!p.enabled){clearInterval(prayerTimer);prayerTimer=null;return null}
+  const key=[p.city,p.countryCode,p.timezone,p.method,new Date().toDateString()].join('|');
+  if(!force&&prayerData&&prayerFetchKey===key)return prayerData;
+  prayerFetchKey=key;
+  try{
+    const q=new URLSearchParams({city:p.city,countryCode:p.countryCode,timezone:p.timezone,method:String(p.method||0)});
+    prayerData=await api('/api/prayer-times?'+q.toString(),null,'GET');
+  }catch(e){prayerData=null}
+  startPrayerWatcher();checkPrayerReminder();
+  return prayerData;
+}
+function prayerNowParts(tz){
+  const parts=new Intl.DateTimeFormat('en-GB',{timeZone:tz,hour12:false,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}).formatToParts(new Date());
+  const o={};parts.forEach(x=>o[x.type]=x.value);
+  return{date:o.year+'-'+o.month+'-'+o.day,minutes:(Number(o.hour)%24)*60+Number(o.minute),seconds:Number(o.second)};
+}
+function showPrayerReminder(name,city){
+  const bar=$('dhikrBar'),txt=$('dhikrText');if(!bar||!txt)return;
+  clearTimeout(dhikrShowTimer);clearTimeout(dhikrHideTimer);
+  txt.textContent='🕌 حان الآن وقت صلاة '+name+' — حي على الصلاة، حي على الفلاح'+(city?' · '+city:'');
+  bar.classList.add('show');
+  const c=dhikrCfg();
+  dhikrHideTimer=setTimeout(()=>{hideDhikrBar();scheduleDhikr(Math.max(1,Number(c.intervalMin)||30)*60000)},
+    Math.max(10,Number(c.prayerDurationSec)||60)*1000);
+}
+function checkPrayerReminder(){
+  const c=dhikrCfg(),p=prayerMemberSettings();
+  if(!prayerData||!prayerData.ok||c.enabled===false||c.prayerEnabled===false||!p.enabled)return;
+  if(!dhikrInChat()||document.hidden)return;
+  const now=prayerNowParts(prayerData.timezone||p.timezone);
+  if(now.date!==prayerData.date){loadPrayerTimes(true);return}
+  for(const key of Object.keys(PRAYER_NAMES)){
+    const t=String((prayerData.timings||{})[key]||'');const m=t.match(/^(\d{1,2}):(\d{2})/);if(!m)continue;
+    const at=Number(m[1])*60+Number(m[2]),diff=now.minutes-at;
+    const shownKey=now.date+'|'+key+'|'+prayerData.city+'|'+prayerData.timezone;
+    if(diff>=0&&diff<=2&&prayerShownKey!==shownKey){
+      prayerShownKey=shownKey;showPrayerReminder(PRAYER_NAMES[key],prayerData.city);return;
+    }
+  }
+}
+function startPrayerWatcher(){
+  if(prayerTimer)return;
+  prayerTimer=setInterval(()=>{checkPrayerReminder();
+    if(prayerData&&prayerNowParts(prayerData.timezone).date!==prayerData.date)loadPrayerTimes(true);},20000);
+}
+function nextPrayerInfo(){
+  if(!prayerData||!prayerData.ok)return null;
+  const now=prayerNowParts(prayerData.timezone);
+  const rows=Object.keys(PRAYER_NAMES).map(k=>({key:k,name:PRAYER_NAMES[k],time:prayerData.timings[k],
+    at:(()=>{const m=String(prayerData.timings[k]||'').match(/^(\d{1,2}):(\d{2})/);return m?Number(m[1])*60+Number(m[2]):9999})()}))
+    .sort((a,b)=>a.at-b.at);
+  return rows.find(x=>x.at>now.minutes)||rows[0]||null;
+}
+async function openPrayerSettings(){
+  const p=prayerMemberSettings();
+  const tzOptions=['Africa/Cairo','Asia/Riyadh','Asia/Dubai','Asia/Kuwait','Asia/Qatar','Asia/Bahrain','Asia/Muscat','Asia/Amman','Asia/Jerusalem','Asia/Damascus','Asia/Beirut','Asia/Baghdad','Africa/Casablanca','Africa/Algiers','Africa/Tunis','Africa/Tripoli','Africa/Khartoum','Europe/Istanbul','Europe/London','Europe/Paris','America/New_York','America/Toronto','Asia/Jakarta','Asia/Kuala_Lumpur'];
+  if(p.timezone&&!tzOptions.includes(p.timezone))tzOptions.unshift(p.timezone);
+  extra('<h3>🕌 مواقيت الصلاة وتنبيه الأذان</h3>'+`
+    <p class="meta">التنبيه بيظهر في الشريط الذهبي باسم الصلاة عند وقت الأذان حسب مدينتك ودولتك ومنطقتك الزمنية، مش مدينة واحدة للكل.</p>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:900"><input type="checkbox" id="prayerEnabled" ${p.enabled?'checked':''}> تنبيه الأذان شغال عندي</label>
+    <div style="display:grid;gap:10px;margin-top:12px">
+      <label>المدينة <input id="prayerCity" value="${esc(p.city)}" placeholder="مثال: سوهاج أو الرياض أو دبي" style="width:100%;padding:10px;border:1px solid #ccc;border-radius:10px"></label>
+      <label>الدولة <select id="prayerCountry" style="width:100%;padding:10px;border-radius:10px">${countryOptionsHtml(p.countryCode)}</select></label>
+      <label>المنطقة الزمنية <select id="prayerTimezone" style="width:100%;padding:10px;border-radius:10px">${tzOptions.map(t=>`<option ${t===p.timezone?'selected':''}>${t}</option>`).join('')}</select></label>
+      <label>طريقة الحساب <select id="prayerMethod" style="width:100%;padding:10px;border-radius:10px">
+        ${[[0,'تلقائي حسب الدولة'],[4,'أم القرى — السعودية'],[5,'الهيئة المصرية'],[3,'رابطة العالم الإسلامي'],[16,'دبي'],[9,'الكويت'],[10,'قطر'],[8,'الخليج'],[23,'الأردن'],[21,'المغرب'],[19,'الجزائر'],[18,'تونس'],[13,'تركيا'],[2,'أمريكا الشمالية ISNA'],[1,'كراتشي']].map(x=>`<option value="${x[0]}" ${Number(p.method)===x[0]?'selected':''}>${x[1]}</option>`).join('')}
+      </select></label>
+    </div>
+    <div id="prayerTimesBox" style="margin-top:14px"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
+      <button class="btn" onclick="savePrayerSettings()">حفظ مواقيت الصلاة 🕌</button>
+      <button class="btn2" onclick="testPrayerReminder()">معاينة التنبيه</button>
+    </div>`);
+  await loadPrayerTimes(false);renderPrayerTimesBox();
+}
+function renderPrayerTimesBox(){
+  const box=$('prayerTimesBox');if(!box)return;
+  if(!prayerData||!prayerData.ok){box.innerHTML='<p style="color:#c62828;font-weight:800">'+esc((prayerData&&prayerData.sourceLabel)||'مواقيت الصلاة مش متاحة دلوقتي، اختار مدينة ومنطقة زمنية معروفة')+'</p>';return}
+  const next=nextPrayerInfo();
+  box.innerHTML=`<div style="background:linear-gradient(135deg,#fff8e1,#ffecb3);border:1px solid #d4a017;border-radius:14px;padding:12px">
+    <b>🕌 ${esc(prayerData.city)} · ${esc(prayerData.timezone)}</b>
+    ${next?`<div style="font-weight:900;margin:6px 0">الصلاة الجاية: ${next.name} ${next.time}</div>`:''}
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:7px;text-align:center">
+    ${Object.keys(PRAYER_NAMES).map(k=>`<span style="background:#fff;border-radius:10px;padding:8px"><b>${PRAYER_NAMES[k]}</b><br>${esc(prayerData.timings[k]||'')}</span>`).join('')}
+    </div><small class="meta">${esc(prayerData.sourceLabel||'')}</small></div>`;
+}
+async function savePrayerSettings(){
+  const val={enabled:$('prayerEnabled').checked,city:$('prayerCity').value.trim(),
+    countryCode:$('prayerCountry').value==='AUTO'?'':$('prayerCountry').value,
+    timezone:$('prayerTimezone').value,method:Number($('prayerMethod').value)||0};
+  try{
+    if(me&&me.rank!=='guest'){
+      const d=await api('/api/profile',{prayerEnabled:val.enabled,prayerCity:val.city,
+        prayerCountryCode:val.countryCode,prayerTimezone:val.timezone,prayerMethod:val.method,
+        city:val.city||me.city});
+      me=d.user;updateMe();
+    }else LS.set('flashoo_prayer_settings',JSON.stringify(val));
+    prayerData=null;prayerFetchKey='';prayerShownKey='';
+    await loadPrayerTimes(true);renderPrayerTimesBox();showSaved('اتحفظت مواقيت الصلاة 🕌');
+  }catch(e){alert(friendlyError(e))}
+}
+function testPrayerReminder(){
+  const next=nextPrayerInfo();closeModal('extraModal');
+  showPrayerReminder(next?next.name:'المغرب',prayerData?prayerData.city:prayerMemberSettings().city);
+}
+
 function applySite(st){
   if(!st)return;
   const _oldFlags=JSON.stringify(flagSettingsClient());
@@ -2215,6 +2396,7 @@ function applySite(st){
   ['registerClosedLanding','registerClosedBottom'].forEach(id=>{const e=$(id);if(e)e.style.display=regClosed?'block':'none'});
   ['regSubmit','bottomRegSubmit'].forEach(id=>{const e=$(id);if(e){e.disabled=regClosed;e.style.opacity=regClosed?'.55':''}});
   const rbb=$('registerBottomBtn');if(rbb)rbb.title=regClosed?'التسجيل مقفول من المالك دلوقتي':'تسجيل عضوية جديدة';
+  syncDhikrBar();
 }
 function fillRegisterForm(prefix){
   const nickEl=$(prefix+'Nick'),ageEl=$(prefix+'Age');
@@ -2418,6 +2600,7 @@ function enter(d,freshLogin){
     ' دهب · سلسلة دخولك '+d.daily.streak+' يوم'+
     (d.daily.challenge?'\n🏅 تحدي اليوم: '+d.daily.challenge.label:'' )),600);
   $('login').style.display='none'; $('app').style.display='flex';
+  scheduleDhikr(1200);loadPrayerTimes(false);
   updateMe();
   if(ws){const old=ws;ws=null;try{old.close()}catch(e){}}
   connect();
@@ -4497,6 +4680,7 @@ async function openAccount(tab){
       <small class="meta">اختار دولتك بنفسك أو سيبها تلقائي من الاتصال. الإخفاء بيخفي الدولة والعلم عن الأعضاء، ولسه المالك يقدر يظهر أو يخفي العلم في العام والقائمة من لوحته.</small>
     </div>`+
     row('🏙️','المدينة',`<input type="text" id="setCity" value="${esc(me.city||'')}" placeholder="مدينتك">`)+
+    row('🕌','مواقيت الصلاة',`<button class="btn2" onclick="openPrayerSettings()">مدينتي وتنبيه الأذان 🕌</button><small class="meta">${esc(me.prayerCity||me.city||'حسب مدينة المالك الافتراضية')} · ${esc(me.prayerTimezone||'المنطقة الزمنية للجهاز')}</small>`)+
     row('🎂','العمر',`<input type="number" id="setAge" min="18" max="99" value="${me.age||''}" placeholder="18-99">`)+
     row('⚧️','النوع',`<select id="setGender"><option value="" ${!me.gender?'selected':''}>اختر</option>
       <option value="male" ${me.gender==='male'?'selected':''}>♂ ذكر</option>
@@ -5994,6 +6178,29 @@ async function openAdmin(){
         <div style="margin:10px 0;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="saveWelcomeVideo()">حفظ فيديو الترحيب 🕌</button>
         <button class="btn2" onclick="previewWelcomeVideo()">👁️ معاينة زي ما العضو هيشوفه</button></div>
         ${welcomeVideo&&welcomeVideo.enabled?'<p style="color:#1b6b3a;font-weight:800">✅ فيديو الترحيب مفعّل دلوقتي'+(welcomeVideo.title?': '+esc(welcomeVideo.title):'')+'</p>':'<p style="color:#c62828;font-weight:800">⚠️ فيديو الترحيب مش مفعّل لسه</p>'}
+      </div>`:''}
+      ${me.rank==='malik'?`<div class="welcomeAdmin" style="border-color:#d4a017;background:linear-gradient(180deg,#fffaf0,#fff)">
+        <h4>✨ شريط الذكر الذهبي أعلى الشات</h4>
+        <p style="color:#666">شريط ذهبي واضح فيه دعاء أو ذكر أو صلاة على النبي، يظهر ويختفي لوحده من غير ما يحجب الشات، والعضو يقدر يقفله بزر ✕ لحد المرة الجاية.</p>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:8px 0">
+          <label><input type="checkbox" id="dhikrEnabled" ${!d.dhikrSettings||d.dhikrSettings.enabled!==false?'checked':''}> الشريط شغال</label>
+          <label>يظهر كل <input type="number" id="dhikrInterval" min="1" max="1440" value="${d.dhikrSettings?d.dhikrSettings.intervalMin:30}" style="width:80px"> دقيقة</label>
+          <label>ويفضل ظاهر <input type="number" id="dhikrDuration" min="5" max="300" value="${d.dhikrSettings?d.dhikrSettings.durationSec:20}" style="width:80px"> ثانية</label>
+          <button class="btn" onclick="saveDhikrSettings()">حفظ شريط الذكر ✨</button>
+        </div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:10px 0;padding:10px;background:#fff;border:1px solid #ffe082;border-radius:12px">
+          <label><input type="checkbox" id="dhikrPrayerEnabled" ${!d.dhikrSettings||d.dhikrSettings.prayerEnabled!==false?'checked':''}> 🕌 تنبيه الأذان شغال</label>
+          <label>المدينة الافتراضية <input type="text" id="dhikrDefaultCity" value="${esc((d.dhikrSettings&&d.dhikrSettings.defaultCity)||'القاهرة')}" style="width:130px"></label>
+          <label>الدولة الافتراضية <select id="dhikrDefaultCountry" style="max-width:190px">${countryOptionsHtml((d.dhikrSettings&&d.dhikrSettings.defaultCountryCode)||'EG')}</select></label>
+          <label>المنطقة الزمنية الافتراضية <input type="text" id="dhikrDefaultTimezone" value="${esc((d.dhikrSettings&&d.dhikrSettings.defaultTimezone)||'Africa/Cairo')}" style="width:170px"></label>
+          <label>تنبيه الصلاة يظهر <input type="number" id="dhikrPrayerDuration" min="10" max="600" value="${d.dhikrSettings?d.dhikrSettings.prayerDurationSec:60}" style="width:80px"> ثانية</label>
+          <small class="meta">الافتراضي للي ما اختارش مدينته بس، وكل عضو يقدر يغير مدينته ودولته ومنطقته من مواقيت الصلاة.</small>
+        </div>
+        <div id="dhikrAdminList">${dhikrAdminListHtml(d.dhikrSettings)}</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+          <input type="text" id="dhikrNewText" maxlength="240" placeholder="اكتب ذكر أو دعاء جديد" style="flex:1;min-width:200px;padding:10px;border:1px solid #ccc;border-radius:8px">
+          <button class="btn2" onclick="addDhikrItem()">➕ إضافة ذكر</button>
+        </div>
       </div>`:''}
       ${me.rank==='malik'?`<div class="welcomeAdmin">
         <h4>🤖 ذكاء ميلو الاصطناعي</h4>
@@ -8252,6 +8459,38 @@ function previewWelcomeVideo(){
   welcomeVideo={enabled:true,id:m[1],title:$('wvTitle').value,text:$('wvText').value||'أهلا بيكم في فلاشوو شات',everyEntry:false};
   closeModal('adminModal');maybeShowWelcomeVideo(true);renderWelcomeWall();
 }
+
+function dhikrAdminListHtml(cfg){
+  const items=(cfg&&cfg.items)||[];
+  if(!items.length)return '<p class="meta">مافيش أذكار في الشريط لسه</p>';
+  return items.map((x,i)=>`<div class="setRow"><span style="flex:1"><b>${i+1}.</b> ${esc(x.text)}</span><button class="btn2" style="color:#c62828" onclick="deleteDhikrItem('${esc(x.id)}')">🗑️ حذف</button></div>`).join('');
+}
+async function saveDhikrSettings(extra){
+  try{
+    const body={action:'setDhikrSettings',enabled:$('dhikrEnabled').checked,
+      intervalMin:Number($('dhikrInterval').value)||30,durationSec:Number($('dhikrDuration').value)||20,
+      prayerEnabled:$('dhikrPrayerEnabled')?$('dhikrPrayerEnabled').checked:true,
+      prayerDurationSec:$('dhikrPrayerDuration')?Number($('dhikrPrayerDuration').value)||60:60,
+      defaultCity:$('dhikrDefaultCity')?$('dhikrDefaultCity').value.trim():'',
+      defaultCountryCode:$('dhikrDefaultCountry')&&$('dhikrDefaultCountry').value!=='AUTO'?$('dhikrDefaultCountry').value:'',
+      defaultTimezone:$('dhikrDefaultTimezone')?$('dhikrDefaultTimezone').value.trim():'',...(extra||{})};
+    const d=await api('/api/admin',body);
+    if(siteSettings)siteSettings.dhikr=d.dhikrSettings;
+    dhikrSig='';syncDhikrBar();prayerData=null;prayerFetchKey='';loadPrayerTimes(true);
+    const list=$('dhikrAdminList');if(list)list.innerHTML=dhikrAdminListHtml(d.dhikrSettings);
+    showSaved('اتحفظ شريط الذكر الذهبي ✨');
+    return d.dhikrSettings;
+  }catch(e){alert(friendlyError(e));return null}
+}
+async function addDhikrItem(){
+  const text=$('dhikrNewText').value.trim();if(!text){alert('اكتب الذكر أو الدعاء الأول');return}
+  const saved=await saveDhikrSettings({addText:text});
+  if(saved)$('dhikrNewText').value='';
+}
+async function deleteDhikrItem(id){
+  if(!confirm('حذف الذكر ده من الشريط؟'))return;
+  await saveDhikrSettings({deleteId:id});
+}
 async function saveWelcomeVideo(){
   try{const d=await api('/api/admin',{action:'setWelcomeVideo',url:$('wvUrl').value,
     text:$('wvText').value,title:$('wvTitle').value,enabled:$('wvEnabled').checked,everyEntry:false});
@@ -8270,6 +8509,7 @@ function openSideMenu(){
     <button class="smRow" onclick="closeDrawers();openStories()"><span class="ic">📸</span>القصص · Room wall${storiesBadgeHtml()}</button>
     ${row('⬇️','تحميل التطبيق','downloadApp()')}
     ${row('ℹ️','عن التطبيق والمطور','openAppAbout()')}
+    ${row('🕌','مواقيت الصلاة وتنبيه الأذان','openPrayerSettings()')}
     ${row('🔎','تكبير وتصغير العام والخط','openZoomFont()')}
     ${row('🛍️','المتجر','openShop()')}
     ${row('👥','الأعضاء والأصدقاء والرومات',"openPeople('members')")}

@@ -1,4 +1,4 @@
-// فلاشوو شات v3.10.51 — استثناء عضوية ددلع المسجلة والمالك من حظر VPN + شريط العضو محظور · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.10.53 — شريط ذكر ذهبي أعلى الشات كل 30 دقيقة بتحكم المالك · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -842,6 +842,7 @@ const SYSTEM_FEATURES=[
  {id:'milo',label:'🤖 ميلو في الغرف',group:'الدخول والموقع',get:()=>ownerSettings().miloEnabled!==false,set:v=>ownerSettings().miloEnabled=v},
  {id:'ai',label:'🧠 ذكاء ميلو الخارجي/المحلي',group:'الدخول والموقع',get:()=>aiSettings().enabled!==false,set:v=>aiSettings().enabled=v},
  {id:'welcomeVideo',label:'🕌 فيديو الترحيب',group:'الدخول والموقع',get:()=>!!(ownerSettings().welcomeVideo||{}).enabled,set:v=>{const st=ownerSettings();st.welcomeVideo=st.welcomeVideo||{};st.welcomeVideo.enabled=v;}},
+ {id:'dhikrBar',label:'✨ شريط الذكر الذهبي',group:'الدخول والموقع',get:()=>dhikrSettings().enabled!==false,set:v=>dhikrSettings().enabled=v},
  {id:'live',label:'🔴 البث الصوتي والفيديو',group:'التواصل',get:()=>ownerSettings().features.live!==false,set:v=>ownerSettings().features.live=v},
  {id:'calls',label:'📞 المكالمات',group:'التواصل',get:()=>ownerSettings().features.calls!==false,set:v=>ownerSettings().features.calls=v},
  {id:'privateChat',label:'💬 الرسائل الخاصة',group:'التواصل',extra:true},
@@ -1193,7 +1194,7 @@ function publicUser(u) {
     equipped: u.equipped||{}, entranceStyle: entranceStyleFor(u), dailyTitle: dailyTitle(u), invisible: (u.invisibleUntil||0)>Date.now(), inventory: u.inventory||[], title: u.title||'', premium: isPremium(u), vip:isVip(u), vipUntil:Math.max(u.premiumUntil||0,u.vipUntil||0), nameStyle:effectiveNameStyle(u), nameStyleUnlocked:nameStyleUnlocked(u), neonOwned:u.neonOwned||[], age: u.age||null, gender: u.gender||'', banned:!!u.banned||(u.securityBannedUntil||0)>Date.now(), muted:(u.mutedUntil||0)>Date.now(), banInfo:banInfoFor(u) };
 }
 function privateUser(u) {
-  return { ...publicUser(u), email: u.email || '', displayCountryCode: validCountryCode(u.displayCountryCode), detectedCountryCode: validCountryCode(u.countryCode), detectedCountry: countryNameAr(u.countryCode), hideCountry: !!u.hideCountry, city: u.city || '', nameColor: u.nameColor || '',
+  return { ...publicUser(u), email: u.email || '', displayCountryCode: validCountryCode(u.displayCountryCode), detectedCountryCode: validCountryCode(u.countryCode), detectedCountry: countryNameAr(u.countryCode), hideCountry: !!u.hideCountry, city: u.city || '', prayerEnabled:u.prayerEnabled!==false, prayerCity:u.prayerCity||'', prayerCountryCode:validCountryCode(u.prayerCountryCode), prayerTimezone:validTimezone(u.prayerTimezone), prayerMethod:Math.floor(Number(u.prayerMethod)||0), nameColor: u.nameColor || '',
     hidden: !!u.hidden, privateMode: u.privateMode || 'all',
     autoWelcome: u.autoWelcome || '', sounds: u.sounds !== false, dark: !!u.dark,
     showLastSeen: u.showLastSeen!==false, showFriends: u.showFriends!==false, showGifts: u.showGifts!==false,
@@ -2508,7 +2509,7 @@ function adminActionLabel(a){
   setImageSettings:'حفظ إعدادات الصور',setMemberImage:'تغيير صورة عضو',removeMemberImage:'شيل صورة عضو',setSite:'حفظ اسم وشعار الموقع',
   setMaintenance:'حفظ وضع الصيانة',emergencyClearAll:'مسح رسائل كل الغرف',emergencyClearBans:'فك كل الحظر',emergencyLockdown:'قفل طارئ للموقع',
   emergencyUnlockAll:'فتح الموقع من القفل الطارئ',setPerksSettings:'حفظ مميزات VIP',setFunSettings:'حفظ إعدادات المرح والأسعار',
-  setNameStyleSettings:'حفظ تشكيل النيم والنيون',setWelcomeVideo:'حفظ فيديو الترحيب',setBoardGameSettings:'حفظ أسعار الألعاب',
+  setNameStyleSettings:'حفظ تشكيل النيم والنيون',setWelcomeVideo:'حفظ فيديو الترحيب',setDhikrSettings:'حفظ شريط الذكر الذهبي',setBoardGameSettings:'حفظ أسعار الألعاب',
   setAiSettings:'حفظ إعدادات ميلو',setQuizSettings:'حفظ إعدادات المسابقات',setSettings:'حفظ إعدادات الموقع',restoreBackup:'استعادة نسخة احتياطية',
   deleteMsg:'حذف رسالة',grantGold:'منح دهب',grantGems:'منح جواهر',grantVip:'منح VIP',revokeVip:'سحب VIP',grantPoints:'منح نقاط',
   setRank:'تغيير رتبة',mute:'كتم',unmute:'فك كتم',kick:'طرد',ban:'حظر',unban:'فك حظر',muteGuest:'كتم زائر',kickGuest:'طرد زائر',
@@ -2526,6 +2527,135 @@ function modLog(actor, action, detail) {
   db.modLog=db.modLog||[];
   db.modLog.push({ id: crypto.randomUUID(), actor: actor.nick, action, detail, ts: Date.now() });
   if (db.modLog.length > 1000) db.modLog = db.modLog.slice(-1000);
+}
+
+// ✨ v3.10.53 شريط ذكر ذهبي أعلى الشات: دعاء وذكر وصلاة على النبي كل 30 دقيقة افتراضيًا
+const DEFAULT_DHIKR=[
+ {id:'dhikr-salawat',text:'اللهم صل وسلم وبارك على سيدنا محمد وعلى آله وصحبه أجمعين'},
+ {id:'dhikr-subhan',text:'سبحان الله وبحمده، سبحان الله العظيم'},
+ {id:'dhikr-istighfar',text:'أستغفر الله العظيم الذي لا إله إلا هو الحي القيوم وأتوب إليه'},
+ {id:'dhikr-la-ilaha',text:'لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير'},
+ {id:'dhikr-dua',text:'اللهم آتنا في الدنيا حسنة وفي الآخرة حسنة وقنا عذاب النار'},
+ {id:'dhikr-hawqala',text:'لا حول ولا قوة إلا بالله العلي العظيم'},
+ {id:'dhikr-hasbuna',text:'حسبنا الله ونعم الوكيل'},
+ {id:'dhikr-rida',text:'رضيت بالله ربًا وبالإسلام دينًا وبمحمد صلى الله عليه وسلم نبيًا ورسولًا'},
+];
+
+function validTimezone(v){const tz=String(v||'').trim().slice(0,60);if(!tz)return '';
+  try{new Intl.DateTimeFormat('en-US',{timeZone:tz});return tz}catch(e){return ''}}
+const PRAYER_METHOD_BY_COUNTRY={SA:4,EG:5,AE:16,KW:9,QA:10,BH:8,OM:8,JO:23,PS:3,SY:3,LB:3,IQ:3,YE:3,MA:21,DZ:19,TN:18,LY:3,SD:3,TR:13,PK:1,IN:1,BD:1,ID:20,MY:17,SG:11,FR:12,GB:3,US:2,CA:2,RU:14,IR:7};
+const PRAYER_METHOD_ANGLES={1:{fajr:18,isha:18},2:{fajr:15,isha:15},3:{fajr:18,isha:17},4:{fajr:18.5,ishaMin:90},5:{fajr:19.5,isha:17.5},7:{fajr:17.7,isha:14,maghrib:4.5},8:{fajr:19.5,ishaMin:90},9:{fajr:18,isha:17.5},10:{fajr:18,ishaMin:90},11:{fajr:20,isha:18},12:{fajr:12,isha:12},13:{fajr:18,isha:17},14:{fajr:16,isha:15},15:{fajr:18,isha:18},16:{fajr:18.2,ishaMin:90},17:{fajr:20,isha:18},18:{fajr:18,isha:18},19:{fajr:18,isha:17},20:{fajr:20,isha:18},21:{fajr:19,isha:17},22:{fajr:18,isha:17},23:{fajr:18,isha:18}};
+const PRAYER_CITY_COORDS={
+ 'القاهرة':[30.0444,31.2357],'cairo':[30.0444,31.2357],'الجيزة':[30.0131,31.2089],'الإسكندرية':[31.2001,29.9187],'اسكندرية':[31.2001,29.9187],'المنصورة':[31.0409,31.3785],'طنطا':[30.7865,31.0004],'أسيوط':[27.1809,31.1837],'سوهاج':[26.557,31.6948],'الأقصر':[25.6872,32.6396],'أسوان':[24.0889,32.8998],'بورسعيد':[31.2653,32.3019],'السويس':[29.9668,32.5498],'الإسماعيلية':[30.5965,32.2715],
+ 'الرياض':[24.7136,46.6753],'riyadh':[24.7136,46.6753],'جدة':[21.4858,39.1925],'مكة':[21.3891,39.8579],'مكة المكرمة':[21.3891,39.8579],'المدينة':[24.5247,39.5692],'المدينة المنورة':[24.5247,39.5692],'الدمام':[26.4207,50.0888],'الخبر':[26.2172,50.1971],'أبها':[18.2164,42.5053],'تبوك':[28.3838,36.555],'حائل':[27.5114,41.7208],'الطائف':[21.2703,40.4158],
+ 'دبي':[25.2048,55.2708],'dubai':[25.2048,55.2708],'أبوظبي':[24.4539,54.3773],'الشارقة':[25.3463,55.4209],'الكويت':[29.3759,47.9774],'مدينة الكويت':[29.3759,47.9774],'الدوحة':[25.2854,51.531],'المنامة':[26.2285,50.586],'مسقط':[23.588,58.3829],
+ 'عمان':[31.9454,35.9284],'عمّان':[31.9454,35.9284],'إربد':[32.5556,35.85],'القدس':[31.7683,35.2137],'غزة':[31.5017,34.4668],'رام الله':[31.9038,35.2034],'نابلس':[32.2211,35.2544],'الخليل':[31.5326,35.095],'دمشق':[33.5138,36.2765],'حلب':[36.2021,37.1343],'حمص':[34.7324,36.7137],'بيروت':[33.8938,35.5016],'بغداد':[33.3152,44.3661],'البصرة':[30.5085,47.7804],'أربيل':[36.1911,44.0094],'الموصل':[36.34,43.13],'صنعاء':[15.3694,44.191],'عدن':[12.7855,45.0187],
+ 'الدار البيضاء':[33.5731,-7.5898],'الرباط':[34.0209,-6.8416],'الجزائر':[36.7538,3.0588],'تونس':[36.8065,10.1815],'طرابلس':[32.8966,13.193],'بنغازي':[32.1167,20.0667],'الخرطوم':[15.5007,32.5599],'إسطنبول':[41.0082,28.9784],'istanbul':[41.0082,28.9784],'أنقرة':[39.9334,32.8597],
+ 'لندن':[51.5074,-0.1278],'london':[51.5074,-0.1278],'باريس':[48.8566,2.3522],'paris':[48.8566,2.3522],'نيويورك':[40.7128,-74.006],'new york':[40.7128,-74.006],'تورونتو':[43.6532,-79.3832],'جاكرتا':[ -6.2088,106.8456],'كوالالمبور':[3.139,101.6869]
+};
+const PRAYER_TZ_COORDS={'Africa/Cairo':[30.0444,31.2357,'القاهرة'],'Asia/Riyadh':[24.7136,46.6753,'الرياض'],'Asia/Dubai':[25.2048,55.2708,'دبي'],'Asia/Kuwait':[29.3759,47.9774,'مدينة الكويت'],'Asia/Qatar':[25.2854,51.531,'الدوحة'],'Asia/Bahrain':[26.2285,50.586,'المنامة'],'Asia/Muscat':[23.588,58.3829,'مسقط'],'Asia/Amman':[31.9454,35.9284,'عمّان'],'Asia/Jerusalem':[31.7683,35.2137,'القدس'],'Asia/Hebron':[31.5326,35.095,'الخليل'],'Asia/Gaza':[31.5017,34.4668,'غزة'],'Asia/Damascus':[33.5138,36.2765,'دمشق'],'Asia/Beirut':[33.8938,35.5016,'بيروت'],'Asia/Baghdad':[33.3152,44.3661,'بغداد'],'Asia/Aden':[12.7855,45.0187,'عدن'],'Africa/Casablanca':[33.5731,-7.5898,'الدار البيضاء'],'Africa/Algiers':[36.7538,3.0588,'الجزائر'],'Africa/Tunis':[36.8065,10.1815,'تونس'],'Africa/Tripoli':[32.8966,13.193,'طرابلس'],'Africa/Khartoum':[15.5007,32.5599,'الخرطوم'],'Europe/Istanbul':[41.0082,28.9784,'إسطنبول'],'Europe/London':[51.5074,-0.1278,'لندن'],'Europe/Paris':[48.8566,2.3522,'باريس'],'America/New_York':[40.7128,-74.006,'نيويورك'],'America/Toronto':[43.6532,-79.3832,'تورونتو'],'Asia/Jakarta':[-6.2088,106.8456,'جاكرتا'],'Asia/Kuala_Lumpur':[3.139,101.6869,'كوالالمبور']};
+function prayerMethodFor(countryCode,method){const m=Math.floor(Number(method)||0);
+  return PRAYER_METHOD_ANGLES[m]?m:(PRAYER_METHOD_BY_COUNTRY[validCountryCode(countryCode)]||3);}
+function tzOffsetMinutes(tz,date){try{
+  const parts=new Intl.DateTimeFormat('en-US',{timeZone:tz,hour12:false,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}).formatToParts(date);
+  const o={};parts.forEach(p=>o[p.type]=Number(p.value));
+  const asUTC=Date.UTC(o.year,o.month-1,o.day,o.hour%24,o.minute,o.second);
+  return Math.round((asUTC-date.getTime())/60000);}catch(e){return 0}}
+function localPrayerTimes({city,countryCode,timezone,date,method}){
+  const key=String(city||'').trim().toLowerCase();
+  let coords=PRAYER_CITY_COORDS[key]||PRAYER_CITY_COORDS[String(city||'').trim()];
+  let usedCity=city;
+  if(!coords&&PRAYER_TZ_COORDS[timezone]){const t=PRAYER_TZ_COORDS[timezone];coords=[t[0],t[1]];usedCity=t[2];}
+  if(!coords)return null;
+  const [lat,lng]=coords, rad=Math.PI/180, deg=180/Math.PI;
+  const y=date.getUTCFullYear(),mo=date.getUTCMonth()+1,da=date.getUTCDate();
+  const jd=Date.UTC(y,mo-1,da,12)/86400000+2440587.5;
+  const D=jd-2451545.0;
+  const g=((357.529+0.98560028*D)%360+360)%360;
+  const q=((280.459+0.98564736*D)%360+360)%360;
+  const L=((q+1.915*Math.sin(g*rad)+0.020*Math.sin(2*g*rad))%360+360)%360;
+  const e=23.439-0.00000036*D;
+  let RA=Math.atan2(Math.cos(e*rad)*Math.sin(L*rad),Math.cos(L*rad))*deg/15;RA=((RA%24)+24)%24;
+  const decl=Math.asin(Math.sin(e*rad)*Math.sin(L*rad))*deg;
+  const EqT=q/15-RA;
+  const noon=12-EqT-lng/15+tzOffsetMinutes(timezone,date)/60;
+  const hourAngle=(angle)=>{const cosH=(Math.sin(-angle*rad)-Math.sin(decl*rad)*Math.sin(lat*rad))/(Math.cos(decl*rad)*Math.cos(lat*rad));
+    return Math.acos(Math.min(1,Math.max(-1,cosH)))*deg/15;};
+  const sunAngleTime=(angle,after)=>noon+(after?1:-1)*hourAngle(angle);
+  const angles=PRAYER_METHOD_ANGLES[method]||PRAYER_METHOD_ANGLES[3];
+  const asrAngle=Math.atan(1/(1+Math.tan(Math.abs(lat-decl)*rad)))*deg;
+  const fmt=(hours)=>{let mins=Math.round(((hours%24)+24)%24*60)%1440;
+    return String(Math.floor(mins/60)).padStart(2,'0')+':'+String(mins%60).padStart(2,'0');};
+  const maghrib=sunAngleTime(angles.maghrib||0.833,true);
+  return {Fajr:fmt(sunAngleTime(angles.fajr,false)),Sunrise:fmt(sunAngleTime(0.833,false)),
+    Dhuhr:fmt(noon),Asr:fmt(noon+hourAngle(asrAngle)),Maghrib:fmt(maghrib),
+    Isha:fmt(angles.ishaMin?maghrib+angles.ishaMin/60:sunAngleTime(angles.isha,true)),
+    _usedCity:usedCity,_coords:coords};
+}
+const prayerCache=new Map();
+async function prayerTimesFor({city,countryCode,timezone,method}){
+  const d=dhikrSettings();
+  city=String(city||'').trim().slice(0,60)||d.defaultCity;
+  countryCode=validCountryCode(countryCode)||d.defaultCountryCode;
+  timezone=validTimezone(timezone)||d.defaultTimezone;
+  method=prayerMethodFor(countryCode,method);
+  const dateKey=new Intl.DateTimeFormat('en-CA',{timeZone:timezone,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  const cacheKey=[dateKey,city.toLowerCase(),countryCode,timezone,method].join('|');
+  const hit=prayerCache.get(cacheKey);
+  if(hit&&Date.now()-hit.ts<6*3600000)return hit.data;
+  let data=null;
+  try{
+    const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),4500);
+    const url='https://api.aladhan.com/v1/timingsByCity?city='+encodeURIComponent(city)+
+      '&country='+encodeURIComponent(countryCode)+'&method='+method;
+    const r=await fetch(url,{signal:ctrl.signal,headers:{'User-Agent':'FlashooChat/3.10.53 prayer times'}});
+    clearTimeout(timer);
+    if(r.ok){const j=await r.json();const t=j&&j.data&&j.data.timings;
+      if(t&&t.Fajr&&t.Maghrib){
+        const clean={};for(const k of ['Fajr','Sunrise','Dhuhr','Asr','Maghrib','Isha'])
+          clean[k]=String(t[k]||'').slice(0,5);
+        data={ok:true,date:dateKey,city,countryCode,timezone:(j.data.meta&&validTimezone(j.data.meta.timezone))||timezone,
+          method,timings:clean,source:'Aladhan',sourceLabel:'مواقيت محسوبة من Aladhan حسب مدينتك'};}}
+  }catch(e){}
+  if(!data){
+    const [yy,mm,dd]=dateKey.split('-').map(Number);
+    const local=localPrayerTimes({city,countryCode,timezone,date:new Date(Date.UTC(yy,mm-1,dd,12)),method});
+    if(local){const usedCity=local._usedCity;delete local._usedCity;delete local._coords;
+      data={ok:true,date:dateKey,city:usedCity,countryCode,timezone,method,timings:local,
+        source:'local-fallback',sourceLabel:'حساب فلكي محلي احتياطي حسب مدينتك أو منطقتك الزمنية'};}
+  }
+  if(!data)data={ok:false,date:dateKey,city,countryCode,timezone,method,timings:null,
+    source:'unavailable',sourceLabel:'مش قادرين نحدد مواقيت مدينتك دلوقتي، اختار مدينة أو منطقة زمنية معروفة من إعدادات الصلاة'};
+  prayerCache.set(cacheKey,{ts:Date.now(),data});
+  while(prayerCache.size>200)prayerCache.delete(prayerCache.keys().next().value);
+  return data;
+}
+function cleanDhikrItems(items){
+  if(!Array.isArray(items))return null;
+  const seen=new Set(),out=[];
+  for(const raw of items.slice(0,100)){
+    const text=String((raw&&raw.text)||raw||'').replace(/\s+/g,' ').trim().slice(0,240);
+    if(!text||seen.has(text))continue; seen.add(text);
+    let id=String((raw&&raw.id)||'').replace(/[^\w-]/g,'').slice(0,60);
+    if(!id||out.some(x=>x.id===id))id='dhikr-'+crypto.createHash('sha1').update(text).digest('hex').slice(0,12);
+    out.push({id,text});
+  }
+  return out;
+}
+function dhikrSettings(){
+  db.settings=db.settings||{}; const st=db.settings;
+  st.dhikr=Object.assign({enabled:true,intervalMin:30,durationSec:20,items:null,prayerEnabled:true,prayerDurationSec:60,defaultCity:'القاهرة',defaultCountryCode:'EG',defaultTimezone:'Africa/Cairo'},st.dhikr||{});
+  const items=cleanDhikrItems(st.dhikr.items);
+  st.dhikr.items=items&&items.length?items:DEFAULT_DHIKR.map(x=>({...x}));
+  st.dhikr.enabled=st.dhikr.enabled!==false;
+  st.dhikr.intervalMin=Math.min(1440,Math.max(1,Math.round(Number(st.dhikr.intervalMin)||30)));
+  st.dhikr.durationSec=Math.min(300,Math.max(5,Math.round(Number(st.dhikr.durationSec)||20)));
+  st.dhikr.prayerEnabled=st.dhikr.prayerEnabled!==false;
+  st.dhikr.prayerDurationSec=Math.min(600,Math.max(10,Math.round(Number(st.dhikr.prayerDurationSec)||60)));
+  st.dhikr.defaultCity=String(st.dhikr.defaultCity||'القاهرة').trim().slice(0,60)||'القاهرة';
+  st.dhikr.defaultCountryCode=validCountryCode(st.dhikr.defaultCountryCode)||'EG';
+  st.dhikr.defaultTimezone=validTimezone(st.dhikr.defaultTimezone)||'Africa/Cairo';
+  return st.dhikr;
 }
 // v3.8.0 مركز تحكم المالك: المالك فوق كل قفل، والأقفال على باقي الأعضاء
 function ownerSettings(){
@@ -2556,10 +2686,11 @@ function ownerSettings(){
   st.vpn=Object.assign({enabled:true,blockHosting:true,dalouaaExempt:true,dalouaaUserId:''},st.vpn||{});
   st.security=Object.assign({enabled:true,preset:'maximum',warnAt:20,muteAt:40,tempBanAt:60,permBanAt:85,muteMin:30,tempBanMin:10080,loginFailLimit:5,authLimit:20,apiLimit:300,messageLimit:24},st.security||{});
   st.flags=Object.assign({public:false,list:true},st.flags||{});
+  dhikrSettings();
   return st;
 }
 function publicSettings(){const st=ownerSettings();profileBgSettings();return {site:st.site,maintenance:st.maintenance,
-  allowGuests:st.allowGuests,allowRegistration:st.allowRegistration,miloEnabled:st.miloEnabled,features:st.features,boardGames:st.boardGames,diceGame:st.diceGame,uploads:st.uploads,perks:st.perks,nameStyles:st.nameStyles,entrance:st.entrance,fun:st.fun,images:st.images,profileBackgrounds:st.profileBackgrounds,flags:flagSettings(),system:publicCatalogs()};}
+  allowGuests:st.allowGuests,allowRegistration:st.allowRegistration,miloEnabled:st.miloEnabled,features:st.features,boardGames:st.boardGames,diceGame:st.diceGame,uploads:st.uploads,perks:st.perks,nameStyles:st.nameStyles,entrance:st.entrance,fun:st.fun,dhikr:dhikrSettings(),images:st.images,profileBackgrounds:st.profileBackgrounds,flags:flagSettings(),system:publicCatalogs()};}
 function maintenanceBlock(u){const st=ownerSettings();
   return st.maintenance.enabled&&(!u||u.rank!=='malik')?st.maintenance.message:'';}
 function featureOn(name,u){return isMalik(u)||ownerSettings().features[name]!==false;}
@@ -2567,7 +2698,7 @@ function adminStats(){
   const now=Date.now(), day=86400000, byRank={};
   db.users.forEach(u=>byRank[u.rank]=(byRank[u.rank]||0)+1);
   const online=[...clients].filter(c=>c.user);
-  return {version:'v3.10.52',uptimeSec:Math.floor(process.uptime()),
+  return {version:'v3.10.53',uptimeSec:Math.floor(process.uptime()),
     users:db.users.length,byRank,online:online.length,
     onlineGuests:online.filter(c=>c.user.rank==='guest').length,
     rooms:db.rooms.length,messages:(db.messages||[]).length,privates:(db.privates||[]).length,
@@ -2802,14 +2933,20 @@ app.get('/download/flashoo-chat.apk',(req,res)=>{
 
 app.use(express.static(path.join(__dirname, 'public'),{maxAge:'1d',etag:true}));
 
+app.get('/api/prayer-times',async(req,res)=>{
+  try{const data=await prayerTimesFor({city:req.query.city,countryCode:req.query.countryCode,
+    timezone:req.query.timezone,method:req.query.method});
+    res.set('Cache-Control','no-cache');return res.json(data);
+  }catch(e){return res.status(500).json({ok:false,error:'مواقيت الصلاة مش متاحة دلوقتي'})}
+});
 app.get('/api/bootstrap', (req, res) => {
   if(req.query.lite){ // تحديث خفيف لصفحة الدخول: غرف واسم الموقع بس
     const st=ownerSettings();
-    return res.json({lite:true,version:'v3.10.52',rooms:publicRooms(),
+    return res.json({lite:true,version:'v3.10.53',rooms:publicRooms(),
       site:st.site,maintenance:st.maintenance,allowRegistration:st.allowRegistration,app:appInfo()});
   }
   res.json({ ownerExists: db.users.some(u => u.rank === 'malik'), ownerNick: OWNER_NICK,
-    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.51',
+    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.53',
     ...publicSettings(), app:appInfo(), welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null, voiceRooms:voiceList() });
 });
 
@@ -3086,6 +3223,11 @@ app.post('/api/profile', (req, res) => {
   } else if (b.country !== undefined) me.country = String(b.country).slice(0, 40);
   if (b.hideCountry !== undefined) me.hideCountry = !!b.hideCountry;
   if (b.city !== undefined) me.city = String(b.city).slice(0, 40);
+  if (b.prayerEnabled !== undefined) me.prayerEnabled=!!b.prayerEnabled;
+  if (b.prayerCity !== undefined) me.prayerCity=String(b.prayerCity||'').trim().slice(0,60);
+  if (b.prayerCountryCode !== undefined) me.prayerCountryCode=validCountryCode(b.prayerCountryCode);
+  if (b.prayerTimezone !== undefined) me.prayerTimezone=validTimezone(b.prayerTimezone);
+  if (b.prayerMethod !== undefined) me.prayerMethod=PRAYER_METHOD_ANGLES[Math.floor(Number(b.prayerMethod)||0)]?Math.floor(Number(b.prayerMethod)):0;
   if (b.gender !== undefined) me.gender = ['male','female'].includes(b.gender) ? b.gender : me.gender;
   if (b.age !== undefined) { const a=Number(b.age); if(a>=18&&a<=99) me.age=a; }
   for (const k of ['showLastSeen','showFriends','showGifts','acceptWhisper','acceptCalls','acceptFriendReq','notifEnabled','acceptSaraha'])
@@ -3563,7 +3705,7 @@ app.post('/api/games', (req, res) => {
 });
 
 
-// ===== v3.10.52 لعبة نرد حقيقية + رفع ملفات وموسيقى آمن =====
+// ===== v3.10.53 لعبة نرد حقيقية + رفع ملفات وموسيقى آمن =====
 const UPLOAD_TYPES={
  mp3:['audio/mpeg','audio'],wav:['audio/wav','audio'],ogg:['audio/ogg','audio'],m4a:['audio/mp4','audio'],
  mp4:['video/mp4','video'],webm:['video/webm','video'],pdf:['application/pdf','file'],txt:['text/plain','file'],
@@ -5280,7 +5422,7 @@ app.post('/api/admin', (req, res) => {
       imageQueue: me.rank==='malik'?(db.imageQueue||[]).filter(x=>x.status==='pending').slice().reverse().slice(0,100)
         .map(x=>({id:x.id,kind:x.kind,kindLabel:IMAGE_KIND_LABEL[x.kind]||x.kind,nick:x.nick,userId:x.userId,image:x.image,
           kb:imageDataInfo(x.image).kb||0,text:(x.payload&&x.payload.text)||'',ts:x.ts})):[] ,
-      entranceSettings: entranceSettings(), funSettings: funSettings(), perksSettings: perksSettings(), nameStyleSettings: nameStyleSettings(), profileBgSettings: profileBgSettings(), quizSettings: quizSettings(), quizBoard: quizBoardTop(10), quizBankSize: QUIZ_BANK.length,
+      dhikrSettings: dhikrSettings(), entranceSettings: entranceSettings(), funSettings: funSettings(), perksSettings: perksSettings(), nameStyleSettings: nameStyleSettings(), profileBgSettings: profileBgSettings(), quizSettings: quizSettings(), quizBoard: quizBoardTop(10), quizBankSize: QUIZ_BANK.length,
       rooms: publicRooms(),
       onlineGuests: [...guests.values()].filter(g=>[...clients].some(c=>c.user&&c.user.id===g.id))
         .map(g=>({id:g.id,nick:g.nick,rank:'guest',muted:(g.mutedUntil||0)>Date.now(),
@@ -5782,6 +5924,40 @@ app.post('/api/admin', (req, res) => {
     else room.slowMode=Math.min(60,Math.max(0,Number(req.body.seconds)||0));
     modLog(me,action,room.name);save();broadcastAll({type:'rooms',rooms:publicRooms()});
     return res.json({ok:true,rooms:publicRooms()});
+  }
+  if (action === 'setDhikrSettings') {
+    if (me.rank!=='malik') return res.status(403).json({error:'شريط الذكر الذهبي للمالك بس 👑'});
+    const d=dhikrSettings();
+    if(req.body.enabled!==undefined)d.enabled=!!req.body.enabled;
+    if(req.body.intervalMin!==undefined)d.intervalMin=Number(req.body.intervalMin);
+    if(req.body.durationSec!==undefined)d.durationSec=Number(req.body.durationSec);
+    if(req.body.prayerEnabled!==undefined)d.prayerEnabled=!!req.body.prayerEnabled;
+    if(req.body.prayerDurationSec!==undefined)d.prayerDurationSec=Number(req.body.prayerDurationSec);
+    if(req.body.defaultCity!==undefined)d.defaultCity=String(req.body.defaultCity||'').trim().slice(0,60);
+    if(req.body.defaultCountryCode!==undefined)d.defaultCountryCode=validCountryCode(req.body.defaultCountryCode);
+    if(req.body.defaultTimezone!==undefined)d.defaultTimezone=validTimezone(req.body.defaultTimezone);
+    if(Array.isArray(req.body.items)){
+      const items=cleanDhikrItems(req.body.items);
+      if(!items||!items.length)return res.status(400).json({error:'لازم يفضل ذكر أو دعاء واحد على الأقل في الشريط'});
+      d.items=items;
+    }
+    if(req.body.addText!==undefined){
+      const text=String(req.body.addText||'').replace(/\s+/g,' ').trim().slice(0,240);
+      if(!text)return res.status(400).json({error:'اكتب الذكر أو الدعاء الأول'});
+      if(d.items.some(x=>x.text===text))return res.status(400).json({error:'الذكر ده موجود في الشريط أصلًا'});
+      if(d.items.length>=100)return res.status(400).json({error:'وصلت لحد 100 ذكر ودعاء في الشريط'});
+      d.items.push({id:'dhikr-'+crypto.randomUUID().slice(0,12),text});
+    }
+    if(req.body.deleteId!==undefined){
+      const id=String(req.body.deleteId||'');
+      if(!d.items.some(x=>x.id===id))return res.status(404).json({error:'الذكر ده مش موجود في الشريط'});
+      if(d.items.length<=1)return res.status(400).json({error:'لازم يفضل ذكر أو دعاء واحد على الأقل، أو اقفل الشريط من التفعيل'});
+      d.items=d.items.filter(x=>x.id!==id);
+    }
+    const clean=dhikrSettings();
+    modLog(me,'setDhikrSettings',(clean.enabled?'شغال':'مقفل')+' · كل '+clean.intervalMin+' دقيقة · يظهر '+clean.durationSec+' ثانية · '+clean.items.length+' ذكر · تنبيه الصلاة '+(clean.prayerEnabled?'شغال':'مقفل')+' · الافتراضي '+clean.defaultCity+' '+clean.defaultCountryCode);
+    save(); broadcastAll({type:'settings',settings:publicSettings()});
+    return res.json({ok:true,dhikrSettings:clean});
   }
   if (action === 'setWelcomeVideo') {
     if (me.rank!=='malik') return res.status(403).json({error:'فيديو الترحيب للمالك بس'});
@@ -8736,5 +8912,5 @@ function normalizeDb(){
 }
 loadDb().then(() => { normalizeDb(); pruneDb(); save();
   setInterval(()=>{ try{ pruneDb(); }catch(e){ console.error('prune',e.message); } }, 30*60*1000).unref();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.10.52 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.10.53 شغال على بورت ' + PORT));
 });
