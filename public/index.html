@@ -548,6 +548,23 @@ body.dark .welcomeAdmin{background:#2a2410}
 .profHead .avatar{width:104px!important;height:104px!important;font-size:44px;margin:-52px auto 6px;border:4px solid #ffd54f;background:#222;display:flex}
 .profName{font-size:23px;font-weight:900}
 .profRank{color:#ffd54f;font-weight:800;margin:2px 0}
+.thiefPanel{background:linear-gradient(180deg,#141b3d,#0d1230);color:#fff;border-radius:22px;padding:20px 16px;position:relative;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+.thiefPanel h3{color:#ffc21c;text-align:center;font-size:28px;margin:4px 0 10px}
+.thiefMasks{text-align:center;font-size:56px;filter:drop-shadow(0 6px 14px rgba(255,150,0,.45))}
+.thiefGold{display:block;margin:0 auto 14px;background:linear-gradient(90deg,#ff9d00,#ffb703);color:#241300;border:0;border-radius:999px;padding:9px 26px;font-size:19px;font-weight:900}
+.thiefTabs{display:flex;background:rgba(255,255,255,.08);border-radius:16px;padding:5px;gap:4px;margin-bottom:14px}
+.thiefTabs button{flex:1;background:transparent;color:#cfd6ff;border:0;border-radius:12px;padding:11px 2px;font-weight:800;font-size:15px}
+.thiefTabs button.sel{background:linear-gradient(90deg,#ff7b00,#ffa200);color:#fff}
+.thiefPanel input,.thiefPanel select{background:#1b2350;color:#fff;border:1px solid #3d5afe;border-radius:14px;padding:13px;width:100%;box-sizing:border-box}
+.thiefAmount{text-align:center;font-size:26px;font-weight:900;color:#ffc21c}
+.thiefQuick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+.thiefQuick button{background:#1b2350;color:#ffb703;border:1px solid #6d4c00;border-radius:12px;padding:12px 2px;font-weight:900}
+.thiefSteal{width:100%;background:linear-gradient(90deg,#b85c00,#e07b00);color:#fff;border:0;border-radius:16px;padding:16px;font-size:21px;font-weight:900}
+.thiefSteal small{display:block;font-size:14px;color:#ffe0b2;margin-top:4px}
+.thiefMember{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.06);border-radius:14px;padding:9px;margin:7px 0;width:100%;color:#fff;border:1px solid transparent;text-align:right}
+.thiefMember.sel{border-color:#ffa200;background:rgba(255,150,0,.14)}
+.banStrip{background:linear-gradient(90deg,#7f0000,#c62828,#7f0000);color:#fff;font-weight:900;text-align:center;padding:9px 12px;margin:10px auto 4px;border-radius:10px;border:1px solid #ff8a80;max-width:520px;line-height:1.6;box-shadow:0 4px 14px #c6282855}
+.banStrip small{display:block;font-weight:700;color:#ffcdd2}
 .profStatus{opacity:.9;font-size:14px}
 .profPills{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0 2px}
 .profPills span{background:#1d1d1d;border:1px solid #ffd54f66;color:#ffe082;border-radius:99px;padding:5px 13px;font-weight:800;font-size:13.5px}
@@ -1725,6 +1742,7 @@ body.dark .zoomFontPreview,body.neon .zoomFontPreview{background:#2a2205;color:#
     <span class="phBtns">
       <button id="privFullBtn" onclick="privToggleFull()" title="ملء الشاشة" aria-label="ملء الشاشة">⛶</button>
       <button onclick="privMinimize()" title="تصغير" aria-label="تصغير">—</button>
+      <button id="privDetectBtn" onclick="if(privPartner)openDetectionOne(privPartner,privPartnerId)" title="كشف العضوية" aria-label="كشف العضوية" style="display:none">🔎</button>
       <button onclick="privCall()" title="مكالمة" aria-label="مكالمة">📞</button>
       <button onclick="privSettings()" title="إعدادات الخاص" aria-label="إعدادات الخاص">⚙️</button>
       <button onclick="privClose()" title="إغلاق" aria-label="إغلاق">✕</button>
@@ -1799,6 +1817,12 @@ function showSaved(msg){
   showToast('✓ '+(text||'تم الحفظ'),4200);
 }
 function showSaveError(e){showToast('⚠️ '+friendlyError(e),5200)}
+let currentMemberCard=null;
+function banStripHtml(u){
+  if(!u||!u.banInfo)return '';
+  const b=u.banInfo;
+  return `<div class="banStrip" role="alert">🚫 العضو محظور<small>${esc(b.icon||'🚫')} ${esc(b.typeName||'حظر')}${b.reason?' · '+esc(b.reason):''}${b.durationLabel?' · المدة: '+esc(b.durationLabel):''}</small></div>`;
+}
 function renderNotifBadges(){
   const nb=document.getElementById('notifBadge');
   if(nb){nb.style.display=notifUnread?'':'none';nb.textContent=notifUnread}
@@ -3045,12 +3069,24 @@ function handle(m){
   if(m.type==='presenceDelta'){const rm=new Set(m.remove||[]);const map=new Map(members.filter(x=>!rm.has(x.id)).map(x=>[x.id,x]));
     (m.upsert||[]).forEach(x=>map.set(x.id,x));members=[...map.values()];
     renderMembers();renderRooms();rooms.forEach(r=>r.online=members.filter(x=>x.room===r.id).length);renderLandingRooms()}
+  if(m.type==='banStatus'&&m.user){
+    const bu=m.user;const ix=members.findIndex(x=>x.id===bu.id);
+    if(ix>=0)members[ix]={...members[ix],...bu};renderMembers();
+    if(profileData&&profileData.user&&(profileData.user.id===bu.id||profileData.user.nick===bu.nick)
+      &&$('extraModal').classList.contains('open'))openProfileView(bu.nick,profileTab,'',bu.id);
+    if(currentMemberCard&&(currentMemberCard.id===bu.id||currentMemberCard.nick===bu.nick)
+      &&$('memberModal').classList.contains('open'))memberMenu(bu.nick,bu.id,bu);
+  }
   if(m.type==='typing'&&m.nick!==me.nick){$('typing').textContent=m.nick+' يكتب الآن...';
     clearTimeout(window._tt);window._tt=setTimeout(()=>$('typing').textContent='',1800)}
   if(m.type==='announcement')showAnnounce(m.text);
   if(m.type==='me'){me=m.user;updateMe()}
   if(m.type==='error')showToast(m.text);
   if(m.type==='randomPartner')handleRandomPartnerMsg(m);
+  if(m.type==='thiefUpdate'){if(me&&me.rank!=='malik'&&Number.isFinite(m.gold))me.gold=m.gold;
+    if(m.text)showToast(m.text)}
+  if(m.type==='ignoreUpdate'&&me){me.forcedIgnoreIds=m.forcedIgnoreIds||[];me.blockedIds=m.blockedIds||[];
+    showToast('🔒 اتحدث التجاهل الإجباري من الإدارة')}
   if(m.type==='securityAlert'&&m.alert)showToast('🛡️ تنبيه حماية: '+m.alert.nick+' · خطورة '+m.alert.score+' · '+(m.alert.action||''),8000);
   if(m.type==='kicked'){window._leaving=true;LS.del('flashoo_token');LS.del('flashoo_kind');alert(m.reason);location.reload()}
   if(m.type==='voiceRooms'){voiceRooms=m.rooms||[];renderVoiceRoomsList()}
@@ -3217,10 +3253,11 @@ function renderMembers(){
     </button>`).join('')||'<p style="padding:16px;color:#888">مافيش حد هنا</p>';
   renderRooms();
 }
-function memberMenu(nick,id){
+function memberMenu(nick,id,override){
+  currentMemberCard={nick,id:id||(override&&override.id)||''};
   if((id&&me&&id===me.id)||(!id&&nick===me.nick)){openAccount();return}
   if(nick.includes('ميلو')){showToast('ميلو 🤖 بوت الشات، ناديها في الغرفة وهترد عليك، واكتب مسابقة عشان تلعب');return}
-  const u=members.find(x=>id&&x.id===id)||members.find(x=>x.nick===nick)||{nick,id:id||''};
+  const u=override||members.find(x=>id&&x.id===id)||members.find(x=>x.nick===nick)||{nick,id:id||''};
   const POWER={malik:1000,owner:100,super:99,admin:90,mod:80,pro:65,vip:50,member:10,guest:1};
   const canMod=me&&(POWER[me.rank]||0)>=80&&(POWER[u.rank||'member']||10)<(POWER[me.rank]||0)&&u.rank!=='malik';
   const modHtml=canMod?`<div style="border:2px solid #c62828;border-radius:12px;padding:10px;display:grid;gap:8px">
@@ -3250,7 +3287,7 @@ function memberMenu(nick,id){
       <div style="position:relative">${avatarHtml(u)}
       <div class="syName ${nickClass(u)}" style="${nickStyleAttr(u)}">${decoratedNick(u)}</div>
       <div class="sySub">${u.age?esc(u.age)+' سنوات · ':''}${gTxt}${esc(u.rankDisplay||'')}</div>
-      ${u.flag?`<div class="syFlag">${esc(u.flag)}</div>`:''}</div>
+      ${u.flag?`<div class="syFlag">${esc(u.flag)}</div>`:''}${banStripHtml(u)}</div>
     </div>
     <div class="syRows">
       <button class="syRow" data-nick="${esc(nick)}" data-id="${esc(u.id||'')}" onclick="openProfileView(this.dataset.nick,'about','',this.dataset.id)"><span class="ic">👤</span>عرض الملف الشخصي</button>
@@ -3259,7 +3296,11 @@ function memberMenu(nick,id){
       <button class="syRow" data-nick="${esc(nick)}" data-id="${esc(u.id||'')}" onclick="startCall(this.dataset.nick,false,this.dataset.id)"><span class="ic">📞</span>مكالمة</button>
       <button class="syRow" onclick="document.getElementById('syCmds').scrollIntoView({behavior:'smooth'})"><span class="ic">✔️</span>الأوامر</button>
       <button class="syRow" data-nick="${esc(nick)}" data-id="${esc(u.id||'')}" onclick="setTarget('whisper',this.dataset.nick,this.dataset.id)"><span class="ic">↩️</span>همس</button>
-      <button class="syRow" data-nick="${esc(nick)}" data-id="${esc(u.id||'')}" onclick="friendAct('block',this.dataset.nick,this.dataset.id)"><span class="ic">🚫</span>طلب تجاهل إجباري</button>
+      ${(me.forcedIgnoreIds||[]).includes(u.id)
+        ?`<button class="syRow" disabled style="opacity:.75"><span class="ic">🔒</span>تجاهل إجباري من الإدارة — فكه من الإدارة بس</button>`
+        :(me.blockedIds||[]).includes(u.id)
+        ?`<button class="syRow" data-nick="${esc(nick)}" data-id="${esc(u.id||'')}" onclick="friendAct('unblock',this.dataset.nick,this.dataset.id)"><span class="ic">✅</span>فك التجاهل والحظر</button>`
+        :`<button class="syRow" data-nick="${esc(nick)}" data-id="${esc(u.id||'')}" onclick="friendAct('block',this.dataset.nick,this.dataset.id)"><span class="ic">🚫</span>تجاهل وحظر</button>`}
       ${u.rank!=='guest'&&me.rank!=='guest'?`<button class="syRow" data-nick="${esc(nick)}" onclick="openSarahaSend(this.dataset.nick)"><span class="ic">💌</span>رسالة صراحة من غير اسم</button>`:''}
     </div>
     <div class="syExtra" id="syCmds">
@@ -3280,14 +3321,19 @@ function memberMenu(nick,id){
 async function modAct(action,nick,value,id){
   if(value===null||value==='')return;
   const u=members.find(x=>id&&x.id===id)||members.find(x=>x.nick===nick);
-  try{await api('/api/admin',{action,targetId:(u&&u.id)||id||undefined,targetNick:nick,value});
-    showToast('تم ✅');closeModal('memberModal');
+  try{const d=await api('/api/admin',{action,targetId:(u&&u.id)||id||undefined,targetNick:nick,value});
+    const tn=(d&&d.targetNick)||nick;
+    showSaved(action==='unban'?'تم فك حظر '+tn:action==='unmute'?'تم فك كتم '+tn
+      :action==='ban'?'تم حظر '+tn:action==='mute'?'تم كتم '+tn:'تم');
+    closeModal('memberModal');
   }catch(e){showToast(e.message)}
 }
 async function friendAct(action,nick,id){
   const u=members.find(x=>id&&x.id===id)||members.find(x=>x.nick===nick);
-  try{await api('/api/friends',{action,targetNick:nick,targetId:(u&&u.id)||id||undefined});
-    showToast(action==='request'?'اتبعت طلب الصداقة 🤝':action==='block'?'اتحظر، رسايله مش هتظهرلك':'تم ✅');
+  try{const d=await api('/api/friends',{action,targetNick:nick,targetId:(u&&u.id)||id||undefined});
+    if(d.blockedIds)me.blockedIds=d.blockedIds;
+    if(d.forcedIgnoreIds)me.forcedIgnoreIds=d.forcedIgnoreIds;
+    showSaved(action==='request'?'اتبعت طلب الصداقة 🤝':action==='block'?'تم تجاهل وحظر '+nick:action==='unblock'?'تم فك تجاهل '+nick:'تم');
     closeModal('memberModal');
   }catch(e){showToast(e.message)}
 }
@@ -3303,6 +3349,8 @@ async function openDetectionOne(nick,id){
     <div class="detectCard">
       <b>${r.online?'🟢 متصل دلوقتي':'⚪ غير متصل'} · ${esc(r.rankDisplay||r.rank||'')} · ${r.kind==='guest'?'زائر':'عضو مسجل'}</b>
       ${r.banned?' · 🚫 محظور':''}${r.accountDeleted?' · عضوية محذوفة':''}${r.seeded?' · سجل من قبل التحديث':''}
+      ${banStripHtml(r)}
+      <div class="meta">آخر ظهور: <b>${detectDate(r.lastSeen)}</b>${r.online?' · متصل دلوقتي 🟢':' · غير متصل دلوقتي ⚪'}</div>
       <div class="meta">عدد الأسماء اللي دخل بيها: <b>${r.namesCount||(r.names||[]).length}</b> · الأسماء: ${(r.names||[]).map(n=>esc(n.nick)+' ('+(n.count||0)+' دخول)').join(' · ')||'غير متاح'}</div>
       ${r.linkedNames&&r.linkedNames.length?`<div class="meta">أسماء مرتبطة بنفس الجهاز والشبكة تقريبا: ${r.linkedNames.map(esc).join(' · ')}</div>`:''}
       <div class="meta">أول ظهور: ${detectDate(r.firstSeen)} · آخر دخول: ${detectDate(r.lastEntry||r.lastSeen)} · آخر خروج: ${detectDate(r.lastLogout)} · مرات الدخول: ${r.entries||0}</div>
@@ -3373,6 +3421,10 @@ async function openFriends(){
         <button class="btn2" onclick="friendListAct('unfriend','${esc(f.nick)}')">حذف</button>`}</div>`;
     $('friendsBox').innerHTML=`<h3>🤝 الأصدقاء</h3>`+
       (d.friends.length?d.friends.map(row).join(''):'<p style="color:#888">لسه مافيش أصدقاء، اضغط على عضو واطلب صداقته</p>')+
+      ((d.forcedBlocked&&d.forcedBlocked.length)?`<h4>🔒 تجاهل إجباري من الإدارة</h4>`+d.forcedBlocked.map(u=>
+        `<div class="memberItem">${avatarHtml(u)}<span style="flex:1"><b>${esc(u.nick)}</b>
+         <small>فرضه ${esc(u.forcedBy||'الإدارة')} · ${u.forcedAt?new Date(u.forcedAt).toLocaleString('ar-EG'):''} · فكه من الإدارة بس</small></span>
+         <span>🔒</span></div>`).join(''):'')+
       (d.blocked.length?`<h4>🚫 المحظورون</h4>`+d.blocked.map(u=>
         `<div class="memberItem">${avatarHtml(u)}<span style="flex:1"><b>${esc(u.nick)}</b></span>
          <button class="btn2" onclick="friendListAct('unblock','${esc(u.nick)}')">فك حظر</button></div>`).join(''):'')+
@@ -3622,6 +3674,7 @@ function reactChipsHtml(m){
 function reactMsg(mid,emoji){closeMsgCtx();ws.send(JSON.stringify({type:'react',msgId:mid,emoji}))}
 function saveHidden(){try{localStorage.setItem('flashoo_hidden_msgs',JSON.stringify([...hiddenMsgs].slice(-500)))}catch(e){}}
 function addMsg(m){
+  if(me&&m.fromId&&m.fromId!==me.id&&((me.blockedIds||[]).includes(m.fromId)||(me.forcedIgnoreIds||[]).includes(m.fromId)))return;
   if(m.id){msgStore.set(m.id,{...m,scope:'room'});if(hiddenMsgs.has(m.id))return}
   const tmp=document.createElement('div');
   tmp.innerHTML=msgHtml(m);
@@ -3651,7 +3704,7 @@ function addGift(m){const d=document.createElement('div');d.className='row giftR
     (m.hasSecret?`<div class="giftSecretSlot"><button class="giftSecretBtn" onclick="openGiftSecret('${esc(m.giftId||'')}')">🔒 ${mine||m.group?'افتح الرسالة المخفية':'رسالة مخفية لصاحب الهدية'}</button></div>`:'');
   $('msgs').appendChild(d)}
 let privPartner='',privPartnerId='';
-function setPrivHead(nick,id){privPartner=nick;setTimeout(savePlace,0);const u=members.find(x=>id&&x.id===id)||members.find(x=>x.nick===nick);privPartnerId=(u&&u.id)||id||'';$('privName').innerHTML=u?nickHtml(u):esc(nick);$('privAvatar').innerHTML=avatarHtml(u||{nick})}
+function setPrivHead(nick,id){privPartner=nick;const _pd=$('privDetectBtn');if(_pd)_pd.style.display=canDetectClient()?'':'none';setTimeout(savePlace,0);const u=members.find(x=>id&&x.id===id)||members.find(x=>x.nick===nick);privPartnerId=(u&&u.id)||id||'';$('privName').innerHTML=u?nickHtml(u):esc(nick);$('privAvatar').innerHTML=avatarHtml(u||{nick})}
 function restorePrivatePlace(){
   try{const saved=JSON.parse(LS.get('flashoo_private_partner')||'null');
     if(saved&&saved.nick){setPrivHead(saved.nick,saved.id||'');
@@ -3733,7 +3786,7 @@ function privSettings(){
     <button class="btn2" onclick="extraClose();startCall(privPartner,true,privPartnerId)">📹 مكالمة فيديو</button>
     <button class="btn2" onclick="extraClose();giftMenu(privPartner)">🎁 إرسال هدية دهب</button>
     <button class="btn2" onclick="extraClose();reportMember(privPartner)">🚩 إبلاغ عن العضو</button>
-    <button class="btn2" style="color:#c62828" onclick="if(confirm('تجاهل وحظر ${n}؟')){extraClose();friendAct('block',privPartner);privClose()}">🚫 طلب تجاهل إجباري</button>
+    <button class="btn2" style="color:#c62828" onclick="if(confirm('تجاهل وحظر ${n}؟')){extraClose();friendAct('block',privPartner);privClose()}">🚫 تجاهل وحظر</button>
     <button class="btn2" onclick="extraClose();privClose();openAccount()">🔒 إعدادات خصوصية حسابي</button>
     <button class="btn2" onclick="extraClose()">رجوع للخاص</button></div>`);
 }
@@ -4360,6 +4413,7 @@ function profileHeadHtml(u,closeFn,likeHtml){
     ${avatarHtml(u)}
     <div class="profName ${nickClass(u)}" style="${nickStyleAttr({...u,color:(u.nameStyle&&u.nameStyle.color)||nameColor})}">${esc(u.badge||'')} ${decoratedNick(u)} ${esc(u.flag||'')} ${u.title?esc(u.title):''} ${u.dailyTitle?'<span class="dailyTitle">'+esc(u.dailyTitle)+'</span>':''} ${u.premium?'💎':''}</div>
     <div class="profRank">${esc(u.rankDisplay||u.rankLabel||'')}${['member','vip','pro'].includes(u.rank)?' · مستوى نشاط '+(u.level||1):''}</div>
+    ${banStripHtml(u)}
     ${u.statusText?`<div class="profStatus">💬 ${esc(u.statusText)}</div>`:''}
     ${(u.country||u.city)?`<div class="profStatus">📍 ${esc(u.flag||'')} ${esc(u.country||'')}${u.city?' · '+esc(u.city):''}</div>`:''}
     ${u.lastSeen?`<div class="profStatus">🕐 آخر ظهور ${new Date(u.lastSeen).toLocaleString('ar-EG')}</div>`:''}
@@ -5047,7 +5101,7 @@ async function applyBanTypePrompt(id){
 }
 async function securityUnban(id){
   if(!confirm('فك الحظر الأمني ده؟'))return;
-  try{await api('/api/admin',{action:'securityUnban',value:id});openAdmin()}catch(e){alert(friendlyError(e))}
+  try{const d=await api('/api/admin',{action:'securityUnban',value:id});showSaved('تم فك حظر '+((d&&d.targetNick)||'العضو'));openAdmin()}catch(e){alert(friendlyError(e))}
 }
 async function resolveSecurityAlert(id){
   try{await api('/api/admin',{action:'securityResolveAlert',value:id});openAdmin()}catch(e){alert(friendlyError(e))}
@@ -5272,7 +5326,7 @@ async function loadBanDetection(){
 }
 async function banDetectUnban(id){
   if(!confirm('فك الحظر ده؟'))return;
-  try{await api('/api/admin',{action:'securityUnban',value:id});showSaved('اتفك الحظر ✅');loadBanDetection()}
+  try{const d=await api('/api/admin',{action:'securityUnban',value:id});showSaved('تم فك حظر '+((d&&d.targetNick)||'العضو'));loadBanDetection()}
   catch(e){alert(friendlyError(e))}
 }
 async function banDetectExtend(id){
@@ -5292,17 +5346,17 @@ async function banDetectChangeType(id){
 }
 async function banDetectVpnUnban(id){
   if(!confirm('فك حظر VPN ده؟'))return;
-  try{await api('/api/admin',{action:'vpnUnban',value:id});showSaved('اتفك حظر VPN ✅');loadBanDetection()}
+  try{const d=await api('/api/admin',{action:'vpnUnban',value:id});showSaved('تم فك حظر '+((d&&d.targetNick)||'العضو'));loadBanDetection()}
   catch(e){alert(friendlyError(e))}
 }
 async function banDetectGuestUnban(id){
   if(!confirm('فك حظر الزائر ده؟'))return;
-  try{await api('/api/admin',{action:'unbanGuest',value:id});showSaved('اتفك حظر الزائر ✅');loadBanDetection()}
+  try{const d=await api('/api/admin',{action:'unbanGuest',value:id});showSaved('تم فك حظر '+((d&&d.targetNick)||'الزائر'));loadBanDetection()}
   catch(e){alert(friendlyError(e))}
 }
 async function banDetectMemberUnban(userId){
   if(!confirm('فك حظر العضوية دي؟'))return;
-  try{await api('/api/admin',{action:'unban',targetId:userId});showSaved('اتفك حظر العضوية ✅');loadBanDetection()}
+  try{const d=await api('/api/admin',{action:'unban',targetId:userId});showSaved('تم فك حظر '+((d&&d.targetNick)||'العضو'));loadBanDetection()}
   catch(e){alert(friendlyError(e))}
 }
 async function saveDetectionSettings(){
@@ -5313,7 +5367,8 @@ async function saveDetectionSettings(){
 }
 async function saveVpnSettings(){
   try{await api('/api/admin',{action:'setVpnSettings',
-    enabled:$('vpnOn').checked,blockHosting:$('vpnHosting').checked});
+    enabled:$('vpnOn').checked,blockHosting:$('vpnHosting').checked,
+    dalouaaExempt:$('vpnDalouaaExempt')?$('vpnDalouaaExempt').checked:true});
     showSaved('اتحفظت إعدادات حظر VPN 🛡️');openAdmin()}catch(e){alert(friendlyError(e))}
 }
 async function saveFlagSettings(){
@@ -5342,7 +5397,7 @@ function adminActionLabel(a){
   revokeNameStyle:'سحب تشكيل نيم',grantNeon:'منح لون نيون',revokeNeon:'سحب ألوان نيون',setProfileBgSettings:'حفظ خلفيات البروفايل',grantProfileBg:'منح خلفية بروفايل',revokeProfileBg:'سحب خلفيات بروفايل',grantEntrance:'منح دخول ملكي',
   revokeEntrance:'سحب دخول ملكي',clearRoom:'مسح رسائل غرفة',deleteRoom:'حذف غرفة',renameRoom:'تسمية غرفة',setRoomTopic:'تغيير موضوع غرفة',
   setRoomPassword:'تغيير كلمة سر غرفة',toggleRoomClosed:'فتح أو قفل غرفة',setRoomTheme:'تغيير ثيم غرفة',setSlowMode:'تغيير الوضع البطيء',
-  setBannedWords:'حفظ الكلمات المحظورة',announce:'نشر إعلان',resolveReport:'معالجة بلاغ',vpnBan:'حظر VPN تلقائي',vpnUnban:'فك حظر VPN',setVpnSettings:'حفظ إعدادات حظر VPN',setFlagSettings:'حفظ إعدادات علم الدولة',setMemberCountry:'تغيير دولة عضو أو إخفاؤها',systemCatalogEdit:'تعديل إفيه أو كومكس',systemCatalogDelete:'حذف عنصر كتالوج',systemCatalogRestore:'استرجاع عنصر كتالوج',securityBan:'حظر أمني طبقي',securityUnban:'فك حظر أمني',banTypeSave:'حفظ نوع حظر',banTypeDelete:'حذف نوع حظر',banTypeToggle:'تشغيل أو تعطيل نوع حظر',setSecuritySettings:'حفظ إعدادات الحماية',securityWhitelist:'تعديل القائمة البيضاء',ownerRecovery:'استرجاع المالك',ownerRecoveryCodes:'أكواد استرجاع المالك',ownerSessionRevoke:'إلغاء جلسة مالك'};
+  setBannedWords:'حفظ الكلمات المحظورة',announce:'نشر إعلان',resolveReport:'معالجة بلاغ',vpnBan:'حظر VPN تلقائي',vpnUnban:'فك حظر VPN',vpnExemptBind:'ربط استثناء VPN لددلع',vpnExemptBypass:'دخول ددلع باستثناء VPN',vpnExemptToggle:'تشغيل أو قفل استثناء VPN لددلع',setVpnSettings:'حفظ إعدادات حظر VPN',setFlagSettings:'حفظ إعدادات علم الدولة',setMemberCountry:'تغيير دولة عضو أو إخفاؤها',systemCatalogEdit:'تعديل إفيه أو كومكس',systemCatalogDelete:'حذف عنصر كتالوج',systemCatalogRestore:'استرجاع عنصر كتالوج',thiefSettings:'إعدادات بوت الحرامي',forcedIgnoreAdd:'تجاهل إجباري بين عضوين',forcedIgnoreRemove:'فك تجاهل إجباري',securityBan:'حظر أمني طبقي',securityUnban:'فك حظر أمني',banTypeSave:'حفظ نوع حظر',banTypeDelete:'حذف نوع حظر',banTypeToggle:'تشغيل أو تعطيل نوع حظر',setSecuritySettings:'حفظ إعدادات الحماية',securityWhitelist:'تعديل القائمة البيضاء',ownerRecovery:'استرجاع المالك',ownerRecoveryCodes:'أكواد استرجاع المالك',ownerSessionRevoke:'إلغاء جلسة مالك'};
   if(a.startsWith('reviewImage:'))return a.endsWith('approve')?'الموافقة على صورة':'رفض صورة';
   return m[a]||'إجراء إدارة';
 }
@@ -5588,6 +5643,65 @@ function systemControlHtml(d){
     </details>
   </div>`;
 }
+function thiefAdminSectionHtml(d){
+  if(!me||me.rank!=='malik')return '';
+  const t=d.thiefSettings||{};
+  const f=(id,label,v)=>`<label style="flex:1;min-width:130px">${label}<input id="${id}" type="number" value="${v}"></label>`;
+  return `<div class="welcomeAdmin" style="border-color:#ff8f00">
+    <h4>🎭 بوت الحرامي — تحكم المالك</h4>
+    <label style="display:flex;gap:8px;align-items:center"><input id="thEnabled" type="checkbox" ${t.enabled?'checked':''}> اللعبة شغالة</label>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+      ${f('thMin','أقل مقدار',t.min)}${f('thMax','أكبر مقدار',t.max)}
+      ${f('thFee','رسوم المحاولة',t.fee)}${f('thSuccess','فرصة النجاح %',t.success)}
+      ${f('thShieldPrice','سعر الدرع',t.shieldPrice)}${f('thShieldHours','مدة الدرع ساعة',t.shieldHours)}
+      ${f('thCooldown','الانتظار بين المحاولات ثانية',t.cooldownSec)}
+    </div>
+    <button class="btn" style="margin-top:10px" onclick="saveThiefSettings()">حفظ إعدادات الحرامي ✓</button>
+    <h4 style="margin-top:14px">آخر عمليات السرقة</h4>
+    ${(d.thiefLog||[]).length?d.thiefLog.map(x=>`<div class="setRow"><span style="flex:1">
+      ${x.result==='success'?'✅':x.result==='shield'?'🛡️':'❌'} <b>${esc(x.fromNick)}</b> ← ${esc(x.toNick)}
+      <small class="meta">${x.amount} دهب · رسوم ${x.fee} · ${new Date(x.ts).toLocaleString('ar-EG')}</small></span></div>`).join('')
+      :'<p style="color:#888">مافيش عمليات لسه</p>'}
+  </div>`;
+}
+async function saveThiefSettings(){
+  try{await api('/api/admin',{action:'thiefSettings',enabled:$('thEnabled').checked,
+    min:Number($('thMin').value),max:Number($('thMax').value),fee:Number($('thFee').value),
+    success:Number($('thSuccess').value),shieldPrice:Number($('thShieldPrice').value),
+    shieldHours:Number($('thShieldHours').value),cooldownSec:Number($('thCooldown').value)});
+    showSaved('تم حفظ إعدادات بوت الحرامي');openAdmin()}catch(e){alert(friendlyError(e))}
+}
+function forcedIgnoreSectionHtml(d){
+  const users=(d.users||[]).filter(u=>u.rank!=='malik');
+  const opts=users.map(u=>`<option value="${esc(u.id)}">${esc(u.nick)} · ${esc(u.rankDisplay||'')}</option>`).join('');
+  const list=d.forcedIgnores||[];
+  return `<div class="welcomeAdmin" style="border-color:#6a1b9a">
+    <h4>🔒 التجاهل الإجباري بين عضوين</h4>
+    <p style="color:#666">الإدارة والمالك بس يفرضوه ويفكوه. العضوين ما يقدروش يفكوه، وبيمنع الخاص والهمس وطلبات التحدث والصداقة والمكالمات بينهم، وبيتسجل مين فرضه وامتى.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <select id="fiA" style="flex:1;min-width:140px">${opts}</select>
+      <span>↔️</span>
+      <select id="fiB" style="flex:1;min-width:140px">${opts}</select>
+      <input id="fiReason" placeholder="سبب التجاهل الإجباري" style="flex:1;min-width:160px">
+      <button class="btn" onclick="forcedIgnoreAdd()">فرض تجاهل إجباري 🔒</button>
+    </div>
+    <h4 style="margin-top:14px">التجاهل الإجباري الشغال (${list.length})</h4>
+    ${list.length?list.map(x=>`<div class="setRow"><span style="flex:1"><b>${esc(x.aNick)} ↔️ ${esc(x.bNick)}</b><br>
+      <small class="meta">فرضه ${esc(x.by)} · ${new Date(x.ts).toLocaleString('ar-EG')}${x.reason?' · '+esc(x.reason):''}</small></span>
+      <button class="btn2" onclick="if(confirm('فك التجاهل الإجباري بين ${esc(x.aNick)} و${esc(x.bNick)}؟'))forcedIgnoreRemove('${esc(x.id)}')">فك التجاهل ✅</button></div>`).join('')
+      :'<p style="color:#888">مافيش تجاهل إجباري شغال دلوقتي ✅</p>'}
+  </div>`;
+}
+async function forcedIgnoreAdd(){
+  const aId=$('fiA').value,bId=$('fiB').value,reason=$('fiReason').value.trim();
+  if(aId===bId){alert('اختار عضوين مختلفين');return}
+  try{await api('/api/admin',{action:'forcedIgnoreAdd',aId,bId,reason});
+    showSaved('تم فرض التجاهل الإجباري');openAdmin()}catch(e){alert(friendlyError(e))}
+}
+async function forcedIgnoreRemove(id){
+  try{await api('/api/admin',{action:'forcedIgnoreRemove',value:id});
+    showSaved('تم فك التجاهل الإجباري');openAdmin()}catch(e){alert(friendlyError(e))}
+}
 async function openAdmin(){
   try{
     const d=await api('/api/admin',{action:'list'});
@@ -5598,6 +5712,8 @@ async function openAdmin(){
     $('adminBox').innerHTML=`<h3>👑 ${me.rank==='malik'?'لوحة المالك — كل الصلاحيات في إيدك':'لوحة الإدارة'}</h3>
       ${(me.rank==='malik'||me.rank==='owner')?systemControlHtml(d):''}
       ${(()=>{_banTypesCache=(d.security&&d.security.banTypes)||[];return securitySectionHtml(d)+bridgeSectionHtml(d)})()}
+      ${thiefAdminSectionHtml(d)}
+      ${forcedIgnoreSectionHtml(d)}
       ${detectionSectionHtml(d)}
       ${me.rank==='malik'?`<div class="welcomeAdmin" style="border-color:#c62828">
         <h4>🛡️ حظر VPN والبروكسي فورا + 🏳️ علم الدولة</h4>
@@ -5605,7 +5721,10 @@ async function openAdmin(){
         <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
           <label><input type="checkbox" id="vpnOn" ${!d.vpnSettings||d.vpnSettings.enabled!==false?'checked':''}> حظر VPN/بروكسي شغال</label>
           <label><input type="checkbox" id="vpnHosting" ${!d.vpnSettings||d.vpnSettings.blockHosting!==false?'checked':''}> احظر كمان آي بي الداتا سنتر (hosting)</label>
+          <label style="background:#e8f5e9;border:1px solid #66bb6a;border-radius:10px;padding:8px 10px"><input type="checkbox" id="vpnDalouaaExempt" ${!d.vpnSettings||d.vpnSettings.dalouaaExempt!==false?'checked':''}> 🌸 استثناء عضوية ددلع المسجلة من حظر VPN ${d.vpnSettings&&d.vpnSettings.dalouaaBound?'(مربوطة بالعضوية ✅)':'(هتتربط أول دخول موثق)'}</label>
           <button class="btn" onclick="saveVpnSettings()">حفظ حظر VPN 🛡️</button>
+          ${d.vpnSettings&&d.vpnSettings.dalouaaBound?`<button class="btn2" onclick="if(confirm('فك ربط استثناء ددلع بالعضوية الحالية؟'))adminAct('setVpnSettings',null,null,{resetDalouaaBinding:true})">فك ربط ددلع 🔓</button>`:''}
+          <small class="meta" style="flex-basis:100%">الاستثناء لعضوية ددلع المسجلة بس بعد تسجيل الدخول، مش لزائر بنفس الاسم، والمالك مستثنى دايما 👑. قفل الاستثناء بيسجله في سجل الإدارة وبيخرج ددلع لو متصلة.</small>
         </div>
         <h4 style="margin-top:14px">🚫 محظورين VPN دلوقتي (${(d.vpnBans||[]).length})</h4>
         ${(d.vpnBans||[]).length?(d.vpnBans||[]).map(b=>`<div class="setRow"><span style="flex:1"><b>${esc(b.nick)}</b> (${b.kind==='guest'?'زائر':'عضو'}) · <span dir="ltr">${esc(b.ip||'غير متاح')}</span><br><small class="meta">${esc(b.source||'')} · ${esc(b.reason||'')} · ${new Date(b.ts).toLocaleString('ar-EG')}</small></span>
@@ -6100,7 +6219,13 @@ async function roomAdmin(action,roomId,extra){
   try{await api('/api/admin',{action,value:roomId,...extra});openAdmin()}catch(e){alert(friendlyError(e))}
 }
 async function adminAct(action,targetId,value,extra){
-  try{await api('/api/admin',{action,targetId,value,...(extra||{})});openAdmin()}
+  try{const d=await api('/api/admin',{action,targetId,value,...(extra||{})});
+    if(action==='unban'||action==='vpnUnban'||action==='unbanGuest')
+      showSaved('تم فك حظر '+((d&&d.targetNick)||'العضو'));
+    else if(action==='unmute')showSaved('تم فك كتم '+((d&&d.targetNick)||'العضو'));
+    else if(action==='ban')showSaved('تم حظر '+((d&&d.targetNick)||'العضو'));
+    else if(action==='mute')showSaved('تم كتم '+((d&&d.targetNick)||'العضو'));
+    openAdmin()}
   catch(e){alert(friendlyError(e))}
 }
 async function saveImageSettings(){
@@ -7996,6 +8121,7 @@ function openSideMenu(){
     ${row('⬆️','Top Chat','openLeaderboard()')}
     ${row('🗄️','بالحظ | By Luck','openLuck()')}
     ${row('🔢','Keno','openKeno()')}
+    ${row('🎭','بوت الحرامي','openThief()')}
     ${row('⬆️','Top leaderboard','openLeaderboard()')}
     ${row('⚙️','طلباتي','openRequests()')}
     <div class="smSep">
@@ -8205,6 +8331,107 @@ async function openGameLog(){
     ${d.log.length?d.log.map(g=>`<div class="notifItem"><b>${esc(g.nick)}</b> ${esc(g.text)}<div class="meta">${new Date(g.ts).toLocaleString('ar-EG')}</div></div>`).join(''):'<p style="color:#888">لسه مافيش لعب، جرب بالحظ أو Keno من القائمة</p>'}
     <button class="btn2" style="margin-top:12px" onclick="extraClose()">قفل</button>`);
   }catch(e){alert(friendlyError(e))}
+}
+let thiefData=null,thiefTab='steal',thiefTarget=null;
+async function openThief(tab){
+  thiefTab=tab||thiefTab||'steal';
+  try{thiefData=await api('/api/thief',{action:'state'});
+    if(me&&me.rank!=='malik'&&Number.isFinite(thiefData.gold))me.gold=thiefData.gold;
+    renderThief();
+    if(thiefTab==='steal')thiefSearch('');
+  }catch(e){alert(friendlyError(e))}
+}
+function thiefTabsHtml(){
+  const tabs=[['steal','🎭 سرقة'],['shield','🛡️ درعي'],['log','📋 سجلي'],['board','🏆 الحرامية']];
+  return `<div class="thiefTabs">${tabs.map(([k,v])=>
+    `<button class="${thiefTab===k?'sel':''}" onclick="openThief('${k}')">${v}</button>`).join('')}</div>`;
+}
+function renderThief(msg){
+  const d=thiefData,t=d.settings;
+  let body='';
+  if(thiefTab==='steal'){
+    body=`<input id="thiefQ" placeholder="ابحث عن عضو..." oninput="thiefSearch(this.value)">
+      <div id="thiefMembers" style="max-height:190px;overflow:auto;margin:8px 0"></div>
+      <div style="display:flex;justify-content:space-between;color:#cfd6ff;margin-top:8px">
+        <span>المقدار</span><span>🪙 ${t.min} - ${t.max}</span></div>
+      <input id="thiefAmount" class="thiefAmount" type="number" value="${t.min}" min="${t.min}" max="${t.max}">
+      <div class="thiefQuick">
+        <button onclick="thiefQuick(${t.min})">${t.min}</button>
+        <button onclick="thiefQuickPct(25)">25%</button>
+        <button onclick="thiefQuickPct(50)">50%</button>
+        <button onclick="thiefQuick(${t.max})">ماكس</button>
+      </div>
+      ${d.cooldownLeft?`<p style="text-align:center;color:#ffb703">⏳ استنى ${d.cooldownLeft} ثانية قبل محاولة تانية</p>`:''}
+      <button class="thiefSteal" onclick="thiefSteal(this)">🎭 اسرق!<small>🪙 رسوم: ${t.fee} · فرصة النجاح ${t.success}%</small></button>`;
+  }else if(thiefTab==='shield'){
+    body=`<div style="text-align:center;padding:12px">
+      <div style="font-size:64px">🛡️</div>
+      ${d.shieldActive?`<p style="color:#69f0ae;font-weight:900">درعك شغال لحد ${new Date(d.shieldUntil).toLocaleString('ar-EG')}</p>`
+        :'<p style="color:#ffcdd2;font-weight:900">مافيش درع شغال دلوقتي</p>'}
+      <p>الدرع بيصد أي محاولة سرقة لمدة ${t.shieldHours} ساعة، وسعره ${t.shieldPrice} دهب من دهب الشات.</p>
+      <button class="thiefSteal" onclick="thiefBuyShield(this)">شراء / تمديد الدرع 🛡️<small>🪙 ${t.shieldPrice} دهب · ${t.shieldHours} ساعة</small></button></div>`;
+  }else if(thiefTab==='log'){
+    body=d.log.length?d.log.map(x=>`<div class="thiefMember"><span style="flex:1">
+      <b>${x.result==='success'?'✅':x.result==='shield'?'🛡️':'❌'} ${esc(x.fromNick)} ← ${esc(x.toNick)}</b><br>
+      <small>${x.result==='success'?'سرقة ناجحة':x.result==='shield'?'الدرع صدها':'محاولة فاشلة'} · ${x.amount} دهب · رسوم ${x.fee} · ${new Date(x.ts).toLocaleString('ar-EG')}</small>
+      </span></div>`).join(''):'<p style="text-align:center;color:#cfd6ff">لسه مافيش عمليات في سجلك</p>';
+  }else{
+    body=d.board.length?d.board.map((u,i)=>`<div class="thiefMember">
+      <b style="width:34px">${['🥇','🥈','🥉'][i]||(i+1)}</b>${avatarHtml(u)}
+      <span style="flex:1"><b>${esc(u.nick)}</b><br><small>نجح ${u.wins} · فشل ${u.losses}</small></span>
+      <b style="color:#ffc21c">🪙 ${u.stolenTotal}</b></div>`).join('')
+      :'<p style="text-align:center;color:#cfd6ff">لسه مافيش حرامية في اللوحة 😂</p>';
+  }
+  extra(`<div class="thiefPanel">
+    <button onclick="extraClose()" style="position:absolute;top:12px;inset-inline-start:14px;background:none;border:0;color:#fff;font-size:24px">✕</button>
+    <div class="thiefMasks">🎭</div><h3>بوت الحرامي</h3>
+    <button class="thiefGold">🪙 ${d.gold} ذهب</button>
+    ${t.enabled?'':'<p style="text-align:center;color:#ffcdd2;font-weight:900">اللعبة مقفولة من المالك دلوقتي</p>'}
+    ${thiefTabsHtml()}
+    ${msg?`<p style="text-align:center;font-weight:900;color:#ffe082">${esc(msg)}</p>`:''}
+    ${body}
+    <p style="text-align:center;color:#8f9bd8;font-size:12px">الدهب دهب الشات بس، مالوش قيمة بره اللعبة</p>
+  </div>`);
+}
+async function thiefSearch(q){
+  try{const d=await api('/api/thief',{action:'search',q});
+    const box=$('thiefMembers');if(!box)return;
+    box.innerHTML=d.members.length?d.members.map(u=>
+      `<button class="thiefMember ${thiefTarget&&thiefTarget.id===u.id?'sel':''}" data-id="${esc(u.id)}" data-nick="${esc(u.nick)}" data-gold="${u.gold}" onclick="thiefPick(this)">
+        ${avatarHtml(u)}<span style="flex:1"><b>${esc(u.nick)}</b><br>
+        <small>${u.online?'🟢 متصل':'⚪ غير متصل'}${u.shieldActive?' · 🛡️ معاه درع':''}</small></span>
+        <b style="color:#ffc21c">🪙 ${u.gold}</b></button>`).join('')
+      :'<p style="text-align:center;color:#cfd6ff">مافيش عضو بالاسم ده</p>';
+  }catch(e){}
+}
+function thiefPick(btn){
+  thiefTarget={id:btn.dataset.id,nick:btn.dataset.nick,gold:Number(btn.dataset.gold)||0};
+  document.querySelectorAll('.thiefMember').forEach(x=>x.classList.toggle('sel',x===btn));
+}
+function thiefQuick(v){$('thiefAmount').value=v}
+function thiefQuickPct(p){
+  const t=thiefData.settings,base=thiefTarget?thiefTarget.gold:t.max;
+  $('thiefAmount').value=Math.max(t.min,Math.min(t.max,Math.floor(base*p/100)));
+}
+async function thiefSteal(btn){
+  if(!thiefTarget){alert('اختار عضو من البحث الأول 🎭');return}
+  const amount=Number($('thiefAmount').value);
+  if(!confirm('محاولة سرقة '+amount+' دهب من '+thiefTarget.nick+'؟ الرسوم '+thiefData.settings.fee+' دهب'))return;
+  btn.disabled=true;
+  try{const d=await api('/api/thief',{action:'steal',targetId:thiefTarget.id,amount});
+    thiefData=d;if(me&&Number.isFinite(d.gold))me.gold=d.gold;
+    renderThief(d.result==='success'?'✅ نجحت! سرقت '+amount+' دهب من '+thiefTarget.nick
+      :d.result==='shield'?'🛡️ درع '+thiefTarget.nick+' صد المحاولة'
+      :'❌ فشلت المحاولة، راحت الرسوم بس');
+    thiefSearch($('thiefQ')?$('thiefQ').value:'');
+  }catch(e){alert(friendlyError(e));btn.disabled=false}
+}
+async function thiefBuyShield(btn){
+  btn.disabled=true;
+  try{thiefData=await api('/api/thief',{action:'buyShield'});
+    if(me&&Number.isFinite(thiefData.gold))me.gold=thiefData.gold;
+    renderThief('🛡️ الدرع اشتغل، محدش يقدر يسرقك طول مدته');
+  }catch(e){alert(friendlyError(e));btn.disabled=false}
 }
 function openLuck(){
   extra(`<h3>🗄️ بالحظ | By Luck</h3>
