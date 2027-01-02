@@ -1409,6 +1409,24 @@ body.dark .zoomFontPreview,body.neon .zoomFontPreview{background:#2a2205;color:#
 .aboutBtns .share{background:#1565c0;color:#fff}
 .aboutBtns .closeB{background:#eee;color:#222}
 .bottomBar #appDownloadBtn .lbl{color:#ffd54f;font-weight:900}
+
+#ownerRefreshBtn{display:none;background:linear-gradient(135deg,#d4a017,#ffcf3f);color:#231a00;font-weight:900;border-radius:12px;padding:6px 10px}
+#ttLivePlayer,#socialPlayer{position:fixed;z-index:1200;inset-inline-end:10px;bottom:86px;width:min(340px,92vw);background:#111;color:#fff;border:2px solid #fe2c55;border-radius:18px;overflow:hidden;box-shadow:0 14px 42px rgba(0,0,0,.45);display:none}
+#ttLivePlayer.open,#socialPlayer.open{display:block}
+#ttLivePlayer.min,#socialPlayer.min{width:168px;bottom:78px}
+#ttLivePlayer .ttlHead,#socialPlayer .ttlHead{display:flex;align-items:center;gap:6px;padding:7px 9px;background:#1b1b1b;font-weight:900}
+#ttLivePlayer .ttlHead b,#socialPlayer .ttlHead b{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ttLivePlayer .ttlHead button,#socialPlayer .ttlHead button{background:#2b2b2b;color:#fff;border:0;border-radius:9px;padding:5px 8px;cursor:pointer}
+#ttLiveFrame,#socialFrame{width:100%;height:min(520px,62vh);border:0;background:#000;display:block}
+#ttLivePlayer.min #ttLiveFrame,#socialPlayer.min #socialFrame{height:238px}
+#ttLivePlayer .ttlActions,#socialPlayer .ttlActions{display:flex;gap:6px;padding:8px;background:#1b1b1b}
+#ttLivePlayer.min .ttlActions,#socialPlayer.min .ttlActions{display:none}
+#ttLivePlayer .ttlActions button,#socialPlayer .ttlActions button{flex:1;border:0;border-radius:10px;padding:8px 4px;font-weight:800;cursor:pointer}
+.ttLiveCard{border:1px solid #ddd;border-radius:16px;padding:12px;margin:10px 0;background:#fff}
+.dark .ttLiveCard{background:#1e1e1e;border-color:#444}
+
+.diceRoll{font-size:76px;text-align:center;animation:diceSpin .7s ease-in-out infinite alternate}
+@keyframes diceSpin{from{transform:rotate(-14deg) scale(1)}to{transform:rotate(14deg) scale(1.12)}}
 </style>
 </head>
 <body>
@@ -1462,6 +1480,14 @@ body.dark .zoomFontPreview,body.neon .zoomFontPreview{background:#2a2205;color:#
         <button id="registerBtn" onclick="lpTab('register')">📝 عضوية جديدة</button>
         <button id="claimLink" style="display:none" onclick="document.getElementById('claimBox').style.display='block'">إنشاء حساب المالك 👑</button>
       </div>
+      <div class="lpSmallLinks"><button onclick="document.getElementById('ownerRecoverBox').style.display='block'">👑🔐 استرجاع المالك لو العضوية اتسرقت</button></div>
+      <div id="ownerRecoverBox" style="display:none;margin-top:14px">
+        <p><b>استرجاع المالك:</b> كود واحد يغير كلمة السر ويلغي كل الجلسات القديمة</p>
+        <input id="recoverNick" placeholder="اسم المالك">
+        <input id="recoverCode" placeholder="كود الاسترجاع FLASH-...." autocomplete="one-time-code">
+        <input id="recoverNewPass" type="password" placeholder="كلمة سر جديدة 8 حروف على الأقل" autocomplete="new-password">
+        <button class="lpBig" onclick="doOwnerRecoveryReset()">استرجاع عضوية المالك 👑</button>
+      </div>
       <div id="claimBox" style="display:none;margin-top:14px">
         <p><b>أول تشغيل:</b> أنشئ حساب المالك وحط كلمة سرك</p>
         <input id="claimNick" placeholder="اسم المالك">
@@ -1493,7 +1519,7 @@ body.dark .zoomFontPreview,body.neon .zoomFontPreview{background:#2a2205;color:#
       <h3>فلاشوو شات</h3>
       <p>تطبيق دردشة عربية كتابية وصوتية: غرف لكل الدول والاهتمامات، خاص وهمس، بث صوتي ومرئي، مكالمات، إيموشنات وإفيهات وكومكس، قصص وألعاب ومسابقات مع ميلو.</p>
       <p class="dev">المطور: احمد فلاشووو 👑</p>
-      <p class="ver">إصدار التطبيق 1.4 · غرفتك.. ناسك.. حكايتك</p>
+      <p class="ver">إصدار التطبيق 1.5 · غرفتك.. ناسك.. حكايتك</p>
       <div class="lpAppBtns">
         <a class="lpDownloadBtn" href="/download/flashoo-chat.apk" download="flashoo-chat.apk">⬇️ تحميل التطبيق</a>
         <button class="lpAboutBtn" onclick="shareApp()">🔗 مشاركة رابط التحميل</button>
@@ -1562,11 +1588,35 @@ body.dark .zoomFontPreview,body.neon .zoomFontPreview{background:#2a2205;color:#
     <button onclick="openPrivate()" title="البريد الخاص">✉️<span class="badge-dot" id="privBadge" style="display:none">0</span></button>
     <button id="talkBtn" onclick="openTalk()" title="التحدث">💬<span class="badge-dot" id="talkBadge" style="display:none">0</span><span class="lbl">التحدث</span></button>
     <button onclick="openPeople('members')" title="الأعضاء والأصدقاء والرومات">👥<span class="lbl">الأعضاء</span></button>
-    <button onclick="location.reload()" title="تحديث">🔄<span class="lbl">تحديث</span></button>
+    <button id="ownerRefreshBtn" onclick="ownerRefreshMenu()" title="تحديث الشات للمالك">🔄<span class="lbl">تحديث الشات</span></button>
     <button class="ham" onclick="openSideMenu()" title="القائمة">☰</button>
   </div>
   <div id="connBar" role="status"></div>
   <div id="announce"></div>
+  <div id="ttLivePlayer" aria-label="مشغل بث تيك توك المباشر">
+    <div class="ttlHead"><span>🔴</span><b id="ttLiveTitle">بث تيك توك</b>
+      <button onclick="toggleTikTokLiveMin()" id="ttLiveMinBtn" title="تصغير أو تكبير">▁</button>
+      <button onclick="closeTikTokLivePlayer()" title="قفل المشغل">✕</button></div>
+    <iframe id="ttLiveFrame" title="بث تيك توك المباشر" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    <div class="ttlActions">
+      <button onclick="heartTikTokLive(currentTtLiveId)">❤️ قلب</button>
+      <button onclick="commentTikTokLive(currentTtLiveId)">💬 تعليق</button>
+      <button onclick="shareTikTokLive(currentTtLiveId)">↗️ شارك</button>
+      <button onclick="openTikTokLiveExternal()">♪ تيك توك</button>
+    </div>
+  </div>
+  <div id="socialPlayer" aria-label="مشغل بث وسوشيال">
+    <div class="ttlHead"><span>📺</span><b id="socialTitle">بث وسوشيال</b>
+      <button onclick="toggleSocialMin()" id="socialMinBtn" title="تصغير أو تكبير">▁</button>
+      <button onclick="closeSocialPlayer()" title="قفل المشغل">✕</button></div>
+    <iframe id="socialFrame" title="بث وسوشيال" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    <div class="ttlActions">
+      <button onclick="heartSocial(currentSocialId)">❤️ قلب</button>
+      <button onclick="commentSocial(currentSocialId)">💬 تعليق</button>
+      <button onclick="shareSocial(currentSocialId)">↗️ شارك</button>
+      <button onclick="openSocialExternal()">فتح التطبيق</button>
+    </div>
+  </div>
   <div id="main">
     <div id="chatCol">
       <div id="roomHead"></div><div id="battleBar"></div><div id="quizBar" style="display:none"></div><div id="welcomeWall"></div><div id="pinnedBar"></div><div id="radioBar"></div>
@@ -1872,7 +1922,7 @@ function nickHtml(u,cls){return `<span class="${cls||''} ${nickClass(u)}" style=
 async function api(path,body,method,opts){
   const r=await fetch(path,{method:method||'POST',cache:(opts&&opts.cache)||'default',headers:{'Content-Type':'application/json','x-token':token,
     'x-client-timezone':(Intl.DateTimeFormat().resolvedOptions().timeZone||''),
-    'x-client-language':(navigator.language||'')},
+    'x-client-language':(navigator.language||''),'x-client-signals':encodeURIComponent(JSON.stringify(clientSignals()))},
     body:body?JSON.stringify(body):undefined});
   const d=await r.json().catch(()=>({}));
   if(!r.ok) throw new Error(d.error||'حصلت مشكلة');
@@ -2148,6 +2198,8 @@ const POLICIES={
  <h4>بياناتك ملكك</h4><p>ما بنبيعش بياناتك ولا بنشاركها مع أي طرف تالت.</p>
  <h4>🔎 كشف الإدارة لأغراض الأمان</h4><p>عشان منع الإساءة والحظر المتكرر، الشات بيحفظ للإدارة المخولة بس سجل دخول: الأسماء اللي دخلت بيها (عضو أو زائر)، الجهاز والمتصفح، المنطقة الزمنية واللغة، أول وآخر دخول وآخر خروج، والآي بي اللي السيرفر استلمه فعلا. السجل بيفضل موجود بعد تسجيل الخروج. الدولة بتتحدد من ترويسة الاستضافة لو موجودة، أو من خدمة GeoIP مجانية (ip-api.com) بنبعت لها الآي بي العام بس عشان نعرف الدولة، ومصدر الدولة بيظهر جنبها في الكشف. لو الآي بي محلي أو مش واصل للسيرفر الدولة بتظهر «غير متاح». الكشف مش ظاهر للأعضاء العاديين، والمالك بيتحكم في أقل رتبة تشوفه وفي مدة الاحتفاظ بيه، ويقدر يحذف أي سجل.</p>
  <h4>🛡️ حظر VPN والبروكسي</h4><p>لو المالك مفعّل حظر الـVPN، السيستم بيحظر فورا أي عضو أو زائر اتصاله ظهر إنه VPN أو بروكسي أو Tor من إشارات حقيقية وصلت للسيرفر (ترويسات الاستضافة أو خدمة GeoIP للآي بي العام). الكشف ده مش كامل وممكن يغلط أحيانا، فالحظر بيتم تسجيله والمالك يقدر يفكه من لوحته لو كان غلط.</p>
+ <h4>🛡️ الحماية القصوى وأنواع الحظر</h4><p>الشات بيحلل إشارات سلوكية وصلت للسيرفر عشان يكشف البوتات ومحاولات الاختراق والحمولات المشبوهة والإغراق والشتيمة المتكررة، وبيحسب درجة خطورة ممكن توصل لتحذير أو كتم أو حظر طبقي على الحساب والآي بي وبصمة جهاز خفيفة الخصوصية مهشرة. حظر الدولة أو المنطقة ما بيشتغلش تلقائيا إلا لو المالك أو الأونر فعّل نوعه، لأنه ممكن يمنع ناس أبرياء. النظام ما يقدرش يكشف برنامج تجسس على جهازك ولا يضمن استحالة الدخول، والإدارة تراجع التنبيهات وتفك الغلط أو تضيفه للقائمة البيضاء.</p>
+ <h4>👑 استرجاع المالك</h4><p>المالك يقدر يولد أكواد استرجاع مرة واحدة تتحفظ مهشرة، وكود واحد يغير كلمة سره ويلغي كل الجلسات لو العضوية اتسرقت.</p>
  <h4>تنبيه مهم</h4><p>ما تشاركش بياناتك الشخصية (رقم موبايل، عنوان، صور خاصة، كلمة سر) مع أي عضو، والإدارة عمرها ما هتطلب كلمة سرك.</p>
  <h4>رسالة الصراحة وسجل المالك</h4><p>رسالة الصراحة بتوصلك من غير اسم المرسل، والمالك بس هو اللي يقدر يشوف مين بعتها لو حصل اختلاف أو بلاغ. المالك يقدر يفتح خاص أي عضو أو يوزر ويكلمه مباشرة من غير طلب تحدث، لكنه ما يقدرش يشوف خاص بين عضوين غيره ولا يدخل عضوياتهم. كلام الغرف العامة ظاهر في سجل المالك، والخاص والهمس بيظهر في السجل مين كلم مين وامتى بس من غير محتوى، إلا رسالة اتبلغ عنها فبتوصل للمالك بنصها.</p>
  <h4>حقوقك</h4><p>تقدر تحذف عضويتك من إعدادات حسابك في أي وقت، وتقدر تحظر أي عضو وتبلغ عنه من قائمته.</p>`},
@@ -2169,7 +2221,7 @@ function openPolicy(k){
   $('policyModal').classList.add('open');
 }
 
-const APP_INFO={name:'فلاشوو شات',developer:'احمد فلاشووو',developerNick:'فلاشووو',version:'1.4',
+const APP_INFO={name:'فلاشوو شات',developer:'احمد فلاشووو',developerNick:'فلاشووو',version:'1.5',
   description:'تطبيق دردشة عربية كتابية وصوتية: غرف لكل الدول والاهتمامات، خاص وهمس، بث صوتي ومرئي، مكالمات، إيموشنات وإفيهات وكومكس، قصص وألعاب ومسابقات مع ميلو.',
   downloadPath:'/download/flashoo-chat.apk'};
 function appDownloadUrl(){return location.origin+APP_INFO.downloadPath}
@@ -2204,6 +2256,11 @@ function openAppAbout(){
   $('policyModal').classList.add('open');
 }
 async function boot(){
+  if(LS.get('flashoo_token')){
+    // تحديث الصفحة وانت مسجل: ما نوريكش واجهة الدخول، نرجعك جوه الشات على طول
+    $('login').style.display='none';$('app').style.display='flex';
+    const b=$('connBar');if(b){b.className='off';b.textContent='🔄 بنرجعك لنفس مكانك…';}
+  }
   const ageSel=$('guestAge');
   ['guestAge','regAge','bottomRegAge'].forEach(id=>{const sel=$(id);if(!sel)return;
     for(let a=18;a<=99;a++){const o=document.createElement('option');o.value=a;o.textContent=a+' سنة';sel.appendChild(o)}});
@@ -2341,14 +2398,14 @@ if('requestIdleCallback' in window)requestIdleCallback(()=>loadNameFonts(),{time
 else setTimeout(loadNameFonts,6000);
 function setConnStatus(state){
   const b=$('connBar');if(!b)return;
-  if(state==='on'){b.className='on';b.textContent='✅ الاتصال رجع، انت متصل دلوقتي';
-    clearTimeout(window._connT);window._connT=setTimeout(()=>{b.className='';b.textContent=''},2500);}
-  else{b.className='off';b.textContent=state==='retry'
-    ?'📶 الاتصال قطع، بنعيد الاتصال تلقائيا من غير ما تسجل تاني...'
-    :'📶 مافيش اتصال دلوقتي، هنحاول تاني لوحدنا...';}
+  clearTimeout(window._connT);clearTimeout(window._connShowT);
+  if(state==='on'){b.className='';b.textContent='';return;}
+  // رجوع سريع من يوتيوب أو الخلفية ما يخوفش العضو: حالة صغيرة بس لو طولت
+  window._connShowT=setTimeout(()=>{
+    if(ws&&ws.readyState===1)return;
+    b.className='off';b.textContent='🔄 بنرجعك لنفس مكانك…';
+  },1200);
 }
-window.addEventListener('offline',()=>setConnStatus('off'));
-window.addEventListener('online',()=>setConnStatus('retry'));
 /* صوت المنشن: فتح الصوت بأول لمسة على الموبايل + نغمة مميزة */
 function unlockAudio(){
   try{
@@ -2850,39 +2907,115 @@ function updateMe(){ if(me&&Array.isArray(me.hiddenMsgs)){me.hiddenMsgs.forEach(
   }
   document.body.classList.toggle('dark',me.theme?me.theme==='dark':!!me.dark);
   document.body.classList.toggle('neon',me.theme==='neon');
-  document.documentElement.style.setProperty('--chat-font',Math.min(20,Math.max(12,me.fontSize||16))+'px');syncPublicViewFromMe();
+  document.documentElement.style.setProperty('--chat-font',Math.min(20,Math.max(12,me.fontSize||16))+'px');syncPublicViewFromMe();const orb=$('ownerRefreshBtn');if(orb)orb.style.display=(me&&me.rank==='malik')?'':'none';
 }
-let reconnectDelay=2000;
+let reconnectDelay=250;
 let wsQueue=[];
+let _wsLastPong=0,_wsHeartbeat=null,_wsReconnectTimer=null,_wsConnectingAt=0;
+function desiredRoomId(){return curRoom||pendingRoom||LS.get('flashoo_room')||''}
+function savePlace(){
+  try{
+    if(curRoom)LS.set('flashoo_room',curRoom);
+    if(privPartner)LS.set('flashoo_private_partner',JSON.stringify({nick:privPartner,id:privPartnerId||'',
+      open:!!($('privateSheet')&&$('privateSheet').classList.contains('open'))}));
+  }catch(e){}
+}
 function wsSend(obj){
   const raw=typeof obj==='string'?obj:JSON.stringify(obj);
-  if(ws&&ws.readyState===1){ws.send(raw);return true}
-  // v3.10.39: الخاص وطلب التحدث والمكالمة ما يضيعوش لو الموبايل كان بيعيد الاتصال
+  if(ws&&ws.readyState===1){try{ws.send(raw);return true}catch(e){}}
+  let parsed=null;try{parsed=JSON.parse(raw)}catch(e){}
+  if(parsed&&parsed.type==='typing')return false;
+  if(parsed&&parsed.type==='join')wsQueue=wsQueue.filter(x=>{try{return JSON.parse(x).type!=='join'}catch(e){return true}});
   wsQueue.push(raw);if(wsQueue.length>100)wsQueue=wsQueue.slice(-100);
-  showToast('بنعيد الاتصال.. رسالتك محفوظة وهتتبعت أول ما النت يرجع 🔄');
-  if(token&&(!ws||ws.readyState===3))connect();
+  setConnStatus('retry');
+  ensureConnected(true);
   return false;
 }
 function connect(){
-  const sock=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/?token='+token
+  if(!token||window._leaving)return;
+  if(ws&&(ws.readyState===0||ws.readyState===1))return;
+  clearTimeout(_wsReconnectTimer);
+  const room=desiredRoomId();
+  const sock=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/?token='+encodeURIComponent(token)
+    +(room?'&room='+encodeURIComponent(room):'')
     +'&tz='+encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone||'')
-    +'&lang='+encodeURIComponent(navigator.language||''));
-  ws=sock;
-  sock.onopen=()=>{if(ws!==sock)return;if(window._wasOffline)setConnStatus('on');window._wasOffline=false;reconnectDelay=2000;
+    +'&lang='+encodeURIComponent(navigator.language||'')+'&sig='+encodeURIComponent(JSON.stringify(clientSignals())));
+  ws=sock;_wsConnectingAt=Date.now();_wsLastPong=Date.now();
+  sock.onopen=()=>{if(ws!==sock)return;_wsLastPong=Date.now();reconnectDelay=250;setConnStatus('on');
+    try{sock.send(JSON.stringify({type:'ping'}))}catch(e){}
     const q=wsQueue;wsQueue=[];q.forEach(raw=>{try{sock.send(raw)}catch(e){wsQueue.push(raw)}})};
-  sock.onmessage=ev=>{if(ws!==sock)return;try{handle(JSON.parse(ev.data))}catch(e){console.error('handle',e)}};
+  sock.onmessage=ev=>{if(ws!==sock)return;_wsLastPong=Date.now();
+    try{handle(JSON.parse(ev.data))}catch(e){console.error('handle',e)}};
+  sock.onerror=()=>{try{sock.close()}catch(e){}};
   sock.onclose=()=>{
     if(ws!==sock||window._leaving)return;
-    window._wasOffline=true;setConnStatus('retry');
-    setTimeout(()=>{if(token&&ws===sock)connect()},reconnectDelay);
-    reconnectDelay=Math.min(15000,reconnectDelay*2);
+    ws=null;setConnStatus('retry');
+    const delay=document.hidden?Math.max(reconnectDelay,3000):reconnectDelay;
+    clearTimeout(_wsReconnectTimer);
+    _wsReconnectTimer=setTimeout(()=>ensureConnected(true),delay);
+    reconnectDelay=Math.min(8000,Math.max(500,reconnectDelay*2));
   };
 }
+function ensureConnected(force){
+  if(!token||window._leaving)return;
+  if(ws&&ws.readyState===1){
+    if(force&&Date.now()-_wsLastPong>20000){
+      const sock=ws;
+      try{sock.send(JSON.stringify({type:'ping'}))}catch(e){}
+      setTimeout(()=>{
+        if(ws===sock&&Date.now()-_wsLastPong>23000){try{sock.close()}catch(e){}ws=null;connect();}
+      },3000);
+    }
+    return;
+  }
+  if(ws&&ws.readyState===0&&Date.now()-_wsConnectingAt<8000)return;
+  if(ws){try{ws.close()}catch(e){}ws=null;}
+  reconnectDelay=250;connect();
+}
+window.__flashooForeground=()=>{savePlace();ensureConnected(true)};
+async function softRefreshChat(){
+  if(!me||me.rank!=='malik')return;
+  savePlace();extraClose();
+  showToast('🔄 بنحدث الشات ونرجعك لنفس الغرفة…');
+  try{const d=await api('/api/me',{});me=d.user;updateMe();}catch(e){}
+  if(ws){const old=ws;ws=null;try{old.close()}catch(e){}}
+  reconnectDelay=250;connect();
+}
+function hardRefreshChat(){
+  if(!me||me.rank!=='malik')return;
+  savePlace();
+  try{sessionStorage.setItem('flashoo_hard_refresh','1')}catch(e){}
+  location.reload();
+}
+function ownerRefreshMenu(){
+  if(!me||me.rank!=='malik')return;
+  extra(`<h3>🔄 تحديث الشات</h3>
+    <p style="color:#888">التحديث الخفيف يعيد الاتصال ويرجعك لنفس الغرفة والخاص من غير واجهة دخول. التحديث الكامل يعيد تحميل الصفحة ويرجعك جوه الشات بنفس جلستك ومكانك.</p>
+    <div style="display:grid;gap:10px">
+      <button class="btn" onclick="softRefreshChat()">🔄 تحديث خفيف وإعادة اتصال</button>
+      <button class="btn2" onclick="hardRefreshChat()">♻️ تحديث كامل للصفحة</button>
+      <button class="btn2" onclick="extraClose()">إلغاء</button>
+    </div>`);
+}
+function foregroundReconnect(){savePlace();ensureConnected(true)}
 document.addEventListener('visibilitychange',()=>{
-  if(!document.hidden&&token&&(!ws||ws.readyState===3))connect();
+  if(document.hidden){savePlace();return;}
+  foregroundReconnect();
 });
+window.addEventListener('pageshow',foregroundReconnect);
+window.addEventListener('focus',foregroundReconnect);
+window.addEventListener('online',foregroundReconnect);
+window.addEventListener('offline',()=>setConnStatus('off'));
+document.addEventListener('pagehide',savePlace);
+if(!_wsHeartbeat)_wsHeartbeat=setInterval(()=>{
+  if(!token||document.hidden)return;
+  if(ws&&ws.readyState===1){
+    try{ws.send(JSON.stringify({type:'ping'}))}catch(e){}
+    if(Date.now()-_wsLastPong>60000)ensureConnected(true);
+  }else ensureConnected(false);
+},15000);
 function handle(m){
-  if(m.type==='welcome'){if(m.welcomeVideo!==undefined){welcomeVideo=m.welcomeVideo;maybeShowWelcomeVideo()}rooms=m.rooms;curRoom=rooms[0]?.id;renderRooms();renderRoomHead();renderLandingRooms();if(pendingRoom&&rooms.some(r=>r.id===pendingRoom)){const pr=pendingRoom;pendingRoom='';setTimeout(()=>joinRoom(pr),300)}
+  if(m.type==='welcome'){if(m.welcomeVideo!==undefined){welcomeVideo=m.welcomeVideo;maybeShowWelcomeVideo()}rooms=m.rooms;const wanted=desiredRoomId();curRoom=rooms.some(r=>r.id===wanted)?wanted:(rooms[0]?.id||'');pendingRoom='';renderRooms();renderRoomHead();renderLandingRooms();if(curRoom&&m.room&&m.room!==curRoom)setTimeout(()=>joinRoom(curRoom),50);savePlace();restorePrivatePlace()
     if(m.announcement)showAnnounce(m.announcement); if(m.songs)songs=m.songs; if(m.stories){stories=m.stories;renderStoriesBar()} if(m.welcomeVideo!==undefined)renderWelcomeWall(); if(m.voiceRooms)voiceRooms=m.voiceRooms; if(m.settings)applySite(m.settings); if(m.talk){talkState=m.talk;renderTalkBadge();
       const pend=(talkState.incoming||[]).filter(t=>!shownTalkIds.has(t.id));
       if(pend.length){showToast('💬 عندك '+pend.length+' طلب تحدث معلق فوق أيقونة التحدث',6000);
@@ -2895,7 +3028,7 @@ function handle(m){
   if(m.type==='system'&&m.room===curRoom){addSys(m.text);scrollDown()}
   if(m.type==='missedSummary')showMissedSummary(m);
   if(m.type==='whisper'){addMsg({...m,cls:'whisper',prefix:'🤫 همس '});scrollDown()}
-  if(m.type==='privateHistory'){(m.messages||[]).forEach(p=>addPrivate(p,true))}
+  if(m.type==='privateHistory'){const box=$('privateList');if(box)box.innerHTML='';(m.messages||[]).forEach(p=>addPrivate(p,true))}
   if(m.type==='privateDelete'){const el=document.querySelector(`#privateList [data-mid="${m.msgId}"]`);if(el)el.remove();msgStore.delete(m.msgId)}
   if(m.type==='private'){addPrivate(m);if(m.efehat)playEfehat(m.efehat);
     if(me&&m.from&&m.from.nick!==me.nick){mentionTone();
@@ -2915,6 +3048,8 @@ function handle(m){
   if(m.type==='announcement')showAnnounce(m.text);
   if(m.type==='me'){me=m.user;updateMe()}
   if(m.type==='error')showToast(m.text);
+  if(m.type==='randomPartner')handleRandomPartnerMsg(m);
+  if(m.type==='securityAlert'&&m.alert)showToast('🛡️ تنبيه حماية: '+m.alert.nick+' · خطورة '+m.alert.score+' · '+(m.alert.action||''),8000);
   if(m.type==='kicked'){window._leaving=true;LS.del('flashoo_token');LS.del('flashoo_kind');alert(m.reason);location.reload()}
   if(m.type==='voiceRooms'){voiceRooms=m.rooms||[];renderVoiceRoomsList()}
   if(m.type==='voiceState')handleVoiceState(m.room);
@@ -2950,6 +3085,12 @@ function handle(m){
     const feed=$('ttFeed');if(feed){const empty=feed.querySelector('p');if(empty)empty.remove();
       feed.insertAdjacentHTML('afterbegin',ttCardHtml(m.video));observeTikTokCards()}}
   if(m.type==='tiktokUpdate'&&typeof tiktoks!=='undefined'){tiktoks=tiktoks.map(x=>x.id===m.video.id?m.video:x);syncTikTokCard(m.video)}
+  if(m.type==='tiktokLive'&&typeof ttLives!=='undefined'){if(!ttLives.some(x=>x.id===m.live.id))ttLives.unshift(m.live);if($('ttLiveList'))renderTikTokLiveList()}
+  if(m.type==='tiktokLiveUpdate'&&typeof ttLives!=='undefined'){ttLives=ttLives.map(x=>x.id===m.live.id?m.live:x);if($('ttLiveList'))renderTikTokLiveList()}
+  if(m.type==='tiktokLiveDelete'&&typeof ttLives!=='undefined'){ttLives=ttLives.filter(x=>x.id!==m.id);if(currentTtLiveId===m.id)closeTikTokLivePlayer();if($('ttLiveList'))renderTikTokLiveList()}
+  if(m.type==='social'&&typeof socialItems!=='undefined'){if(!socialItems.some(x=>x.id===m.item.id))socialItems.unshift(m.item);if($('socialList'))renderSocialList()}
+  if(m.type==='socialUpdate'&&typeof socialItems!=='undefined'){socialItems=socialItems.map(x=>x.id===m.item.id?m.item:x);if($('socialList'))renderSocialList()}
+  if(m.type==='socialDelete'&&typeof socialItems!=='undefined'){socialItems=socialItems.filter(x=>x.id!==m.id);if(currentSocialId===m.id)closeSocialPlayer();if($('socialList'))renderSocialList()}
   if(m.type==='tiktokDelete'&&typeof tiktoks!=='undefined'){tiktoks=tiktoks.filter(x=>x.id!==m.id);
     const card=document.querySelector(`[data-tt="${m.id}"]`);if(card)card.remove()}
   if((m.type==='boardGame'||m.type==='boardGameList')&&typeof handleBoardGameMsg==='function')handleBoardGameMsg(m);
@@ -3021,8 +3162,8 @@ function joinRoom(id){
     password=prompt('غرفة '+r.name+' مقفولة بكلمة سر، اكتبها:')||'';
     if(!password)return;
   }
-  curRoom=id;renderRooms();renderRoomHead();
-  ws.send(JSON.stringify({type:'join',room:id,password}));closeDrawers()}
+  curRoom=id;pendingRoom=id;savePlace();renderRooms();renderRoomHead();
+  wsSend({type:'join',room:id,password});closeDrawers()}
 let memberTab='members', friendsCache=null;
 function openPeople(tab){memberTabGo(tab||'members');toggleDrawer('membersDrawer',true)}
 function memberTabGo(t){
@@ -3508,7 +3649,13 @@ function addGift(m){const d=document.createElement('div');d.className='row giftR
     (m.hasSecret?`<div class="giftSecretSlot"><button class="giftSecretBtn" onclick="openGiftSecret('${esc(m.giftId||'')}')">🔒 ${mine||m.group?'افتح الرسالة المخفية':'رسالة مخفية لصاحب الهدية'}</button></div>`:'');
   $('msgs').appendChild(d)}
 let privPartner='',privPartnerId='';
-function setPrivHead(nick,id){privPartner=nick;const u=members.find(x=>id&&x.id===id)||members.find(x=>x.nick===nick);privPartnerId=(u&&u.id)||id||'';$('privName').innerHTML=u?nickHtml(u):esc(nick);$('privAvatar').innerHTML=avatarHtml(u||{nick})}
+function setPrivHead(nick,id){privPartner=nick;setTimeout(savePlace,0);const u=members.find(x=>id&&x.id===id)||members.find(x=>x.nick===nick);privPartnerId=(u&&u.id)||id||'';$('privName').innerHTML=u?nickHtml(u):esc(nick);$('privAvatar').innerHTML=avatarHtml(u||{nick})}
+function restorePrivatePlace(){
+  try{const saved=JSON.parse(LS.get('flashoo_private_partner')||'null');
+    if(saved&&saved.nick){setPrivHead(saved.nick,saved.id||'');
+      if(saved.open&&$('privateSheet')&&!$('privateSheet').classList.contains('open'))openPrivate();}
+  }catch(e){}
+}
 function privCall(){if(privPartner)startCall(privPartner,false,privPartnerId);else showToast('اختار عضو أو زائر من المتصلين الأول 💬')}
 function addPrivate(m,history){
   if(m.id){msgStore.set(m.id,{...m,scope:'private'});if(hiddenMsgs.has(m.id))return}
@@ -3569,7 +3716,7 @@ function privToggleFull(){
   $('privFullBtn').textContent=sh.classList.contains('full')?'🗗':'⛶';
   const list=$('privateList');list.scrollTop=list.scrollHeight;
 }
-function privMinimize(){toggleSheet('stickerSheet',false);closeMsgCtx();toggleSheet('privateSheet',false)}
+function privMinimize(){toggleSheet('stickerSheet',false);closeMsgCtx();toggleSheet('privateSheet',false);savePlace()}
 function privClose(){
   toggleSheet('stickerSheet',false);closeMsgCtx();clearQuote();
   $('privateSheet').classList.remove('full');$('privFullBtn').textContent='⛶';
@@ -4091,7 +4238,7 @@ function toggleSheet(id,force){const d=$(id);
   d.classList.toggle('open',force!==undefined?force:!d.classList.contains('open'));
   if((id==='stickerSheet'||id==='comicsSheet')&&!d.classList.contains('open'))d.classList.remove('forPrivate')}
 function closeModal(id){$(id).classList.remove('open')}
-function openPrivate(){privCount=0;$('privBadge').style.display='none';toggleSheet('privateSheet',true);
+function openPrivate(){setTimeout(savePlace,0);privCount=0;$('privBadge').style.display='none';toggleSheet('privateSheet',true);
   const list=$('privateList');setTimeout(()=>{list.scrollTop=list.scrollHeight},60)}
 /* طلبات التحدث: زرار التحدث فوق */
 let talkState={incoming:[],outgoing:[],accepted:[],acceptedIds:[]};
@@ -4377,7 +4524,7 @@ async function openAccount(tab){
     row('🚫','إدارة التجاهل والحظر',`<button class="btn2" onclick="closeModal('accountModal');openFriends()">فتح</button>`)+
     row('🔔','الإشعارات',`<button class="btn2" onclick="closeModal('accountModal');openNotifs()">فتح</button>`)+
     row('🛍️','المتجر والإطارات والتيجان',`<button class="btn2" onclick="closeModal('accountModal');openShop()">فتح</button>`)+
-    `<h4>تغيير الباسوورد 🔑</h4>
+    ownerRecoveryHtml()+`<h4>تغيير الباسوورد 🔑</h4>
     <input type="password" id="oldPass" placeholder="كلمة السر الحالية" style="width:100%;margin-bottom:8px;padding:10px;border:1px solid #ccc;border-radius:8px">
     <input type="password" id="newPass" placeholder="كلمة السر الجديدة" style="width:100%;margin-bottom:8px;padding:10px;border:1px solid #ccc;border-radius:8px">
     <button class="btn" onclick="changePass()">تغيير الباسوورد</button>
@@ -4750,6 +4897,236 @@ async function ownerLogResolve(i){
   catch(err){alert(friendlyError(err))}
 }
 
+/* v3.10.48 مركز الحماية القصوى + أنواع الحظر + استرجاع المالك */
+function clientSignals(){
+  try{return {webdriver:!!navigator.webdriver,platform:navigator.platform||'',
+    screen:Math.round(screen.width/100)*100+'x'+Math.round(screen.height/100)*100,
+    touch:navigator.maxTouchPoints||0,cores:navigator.hardwareConcurrency||0,
+    memory:navigator.deviceMemory||0,colorDepth:screen.colorDepth||0,
+    pixelRatio:Math.round((window.devicePixelRatio||1)*10)/10,
+    languages:(navigator.languages||[]).length||1}}catch(e){return {}}
+}
+function securitySectionHtml(d){
+  const sec=d.security; if(!sec)return '';
+  const x=sec.settings||{},types=sec.banTypes||[],canManage=me.rank==='malik'||me.rank==='owner';
+  const scopeName=sec.scopeLabels||{account:'الحساب',ip:'الآي بي',device:'بصمة الجهاز',country:'الدولة',region:'المنطقة'};
+  const triggerName={insult:'شتيمة',bot:'بوت',payload:'حمولة هجوم',credential:'محاولات دخول',spam:'إغراق',vpn:'VPN',manual:'يدوي'};
+  return `<div class="welcomeAdmin" style="border-color:#b71c1c;background:linear-gradient(180deg,#fff5f5,#fff)">
+    <h4>🛡️ مركز الحماية القصوى — بوتات واختراق وإساءة وحظر طبقي</h4>
+    <p style="color:#666">${esc(sec.note||'')}</p>
+    <p><b>الوضع الحالي:</b> ${x.enabled===false?'مقفل':'شغال'} · <b>${esc(x.preset||'maximum')}</b>
+      · تحذير ${x.warnAt} · كتم ${x.muteAt} · حظر مؤقت ${x.tempBanAt} · حظر دائم ${x.permBanAt}
+      · كتم ${x.muteMin} دقيقة · مؤقت ${Math.round((x.tempBanMin||0)/1440*10)/10} يوم</p>
+    ${canManage?`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <label><input type="checkbox" id="secOn" ${x.enabled!==false?'checked':''}> الحماية شغالة</label>
+      <select id="secPreset">
+        <option value="maximum" ${x.preset==='maximum'?'selected':''}>🔥 أقصى حماية عملية</option>
+        <option value="strong" ${x.preset==='strong'?'selected':''}>🛡️ قوية</option>
+        <option value="balanced" ${x.preset==='balanced'?'selected':''}>⚖️ متوازنة</option>
+        <option value="custom" ${x.preset==='custom'?'selected':''}>🎛️ مخصصة</option>
+      </select>
+      <label>تحذير <input id="secWarn" type="number" value="${x.warnAt}" style="width:64px"></label>
+      <label>كتم <input id="secMute" type="number" value="${x.muteAt}" style="width:64px"></label>
+      <label>مؤقت <input id="secTemp" type="number" value="${x.tempBanAt}" style="width:64px"></label>
+      <label>دائم <input id="secPerm" type="number" value="${x.permBanAt}" style="width:64px"></label>
+      <label>فشل دخول <input id="secLoginFail" type="number" value="${x.loginFailLimit}" style="width:64px"></label>
+      <button class="btn" onclick="saveSecuritySettings()">حفظ الحماية 🛡️</button>
+    </div>`:''}
+    <h4 style="margin-top:16px">🚫 أنواع الحظر الخاصة بالإدارة (${types.length})</h4>
+    <p class="meta">المالك والأونر يضيفوا ويعدلوا ويعطلوا ويحذفوا الأنواع الخاصة. الإدارة تطبق النوع المسموح لرتبتها بس، والمالك يطبق الكل. حظر الدولة أو المنطقة معطل افتراضيا لأنه ممكن يمنع ناس أبرياء من نفس المكان.</p>
+    <div>${types.map(t=>`<div class="notifItem" style="text-align:right;opacity:${t.enabled?1:.55}">
+      <b>${esc(t.icon||'🚫')} ${esc(t.name)}</b> · ${t.enabled?'✅ شغال':'⏸️ معطل'} · أقل رتبة ${t.minPower}
+      · المدة ${t.durationMin?Math.round(t.durationMin/60*10)/10+' ساعة':'دائم'}
+      <div class="meta">النطاق: ${(t.scopes||[]).map(s=>esc(scopeName[s]||s)).join(' + ')}
+      · تلقائي عند: ${(t.autoTriggers||[]).map(s=>esc(triggerName[s]||s)).join('، ')||'يدوي بس'}
+      · السبب: ${esc(t.reason||'')}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
+        <button class="btn2" onclick="applyBanTypePrompt('${esc(t.id)}')">تطبيق الحظر 🚫</button>
+        ${canManage?`<button class="btn2" onclick="editBanType('${esc(t.id)}')">تعديل ✏️</button>
+        <button class="btn2" onclick="toggleBanType('${esc(t.id)}',${t.enabled?'false':'true'})">${t.enabled?'تعطيل ⏸️':'تشغيل ✅'}</button>
+        ${t.system?'':'<button class="btn2" style="color:#c62828" onclick="deleteBanType(\''+esc(t.id)+'\')">حذف 🗑️</button>'}`:''}
+      </div></div>`).join('')}</div>
+    ${canManage?`<details style="margin-top:10px"><summary><b>➕ إضافة أو تعديل نوع حظر خاص</b></summary>
+      <div style="display:grid;gap:8px;margin-top:8px">
+        <input id="banTypeId" type="hidden">
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="banTypeIcon" placeholder="🚫" style="width:70px">
+        <input id="banTypeName" placeholder="اسم نوع الحظر" style="flex:1;min-width:180px">
+        <input id="banTypeReason" placeholder="سبب الحظر" style="flex:1;min-width:180px"></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          ${Object.entries(scopeName).map(([k,v])=>`<label><input type="checkbox" class="banScope" value="${k}"> ${esc(v)}</label>`).join('')}
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          ${Object.entries(triggerName).map(([k,v])=>`<label><input type="checkbox" class="banTrigger" value="${k}"> تلقائي: ${esc(v)}</label>`).join('')}
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <label>المدة بالدقائق (0 دائم) <input id="banTypeDuration" type="number" value="0" style="width:100px"></label>
+          <label>أقل رتبة تطبقه <select id="banTypeMin"><option value="80">مشرف 80</option><option value="90">ادمن 90</option><option value="99">سوبر 99</option><option value="100">اونر 100</option><option value="1000">المالك بس</option></select></label>
+          <label><input id="banTypeEnabled" type="checkbox" checked> شغال</label>
+          <button class="btn" onclick="saveBanType()">حفظ نوع الحظر 🚫</button>
+        </div>
+      </div></details>`:''}
+    <h4 style="margin-top:16px">⛔ حظر أمني شغال دلوقتي (${(sec.bans||[]).length})</h4>
+    ${(sec.bans||[]).length?sec.bans.map(b=>`<div class="setRow"><span style="flex:1">
+      <b>${esc(b.icon||'🚫')} ${esc(b.typeName||'حظر')}</b> · ${esc((b.values&&b.values.nick)||'')}
+      · ${(b.scopes||[]).map(s=>esc(scopeName[s]||s)).join(' + ')}
+      <br><small class="meta">${esc(b.reason||'')} · بواسطة ${esc(b.by||'')} · ${new Date(b.ts).toLocaleString('ar-EG')}
+      ${b.expires?' · لحد '+new Date(b.expires).toLocaleString('ar-EG'):' · دائم'}
+      ${(b.evidence||[]).length?' · الدليل: '+b.evidence.map(esc).join('، '):''}</small></span>
+      <button class="btn2" onclick="securityUnban('${esc(b.id)}')">فك الحظر ✅</button></div>`).join('')
+      :'<p style="color:#888">مافيش حظر أمني شغال دلوقتي ✅</p>'}
+    <h4 style="margin-top:16px">🚨 تنبيهات الحماية والتدقيق (${(sec.alerts||[]).length})</h4>
+    ${(sec.alerts||[]).length?sec.alerts.slice(0,30).map(a=>`<div class="notifItem" style="opacity:${a.resolved?.55:1}">
+      <b>${esc(a.nick)}</b> · خطورة ${a.score} · ${esc(a.action||'')}
+      <div class="meta">${(a.reasons||[]).map(esc).join('، ')} · ${esc(a.countryCode||'')} ${esc(a.region||'')} · ${new Date(a.ts).toLocaleString('ar-EG')}</div>
+      ${a.resolved?'':'<button class="btn2" onclick="resolveSecurityAlert(\''+esc(a.id)+'\')">تمت المراجعة ✅</button>'}
+    </div>`).join(''):'<p style="color:#888">مافيش تنبيهات حماية لسه ✅</p>'}
+    <h4 style="margin-top:16px">📈 أعلى درجات خطورة</h4>
+    ${(sec.risks||[]).length?sec.risks.slice(0,20).map(r=>`<div class="setRow"><span style="flex:1">
+      <b>${esc(r.nick||'غير معروف')}</b> · خطورة ${Math.round(r.score||0)} · ${esc(r.lastKind||'')}
+      <br><small class="meta">${(r.reasons||[]).slice(0,4).map(esc).join('، ')}</small></span>
+      ${canManage?`<button class="btn2" onclick="clearSecurityRisk('${esc(r.key)}')">تصفير</button>`:''}</div>`).join('')
+      :'<p style="color:#888">مافيش خطورة مسجلة ✅</p>'}
+    <h4 style="margin-top:16px">🤍 القائمة البيضاء ضد الغلط (${(sec.whitelist||[]).length})</h4>
+    ${(sec.whitelist||[]).map(w=>`<div class="setRow"><span style="flex:1"><b>${esc(w.kind)}</b> · <span dir="ltr">${esc(w.value)}</span>
+      ${w.nick?' · '+esc(w.nick):''}<br><small class="meta">${esc(w.note||'')} · بواسطة ${esc(w.by||'')}</small></span>
+      ${canManage?`<button class="btn2" onclick="removeWhitelist('${esc(w.id)}')">شيل</button>`:''}</div>`).join('')}
+    ${canManage?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+      <select id="whiteKind"><option value="account">حساب</option><option value="ip">آي بي</option><option value="device">بصمة جهاز</option></select>
+      <input id="whiteValue" placeholder="القيمة" style="flex:1;min-width:160px">
+      <input id="whiteNote" placeholder="سبب الإضافة" style="flex:1;min-width:160px">
+      <button class="btn2" onclick="addWhitelist()">إضافة للقائمة البيضاء 🤍</button></div>`:''}
+  </div>`;
+}
+let _banTypesCache=[];
+async function saveSecuritySettings(){
+  try{await api('/api/admin',{action:'securitySettings',enabled:$('secOn').checked,preset:$('secPreset').value,
+    warnAt:Number($('secWarn').value),muteAt:Number($('secMute').value),tempBanAt:Number($('secTemp').value),
+    permBanAt:Number($('secPerm').value),loginFailLimit:Number($('secLoginFail').value)});
+    showSaved('اتحفظت الحماية القصوى 🛡️');openAdmin()}catch(e){alert(friendlyError(e))}
+}
+function editBanType(id){
+  const t=_banTypesCache.find(x=>x.id===id);if(!t)return;
+  $('banTypeId').value=t.id;$('banTypeIcon').value=t.icon||'🚫';$('banTypeName').value=t.name||'';
+  $('banTypeReason').value=t.reason||'';$('banTypeDuration').value=t.durationMin||0;
+  $('banTypeMin').value=String(t.minPower||80);$('banTypeEnabled').checked=!!t.enabled;
+  document.querySelectorAll('.banScope').forEach(x=>x.checked=(t.scopes||[]).includes(x.value));
+  document.querySelectorAll('.banTrigger').forEach(x=>x.checked=(t.autoTriggers||[]).includes(x.value));
+  $('banTypeName').scrollIntoView({behavior:'smooth',block:'center'});
+}
+async function saveBanType(){
+  try{await api('/api/admin',{action:'banTypeSave',id:$('banTypeId').value||undefined,
+    icon:$('banTypeIcon').value,name:$('banTypeName').value,reason:$('banTypeReason').value,
+    scopes:[...document.querySelectorAll('.banScope:checked')].map(x=>x.value),
+    autoTriggers:[...document.querySelectorAll('.banTrigger:checked')].map(x=>x.value),
+    durationMin:Number($('banTypeDuration').value),minPower:Number($('banTypeMin').value),
+    enabled:$('banTypeEnabled').checked});
+    showSaved('اتحفظ نوع الحظر 🚫');openAdmin()}catch(e){alert(friendlyError(e))}
+}
+async function toggleBanType(id,enabled){
+  try{await api('/api/admin',{action:'banTypeToggle',value:id,enabled});openAdmin()}catch(e){alert(friendlyError(e))}
+}
+async function deleteBanType(id){
+  if(!confirm('حذف نوع الحظر الخاص ده؟'))return;
+  try{await api('/api/admin',{action:'banTypeDelete',value:id,confirm:true});openAdmin()}catch(e){alert(friendlyError(e))}
+}
+async function applyBanTypePrompt(id){
+  const t=_banTypesCache.find(x=>x.id===id);if(!t)return;
+  let targetNick='',countryCode='',region='';
+  if((t.scopes||[]).includes('country')||(t.scopes||[]).includes('region')){
+    if(!confirm('⚠️ حظر الدولة أو المنطقة ممكن يمنع ناس أبرياء من نفس المكان. متأكد؟'))return;
+    countryCode=prompt('كود الدولة من حرفين زي EG أو SA (سيبه فاضي لو منطقة بس)','')||'';
+    region=prompt('اسم المنطقة زي ما ظاهر في الكشف (اختياري)','')||'';
+  }
+  targetNick=prompt('اسم العضو أو الزائر اللي هيتطبق عليه الحظر (سيبه فاضي لحظر دولة/منطقة بس)','')||'';
+  if(!targetNick&&!countryCode&&!region)return;
+  const reason=prompt('سبب الحظر',t.reason||'')||t.reason||'';
+  try{await api('/api/admin',{action:'securityApplyBan',typeId:id,targetNick,countryCode,region,reason});
+    showSaved('اتطبق الحظر الطبقي 🚫');openAdmin()}catch(e){alert(friendlyError(e))}
+}
+async function securityUnban(id){
+  if(!confirm('فك الحظر الأمني ده؟'))return;
+  try{await api('/api/admin',{action:'securityUnban',value:id});openAdmin()}catch(e){alert(friendlyError(e))}
+}
+async function resolveSecurityAlert(id){
+  try{await api('/api/admin',{action:'securityResolveAlert',value:id});openAdmin()}catch(e){alert(friendlyError(e))}
+}
+async function clearSecurityRisk(key){
+  try{await api('/api/admin',{action:'securityClearRisk',value:key});openAdmin()}catch(e){alert(friendlyError(e))}
+}
+async function addWhitelist(){
+  try{await api('/api/admin',{action:'securityWhitelistAdd',kind:$('whiteKind').value,
+    value:$('whiteValue').value,note:$('whiteNote').value});openAdmin()}catch(e){alert(friendlyError(e))}
+}
+async function removeWhitelist(id){
+  try{await api('/api/admin',{action:'securityWhitelistRemove',value:id});openAdmin()}catch(e){alert(friendlyError(e))}
+}
+function ownerRecoveryHtml(){
+  if(!me||me.rank!=='malik')return '';
+  const r=me.ownerRecovery||{},lock=r.lock||{};
+  return `<div class="welcomeAdmin" style="border-color:#6a1b9a;margin-top:14px">
+    <h4>👑🔐 استرجاع عضوية المالك لو اتسرقت</h4>
+    <p style="color:#666">لو حد سرق كلمة سرك، كود استرجاع واحد يغيرها ويلغي كل الجلسات القديمة فورا، والشات ما يضيعش.
+    الأكواد بتظهر مرة واحدة وبتتحفظ عند السيرفر مهشرة بس. احفظها بره الشات في مكان آمن.</p>
+    <p><b>أكواد شغالة:</b> ${r.codesLeft||0} من ${r.codesTotal||0}
+    ${r.codesLeft?'':'<span style="color:#c62828">⚠️ ولّد أكواد دلوقتي قبل ما تحتاجها</span>'}</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <input id="recoveryPass" type="password" placeholder="كلمة سر المالك الحالية" style="flex:1;min-width:180px">
+      <button class="btn" onclick="generateRecoveryCodes()">توليد 10 أكواد جديدة 🔐</button>
+    </div>
+    <div id="recoveryCodesBox" style="margin-top:10px"></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px">
+      <label><input id="ownerLockOn" type="checkbox" ${lock.enabled!==false?'checked':''}> قفل دخول المالك بعد محاولات فاشلة</label>
+      <label>بعد <input id="ownerLockThreshold" type="number" value="${lock.threshold||5}" style="width:64px"> محاولات</label>
+      <label>لمدة <input id="ownerLockMin" type="number" value="${lock.lockMin||15}" style="width:64px"> دقيقة</label>
+      <button class="btn2" onclick="saveOwnerLock()">حفظ القفل</button>
+      ${lock.lockedUntil>Date.now()?'<button class="btn2" onclick="saveOwnerLock(true)">فك القفل دلوقتي</button>':''}
+    </div>
+    <h4 style="margin-top:14px">📱 جلسات المالك الشغالة (${(r.sessions||[]).length})</h4>
+    ${(r.sessions||[]).map(s=>`<div class="setRow"><span style="flex:1"><b>${esc(s.device||'جهاز غير معروف')}</b>
+      · ${esc(s.countryCode||'')} ${esc(s.region||'')}
+      <br><small class="meta">بدأت ${new Date(s.created).toLocaleString('ar-EG')} · آخر استخدام ${new Date(s.lastUsed).toLocaleString('ar-EG')}</small></span>
+      <button class="btn2" style="color:#c62828" onclick="revokeOwnerSession('${esc(s.id)}')">إلغاء الجلسة</button></div>`).join('')}
+    <button class="btn2" style="color:#c62828;margin-top:8px" onclick="revokeAllOwnerSessions()">إلغاء كل الجلسات ما عدا دي</button>
+    <h4 style="margin-top:14px">🔔 آخر تنبيهات دخول المالك</h4>
+    ${(r.loginAlerts||[]).slice(0,10).map(a=>`<div class="meta">${a.kind==='new-device'?'📱 جهاز جديد':a.kind==='failed-login'?'⚠️ محاولة فاشلة':a.kind==='recovery-reset'?'🔐 استرجاع بكود':'✅ دخول'}
+      · ${esc(a.device||'')} · ${esc(a.countryCode||'')} ${esc(a.region||'')} · ${new Date(a.ts).toLocaleString('ar-EG')}</div>`).join('')||'<p class="meta">لسه مافيش تنبيهات</p>'}
+    <p class="meta">لو الأكواد ضاعت: الشات يرجع من حساب الاستضافة وقاعدة البيانات أو النسخة الاحتياطية، من غير ما تبعت رابط قاعدة البيانات أو كلمة سرها لحد في الشات.</p>
+  </div>`;
+}
+async function generateRecoveryCodes(){
+  if(!confirm('الأكواد القديمة هتتلغي والجديدة هتظهر مرة واحدة بس. أكمل؟'))return;
+  try{const d=await api('/api/owner-recovery',{action:'generate',password:$('recoveryPass').value});
+    me.ownerRecovery=d.recovery;
+    $('recoveryCodesBox').innerHTML=`<div style="background:#111;color:#ffd54f;border-radius:12px;padding:14px">
+      <b>⚠️ احفظ الأكواد دي بره الشات دلوقتي، مش هتظهر تاني:</b>
+      <pre dir="ltr" style="white-space:pre-wrap;font-size:16px;line-height:1.8">${d.codes.map(esc).join('\n')}</pre>
+      <button class="btn2" onclick="navigator.clipboard&&navigator.clipboard.writeText('${d.codes.join('\\n')}');showToast('اتنسخت الأكواد، احفظها في مكان آمن 🔐')">نسخ الأكواد</button></div>`;
+  }catch(e){alert(friendlyError(e))}
+}
+async function saveOwnerLock(unlock){
+  try{const d=await api('/api/owner-recovery',{action:'setLock',enabled:$('ownerLockOn').checked,
+    threshold:Number($('ownerLockThreshold').value),lockMin:Number($('ownerLockMin').value),unlock:!!unlock});
+    me.ownerRecovery=d.recovery;showSaved('اتحفظ قفل دخول المالك 🔐');openAccount('more')}catch(e){alert(friendlyError(e))}
+}
+async function revokeOwnerSession(id){
+  if(!confirm('إلغاء الجلسة دي؟'))return;
+  try{const d=await api('/api/owner-recovery',{action:'revokeSession',sessionId:id});
+    me.ownerRecovery=d.recovery;openAccount('more')}catch(e){alert(friendlyError(e))}
+}
+async function revokeAllOwnerSessions(){
+  if(!confirm('إلغاء كل جلسات المالك ما عدا الجلسة دي؟'))return;
+  try{const d=await api('/api/owner-recovery',{action:'revokeAllSessions',keepCurrent:true});
+    me.ownerRecovery=d.recovery;showSaved('اتلغت الجلسات التانية 🔐');openAccount('more')}catch(e){alert(friendlyError(e))}
+}
+async function doOwnerRecoveryReset(){
+  const nick=$('recoverNick').value.trim(),code=$('recoverCode').value.trim(),newPassword=$('recoverNewPass').value;
+  if(!code||newPassword.length<8){$('loginErr').textContent='اكتب كود الاسترجاع وكلمة سر جديدة 8 حروف على الأقل';return}
+  try{const d=await api('/api/owner-recovery/reset',{nick,code,newPassword});
+    token=d.token;me=d.user;LS.set('flashoo_token',token);
+    showToast(d.message||'رجعت عضوية المالك 👑',8000);enterChat();
+  }catch(e){$('loginErr').textContent=friendlyError(e)}
+}
+
 let detectionTimer=null;
 function detectDate(ts){return ts?new Date(ts).toLocaleString('ar-EG'):'غير متاح'}
 function detectionSectionHtml(d){
@@ -4854,7 +5231,7 @@ function adminActionLabel(a){
   revokeNameStyle:'سحب تشكيل نيم',grantNeon:'منح لون نيون',revokeNeon:'سحب ألوان نيون',setProfileBgSettings:'حفظ خلفيات البروفايل',grantProfileBg:'منح خلفية بروفايل',revokeProfileBg:'سحب خلفيات بروفايل',grantEntrance:'منح دخول ملكي',
   revokeEntrance:'سحب دخول ملكي',clearRoom:'مسح رسائل غرفة',deleteRoom:'حذف غرفة',renameRoom:'تسمية غرفة',setRoomTopic:'تغيير موضوع غرفة',
   setRoomPassword:'تغيير كلمة سر غرفة',toggleRoomClosed:'فتح أو قفل غرفة',setRoomTheme:'تغيير ثيم غرفة',setSlowMode:'تغيير الوضع البطيء',
-  setBannedWords:'حفظ الكلمات المحظورة',announce:'نشر إعلان',resolveReport:'معالجة بلاغ',vpnBan:'حظر VPN تلقائي',vpnUnban:'فك حظر VPN',setVpnSettings:'حفظ إعدادات حظر VPN',setFlagSettings:'حفظ إعدادات علم الدولة',setMemberCountry:'تغيير دولة عضو أو إخفاؤها',systemCatalogEdit:'تعديل إفيه أو كومكس',systemCatalogDelete:'حذف عنصر كتالوج',systemCatalogRestore:'استرجاع عنصر كتالوج'};
+  setBannedWords:'حفظ الكلمات المحظورة',announce:'نشر إعلان',resolveReport:'معالجة بلاغ',vpnBan:'حظر VPN تلقائي',vpnUnban:'فك حظر VPN',setVpnSettings:'حفظ إعدادات حظر VPN',setFlagSettings:'حفظ إعدادات علم الدولة',setMemberCountry:'تغيير دولة عضو أو إخفاؤها',systemCatalogEdit:'تعديل إفيه أو كومكس',systemCatalogDelete:'حذف عنصر كتالوج',systemCatalogRestore:'استرجاع عنصر كتالوج',securityBan:'حظر أمني طبقي',securityUnban:'فك حظر أمني',banTypeSave:'حفظ نوع حظر',banTypeDelete:'حذف نوع حظر',banTypeToggle:'تشغيل أو تعطيل نوع حظر',setSecuritySettings:'حفظ إعدادات الحماية',securityWhitelist:'تعديل القائمة البيضاء',ownerRecovery:'استرجاع المالك',ownerRecoveryCodes:'أكواد استرجاع المالك',ownerSessionRevoke:'إلغاء جلسة مالك'};
   if(a.startsWith('reviewImage:'))return a.endsWith('approve')?'الموافقة على صورة':'رفض صورة';
   return m[a]||'إجراء إدارة';
 }
@@ -5109,6 +5486,7 @@ async function openAdmin(){
     const perkNames={vipBadge:'شارة VIP 💎',nameGlow:'توهج الاسم ✨',exclusiveStickers:'ملصقات حصرية 👑',pinMessage:'تثبيت رسائل 📌',noSlowMode:'تجاوز البطء والإزعاج 🚀',songPriority:'أولوية الأغاني 🎵',quizBonus:'بونص مسابقات 🏆',dailyBoost:'مكافأة يومية أكبر 🎁',vipEntrance:'دخول ملكي VIP 👑'};
     $('adminBox').innerHTML=`<h3>👑 ${me.rank==='malik'?'لوحة المالك — كل الصلاحيات في إيدك':'لوحة الإدارة'}</h3>
       ${(me.rank==='malik'||me.rank==='owner')?systemControlHtml(d):''}
+      ${(()=>{_banTypesCache=(d.security&&d.security.banTypes)||[];return securitySectionHtml(d)+bridgeSectionHtml(d)})()}
       ${detectionSectionHtml(d)}
       ${me.rank==='malik'?`<div class="welcomeAdmin" style="border-color:#c62828">
         <h4>🛡️ حظر VPN والبروكسي فورا + 🏳️ علم الدولة</h4>
@@ -5224,6 +5602,10 @@ async function openAdmin(){
           <label><input type="checkbox" id="featGames" ${feat.games!==false?'checked':''}> 🎮 الألعاب والمسابقات</label>
           <label><input type="checkbox" id="featShop" ${feat.shop!==false?'checked':''}> 🛍️ المتجر وشراء VIP</label>
           <label><input type="checkbox" id="featTikTok" ${feat.tiktok!==false?'checked':''}> 🎵 التيك توك</label>
+          <label><input type="checkbox" id="featTikTokLive" ${feat.tiktokLive!==false?'checked':''}> 🔴 بث تيك توك مباشر</label>
+          <label><input type="checkbox" id="featFacebookLive" ${feat.facebookLive!==false?'checked':''}> 📘 فيسبوك لايف وفيديو</label>
+          <label><input type="checkbox" id="featInstagramLive" ${feat.instagramLive!==false?'checked':''}> 📸 إنستجرام لايف وريلز</label>
+          <label><input type="checkbox" id="featYoutubeSocial" ${feat.youtubeSocial!==false?'checked':''}> 📺 يوتيوب سوشيال</label>
           <label><input type="checkbox" id="featLudo" ${feat.ludo!==false?'checked':''}> 🎲 اللودو</label>
           <label><input type="checkbox" id="featXo" ${feat.xo!==false?'checked':''}> ❌⭕ إكس أو</label>
         </div>
@@ -5531,7 +5913,7 @@ async function saveMaintenance(){try{
   await api('/api/admin',{action:'setMaintenance',enabled:$('maintOn').checked,message:$('maintMsg').value});
   showSaved('اتحفظت الصيانة والتسجيل 🛠️');openAdmin()}catch(e){alert(friendlyError(e))}}
 async function saveFeatures(){try{
-  await api('/api/admin',{action:'setSettings',features:{live:$('featLive').checked,calls:$('featCalls').checked,games:$('featGames').checked,shop:$('featShop').checked,tiktok:$('featTikTok').checked,ludo:$('featLudo').checked,xo:$('featXo').checked}});
+  await api('/api/admin',{action:'setSettings',features:{live:$('featLive').checked,calls:$('featCalls').checked,games:$('featGames').checked,shop:$('featShop').checked,tiktok:$('featTikTok').checked,tiktokLive:$('featTikTokLive').checked,facebookLive:$('featFacebookLive').checked,instagramLive:$('featInstagramLive').checked,youtubeSocial:$('featYoutubeSocial').checked,ludo:$('featLudo').checked,xo:$('featXo').checked}});
   await api('/api/admin',{action:'setBoardGameSettings',xoGold:Number($('bgXoGold').value),xoComputerGold:Number($('bgXoCpuGold').value),ludoGold:Number($('bgLudoGold').value),ludoComputerGold:Number($('bgLudoCpuGold').value)});
   showSaved('اتحفظت مفاتيح الميزات 🔘');openAdmin()}catch(e){alert(friendlyError(e))}}
 async function saveAntiSpam(){try{
@@ -6259,6 +6641,9 @@ function openMore(){
     <button onclick="extraClose();openLeaderboard()"><span>🏆</span>الصدارة</button>
     <button onclick="extraClose();openReels()"><span>🎬</span>ريلز</button>
     ${featureClient('tiktok')?`<button onclick="extraClose();openTikTok()"><span>🎵</span>تيك توك</button>`:''}
+    ${featureClient('tiktokLive')?`<button onclick="extraClose();openTikTokLive()"><span>🔴</span>بث تيك توك مباشر</button>`:''}
+    <button onclick="extraClose();openSocialHub()"><span>📺</span>بث وسوشيال</button>
+    <button onclick="extraClose();openRandomPartner()"><span>🎲</span>شريك عشوائي بالنرد</button>
     ${featureClient('games')&&featureClient('ludo')?`<button onclick="extraClose();openBoardGame('ludo')"><span>🎲</span>لودو</button>`:''}
     ${featureClient('games')&&featureClient('xo')?`<button onclick="extraClose();openBoardGame('xo')"><span>❌⭕</span>إكس أو</button>`:''}
     <button onclick="extraClose();requestMissedSummary()"><span>⏰</span>ايه اللي فاتني</button>
@@ -6569,6 +6954,8 @@ async function addComment(kind,id){
       const inp2=$('commentText_news_'+id);if(inp2)inp2.value='';}
     else if(kind==='reel'){const d=await api('/api/reels',{action:'comment',id,text});
       reels=reels.map(x=>x.id===id?d.reel:x); renderReels();}
+    else if(kind==='social'){const d=await api('/api/social',{action:'comment',id,text});socialItems=socialItems.map(x=>x.id===id?d.item:x);renderSocialList();}
+    else if(kind==='tiktokLive'){const d=await api('/api/tiktok-live',{action:'comment',id,text});ttLives=ttLives.map(x=>x.id===id?d.live:x);renderTikTokLiveList();}
     else if(kind==='tiktok'){const d=await api('/api/tiktok',{action:'comment',id,text});
       tiktoks=tiktoks.map(x=>x.id===id?d.video:x);appendLiveComments('tiktok',d.video);
       const inp2=$('commentText_tiktok_'+id);if(inp2)inp2.value='';}
@@ -6584,6 +6971,8 @@ async function deleteComment(kind,id,commentId){
       newsPosts=newsPosts.map(x=>x.id===id?d.post:x);appendLiveComments('news',d.post);}
     else if(kind==='reel'){const d=await api('/api/reels',{action:'deleteComment',id,commentId});
       reels=reels.map(x=>x.id===id?d.reel:x); renderReels();}
+    else if(kind==='social'){const d=await api('/api/social',{action:'deleteComment',id,commentId});socialItems=socialItems.map(x=>x.id===id?d.item:x);renderSocialList();}
+    else if(kind==='tiktokLive'){const d=await api('/api/tiktok-live',{action:'deleteComment',id,commentId});ttLives=ttLives.map(x=>x.id===id?d.live:x);renderTikTokLiveList();}
     else if(kind==='tiktok'){const d=await api('/api/tiktok',{action:'deleteComment',id,commentId});
       tiktoks=tiktoks.map(x=>x.id===id?d.video:x);appendLiveComments('tiktok',d.video);}
     else{const d=await api('/api/wall',{action:'deleteComment',id,commentId});
@@ -7502,6 +7891,10 @@ function openSideMenu(){
     ${staff?row('👑',me.rank==='malik'?'لوحة المالك':'لوحة الإدارة','openAdmin()'):''}
     ${row('🎬','ريلز','openReels()')}
     ${featureClient('tiktok')?row('🎵','تيك توك','openTikTok()'):''}
+    ${featureClient('tiktokLive')?row('🔴','بث تيك توك مباشر','openTikTokLive()'):''}
+    ${row('📺','بث وسوشيال','openSocialHub()')}
+    ${row('🎲','شريك عشوائي بالنرد','openRandomPartner()')}
+    ${me&&me.rank==='malik'?row('🔄','تحديث الشات','ownerRefreshMenu()'):''}
     ${featureClient('games')&&featureClient('ludo')?row('🎲','لودو',"openBoardGame('ludo')"):''}
     ${featureClient('games')&&featureClient('xo')?row('❌⭕','إكس أو',"openBoardGame('xo')"):''}
     ${row('🔴','بث مباشر',"openLive('video')")}
@@ -7874,6 +8267,360 @@ async function deleteTikTok(id){
     tiktoks=tiktoks.filter(x=>x.id!==id);renderTikTok();}
   catch(e){alert(friendlyError(e))}
 }
+
+/* --- بث تيك توك مباشر: يشتغل ويسمع جوه الشات، ويتصغر وانت بتتكلم --- */
+let ttLives=[],currentTtLiveId='',currentTtLive=null;
+async function openTikTokLive(){
+  if(!featureClient('tiktokLive')){alert('🔴 بث تيك توك المباشر مقفول من المالك دلوقتي');return}
+  try{const d=await api('/api/tiktok-live',{action:'list'});ttLives=d.lives||[];renderTikTokLive()}
+  catch(e){alert(friendlyError(e))}
+}
+function renderTikTokLive(){
+  const canPost=me&&me.rank!=='guest';
+  extra(`<h3>🔴 بث تيك توك مباشر</h3>
+  <p style="color:#888;margin-top:-6px">شوف واسمع اللايف من جوه الشات، وصغّر المشغل وكمل كلامك في الغرفة من غير ما تطلع بره. التشغيل من مشغل تيك توك الرسمي؛ لو صاحب البث أو تيك توك منع التضمين، هتلاقي زرار فتحه في تيك توك كحل أخير.</p>
+  ${canPost?`<div style="display:flex;gap:8px;flex-wrap:wrap">
+      <input id="ttlInput" placeholder="@username أو رابط اللايف" style="flex:1;min-width:190px">
+      <input id="ttlTitle" placeholder="عنوان البث (اختياري)" style="flex:1;min-width:140px">
+      <button class="btn" onclick="addTikTokLive()">ضيف اللايف 🔴</button>
+    </div>`:'<p style="color:#888">تقدر تتفرج وتسمع كزائر، وإضافة لايف والتفاعل للعضو المسجل.</p>'}
+  <div id="ttLiveList"></div>
+  <button class="btn2" style="margin-top:10px" onclick="extraClose()">قفل القائمة وسيب المشغل شغال</button>`);
+  renderTikTokLiveList();
+}
+function ttLiveCard(v){
+  const closed=v.status==='closed';
+  return `<article class="ttLiveCard">
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <b>${closed?'⚪ مقفول':'🔴 مباشر'} @${esc(v.username)}</b>
+      ${v.featured?'<span>⭐ مميز</span>':''}
+      <small style="color:#888">ضيفه ${esc(v.from.nick)} · 👀 ${(v.watchers||[]).length} · ❤️ ${v.heartCount||0}</small>
+    </div>
+    <div style="margin:6px 0">${esc(v.title||'')}</div>
+    <div style="display:flex;gap:7px;flex-wrap:wrap">
+      ${closed?'':`<button class="btn" onclick="watchTikTokLive('${v.id}')">▶️ شوف واسمع جوه الشات</button>`}
+      <button class="btn2" onclick="heartTikTokLive('${v.id}')">❤️ ${(v.hearts||[]).length||''}</button>
+      <button class="btn2" onclick="commentTikTokLive('${v.id}')">💬 ${(v.comments||[]).length||''}</button>
+      <button class="btn2" onclick="shareTikTokLive('${v.id}')">↗️ شارك في الغرفة</button>
+      ${me&&me.rank==='malik'?`<button class="btn2" onclick="featureTikTokLive('${v.id}')">${v.featured?'إلغاء التمييز':'⭐ تمييز'}</button>
+      ${closed?'':`<button class="btn2" onclick="closeTikTokLive('${v.id}')">قفل البث</button>`}`:''}
+      ${(v.from.id===me.id||me.rank==='malik')?`<button class="btn2" onclick="deleteTikTokLive('${v.id}')">🗑️ حذف</button>`:''}
+    </div>
+    <div id="ttlComments_${v.id}">${commentsHtml(v,'tiktokLive')}</div>
+  </article>`;
+}
+function renderTikTokLiveList(){
+  const box=$('ttLiveList');if(!box)return;
+  box.innerHTML=ttLives.length?ttLives.map(ttLiveCard).join('')
+    :'<p style="color:#888;text-align:center;padding:28px">لسه مافيش بث تيك توك مباشر، ضيف اسم مستخدم أو رابط لايف 🔴</p>';
+}
+async function addTikTokLive(){
+  try{const d=await api('/api/tiktok-live',{action:'add',url:$('ttlInput').value,title:$('ttlTitle').value});
+    ttLives=d.lives||ttLives;renderTikTokLiveList();watchTikTokLive(d.live.id);}
+  catch(e){alert(friendlyError(e))}
+}
+async function watchTikTokLive(id){
+  const v=ttLives.find(x=>x.id===id);if(!v)return;
+  currentTtLiveId=id;currentTtLive=v;
+  const player=$('ttLivePlayer'),frame=$('ttLiveFrame');
+  $('ttLiveTitle').textContent='🔴 @'+v.username;
+  if(frame.dataset.liveId!==id){frame.src=v.embedUrl;frame.dataset.liveId=id;}
+  player.classList.add('open');player.classList.remove('min');
+  $('ttLiveMinBtn').textContent='▁';
+  extraClose();
+  try{const d=await api('/api/tiktok-live',{action:'watch',id});
+    ttLives=ttLives.map(x=>x.id===id?d.live:x);}catch(e){}
+  showToast('🔴 اللايف شغال جوه الشات، صغّره من ▁ وكمل كلامك');
+}
+function toggleTikTokLiveMin(){
+  const p=$('ttLivePlayer');p.classList.toggle('min');
+  $('ttLiveMinBtn').textContent=p.classList.contains('min')?'▢':'▁';
+}
+function closeTikTokLivePlayer(){
+  const p=$('ttLivePlayer'),f=$('ttLiveFrame');
+  p.classList.remove('open','min');f.removeAttribute('src');f.dataset.liveId='';
+  currentTtLiveId='';currentTtLive=null;
+}
+function openTikTokLiveExternal(){
+  if(currentTtLive)window.open(currentTtLive.url,'_blank','noopener');
+}
+async function heartTikTokLive(id){
+  if(!id)return;
+  try{const d=await api('/api/tiktok-live',{action:'heart',id});
+    ttLives=ttLives.map(x=>x.id===id?d.live:x);renderTikTokLiveList();showToast('❤️ وصل قلبك للبث');}
+  catch(e){alert(friendlyError(e))}
+}
+async function commentTikTokLive(id){
+  if(!id)return;
+  const text=prompt('اكتب تعليقك على البث جوه الشات 💬');if(!text)return;
+  try{const d=await api('/api/tiktok-live',{action:'comment',id,text});
+    ttLives=ttLives.map(x=>x.id===id?d.live:x);renderTikTokLiveList();}
+  catch(e){alert(friendlyError(e))}
+}
+async function shareTikTokLive(id){
+  if(!id)return;
+  try{const d=await api('/api/tiktok-live',{action:'share',id});
+    ttLives=ttLives.map(x=>x.id===id?d.live:x);
+    wsSend({type:'msg',text:d.shareText});showToast('اتشارك البث في غرفتك الحالية ↗️');}
+  catch(e){alert(friendlyError(e))}
+}
+async function featureTikTokLive(id){
+  try{const d=await api('/api/tiktok-live',{action:'feature',id});ttLives=d.lives;renderTikTokLiveList();}
+  catch(e){alert(friendlyError(e))}
+}
+async function closeTikTokLive(id){
+  if(!confirm('قفل البث ده من قسم تيك توك لايف؟'))return;
+  try{const d=await api('/api/tiktok-live',{action:'close',id});ttLives=d.lives;
+    if(currentTtLiveId===id)closeTikTokLivePlayer();renderTikTokLiveList();}
+  catch(e){alert(friendlyError(e))}
+}
+async function deleteTikTokLive(id){
+  if(!confirm('حذف البث من القائمة؟'))return;
+  try{const d=await api('/api/tiktok-live',{action:'delete',id});ttLives=d.lives;
+    if(currentTtLiveId===id)closeTikTokLivePlayer();renderTikTokLiveList();}
+  catch(e){alert(friendlyError(e))}
+}
+
+
+/* --- بث وسوشيال موحد: تيك توك + فيسبوك + إنستجرام + يوتيوب --- */
+let socialItems=[],currentSocialId='',currentSocial=null,socialPlatform='facebook';
+const SOCIAL_UI={facebook:{label:'فيسبوك',icon:'📘',hint:'رابط لايف أو فيديو أو ريلز فيسبوك'},
+  instagram:{label:'إنستجرام',icon:'📸',hint:'@username للايف أو رابط ريلز/بوست'},
+  youtube:{label:'يوتيوب',icon:'📺',hint:'رابط لايف أو فيديو يوتيوب'}};
+async function openSocialHub(platform){
+  socialPlatform=platform||socialPlatform||'facebook';
+  try{const d=await api('/api/social',{action:'list'});socialItems=d.items||[];renderSocialHub()}
+  catch(e){alert(friendlyError(e))}
+}
+function renderSocialHub(){
+  const canPost=me&&me.rank!=='guest';
+  extra(`<h3>📺 بث وسوشيال</h3>
+  <p style="color:#888;margin-top:-6px">كل البث في مكان واحد وانت جوه الشات: صغّر المشغل وكمل كلامك. بنستخدم التضمين الرسمي لما المنصة تسمح؛ بعض لايفات فيسبوك وإنستجرام ممكن تطلب تسجيل دخول أو تمنع التضمين، وساعتها زرار فتح التطبيق هو الحل الأخير.</p>
+  <div style="display:flex;gap:7px;flex-wrap:wrap;margin:10px 0">
+    ${featureClient('tiktokLive')?`<button class="btn2" onclick="openTikTokLive()">🔴 تيك توك لايف</button>`:''}
+    ${['facebook','instagram','youtube'].map(k=>featureClient(k==='facebook'?'facebookLive':k==='instagram'?'instagramLive':'youtubeSocial')
+      ?`<button class="${socialPlatform===k?'btn':'btn2'}" onclick="openSocialHub('${k}')">${SOCIAL_UI[k].icon} ${SOCIAL_UI[k].label}</button>`:'').join('')}
+    <button class="btn2" onclick="openSongs(true)">📺 يوتيوب الأغاني</button>
+  </div>
+  ${canPost?`<div style="display:flex;gap:8px;flex-wrap:wrap">
+      <input id="socialInput" placeholder="${SOCIAL_UI[socialPlatform].hint}" style="flex:1;min-width:200px">
+      <input id="socialTitleInput" placeholder="عنوان (اختياري)" style="flex:1;min-width:130px">
+      <button class="btn" onclick="addSocial()">ضيف وشغل 📺</button>
+    </div>`:'<p style="color:#888">تقدر تتفرج كزائر، والإضافة والتفاعل للعضو المسجل.</p>'}
+  <div id="socialList"></div>
+  <button class="btn2" style="margin-top:10px" onclick="extraClose()">قفل القائمة وسيب المشغل شغال</button>`);
+  renderSocialList();
+}
+function socialCard(v){
+  const ui=SOCIAL_UI[v.platform]||{label:v.platform,icon:'📺'};
+  const closed=v.status==='closed';
+  return `<article class="ttLiveCard">
+    <b>${ui.icon} ${ui.label} · ${esc(v.kind||'video')} ${esc(v.author||'')}</b>
+    ${v.featured?' ⭐ مميز':''}${closed?' · ⚪ مقفول':''}
+    <div style="margin:6px 0">${esc(v.title||'')}</div>
+    <small style="color:#888">ضيفه ${esc(v.from.nick)} · 👀 ${(v.watchers||[]).length} · ❤️ ${v.heartCount||0}</small>
+    <div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:8px">
+      ${closed?'':`<button class="btn" onclick="watchSocial('${v.id}')">▶️ شوف جوه الشات</button>`}
+      <button class="btn2" onclick="heartSocial('${v.id}')">❤️</button>
+      <button class="btn2" onclick="commentSocial('${v.id}')">💬 ${(v.comments||[]).length||''}</button>
+      <button class="btn2" onclick="shareSocial('${v.id}')">↗️ شارك</button>
+      ${me&&me.rank==='malik'?`<button class="btn2" onclick="featureSocial('${v.id}')">${v.featured?'إلغاء التمييز':'⭐ تمييز'}</button>
+      ${closed?'':`<button class="btn2" onclick="closeSocialItem('${v.id}')">قفل</button>`}`:''}
+      ${(v.from.id===me.id||me.rank==='malik')?`<button class="btn2" onclick="deleteSocial('${v.id}')">🗑️ حذف</button>`:''}
+    </div>
+    <div>${commentsHtml(v,'social')}</div>
+  </article>`;
+}
+function renderSocialList(){
+  const box=$('socialList');if(!box)return;
+  const items=socialItems.filter(x=>x.platform===socialPlatform);
+  box.innerHTML=items.length?items.map(socialCard).join('')
+    :`<p style="color:#888;text-align:center;padding:26px">لسه مافيش روابط ${SOCIAL_UI[socialPlatform].label}، ضيف أول رابط 📺</p>`;
+}
+async function addSocial(){
+  try{const d=await api('/api/social',{action:'add',platform:socialPlatform,
+      url:$('socialInput').value,title:$('socialTitleInput').value});
+    socialItems=d.items||socialItems;renderSocialList();watchSocial(d.item.id);}
+  catch(e){alert(friendlyError(e))}
+}
+async function watchSocial(id){
+  const v=socialItems.find(x=>x.id===id);if(!v)return;
+  currentSocialId=id;currentSocial=v;
+  const player=$('socialPlayer'),frame=$('socialFrame');
+  $('socialTitle').textContent=(SOCIAL_UI[v.platform]?.icon||'📺')+' '+(v.author||v.title||'بث وسوشيال');
+  if(frame.dataset.socialId!==id){frame.src=v.embedUrl;frame.dataset.socialId=id;}
+  player.classList.add('open');player.classList.remove('min');$('socialMinBtn').textContent='▁';
+  extraClose();
+  try{const d=await api('/api/social',{action:'watch',id});
+    socialItems=socialItems.map(x=>x.id===id?d.item:x);}catch(e){}
+  showToast('📺 شغال جوه الشات، صغّره من ▁ وكمل كلامك. لو المنصة منعت التضمين دوس فتح التطبيق');
+}
+function toggleSocialMin(){const p=$('socialPlayer');p.classList.toggle('min');
+  $('socialMinBtn').textContent=p.classList.contains('min')?'▢':'▁';}
+function closeSocialPlayer(){const p=$('socialPlayer'),f=$('socialFrame');
+  p.classList.remove('open','min');f.removeAttribute('src');f.dataset.socialId='';
+  currentSocialId='';currentSocial=null;}
+function openSocialExternal(){if(currentSocial)window.open(currentSocial.url,'_blank','noopener')}
+async function heartSocial(id){if(!id)return;
+  try{const d=await api('/api/social',{action:'heart',id});
+    socialItems=socialItems.map(x=>x.id===id?d.item:x);renderSocialList();showToast('❤️ وصل قلبك');}
+  catch(e){alert(friendlyError(e))}}
+async function commentSocial(id){if(!id)return;
+  const text=prompt('اكتب تعليقك جوه الشات 💬');if(!text)return;
+  try{const d=await api('/api/social',{action:'comment',id,text});
+    socialItems=socialItems.map(x=>x.id===id?d.item:x);renderSocialList();}
+  catch(e){alert(friendlyError(e))}}
+async function shareSocial(id){if(!id)return;
+  try{const d=await api('/api/social',{action:'share',id});
+    socialItems=socialItems.map(x=>x.id===id?d.item:x);
+    wsSend({type:'msg',text:d.shareText});showToast('اتشارك في غرفتك الحالية ↗️');}
+  catch(e){alert(friendlyError(e))}}
+async function featureSocial(id){
+  try{const d=await api('/api/social',{action:'feature',id});socialItems=d.items;renderSocialList();}
+  catch(e){alert(friendlyError(e))}}
+async function closeSocialItem(id){if(!confirm('قفل الرابط ده؟'))return;
+  try{const d=await api('/api/social',{action:'close',id});socialItems=d.items;
+    if(currentSocialId===id)closeSocialPlayer();renderSocialList();}
+  catch(e){alert(friendlyError(e))}}
+async function deleteSocial(id){if(!confirm('حذف الرابط؟'))return;
+  try{const d=await api('/api/social',{action:'delete',id});socialItems=d.items;
+    if(currentSocialId===id)closeSocialPlayer();renderSocialList();}
+  catch(e){alert(friendlyError(e))}}
+
+
+/* --- 🎲 شريك عشوائي بالنرد من كل غرف فلاشوو شات --- */
+let randomOffer=null,randomPartnerInfo=null;
+function openRandomPartner(){
+  extra(`<h3>🎲 شريك عشوائي بالنرد</h3>
+  <p style="color:#888;margin-top:-6px">النرد يختار لك عضو أو زائر متواجد دلوقتي في أي غرفة من غرف فلاشوو شات، ولو قبلتوا انتوا الاتنين يفتح خاص بينكم جوه الشات. أعضاء الشاتات التانية ما ينفعش نسحبهم من غير إذن موقعهم، فابعت لهم دعوة يجوا هنا ويلعبوا معانا.</p>
+  <div class="diceRoll">🎲</div>
+  <div style="display:grid;gap:9px">
+    <label>النوع <select id="rpGender"><option value="">أي نوع</option><option value="female">أنثى</option><option value="male">ذكر</option></select></label>
+    <label>الدولة <select id="rpCountry"><option value="">أي دولة</option><option value="EG">مصر 🇪🇬</option><option value="SA">السعودية 🇸🇦</option><option value="PS">فلسطين 🇵🇸</option><option value="SY">سوريا 🇸🇾</option><option value="IQ">العراق 🇮🇶</option><option value="MA">المغرب 🇲🇦</option><option value="DZ">الجزائر 🇩🇿</option><option value="JO">الأردن 🇯🇴</option><option value="YE">اليمن 🇾🇪</option><option value="SD">السودان 🇸🇩</option></select></label>
+    <label>اللغة <select id="rpLanguage"><option value="">أي لغة</option><option value="ar">عربي</option><option value="en">English</option><option value="fr">Français</option></select></label>
+    <button class="btn" onclick="rollRandomPartner()">🎲 ارمي النرد ودور على شريك</button>
+    <button class="btn2" onclick="inviteRandomPartner()">🔗 دعوة ناس من بره الشات</button>
+    <button class="btn2" onclick="extraClose()">قفل</button>
+  </div><div id="rpStatus" style="margin-top:10px;text-align:center;font-weight:800"></div>`);
+}
+function rollRandomPartner(avoid){
+  const st=$('rpStatus');if(st)st.innerHTML='<div class="diceRoll">🎲</div>بندور لك على شريك من كل الغرف…';
+  wsSend({type:'randomPartner',action:'join',
+    gender:($('rpGender')||{}).value||'',country:($('rpCountry')||{}).value||'',
+    language:($('rpLanguage')||{}).value||'',avoid:avoid||[]});
+}
+function handleRandomPartnerMsg(m){
+  if(m.action==='waiting'){
+    extra(`<h3>🎲 بندور على شريك…</h3><div class="diceRoll">🎲</div>
+      <p style="text-align:center;color:#888">انت في قائمة الانتظار من كل الغرف، أول ما حد يرمي النرد ويطابق فلاترك هيظهر لك هنا. تقدر تقفل وتكمل في الغرفة وهننبهك.</p>
+      <div style="display:grid;gap:9px"><button class="btn2" onclick="extraClose()">كمل في الغرفة واستنى</button>
+      <button class="btn2" onclick="cancelRandomPartner()">إلغاء البحث</button></div>`);
+  }
+  else if(m.action==='offer'){
+    randomOffer=m;randomPartnerInfo=m.partner;
+    const p=m.partner||{};
+    extra(`<h3>🎲 النرد اختار لك شريك</h3>
+      <div style="text-align:center">${avatarHtml(p)}<h3>${esc(p.nick||'')}</h3>
+      <p style="color:#888">${esc(p.rankDisplay||'')} ${p.room?'· من غرفة '+esc(p.room):''} ${p.countryCode?'· '+esc(p.countryCode):''}</p></div>
+      <div style="display:grid;gap:9px">
+        <button class="btn" onclick="acceptRandomPartner()">✅ اقبل وافتح خاص</button>
+        <button class="btn2" onclick="nextRandomPartner()">🎲 اللي بعده</button>
+        <button class="btn2" onclick="cancelRandomPartner()">إنهاء</button>
+      </div>`);
+    mentionTone();
+  }
+  else if(m.action==='waitingAccept'){
+    extra(`<h3>⏳ مستني قبول الشريك</h3><div class="diceRoll">🎲</div>
+      <p style="text-align:center;color:#888">قبلت، ولو الشريك قبل هيفتح الخاص بينكم على طول.</p>
+      <button class="btn2" style="width:100%" onclick="nextRandomPartner()">🎲 اللي بعده</button>`);
+  }
+  else if(m.action==='matched'){
+    randomPartnerInfo=m.partner;randomOffer=null;
+    extraClose();setPrivHead(m.partner.nick,m.partner.id);openPrivate();
+    showToast('🎲 اتوصلت مع '+m.partner.nick+' في الخاص، قول أهلا 👋',6000);
+    setTimeout(()=>showRandomPartnerControls(),700);
+  }
+  else if(m.action==='declined'||m.action==='expired'){
+    showToast('🎲 الشريك ما قبلش أو العرض انتهى، ارمي النرد تاني');
+    openRandomPartner();
+  }
+  else if(m.action==='ended'){
+    if(m.by)showToast('🎲 الشريك أنهى المحادثة العشوائية');
+  }
+  else if(m.action==='error')alert(m.text||'حصلت مشكلة في النرد');
+}
+function acceptRandomPartner(){if(randomOffer)wsSend({type:'randomPartner',action:'accept',offerId:randomOffer.offerId})}
+function nextRandomPartner(){
+  const avoid=randomPartnerInfo&&randomPartnerInfo.id?[randomPartnerInfo.id]:[];
+  if(randomOffer)wsSend({type:'randomPartner',action:'next',offerId:randomOffer.offerId,
+    gender:($('rpGender')||{}).value||'',country:($('rpCountry')||{}).value||'',language:($('rpLanguage')||{}).value||''});
+  else rollRandomPartner(avoid);
+}
+function cancelRandomPartner(){wsSend({type:'randomPartner',action:'cancel'});randomOffer=null;extraClose()}
+function showRandomPartnerControls(){
+  if(!randomPartnerInfo)return;
+  const p=randomPartnerInfo;
+  extra(`<h3>🎲 شريكك العشوائي: ${esc(p.nick)}</h3>
+    <p style="color:#888">الخاص مفتوح بينكم جوه الشات. تقدر تكمل، أو تطلب اللي بعده، أو تنهي، أو تحظر وتبلغ لو أساء.</p>
+    <div style="display:grid;gap:9px">
+      <button class="btn" onclick="extraClose();openPrivate()">💬 كمل الخاص</button>
+      <button class="btn2" onclick="wsSend({type:'randomPartner',action:'end'});openRandomPartner()">🎲 اللي بعده</button>
+      <button class="btn2" onclick="wsSend({type:'randomPartner',action:'end'});extraClose()">إنهاء</button>
+      <button class="btn2" onclick="friendAct('block','${esc(p.nick)}');wsSend({type:'randomPartner',action:'end'});extraClose()">🚫 حظر الشريك</button>
+      <button class="btn2" onclick="reportMember('${esc(p.nick)}')">🚩 إبلاغ عن الشريك</button>
+    </div>`);
+}
+async function inviteRandomPartner(){
+  const url=location.origin;
+  const data={title:'فلاشوو شات 🎲',text:'تعالى فلاشوو شات وارمي نرد الشريك العشوائي واتكلم خاص جوه الشات 🎲',url};
+  try{if(navigator.share){await navigator.share(data);return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(data.text+' '+url);alert('اتنسخ رابط الدعوة ✅\n'+url)}
+  catch(e){prompt('انسخ رابط الدعوة:',url)}
+}
+
+
+function bridgeSectionHtml(d){
+  if(!me||me.rank!=='malik')return '';
+  const list=d.bridges||[];
+  return `<div class="welcomeAdmin" style="border-color:#1565c0">
+    <h4>🌉 جسر الشاتات الشريكة</h4>
+    <p style="color:#666">كل شات يفضل مكانه. صاحب الشات التاني لازم يوافق ويركب المفتاح أو الويدجت عنده؛ من غير تركيبه ما ينفعش نتصل بشاته ولا نسحب أعضاءه. الرسائل توصل غرفة «جسر الشاتات» باسم الشات المصدر، وتقدر توقف أو تلغي أي ربط فورا.</p>
+    <div style="display:grid;gap:8px">
+      <input id="bridgeName" placeholder="اسم الشات الشريك">
+      <input id="bridgeUrl" placeholder="رابط الشات الشريك (اختياري)">
+      <input id="bridgeWebhook" placeholder="رابط ويب هوك الشريك لرسائل النرد (اختياري)">
+      <button class="btn" onclick="addBridgePartner()">➕ اعتماد شات شريك وتوليد مفتاح</button>
+      <small>ويدجت يركبه صاحب الموقع عنده: <code dir="ltr">&lt;script src="${location.origin}/bridge-widget.js" data-chat="اسم الشات" data-host="${location.origin}"&gt;&lt;/script&gt;</code></small>
+      <small>API الرسائل: <code dir="ltr">POST /api/bridge/message</code> بهيدر <code dir="ltr">x-bridge-key</code> وجسم <code dir="ltr">{fromNick,text}</code> · النرد: <code dir="ltr">POST /api/bridge/random</code></small>
+    </div>
+    <div id="bridgeKeyOut"></div>
+    ${list.length?list.map(b=>`<div class="notifItem"><b>🌉 ${esc(b.name)}</b>
+      · ${b.enabled?'شغال ✅':'موقوف ⏸️'} · رسائل ${b.messages||0} · مفتاح ينتهي ${esc(b.keyHint||'')}
+      <div class="meta">${esc(b.url||'')} ${b.lastSeen?'· آخر نشاط '+new Date(b.lastSeen).toLocaleString('ar-EG'):''}</div>
+      <button class="btn2" onclick="toggleBridgePartner('${b.id}',${b.enabled?'false':'true'})">${b.enabled?'إيقاف الربط':'تشغيل الربط'}</button>
+      <button class="btn2" onclick="revokeBridgePartner('${b.id}')">🗑️ إلغاء المفتاح والربط</button></div>`).join('')
+      :'<p style="color:#888">لسه مافيش شاتات شريكة معتمدة.</p>'}
+  </div>`;
+}
+async function addBridgePartner(){
+  try{const d=await api('/api/admin',{action:'bridgeAdd',name:$('bridgeName').value,
+      url:$('bridgeUrl').value,webhookUrl:$('bridgeWebhook').value});
+    $('bridgeKeyOut').innerHTML=`<div class="notifItem"><b>🔑 مفتاح الجسر (يظهر مرة واحدة):</b>
+      <div dir="ltr" style="word-break:break-all;font-weight:900">${esc(d.key)}</div>
+      <small>${esc(d.warning||'')}</small></div>`;
+    showToast('🌉 اتعتمد الشات الشريك، انسخ المفتاح واديه لصاحبه بس');
+  }catch(e){alert(friendlyError(e))}
+}
+async function toggleBridgePartner(id,enabled){
+  try{await api('/api/admin',{action:'bridgeToggle',id,enabled});openAdmin();}
+  catch(e){alert(friendlyError(e))}
+}
+async function revokeBridgePartner(id){
+  if(!confirm('إلغاء مفتاح وربط الشات الشريك ده فورا؟'))return;
+  try{await api('/api/admin',{action:'bridgeRevoke',id});openAdmin();}
+  catch(e){alert(friendlyError(e))}
+}
+
 /* --- لودو وإكس أو --- */
 function boardSend(payload){
   if(!ws||ws.readyState!==1){alert('الاتصال بيجهز، استنى ثانية وجرب تاني');return false}
