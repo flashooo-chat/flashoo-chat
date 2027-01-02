@@ -1,4 +1,4 @@
-// فلاشوو شات v3.10.47 — غرفة الصوت: أيقونات ظاهرة وتحدي ودعم وقلوب تحت كل عضو في البث · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.10.48 — غرفة الصوت: أيقونات ظاهرة وتحدي ودعم وقلوب تحت كل عضو في البث · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -43,7 +43,7 @@ const DEFAULT_ROOMS = Object.keys(ROOM_DESCS)
 function freshDb() {
   return { users: [], rooms: DEFAULT_ROOMS.map(r=>({...r,closed:false})), messages: [], privates: [], announcement: '',
     friends: [], blocks: [], talkRequests: [], reports: [], saraha: [], sarahaBlocks: [], bannedWords: [], notifications: [], songs: [], modLog: [],
-    sessions: [], guestBans: [], vpnBans: [], vpnLog: [], detection: [], geoCache: {}, imageQueue: [], gameLog: [], stories: [], newsPosts: [], reels: [], tiktoks: [], wallPosts: [], giftLog: [], recentJoiners: [], pinned: {}, quizBoard: {}, miloMemory: {}, settings: { allowGuests: true, allowRegistration: true, miloEnabled: true, site:{name:'شات فلاشووو',logo:'💬',color:'#d4a017',tagline:'غرفتك.. ناسك.. حكايتك 👑'}, maintenance:{enabled:false,message:'الشات في صيانة قصيرة دلوقتي، ارجع بعد شوية يا بطل 🛠️'}, antiSpam:{enabled:true,maxPer5s:6,slowSec:0,blockDuplicates:true,blockLinks:false}, features:{live:true,calls:true,games:true,shop:true,tiktok:true,ludo:true,xo:true}, boardGames:{xoGold:20,ludoGold:100,xoComputerGold:5,ludoComputerGold:25}, nameStyles:{enabled:true,priceGold:300,priceGems:25,freeForVip:true,allowFonts:true,allowGradient:true,allowGlow:true,allowBold:true,allowDecorations:true,neonEnabled:true,neonAllowAnimated:true,neonFree:["neon-pink", "neon-cyan", "neon-lime", "neon-yellow", "neon-purple", "neon-orange", "neon-red", "neon-blue"],neonPrices:{"neon-mint": 120, "neon-magenta": 120, "neon-violet": 150, "neon-teal": 150, "neon-gold": 200, "neon-rose": 200, "neon-sky": 200, "neon-green": 200, "neon-sunset": 350, "neon-ocean": 350, "neon-candy": 400, "neon-fire": 400, "neon-galaxy": 450, "neon-rainbow": 500, "neon-royal": 600, "neon-ice": 450, "neon-lava": 500, "neon-aurora": 550, "neon-diamond": 700, "neon-flashoo": 1000}}, perks:{enabled:true,priceGold:500,priceGems:40,durationDays:30,quizBonusPct:50,dailyBoostGold:25,items:{vipBadge:true,nameGlow:true,exclusiveStickers:true,pinMessage:true,noSlowMode:true,songPriority:true,quizBonus:true,dailyBoost:true,vipEntrance:true}}, entrance:{enabled:true,sound:true,cooldownSec:90,prices:{royal:800,fire:600,neon:500,diamond:1000,lion:300,tank:400,tiger:300,plane:350,wolf:250,eagle:350,horse:250,rocket:500,dragon:700,car:400}}, fun:{battles:true,reactions:true,voiceCard:true,dailyTitles:true,radioPoints:true,roast:true,art:true,summary:true,exchange:true,secretGifts:true,groupGifts:true,soundboard:true,efehat:true,efehatCooldownSec:8,efehatPriceGold:0,comics:true,comicsCooldownSec:5,comicsPriceGold:0,giftPrices:{rose:5,balloon:20,cake:30,heart:10,crown:50,diamond:100,car:200,rocket:300,palace:500},groupGiftMultiplier:3,soundboardCooldownSec:10,soundboardPriceGold:0,invisiblePriceGold:400,battlePoints:50,radioRequestPoints:10,radioListenPoints:2,exchangePointsPerGold:10,exchangePointsPerGem:100,exchangeDailyCap:500}, ai: {enabled:true,instructions:''}, quiz: {enabled:true,auto:true,intervalSec:45,questionSec:30,gold:50,gems:2,points:20,category:'الكل',difficulty:'الكل'}, welcomeVideo: {enabled:false,id:'',title:'',text:'أهلا بيكم في فلاشوو شات',everyEntry:false}, detection:{enabled:true,minPower:90,geoIp:true,retentionDays:180}, vpn:{enabled:true,blockHosting:true}, flags:{public:false,list:true}, images:{maxKb:650,moderation:false}, profileBackgrounds:{enabled:true,uploadEnabled:true,uploadPriceGold:500,uploadFreeForVip:true,free:["bg-royal","bg-night","bg-ocean","bg-rose","bg-forest","bg-sunset"],disabled:[],prices:{"bg-neon":250,"bg-galaxy":350,"bg-fire":350,"bg-diamond":500,"bg-candy":300,"bg-ice":300,"bg-lava":450,"bg-aurora":450,"bg-rainbow":600,"bg-flashoo":1000}}, system:{features:{},catalogs:{stickers:[],gifts:[],sounds:[],efehat:[],comics:[],backgrounds:[],neon:[],shop:[]},removed:{stickers:[],gifts:[],sounds:[],efehat:[],comics:[],backgrounds:[],neon:[],shop:[]},disabled:{stickers:[],gifts:[],sounds:[],efehat:[],comics:[],backgrounds:[],neon:[],shop:[]},prices:{shop:{}}} } };
+    sessions: [], guestBans: [], vpnBans: [], vpnLog: [], detection: [], security:{banTypes:null,bans:[],alerts:[],risks:{},whitelist:[]}, geoCache: {}, imageQueue: [], gameLog: [], stories: [], newsPosts: [], reels: [], tiktoks: [], tiktokLives: [], socialStreams: [], bridges: [], bridgeLog: [], wallPosts: [], giftLog: [], recentJoiners: [], pinned: {}, quizBoard: {}, miloMemory: {}, settings: { allowGuests: true, allowRegistration: true, miloEnabled: true, site:{name:'شات فلاشووو',logo:'💬',color:'#d4a017',tagline:'غرفتك.. ناسك.. حكايتك 👑'}, maintenance:{enabled:false,message:'الشات في صيانة قصيرة دلوقتي، ارجع بعد شوية يا بطل 🛠️'}, antiSpam:{enabled:true,maxPer5s:6,slowSec:0,blockDuplicates:true,blockLinks:false}, features:{live:true,calls:true,games:true,shop:true,tiktok:true,tiktokLive:true,facebookLive:true,instagramLive:true,youtubeSocial:true,ludo:true,xo:true}, boardGames:{xoGold:20,ludoGold:100,xoComputerGold:5,ludoComputerGold:25}, nameStyles:{enabled:true,priceGold:300,priceGems:25,freeForVip:true,allowFonts:true,allowGradient:true,allowGlow:true,allowBold:true,allowDecorations:true,neonEnabled:true,neonAllowAnimated:true,neonFree:["neon-pink", "neon-cyan", "neon-lime", "neon-yellow", "neon-purple", "neon-orange", "neon-red", "neon-blue"],neonPrices:{"neon-mint": 120, "neon-magenta": 120, "neon-violet": 150, "neon-teal": 150, "neon-gold": 200, "neon-rose": 200, "neon-sky": 200, "neon-green": 200, "neon-sunset": 350, "neon-ocean": 350, "neon-candy": 400, "neon-fire": 400, "neon-galaxy": 450, "neon-rainbow": 500, "neon-royal": 600, "neon-ice": 450, "neon-lava": 500, "neon-aurora": 550, "neon-diamond": 700, "neon-flashoo": 1000}}, perks:{enabled:true,priceGold:500,priceGems:40,durationDays:30,quizBonusPct:50,dailyBoostGold:25,items:{vipBadge:true,nameGlow:true,exclusiveStickers:true,pinMessage:true,noSlowMode:true,songPriority:true,quizBonus:true,dailyBoost:true,vipEntrance:true}}, entrance:{enabled:true,sound:true,cooldownSec:90,prices:{royal:800,fire:600,neon:500,diamond:1000,lion:300,tank:400,tiger:300,plane:350,wolf:250,eagle:350,horse:250,rocket:500,dragon:700,car:400}}, fun:{battles:true,reactions:true,voiceCard:true,dailyTitles:true,radioPoints:true,roast:true,art:true,summary:true,exchange:true,secretGifts:true,groupGifts:true,soundboard:true,efehat:true,efehatCooldownSec:8,efehatPriceGold:0,comics:true,comicsCooldownSec:5,comicsPriceGold:0,giftPrices:{rose:5,balloon:20,cake:30,heart:10,crown:50,diamond:100,car:200,rocket:300,palace:500},groupGiftMultiplier:3,soundboardCooldownSec:10,soundboardPriceGold:0,invisiblePriceGold:400,battlePoints:50,radioRequestPoints:10,radioListenPoints:2,exchangePointsPerGold:10,exchangePointsPerGem:100,exchangeDailyCap:500}, ai: {enabled:true,instructions:''}, quiz: {enabled:true,auto:true,intervalSec:45,questionSec:30,gold:50,gems:2,points:20,category:'الكل',difficulty:'الكل'}, welcomeVideo: {enabled:false,id:'',title:'',text:'أهلا بيكم في فلاشوو شات',everyEntry:false}, detection:{enabled:true,minPower:90,geoIp:true,retentionDays:180}, vpn:{enabled:true,blockHosting:true}, security:{enabled:true,preset:'maximum',warnAt:20,muteAt:40,tempBanAt:60,permBanAt:85,muteMin:30,tempBanMin:10080,loginFailLimit:5,authLimit:20,apiLimit:300,messageLimit:24}, flags:{public:false,list:true}, images:{maxKb:650,moderation:false}, profileBackgrounds:{enabled:true,uploadEnabled:true,uploadPriceGold:500,uploadFreeForVip:true,free:["bg-royal","bg-night","bg-ocean","bg-rose","bg-forest","bg-sunset"],disabled:[],prices:{"bg-neon":250,"bg-galaxy":350,"bg-fire":350,"bg-diamond":500,"bg-candy":300,"bg-ice":300,"bg-lava":450,"bg-aurora":450,"bg-rainbow":600,"bg-flashoo":1000}}, system:{features:{},catalogs:{stickers:[],gifts:[],sounds:[],efehat:[],comics:[],backgrounds:[],neon:[],shop:[]},removed:{stickers:[],gifts:[],sounds:[],efehat:[],comics:[],backgrounds:[],neon:[],shop:[]},disabled:{stickers:[],gifts:[],sounds:[],efehat:[],comics:[],backgrounds:[],neon:[],shop:[]},prices:{shop:{}}} } };
 }
 let db = freshDb();
 let pgPool = null;
@@ -139,7 +139,8 @@ function pruneDb() {
   cap('modLog', 1000); cap('saraha', 3000); cap('giftLog', 1000);
   cap('gameLog', 500); cap('recentJoiners', 100); cap('songs', 200);
   cap('reports', 500); cap('imageQueue', 100); cap('wallPosts', 500);
-  cap('newsPosts', 200); cap('reels', 200); cap('tiktoks', 300);
+  cap('newsPosts', 200); cap('reels', 200); cap('tiktoks', 300); cap('tiktokLives', 100); cap('socialStreams', 150);
+  if(db.security){db.security.alerts=(db.security.alerts||[]).slice(-1000);db.security.bans=(db.security.bans||[]).slice(-2000);}
   db.sessions = (db.sessions || []).filter(x => x.expires > Date.now());
   db.talkRequests = (db.talkRequests || []).filter(t => Date.now() - (t.ts || 0) < 7 * 24 * 3600 * 1000);
   const storyCut = Date.now() - 24 * 3600 * 1000;
@@ -852,6 +853,10 @@ const SYSTEM_FEATURES=[
  {id:'reels',label:'🎬 الريلز',group:'المحتوى',extra:true},
  {id:'wall',label:'🧱 حائط الأصدقاء',group:'المحتوى',extra:true},
  {id:'tiktok',label:'🎵 التيك توك',group:'المحتوى',get:()=>ownerSettings().features.tiktok!==false,set:v=>ownerSettings().features.tiktok=v},
+ {id:'tiktokLive',label:'🔴 بث تيك توك مباشر',group:'المحتوى',get:()=>ownerSettings().features.tiktokLive!==false,set:v=>ownerSettings().features.tiktokLive=v},
+ {id:'facebookLive',label:'📘 فيسبوك لايف وفيديو',group:'المحتوى',get:()=>ownerSettings().features.facebookLive!==false,set:v=>ownerSettings().features.facebookLive=v},
+ {id:'instagramLive',label:'📸 إنستجرام لايف وريلز',group:'المحتوى',get:()=>ownerSettings().features.instagramLive!==false,set:v=>ownerSettings().features.instagramLive=v},
+ {id:'youtubeSocial',label:'📺 يوتيوب في البث والسوشيال',group:'المحتوى',get:()=>ownerSettings().features.youtubeSocial!==false,set:v=>ownerSettings().features.youtubeSocial=v},
  {id:'songs',label:'🎧 طلبات الأغاني',group:'المحتوى',extra:true},
  {id:'radio',label:'📻 راديو الغرفة',group:'المحتوى',extra:true},
  {id:'stickers',label:'😀 الملصقات',group:'المحتوى',extra:true},
@@ -1195,7 +1200,7 @@ function privateUser(u) {
     acceptWhisper: u.acceptWhisper!==false, acceptCalls: u.acceptCalls!==false,
     acceptFriendReq: u.acceptFriendReq!==false, notifEnabled: u.notifEnabled!==false, acceptSaraha: u.acceptSaraha!==false,
     publicZoom: Math.min(160,Math.max(70,Math.round((Number(u.publicZoom)||100)/5)*5)), publicFont: NAME_FONTS.includes(u.publicFont)?u.publicFont:'Cairo', publicFontSize: Math.min(22,Math.max(12,Number(u.publicFontSize)||15)), dailyChallenge: u.dailyChallenge || null, stats: u.stats || {}, weeklyPoints: u.weeklyPoints || 0,
-    theme: u.theme||'light', whisperMode: u.whisperMode||'all', invisibleUntil: u.invisibleUntil||0, voiceCard: u.voiceCard||'', voiceCardDur: u.voiceCardDur||0, dailyTitle: dailyTitle(u), entranceFx: u.entranceFx!==false, entranceSound: u.entranceSound!==false, entranceOn: u.entranceOn!==false, inventory: u.inventory||[], favStickers:u.favStickers||[], recentStickers:u.recentStickers||[], premiumUntil:u.premiumUntil||0, vipUntil:u.vipUntil||0, vipSource:u.vipSource||'', hiddenMsgs:u.hiddenMsgs||[], detectionAccess:canDetection(u), neonOwned:u.neonOwned||[] };
+    theme: u.theme||'light', whisperMode: u.whisperMode||'all', invisibleUntil: u.invisibleUntil||0, voiceCard: u.voiceCard||'', voiceCardDur: u.voiceCardDur||0, dailyTitle: dailyTitle(u), entranceFx: u.entranceFx!==false, entranceSound: u.entranceSound!==false, entranceOn: u.entranceOn!==false, inventory: u.inventory||[], favStickers:u.favStickers||[], recentStickers:u.recentStickers||[], premiumUntil:u.premiumUntil||0, vipUntil:u.vipUntil||0, vipSource:u.vipSource||'', hiddenMsgs:u.hiddenMsgs||[], detectionAccess:canDetection(u), neonOwned:u.neonOwned||[], ownerRecovery:u.rank==='malik'?ownerRecoveryStatus(u):null };
 }
 function dayKey(d=new Date()){
   return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Riyadh',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
@@ -1262,22 +1267,34 @@ function completeChallenge(u,type,room){
   save(); return true;
 }
 function tokenHash(t){ return crypto.createHash('sha256').update(String(t||'')).digest('hex'); }
-function issueToken(userId) {
+function issueToken(userId,info) {
   const t = crypto.randomBytes(32).toString('hex');
   sessions.set(t, userId);
   if (!String(userId).startsWith('guest-')) {
     db.sessions = (db.sessions||[]).filter(x=>x.expires>Date.now());
-    db.sessions.push({ hash: tokenHash(t), userId, created: Date.now(), expires: Date.now()+30*24*3600*1000 });
+    db.sessions.push({ id:crypto.randomUUID(),hash: tokenHash(t), userId, created: Date.now(),
+      lastUsed:Date.now(),expires: Date.now()+30*24*3600*1000,
+      ip:(info&&info.ip)||'',fingerprint:(info&&info.fingerprint)||'',
+      device:(info&&info.device)||'',countryCode:(info&&info.countryCode)||'',region:(info&&info.region)||'' });
+    const mine=db.sessions.filter(x=>x.userId===userId).sort((a,b)=>(a.created||0)-(b.created||0));
+    if(mine.length>5){const drop=new Set(mine.slice(0,mine.length-5).map(x=>x.hash));
+      db.sessions=db.sessions.filter(x=>!drop.has(x.hash));}
     save();
   }
   return t;
+}
+function revokeAllSessions(userId,exceptToken){
+  const keep=exceptToken?tokenHash(exceptToken):'';
+  db.sessions=(db.sessions||[]).filter(x=>x.userId!==userId||x.hash===keep);
+  for(const [t,id] of [...sessions])if(id===userId&&tokenHash(t)!==keep)sessions.delete(t);
 }
 function userByToken(t) {
   if (!t) return null;
   let id = sessions.get(t);
   if (!id) {
     const rec = (db.sessions||[]).find(x=>x.hash===tokenHash(t) && x.expires>Date.now());
-    if (rec) { id = rec.userId; sessions.set(t,id); }
+    if (rec) { id = rec.userId; sessions.set(t,id);
+      if(Date.now()-(rec.lastUsed||0)>60000){rec.lastUsed=Date.now();save();} }
   }
   if (!id) return null;
   const u = userById(id) || guests.get(id) || null;
@@ -1377,9 +1394,26 @@ function clientInfo(req){
   const langRaw=String(h['x-client-language']||q.lang||body.language||h['accept-language']||'')
     .split(',')[0].trim().slice(0,35);
   const language=/^[A-Za-z0-9\-]+$/.test(langRaw)?langRaw:'';
+  let signals={};
+  try{const raw=h['x-client-signals']||q.sig||body.signals||'';
+    signals=typeof raw==='string'?JSON.parse(decodeURIComponent(raw)):raw;}catch(e){signals={};}
+  if(!signals||typeof signals!=='object'||Array.isArray(signals))signals={};
+  const sigNum=(v,max)=>Math.min(max,Math.max(0,Number(v)||0));
+  signals={webdriver:!!signals.webdriver,platform:String(signals.platform||'').slice(0,40),
+    screen:String(signals.screen||'').slice(0,24),touch:sigNum(signals.touch,10),
+    cores:sigNum(signals.cores,64),memory:sigNum(signals.memory,64),
+    colorDepth:sigNum(signals.colorDepth,64),pixelRatio:Math.min(5,Math.max(0,Number(signals.pixelRatio)||0)),
+    languages:sigNum(signals.languages,20)};
   const deviceKey=crypto.createHash('sha256')
     .update([ip,ua,timezone,language].join('|')).digest('hex').slice(0,16);
-  return {ip,countryCode:cc,countryName:countryNameAr(cc),
+  // بصمة جهاز خفيفة الخصوصية: إشارات مجمعة ومهشرة، من غير آي بي عشان تغيير الشبكة ما يهربش من حظر الجهاز
+  const fingerprint=crypto.createHash('sha256').update([
+    pc.os,pc.browser,pc.deviceType,signals.platform,signals.screen,signals.touch,
+    signals.cores,signals.memory,signals.colorDepth,signals.pixelRatio,timezone,language
+  ].join('|')).digest('hex').slice(0,24);
+  const geoRec=ip&&db.geoCache?db.geoCache[ip]:null;
+  if(!cc&&geoRec&&geoRec.countryCode)cc=geoRec.countryCode;
+  return {ip,countryCode:cc,countryName:countryNameAr(cc),region:(geoRec&&(geoRec.regionName||geoRec.region))||'',city:(geoRec&&geoRec.city)||'',signals,fingerprint,
     countrySource:cc?'ترويسة الاستضافة':(!ip?'غير متاح — السيرفر ما استلمش آي بي'
       :(!isPublicIp(ip)?'غير متاح — الآي بي محلي/خاص':'غير متاح لسه')),
     userAgent:ua,...pc,timezone,language,deviceKey,tor,proxyHeaders};
@@ -1389,7 +1423,8 @@ function captureConn(u, req) {
   const info=clientInfo(req);
   u.ip=info.ip;
   if(info.countryCode)u.countryCode=info.countryCode;
-  u.device=info.device;
+  u.device=info.device; u.deviceKey=info.deviceKey; u.fingerprint=info.fingerprint;
+  if(info.region)u.region=info.region; if(info.city)u.city=info.city;
   u.lastSeen=Date.now();
   return info;
 }
@@ -1404,13 +1439,13 @@ function geoLookup(ip){
   geoPending.add(ip);
   const ctrl=new AbortController(); const timer=setTimeout(()=>ctrl.abort(),2500);
   // GeoIP مجاني من غير مفتاح: بنبعت الآي بي العام بس عشان نعرف الدولة، والمصدر بيظهر في الكشف
-  fetch('http://ip-api.com/json/'+encodeURIComponent(ip)+'?fields=status,country,countryCode,proxy,hosting,isp,org,as',
+  fetch('http://ip-api.com/json/'+encodeURIComponent(ip)+'?fields=status,country,countryCode,regionName,city,proxy,hosting,isp,org,as',
     {signal:ctrl.signal,headers:{'User-Agent':'flashoo-chat/3.10.3'}})
     .then(r=>r.json()).then(j=>{
       if(j&&j.status==='success'&&/^[A-Z]{2}$/.test(String(j.countryCode||''))){
         const rec={countryCode:String(j.countryCode).toUpperCase(),
           countryName:countryNameAr(j.countryCode)||String(j.country||''),
-          proxy:!!j.proxy,hosting:!!j.hosting,isp:String(j.isp||'').slice(0,80),
+          regionName:String(j.regionName||'').slice(0,80),city:String(j.city||'').slice(0,80),proxy:!!j.proxy,hosting:!!j.hosting,isp:String(j.isp||'').slice(0,80),
           org:String(j.org||'').slice(0,80),as:String(j.as||'').slice(0,80),
           source:'GeoIP مجاني (ip-api.com)',ts:Date.now()};
         db.geoCache[ip]=rec;
@@ -1427,7 +1462,7 @@ function applyGeo(ip,rec){
         dev.countrySource=rec.source||'GeoIP مجاني (ip-api.com)';}
       if(rec.proxy||rec.hosting)dev.vpnSource='GeoIP مجاني (ip-api.com)'+(rec.proxy?' · proxy':'')+(rec.hosting?' · hosting':'');
     }
-  enforceVpnByIp(ip,rec);
+  enforceVpnByIp(ip,rec); enforceSecurityByIp(ip,rec);
 }
 
 // 🛡️ حظر VPN/Proxy فورا (بإشارة حقيقية بس): Tor من ترويسة الاستضافة،
@@ -1501,6 +1536,579 @@ function enforceVpnByIp(ip,rec){
   for(const g of guests.values())if(g.ip===ip)people.set(g.id,g);
   for(const person of people.values())
     if(person.rank!=='malik')banForVpn(person,{ip,deviceKey:person.deviceKey||''},sig);
+}
+// ===== v3.10.48 أقوى حماية عملية: محرك مخاطر محلي + أنواع حظر للإدارة =====
+// الذكاء هنا قواعد وإشارات سلوكية محلية سريعة، مش ادعاء كشف برامج تجسس على جهاز العضو
+// ولا ضمان استحالة الدخول. الهدف طبقات: حساب + آي بي + بصمة جهاز + دولة/منطقة عند تفعيلها.
+const SECURITY_SCOPES=['account','ip','device','country','region'];
+const SECURITY_TRIGGERS=['insult','bot','payload','credential','spam','vpn','manual'];
+const SECURITY_SCOPE_LABEL={account:'الحساب',ip:'الآي بي',device:'بصمة الجهاز',country:'الدولة',region:'المنطقة'};
+const DEFAULT_BAN_TYPES=[
+ {id:'insult-escalation',name:'شتيمة وإساءة متكررة',icon:'🤬',reason:'إساءة لفظية متكررة',scopes:['account','ip','device'],durationMin:0,enabled:true,autoTriggers:['insult'],minPower:80,system:true},
+ {id:'bot-attack',name:'بوت أو محاولة اختراق',icon:'🤖',reason:'أتمتة أو حمولة هجوم مشبوهة',scopes:['account','ip','device'],durationMin:0,enabled:true,autoTriggers:['bot','payload'],minPower:80,system:true},
+ {id:'credential-stuffing',name:'محاولات دخول مشبوهة',icon:'🔐',reason:'محاولات كلمات سر متكررة',scopes:['ip','device'],durationMin:1440,enabled:true,autoTriggers:['credential'],minPower:90,system:true},
+ {id:'spam-flood',name:'إغراق وروابط ضارة',icon:'🌊',reason:'إغراق أو سبام أو روابط مشبوهة',scopes:['account','ip','device'],durationMin:10080,enabled:true,autoTriggers:['spam'],minPower:80,system:true},
+ {id:'region-country',name:'حظر دولة أو منطقة',icon:'🌍',reason:'حظر جغرافي بقرار الإدارة',scopes:['country','region'],durationMin:0,enabled:false,autoTriggers:[],minPower:100,system:true},
+ {id:'manual-layered',name:'حظر إداري طبقي',icon:'🚫',reason:'حظر بقرار الإدارة',scopes:['account','ip','device'],durationMin:0,enabled:true,autoTriggers:['manual'],minPower:80,system:true},
+];
+function securitySettings(){
+  const st=ownerSettings();
+  st.security=Object.assign({enabled:true,preset:'maximum',warnAt:20,muteAt:40,tempBanAt:60,permBanAt:85,
+    muteMin:30,tempBanMin:10080,loginFailLimit:5,authLimit:20,apiLimit:300,messageLimit:24},st.security||{});
+  const x=st.security; x.enabled=x.enabled!==false;
+  if(!['maximum','strong','balanced','custom'].includes(x.preset))x.preset='maximum';
+  for(const k of ['warnAt','muteAt','tempBanAt','permBanAt'])x[k]=Math.min(200,Math.max(1,Math.floor(Number(x[k])||20)));
+  x.muteMin=Math.min(10080,Math.max(1,Math.floor(Number(x.muteMin)||30)));
+  x.tempBanMin=Math.min(525600,Math.max(10,Math.floor(Number(x.tempBanMin)||10080)));
+  x.loginFailLimit=Math.min(50,Math.max(2,Math.floor(Number(x.loginFailLimit)||5)));
+  x.authLimit=Math.min(200,Math.max(5,Math.floor(Number(x.authLimit)||20)));
+  x.apiLimit=Math.min(3000,Math.max(60,Math.floor(Number(x.apiLimit)||300)));
+  x.messageLimit=Math.min(120,Math.max(6,Math.floor(Number(x.messageLimit)||24)));
+  return x;
+}
+function applySecurityPreset(name){
+  const x=securitySettings();
+  const presets={
+    maximum:{warnAt:20,muteAt:40,tempBanAt:60,permBanAt:85,muteMin:30,tempBanMin:10080,loginFailLimit:5,authLimit:20,apiLimit:300,messageLimit:24},
+    strong:{warnAt:25,muteAt:50,tempBanAt:75,permBanAt:100,muteMin:15,tempBanMin:1440,loginFailLimit:8,authLimit:30,apiLimit:450,messageLimit:36},
+    balanced:{warnAt:35,muteAt:65,tempBanAt:90,permBanAt:120,muteMin:10,tempBanMin:720,loginFailLimit:12,authLimit:50,apiLimit:700,messageLimit:60}};
+  if(presets[name])Object.assign(x,presets[name],{preset:name,enabled:true});
+  return x;
+}
+function cleanBanType(v,base){
+  v=v||{}; base=base||{};
+  const scopes=(Array.isArray(v.scopes)?v.scopes:base.scopes||['account'])
+    .filter(x=>SECURITY_SCOPES.includes(x));
+  const triggers=(Array.isArray(v.autoTriggers)?v.autoTriggers:base.autoTriggers||[])
+    .filter(x=>SECURITY_TRIGGERS.includes(x));
+  let minPower=[80,90,99,100,1000].includes(Number(v.minPower))?Number(v.minPower):(base.minPower||80);
+  if(scopes.includes('country')||scopes.includes('region'))minPower=Math.max(90,minPower);
+  return {id:String(base.id||v.id||('ban-'+crypto.randomBytes(5).toString('hex'))).slice(0,60),
+    name:String(v.name??base.name??'نوع حظر').trim().slice(0,60)||'نوع حظر',
+    icon:String(v.icon??base.icon??'🚫').trim().slice(0,8)||'🚫',
+    reason:String(v.reason??base.reason??'مخالفة قواعد الشات').trim().slice(0,160),
+    scopes:[...new Set(scopes.length?scopes:['account'])],
+    durationMin:Math.min(525600,Math.max(0,Math.floor(Number(v.durationMin??base.durationMin??0)||0))),
+    enabled:(v.enabled!==undefined?!!v.enabled:base.enabled!==false),
+    autoTriggers:[...new Set(triggers)],minPower,system:!!base.system,
+    createdBy:base.createdBy||v.createdBy||'',createdAt:base.createdAt||v.createdAt||Date.now(),
+    updatedBy:v.updatedBy||base.updatedBy||'',updatedAt:Date.now()};
+}
+function securityStore(){
+  db.security=db.security||{};
+  const st=db.security;
+  if(!Array.isArray(st.banTypes))st.banTypes=DEFAULT_BAN_TYPES.map(x=>cleanBanType(x,x));
+  else{
+    for(const d of DEFAULT_BAN_TYPES)if(!st.banTypes.some(x=>x.id===d.id))st.banTypes.push(cleanBanType(d,d));
+    st.banTypes=st.banTypes.map(x=>cleanBanType(x,x));
+  }
+  if(!Array.isArray(st.bans))st.bans=[];
+  if(!Array.isArray(st.alerts))st.alerts=[];
+  if(!st.risks||typeof st.risks!=='object'||Array.isArray(st.risks))st.risks={};
+  if(!Array.isArray(st.whitelist))st.whitelist=[];
+  const now=Date.now();
+  for(const b of st.bans)if(b.active!==false&&b.expires&&b.expires<=now)b.active=false;
+  return st;
+}
+function banTypeById(id){return securityStore().banTypes.find(x=>x.id===String(id||''))||null}
+function banTypeForTrigger(trigger){
+  return securityStore().banTypes.find(x=>x.enabled&&x.autoTriggers.includes(trigger))||null;
+}
+function securityIdentity(person,info){
+  person=person||{}; info=info||{};
+  const geo=info.ip&&db.geoCache?db.geoCache[info.ip]:null;
+  return {userId:person.rank==='guest'?'':(person.id||''),nick:person.nick||'',
+    ip:info.ip||person.ip||'',fingerprint:info.fingerprint||person.fingerprint||'',
+    deviceKey:info.deviceKey||person.deviceKey||'',
+    countryCode:String(info.countryCode||person.countryCode||(geo&&geo.countryCode)||'').toUpperCase(),
+    region:String(info.region||person.region||(geo&&(geo.regionName||geo.region))||info.timezone||''),
+    timezone:info.timezone||''};
+}
+function securityWhitelisted(person,info){
+  const idn=securityIdentity(person,info);
+  return securityStore().whitelist.some(w=>w.active!==false&&(
+    (w.kind==='account'&&((idn.userId&&w.value===idn.userId)||(idn.nick&&w.value===idn.nick)))||
+    (w.kind==='ip'&&idn.ip&&w.value===idn.ip)||
+    (w.kind==='device'&&idn.fingerprint&&w.value===idn.fingerprint)));
+}
+function securityBanMatch(person,info){
+  if(!securitySettings().enabled||!person||person.rank==='malik')return null;
+  if(securityWhitelisted(person,info))return null;
+  const idn=securityIdentity(person,info),now=Date.now();
+  return securityStore().bans.find(b=>{
+    if(b.active===false||(b.expires&&b.expires<=now))return false;
+    const type=banTypeById(b.typeId); if(type&&!type.enabled)return false;
+    const v=b.values||{};
+    return (b.scopes.includes('account')&&((v.userId&&idn.userId&&v.userId===idn.userId)||
+      (v.nick&&idn.nick&&v.nick===idn.nick&&(!v.userId||!idn.userId))))||
+      (b.scopes.includes('ip')&&v.ip&&idn.ip&&v.ip===idn.ip)||
+      (b.scopes.includes('device')&&v.fingerprint&&idn.fingerprint&&v.fingerprint===idn.fingerprint)||
+      (b.scopes.includes('country')&&v.countryCode&&idn.countryCode&&v.countryCode===idn.countryCode)||
+      (b.scopes.includes('region')&&v.region&&idn.region&&
+        String(v.region).toLowerCase()===String(idn.region).toLowerCase());
+  })||null;
+}
+function securityBanMessage(ban){
+  if(!ban)return '';
+  const until=ban.expires?' لحد '+new Date(ban.expires).toLocaleString('ar-EG'):'';
+  return '🛡️ الحماية منعت الدخول: '+(ban.typeName||'حظر أمني')+' — '+(ban.reason||'مخالفة قواعد الشات')+until+
+    '. لو ده غلط كلم الإدارة تراجع التنبيه وتفك الحظر أو تضيفك للقائمة البيضاء';
+}
+function securityAlert(kind,person,info,score,reasons,action){
+  const st=securityStore(),idn=securityIdentity(person,info);
+  const alert={id:crypto.randomUUID(),kind,nick:idn.nick||'غير معروف',userId:idn.userId,
+    ip:idn.ip,fingerprint:idn.fingerprint,countryCode:idn.countryCode,region:idn.region,
+    score:Math.round(score||0),reasons:(reasons||[]).slice(0,12),action:action||'تنبيه',
+    resolved:false,ts:Date.now()};
+  st.alerts.push(alert); if(st.alerts.length>1000)st.alerts=st.alerts.slice(-1000);
+  for(const c of clients)if(c.user&&RANKS[c.user.rank]&&RANKS[c.user.rank].power>=80)
+    send(c,{type:'securityAlert',alert});
+  save(); return alert;
+}
+function createSecurityBan(actor,type,person,info,opts){
+  opts=opts||{}; if(!type||!person||person.rank==='malik')return null;
+  const st=securityStore(),idn=securityIdentity(person,info);
+  const scopes=(opts.scopes||type.scopes).filter(x=>SECURITY_SCOPES.includes(x));
+  const values={userId:idn.userId,nick:idn.nick,ip:idn.ip,fingerprint:idn.fingerprint,
+    countryCode:opts.countryCode||idn.countryCode,region:opts.region||idn.region};
+  const durationMin=opts.durationMin!==undefined?opts.durationMin:type.durationMin;
+  const existing=st.bans.find(b=>b.active!==false&&b.typeId===type.id&&
+    ((values.userId&&b.values.userId===values.userId)||(values.ip&&b.values.ip===values.ip&&b.scopes.includes('ip'))||
+     (values.fingerprint&&b.values.fingerprint===values.fingerprint&&b.scopes.includes('device'))||
+     (scopes.includes('country')&&b.scopes.includes('country')&&b.values.countryCode===values.countryCode)||
+     (scopes.includes('region')&&b.scopes.includes('region')&&b.values.region===values.region)));
+  const ban=existing||{id:crypto.randomUUID(),typeId:type.id,ts:Date.now()};
+  Object.assign(ban,{typeName:type.name,icon:type.icon,scopes,values,
+    reason:String(opts.reason||type.reason||'مخالفة قواعد الشات').slice(0,200),
+    evidence:(opts.evidence||[]).slice(0,12),score:Math.round(opts.score||0),
+    by:actor?actor.nick:'السيستم',active:true,
+    expires:durationMin>0?Date.now()+durationMin*60000:0,updatedAt:Date.now()});
+  if(!existing)st.bans.push(ban);
+  if(st.bans.length>2000)st.bans=st.bans.slice(-2000);
+  const target=values.userId?db.users.find(u=>u.id===values.userId):null;
+  if(target&&scopes.includes('account')){
+    if(!ban.expires)target.banned=true;
+    target.securityBannedUntil=ban.expires||0;
+    db.sessions=(db.sessions||[]).filter(x=>x.userId!==target.id);
+  }
+  if(person.id)kickUser(person.id,securityBanMessage(ban));
+  // أي جلسة تانية بنفس الآي بي أو بصمة الجهاز أو الدولة/المنطقة تخرج فورا
+  for(const c of [...clients]){
+    if(!c.user||c.user.rank==='malik'||c.user.id===person.id)continue;
+    const cInfo={ip:c.user.ip,fingerprint:c.user.fingerprint,countryCode:c.user.countryCode,region:c.user.region};
+    if(securityBanMatch(c.user,cInfo))kickUser(c.user.id,securityBanMessage(ban));
+  }
+  modLog(actor||{nick:'السيستم'},'securityBan',type.name+' · '+(idn.nick||values.countryCode||values.region||values.ip)+' · '+scopes.map(x=>SECURITY_SCOPE_LABEL[x]).join('+'));
+  securityAlert('ban',person,info,opts.score||100,opts.evidence||[type.reason],
+    'حظر '+scopes.map(x=>SECURITY_SCOPE_LABEL[x]).join(' + ')+(ban.expires?' مؤقت':' دائم'));
+  save(); broadcastPresence();
+  return ban;
+}
+function deactivateSecurityBansForUser(userId,actor){
+  let n=0; for(const b of securityStore().bans)
+    if(b.active!==false&&b.values&&b.values.userId===userId){b.active=false;b.unbannedAt=Date.now();b.unbannedBy=actor?actor.nick:'';n++;}
+  const u=db.users.find(x=>x.id===userId); if(u)u.securityBannedUntil=0;
+  return n;
+}
+function normSecurityText(text){
+  return String(text||'').toLowerCase().normalize('NFKD')
+    .replace(/[\u064b-\u065f\u0670\u0640]/g,'').replace(/[إأآ]/g,'ا').replace(/ة/g,'ه')
+    .replace(/ى/g,'ي').replace(/(.)\1{2,}/g,'$1$1');
+}
+const INSULT_WORDS=['يا ابن الكلب','ابن الكلب','يا كلب','كلب ابن','يا حمار','يا خنزير','يا وسخ','وسخ','يا قذر','قذر','يا حقير','حقير','يا زباله','زباله','يا عرص','عرص','يا شرموط','شرموط','يا متناك','متناك','كس امك','كسمك','نيك امك','يلعن ابوك','يلعن امك','fuck you','motherfucker','bitch','asshole','bastard'];
+function insultHit(text){
+  const t=' '+normSecurityText(text).replace(/[^\p{L}\p{N}]+/gu,' ')+' ';
+  const banned=(db.bannedWords||[]).map(x=>normSecurityText(x)).filter(Boolean);
+  return [...INSULT_WORDS.map(normSecurityText),...banned].find(w=>w&&t.includes(' '+w+' '))||'';
+}
+function payloadScan(text){
+  const t=String(text||''); const low=t.toLowerCase(); const reasons=[];
+  const checks=[
+    [/<\s*script\b|<\s*iframe\b|<\s*svg\b[^>]*\bon\w+\s*=|\bon(error|load|click|mouseover)\s*=|javascript\s*:|data\s*:\s*text\/html/i,'حمولة XSS أو سكربت'],
+    [/\bunion\s+(all\s+)?select\b|\bdrop\s+table\b|\bor\s+1\s*=\s*1\b|'\s*or\s*'1'\s*=\s*'1|;\s*delete\s+from\b/i,'حمولة SQL مشبوهة'],
+    [/\.\.\/|\.\.\\|\/etc\/passwd|%2e%2e%2f|%252e%252e/i,'محاولة عبور مسارات'],
+    [/\b(wget|curl)\b[^\n]{0,120}\|\s*(sh|bash)|\brm\s+-rf\b|\bpowershell\b[^\n]{0,80}-enc|\bcmd\.exe\b/i,'أمر نظام مشبوه'],
+    [/\{\{\s*.*\}\}|\$\{\s*.*\}|<%|%>/,'قالب حقن مشبوه'],
+    [/data\s*:\s*(image\/svg\+xml|application\/x-msdownload|application\/octet-stream)/i,'ملف مدمج مشبوه'],
+    [/https?:\/\/[^\s]+\.(exe|scr|bat|cmd|ps1|vbs|js|jar|apk|msi|dll)(\?|#|\s|$)/i,'رابط ملف تنفيذي'],
+  ];
+  for(const [re,label] of checks)if(re.test(t))reasons.push(label);
+  if(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(t))reasons.push('حروف تحكم مخفية');
+  return reasons;
+}
+function suspiciousLinkScan(text){
+  const t=String(text||''); const reasons=[];
+  const urls=t.match(/https?:\/\/[^\s]+/gi)||[];
+  if(urls.length>=4)reasons.push('روابط كتير في رسالة واحدة');
+  if(/(bit\.ly|tinyurl\.com|t\.co|rb\.gy|cutt\.ly|shorturl)/i.test(t))reasons.push('رابط مختصر يخفي الوجهة');
+  if(/(verify|confirm|login|password|free|winner|prize|gift).{0,40}(account|password|gold|coins|login)/i.test(t)||
+     /(اكسب|اربح|هديه مجانيه|دهب مجاني).{0,40}(باسورد|كلمه السر|سجل دخول|رابط)/i.test(normSecurityText(t)))
+    reasons.push('رابط تصيد أو وعد جوائز مشبوه');
+  if(/https?:\/\/\d{1,3}(\.\d{1,3}){3}/i.test(t))reasons.push('رابط بآي بي مباشر');
+  return reasons;
+}
+function botScan(person,info){
+  const ua=String((info&&info.userAgent)||''); const reasons=[]; let score=0;
+  if(!ua){score+=20;reasons.push('من غير تعريف متصفح');}
+  if(/headlesschrome|puppeteer|playwright|selenium|phantomjs|webdriver/i.test(ua)){score+=55;reasons.push('متصفح آلي أو Headless');}
+  if(/\b(curl|wget|python-requests|python\/|go-http-client|okhttp|libwww|scrapy|httpclient)\b/i.test(ua)){score+=40;reasons.push('أداة طلبات آلية');}
+  if(/\b(bot|crawler|spider|slurp|bingpreview)\b/i.test(ua)){score+=30;reasons.push('تعريف بوت أو زاحف');}
+  if(info&&info.signals&&info.signals.webdriver){score+=55;reasons.push('إشارة أتمتة من المتصفح');}
+  if(info&&info.signals&&info.signals.languages===0&&ua){score+=10;reasons.push('إشارات متصفح ناقصة');}
+  if(info&&info.tor){score+=35;reasons.push('اتصال Tor');}
+  if(info&&info.proxyHeaders&&info.proxyHeaders.length){score+=25;reasons.push('ترويسات بروكسي');}
+  const sig=vpnSignal(info); if(sig&&!info.tor){score+=30;reasons.push('إشارة VPN أو بروكسي');}
+  return {score,reasons};
+}
+const securityVelocity=new Map();
+function velocityHit(key,limit,windowMs){
+  const now=Date.now(); let arr=(securityVelocity.get(key)||[]).filter(t=>now-t<windowMs);
+  arr.push(now); securityVelocity.set(key,arr);
+  if(securityVelocity.size>5000){
+    for(const [k,v] of securityVelocity)if(!v.length||now-v[v.length-1]>3600000)securityVelocity.delete(k);
+  }
+  return arr.length;
+}
+function riskKey(person,info){
+  const idn=securityIdentity(person,info);
+  return idn.userId?'u:'+idn.userId:(idn.fingerprint?'d:'+idn.fingerprint:(idn.ip?'ip:'+idn.ip:'nick:'+idn.nick));
+}
+function addRisk(person,info,points,reasons,kind){
+  const st=securityStore(),key=riskKey(person,info),now=Date.now();
+  const old=st.risks[key]||{score:0,updatedAt:now,events:[]};
+  const decay=Math.floor(Math.max(0,now-(old.updatedAt||now))/600000); // نقطة كل 10 دقايق هدوء
+  const idn=securityIdentity(person,info);
+  const rec={key,nick:idn.nick,userId:idn.userId,ip:idn.ip,fingerprint:idn.fingerprint,
+    countryCode:idn.countryCode,region:idn.region,
+    score:Math.max(0,Math.min(300,(old.score||0)-decay+points)),updatedAt:now,
+    lastKind:kind||'',reasons:[...(reasons||[]),...(old.reasons||[])].slice(0,12),
+    events:[{kind:kind||'',points,reasons:reasons||[],ts:now},...(old.events||[])].slice(0,20)};
+  st.risks[key]=rec;
+  const keys=Object.keys(st.risks);
+  if(keys.length>2000)keys.sort((a,b)=>(st.risks[a].updatedAt||0)-(st.risks[b].updatedAt||0))
+    .slice(0,keys.length-2000).forEach(k=>delete st.risks[k]);
+  return rec;
+}
+function securityActionForScore(score){
+  const x=securitySettings();
+  if(score>=x.permBanAt)return 'permBan';
+  if(score>=x.tempBanAt)return 'tempBan';
+  if(score>=x.muteAt)return 'mute';
+  if(score>=x.warnAt)return 'warn';
+  return 'allow';
+}
+function applyRiskAction(person,info,rec,trigger,reasons){
+  const x=securitySettings(),action=securityActionForScore(rec.score);
+  if(!person||person.rank==='malik'||RANKS[person.rank]&&RANKS[person.rank].power>=80){
+    if(action!=='allow')securityAlert(trigger,person,info,rec.score,reasons,'تنبيه إدارة فقط لرتبة إدارة');
+    return {action:'allow',score:rec.score};
+  }
+  if(action==='mute'){
+    person.mutedUntil=Date.now()+x.muteMin*60000;
+    securityAlert(trigger,person,info,rec.score,reasons,'كتم '+x.muteMin+' دقيقة');
+    save(); return {action,score:rec.score,message:'🛡️ الحماية كتمتك '+x.muteMin+' دقيقة بسبب تكرار المخالفة'};
+  }
+  if(action==='tempBan'||action==='permBan'){
+    const type=banTypeForTrigger(trigger)||banTypeForTrigger('manual');
+    if(type){
+      const ban=createSecurityBan(null,type,person,info,{
+        durationMin:action==='permBan'?0:x.tempBanMin,score:rec.score,evidence:reasons,
+        reason:type.reason+' · درجة خطورة '+Math.round(rec.score)});
+      return {action,score:rec.score,ban,message:securityBanMessage(ban)};
+    }
+    securityAlert(trigger,person,info,rec.score,reasons,'نوع الحظر التلقائي معطل من المالك أو الأونر');
+    return {action:'warn',score:rec.score,message:'🛡️ الحماية وقفت المخالفة وسجلت تنبيه للإدارة'};
+  }
+  if(action==='warn')securityAlert(trigger,person,info,rec.score,reasons,'تحذير ووقف المخالفة');
+  return {action,score:rec.score,message:action==='warn'?'🛡️ تحذير حماية: المخالفة اتوقفت، والتكرار هيوصل لكتم وحظر طبقي':''};
+}
+function assessSecurity(person,info,event,text,meta){
+  meta=meta||{};
+  if(!securitySettings().enabled||!person||person.rank==='malik')
+    return {action:'allow',score:0,reasons:[]};
+  if(securityWhitelisted(person,info))return {action:'allow',score:0,reasons:['قائمة بيضاء']};
+  let points=0; const reasons=[]; let trigger=meta.trigger||'manual';
+  const bot=botScan(person,info);
+  if(bot.score){points+=bot.score;reasons.push(...bot.reasons);if(bot.score>=30)trigger='bot';}
+  const payload=payloadScan(text);
+  if(payload.length){points+=75;reasons.push(...payload);trigger='payload';}
+  const links=suspiciousLinkScan(text);
+  if(links.length){points+=Math.min(50,links.length*20);reasons.push(...links);if(trigger==='manual')trigger='spam';}
+  if(meta.insult){points+=35;reasons.push('شتيمة أو إساءة: '+meta.insult);trigger='insult';}
+  if(meta.spam){points+=meta.spam;reasons.push(meta.spamReason||'إغراق أو تكرار');trigger='spam';}
+  if(meta.credential){points+=meta.credential;reasons.push('محاولات دخول فاشلة متكررة');trigger='credential';}
+  if(meta.velocity){points+=meta.velocity;reasons.push(meta.velocityReason||'سرعة طلبات عالية');if(trigger==='manual')trigger='spam';}
+  if(!points)return {action:'allow',score:0,reasons:[]};
+  const rec=addRisk(person,info,points,reasons,trigger);
+  const out=applyRiskAction(person,info,rec,trigger,reasons);
+  return {...out,reasons,trigger,points};
+}
+function entrySecurity(person,info,event){
+  if(!person||person.rank==='malik')return '';
+  const ban=securityBanMatch(person,info);
+  if(ban){
+    securityAlert('evasion',person,info,100,['محاولة دخول رغم حظر '+ban.typeName],'منع دخول');
+    return securityBanMessage(ban);
+  }
+  if(person.securityBannedUntil&&person.securityBannedUntil>Date.now())
+    return '🛡️ حسابك موقوف مؤقتا من الحماية لحد '+new Date(person.securityBannedUntil).toLocaleString('ar-EG');
+  const x=securitySettings();
+  const idn=securityIdentity(person,info);
+  const count=velocityHit('auth:'+(idn.fingerprint||idn.ip||idn.nick),x.authLimit,600000);
+  const meta={};
+  if(count>x.authLimit){meta.velocity=45;meta.velocityReason='محاولات دخول أو تسجيل سريعة';meta.trigger='credential';}
+  const out=assessSecurity(person,info,event,'',meta);
+  if(out.action==='tempBan'||out.action==='permBan')return out.message;
+  return '';
+}
+function loginFailureSecurity(nick,info,target){
+  const x=securitySettings();
+  const person=target||{nick,rank:'member',id:''};
+  const idn=securityIdentity(person,info);
+  const byIp=velocityHit('loginfail-ip:'+(idn.ip||'unknown'),x.loginFailLimit,600000);
+  const byDev=velocityHit('loginfail-dev:'+(idn.fingerprint||idn.ip||nick),x.loginFailLimit,600000);
+  const byNick=velocityHit('loginfail-nick:'+String(nick||'').toLowerCase(),x.loginFailLimit*2,600000);
+  const worst=Math.max(byIp,byDev,Math.ceil(byNick/2));
+  if(worst<x.loginFailLimit)return '';
+  // ما نحظرش حساب الضحية نفسه: الحظر على الآي بي وبصمة جهاز المهاجم بس
+  const attacker={nick,rank:'guest',id:'guest-attacker-'+(idn.fingerprint||idn.ip||nick)};
+  const out=assessSecurity(attacker,info,'login-fail','',{trigger:'credential',
+    credential:worst>=x.loginFailLimit*2?90:55});
+  return out.message||'🛡️ محاولات الدخول اتوقفت مؤقتا بسبب تكرار كلمة سر غلط';
+}
+function messageSecurity(ws,me,text,scope){
+  if(!me||me.rank==='malik'||!securitySettings().enabled)return '';
+  const info=ws._detectInfo||{ip:me.ip,fingerprint:me.fingerprint,countryCode:me.countryCode,region:me.region};
+  const ban=securityBanMatch(me,info); if(ban)return securityBanMessage(ban);
+  const insult=insultHit(text);
+  const now=Date.now();
+  me._secMsgTimes=(me._secMsgTimes||[]).filter(t=>now-t<10000); me._secMsgTimes.push(now);
+  const norm=normSecurityText(text).trim();
+  const repeated=norm&&me._secLastText===norm&&now-(me._secLastTextAt||0)<15000;
+  if(norm){me._secLastText=norm;me._secLastTextAt=now;}
+  const meta={};
+  if(insult)meta.insult=insult;
+  if(me._secMsgTimes.length>securitySettings().messageLimit){
+    meta.spam=40;meta.spamReason='رسائل أسرع من حد الحماية';
+  }else if(repeated&&norm.length>2){
+    meta.spam=18;meta.spamReason='تكرار نفس الرسالة';
+  }
+  const payload=payloadScan(text),links=suspiciousLinkScan(text);
+  if(!insult&&!meta.spam&&!payload.length&&!links.length)return '';
+  const out=assessSecurity(me,info,'message-'+scope,text,meta);
+  if(insult)return out.message||'🛡️ رسالتك اتوقفت عشان فيها إساءة، والتكرار هيوصل لكتم وحظر طبقي';
+  if(payload.length)return out.message||'🛡️ الرسالة اتوقفت عشان فيها حمولة مشبوهة وسجلنا تنبيه للإدارة';
+  if(links.length&&out.action!=='allow')return out.message||'🛡️ الرابط اتوقف للمراجعة عشان شكله مشبوه';
+  if(meta.spam&&out.action!=='allow')return out.message||'🛡️ هدي شوية، الحماية وقفت الإغراق لحظة';
+  return '';
+}
+function enforceSecurityByIp(ip,rec){
+  if(!rec)return;
+  for(const c of [...clients]){
+    if(!c.user||c.user.ip!==ip||c.user.rank==='malik')continue;
+    c.user.countryCode=rec.countryCode||c.user.countryCode;
+    c.user.region=rec.regionName||rec.region||c.user.region;
+    c.user.city=rec.city||c.user.city;
+    const ban=securityBanMatch(c.user,{ip,fingerprint:c.user.fingerprint,
+      countryCode:c.user.countryCode,region:c.user.region});
+    if(ban)kickUser(c.user.id,securityBanMessage(ban));
+  }
+}
+function securityAdminView(me){
+  const st=securityStore(),now=Date.now();
+  return {settings:securitySettings(),banTypes:st.banTypes,
+    bans:st.bans.filter(b=>b.active!==false&&(!b.expires||b.expires>now)).slice().reverse().slice(0,200),
+    alerts:st.alerts.slice().reverse().slice(0,100),
+    risks:Object.values(st.risks).sort((a,b)=>(b.score||0)-(a.score||0)).slice(0,100),
+    whitelist:st.whitelist.filter(w=>w.active!==false).slice().reverse().slice(0,200),
+    scopeLabels:SECURITY_SCOPE_LABEL,
+    note:'الحماية طبقات قوية لكن مافيش نظام يقدر يضمن استحالة الدخول أو يكشف برنامج تجسس على جهاز العضو. بنكشف السلوك والحمولات والإشارات اللي وصلت للسيرفر، والإدارة تراجع التنبيهات وتفك الغلط أو تضيفه للقائمة البيضاء.'};
+}
+function canManageBanTypes(me){return !!me&&(me.rank==='malik'||me.rank==='owner')}
+function securityAdminAction(me,req,res){
+  const action=String(req.body.action||''),value=req.body.value;
+  const myPower=RANKS[me.rank].power;
+  if(action==='securitySettings'){
+    if(!canManageBanTypes(me))return res.status(403).json({error:'إعدادات الحماية وأنواع الحظر للمالك والأونر بس 👑'});
+    const x=securitySettings();
+    if(req.body.preset&&req.body.preset!=='custom')applySecurityPreset(String(req.body.preset));
+    if(req.body.enabled!==undefined)x.enabled=!!req.body.enabled;
+    for(const k of ['warnAt','muteAt','tempBanAt','permBanAt','muteMin','tempBanMin','loginFailLimit','authLimit','apiLimit','messageLimit'])
+      if(req.body[k]!==undefined){x[k]=Number(req.body[k]);x.preset='custom';}
+    securitySettings();
+    modLog(me,'setSecuritySettings','وضع '+x.preset+' · تحذير '+x.warnAt+' · كتم '+x.muteAt+' · مؤقت '+x.tempBanAt+' · دائم '+x.permBanAt);
+    securityAlert('settings',me,req._secInfo||{},0,['تغيير إعدادات الحماية'],'حفظ إعدادات');
+    save(); return res.json({ok:true,security:securityAdminView(me)});
+  }
+  if(action==='banTypeSave'){
+    if(!canManageBanTypes(me))return res.status(403).json({error:'إضافة وتعديل أنواع الحظر للمالك والأونر بس 👑'});
+    const st=securityStore();
+    const existing=req.body.id?banTypeById(req.body.id):null;
+    if(req.body.id&&!existing)return res.status(404).json({error:'نوع الحظر ده مش موجود'});
+    if(!existing&&st.banTypes.length>=100)return res.status(400).json({error:'وصلت لحد أنواع الحظر، احذف نوع الأول'});
+    const type=cleanBanType({...req.body,createdBy:me.nick,updatedBy:me.nick},existing||{});
+    if(!type.name)return res.status(400).json({error:'اكتب اسم نوع الحظر'});
+    if(existing)Object.assign(existing,type);else st.banTypes.push(type);
+    modLog(me,'banTypeSave',type.name+' · '+type.scopes.map(x=>SECURITY_SCOPE_LABEL[x]).join('+')+' · '+(type.enabled?'شغال':'معطل'));
+    save(); return res.json({ok:true,type,security:securityAdminView(me)});
+  }
+  if(action==='banTypeToggle'){
+    if(!canManageBanTypes(me))return res.status(403).json({error:'تعطيل أنواع الحظر للمالك والأونر بس 👑'});
+    const type=banTypeById(value||req.body.id);
+    if(!type)return res.status(404).json({error:'نوع الحظر ده مش موجود'});
+    type.enabled=req.body.enabled!==undefined?!!req.body.enabled:!type.enabled;
+    type.updatedBy=me.nick;type.updatedAt=Date.now();
+    modLog(me,'banTypeToggle',type.name+' · '+(type.enabled?'شغال':'معطل'));save();
+    return res.json({ok:true,type,security:securityAdminView(me)});
+  }
+  if(action==='banTypeDelete'){
+    if(!canManageBanTypes(me))return res.status(403).json({error:'حذف أنواع الحظر للمالك والأونر بس 👑'});
+    const type=banTypeById(value||req.body.id);
+    if(!type)return res.status(404).json({error:'نوع الحظر ده مش موجود'});
+    if(type.system)return res.status(403).json({error:'النوع الأساسي ما بيتحذفش، عطّله بس عشان تقدر ترجعه'});
+    if(req.body.confirm!==true)return res.status(400).json({error:'أكد حذف نوع الحظر الأول'});
+    securityStore().banTypes=securityStore().banTypes.filter(x=>x.id!==type.id);
+    modLog(me,'banTypeDelete',type.name);save();
+    return res.json({ok:true,security:securityAdminView(me)});
+  }
+  if(action==='securityApplyBan'){
+    const type=banTypeById(req.body.typeId||value);
+    if(!type)return res.status(404).json({error:'اختار نوع حظر موجود'});
+    if(!type.enabled)return res.status(403).json({error:'نوع الحظر ده معطل من المالك أو الأونر'});
+    if(myPower<type.minPower)return res.status(403).json({error:'نوع الحظر ده محتاج رتبة أعلى من رتبتك'});
+    const countryCode=String(req.body.countryCode||'').toUpperCase().slice(0,2);
+    const region=String(req.body.region||'').trim().slice(0,80);
+    let person=findPerson(req.body.targetId,req.body.targetNick);
+    if(!person&&(type.scopes.includes('country')||type.scopes.includes('region'))){
+      if(type.scopes.includes('country')&&!/^[A-Z]{2}$/.test(countryCode))
+        return res.status(400).json({error:'اكتب كود دولة صح من حرفين زي EG أو SA'});
+      if(type.scopes.includes('region')&&!region&&!countryCode)
+        return res.status(400).json({error:'اكتب المنطقة أو كود الدولة'});
+      person={nick:countryCode?'دولة '+countryCode:'منطقة '+region,rank:'guest',id:''};
+    }
+    if(!person)return res.status(404).json({error:'العضو أو الزائر مش موجود دلوقتي'});
+    if(person.rank==='malik')return res.status(403).json({error:'المالك محمي ومحدش يقدر يحظره 👑'});
+    if(person.rank&&RANKS[person.rank]&&RANKS[person.rank].power>=myPower&&me.rank!=='malik')
+      return res.status(403).json({error:'ما تقدرش تحظر رتبة زيك أو أعلى منك'});
+    const info={ip:req.body.ip||person.ip||'',fingerprint:req.body.fingerprint||person.fingerprint||'',
+      countryCode:countryCode||person.countryCode||'',region:region||person.region||''};
+    const ban=createSecurityBan(me,type,person,info,{countryCode:info.countryCode,region:info.region,
+      reason:String(req.body.reason||type.reason).slice(0,200),
+      durationMin:req.body.durationMin!==undefined?Math.max(0,Number(req.body.durationMin)||0):undefined,
+      evidence:['تطبيق يدوي من '+me.nick]});
+    return res.json({ok:true,ban,security:securityAdminView(me)});
+  }
+  if(action==='securityUnban'){
+    const ban=securityStore().bans.find(b=>b.id===String(value||req.body.id||''));
+    if(!ban)return res.status(404).json({error:'الحظر الأمني ده مش موجود'});
+    const type=banTypeById(ban.typeId);
+    if(me.rank!=='malik'&&type&&myPower<type.minPower)
+      return res.status(403).json({error:'فك النوع ده محتاج رتبة أعلى'});
+    ban.active=false;ban.unbannedAt=Date.now();ban.unbannedBy=me.nick;
+    if(ban.values&&ban.values.userId){
+      const u=db.users.find(x=>x.id===ban.values.userId);
+      if(u){u.securityBannedUntil=0;
+        if(!securityStore().bans.some(b=>b.active!==false&&b.values&&b.values.userId===u.id&&!b.expires))u.banned=false;}
+    }
+    modLog(me,'securityUnban',(ban.typeName||'')+' · '+((ban.values&&ban.values.nick)||''));
+    save();broadcastPresence();
+    return res.json({ok:true,security:securityAdminView(me)});
+  }
+  if(action==='securityWhitelistAdd'){
+    if(!canManageBanTypes(me))return res.status(403).json({error:'القائمة البيضاء للمالك والأونر بس 👑'});
+    const kind=['account','ip','device'].includes(req.body.kind)?req.body.kind:'account';
+    const val=String(req.body.value||'').trim().slice(0,120);
+    if(!val)return res.status(400).json({error:'اكتب الحساب أو الآي بي أو بصمة الجهاز'});
+    const item={id:crypto.randomUUID(),kind,value:val,nick:String(req.body.nick||'').slice(0,60),
+      note:String(req.body.note||'').slice(0,160),by:me.nick,ts:Date.now(),active:true};
+    securityStore().whitelist.push(item);
+    modLog(me,'securityWhitelist','إضافة '+kind+' · '+val);save();
+    return res.json({ok:true,item,security:securityAdminView(me)});
+  }
+  if(action==='securityWhitelistRemove'){
+    if(!canManageBanTypes(me))return res.status(403).json({error:'القائمة البيضاء للمالك والأونر بس 👑'});
+    const item=securityStore().whitelist.find(w=>w.id===String(value||req.body.id||''));
+    if(!item)return res.status(404).json({error:'عنصر القائمة البيضاء مش موجود'});
+    item.active=false;item.removedBy=me.nick;item.removedAt=Date.now();
+    modLog(me,'securityWhitelist','شيل '+item.kind+' · '+item.value);save();
+    return res.json({ok:true,security:securityAdminView(me)});
+  }
+  if(action==='securityResolveAlert'){
+    const alert=securityStore().alerts.find(a=>a.id===String(value||req.body.id||''));
+    if(!alert)return res.status(404).json({error:'التنبيه مش موجود'});
+    alert.resolved=true;alert.resolvedBy=me.nick;alert.resolvedAt=Date.now();save();
+    return res.json({ok:true,security:securityAdminView(me)});
+  }
+  if(action==='securityClearRisk'){
+    if(!canManageBanTypes(me))return res.status(403).json({error:'تصفير درجة الخطورة للمالك والأونر بس 👑'});
+    const key=String(value||req.body.key||'');
+    if(securityStore().risks[key])delete securityStore().risks[key];
+    modLog(me,'securityWhitelist','تصفير خطورة '+key);save();
+    return res.json({ok:true,security:securityAdminView(me)});
+  }
+  return res.status(400).json({error:'إجراء حماية مش معروف'});
+}
+
+// ===== استرجاع عضوية المالك لو اتسرقت =====
+function ownerRecoveryState(u){
+  u.recoveryCodes=Array.isArray(u.recoveryCodes)?u.recoveryCodes:[];
+  u.knownFingerprints=Array.isArray(u.knownFingerprints)?u.knownFingerprints:[];
+  u.loginAlerts=Array.isArray(u.loginAlerts)?u.loginAlerts:[];
+  u.ownerLock=Object.assign({enabled:true,failed:0,lockedUntil:0,threshold:5,lockMin:15},u.ownerLock||{});
+  return u.ownerLock;
+}
+function ownerRecoveryStatus(u){
+  const lock=ownerRecoveryState(u);
+  return {codesTotal:u.recoveryCodes.length,
+    codesLeft:u.recoveryCodes.filter(c=>!c.usedAt).length,
+    codesCreatedAt:Math.max(0,...u.recoveryCodes.map(c=>c.createdAt||0)),
+    lock:{enabled:lock.enabled!==false,failed:lock.failed||0,lockedUntil:lock.lockedUntil||0,
+      threshold:lock.threshold||5,lockMin:lock.lockMin||15},
+    loginAlerts:u.loginAlerts.slice().reverse().slice(0,30),
+    sessions:(db.sessions||[]).filter(x=>x.userId===u.id&&x.expires>Date.now())
+      .sort((a,b)=>(b.lastUsed||b.created||0)-(a.lastUsed||a.created||0))
+      .map(x=>({id:x.id||'',created:x.created||0,lastUsed:x.lastUsed||x.created||0,expires:x.expires||0,
+        ip:x.ip||'',device:x.device||'',countryCode:x.countryCode||'',region:x.region||'',
+        fingerprint:x.fingerprint?String(x.fingerprint).slice(0,8)+'…':''}))};
+}
+function makeRecoveryCode(){
+  const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const part=()=>[...crypto.randomBytes(4)].map(b=>alphabet[b%alphabet.length]).join('');
+  return 'FLASH-'+part()+'-'+part()+'-'+part();
+}
+function normRecoveryCode(code){return String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'')}
+function ownerLoginLockMessage(u){
+  const lock=ownerRecoveryState(u);
+  if(lock.enabled!==false&&lock.lockedUntil>Date.now())
+    return '🔐 دخول المالك مقفول مؤقتا بعد محاولات فاشلة لحد '+
+      new Date(lock.lockedUntil).toLocaleString('ar-EG')+
+      '. لو العضوية اتسرقت استخدم كود استرجاع من «استرجاع المالك» وده هيلغي كل الجلسات';
+  return '';
+}
+function ownerLoginFailed(u,info){
+  const lock=ownerRecoveryState(u); lock.failed=(lock.failed||0)+1;
+  const alert={kind:'failed-login',ts:Date.now(),ip:(info&&info.ip)||'',
+    device:(info&&info.device)||'',countryCode:(info&&info.countryCode)||'',region:(info&&info.region)||''};
+  u.loginAlerts.push(alert);u.loginAlerts=u.loginAlerts.slice(-100);
+  if(lock.enabled!==false&&lock.failed>=(lock.threshold||5)){
+    lock.lockedUntil=Date.now()+(lock.lockMin||15)*60000;lock.failed=0;
+    securityAlert('owner-lock',u,info,80,['محاولات دخول مالك فاشلة متكررة'],'قفل دخول المالك مؤقتا');
+  }else securityAlert('owner-failed-login',u,info,45,['كلمة سر مالك غلط'],'تنبيه');
+  notify(u.id,'security','🔐 محاولة دخول فاشلة لعضوية المالك من '+(alert.device||'جهاز غير معروف'));
+  modLog({nick:'السيستم'},'ownerRecovery','محاولة دخول مالك فاشلة');
+  save();
+}
+function ownerLoginSucceeded(u,info){
+  const lock=ownerRecoveryState(u); lock.failed=0;lock.lockedUntil=0;
+  const fp=info&&info.fingerprint;
+  const isNew=!!fp&&!u.knownFingerprints.includes(fp);
+  if(fp&&isNew){u.knownFingerprints.push(fp);u.knownFingerprints=u.knownFingerprints.slice(-20);}
+  const alert={kind:isNew?'new-device':'login',ts:Date.now(),ip:(info&&info.ip)||'',
+    device:(info&&info.device)||'',countryCode:(info&&info.countryCode)||'',region:(info&&info.region)||''};
+  u.loginAlerts.push(alert);u.loginAlerts=u.loginAlerts.slice(-100);
+  notify(u.id,'security',isNew?'🔐 دخول المالك من جهاز جديد: '+(alert.device||'جهاز غير معروف')+' — لو مش انت استخدم كود الاسترجاع فورا':'🔐 تم دخول عضوية المالك');
+  if(isNew)securityAlert('owner-new-device',u,info,35,['دخول مالك من بصمة جهاز جديدة'],'تنبيه مالك');
+  save();
 }
 function pruneDetection(){
   db.detection=db.detection||[];
@@ -1683,7 +2291,7 @@ function adminActionLabel(a){
   revokeNameStyle:'سحب تشكيل نيم',grantNeon:'منح لون نيون',revokeNeon:'سحب ألوان نيون',setProfileBgSettings:'حفظ خلفيات البروفايل',grantProfileBg:'منح خلفية بروفايل',revokeProfileBg:'سحب خلفيات بروفايل',grantEntrance:'منح دخول ملكي',
   revokeEntrance:'سحب دخول ملكي',clearRoom:'مسح رسائل غرفة',deleteRoom:'حذف غرفة',renameRoom:'تسمية غرفة',setRoomTopic:'تغيير موضوع غرفة',
   setRoomPassword:'تغيير كلمة سر غرفة',toggleRoomClosed:'فتح أو قفل غرفة',setRoomTheme:'تغيير ثيم غرفة',setSlowMode:'تغيير الوضع البطيء',
-  setBannedWords:'حفظ الكلمات المحظورة',announce:'نشر إعلان',resolveReport:'معالجة بلاغ',vpnBan:'حظر VPN تلقائي',vpnUnban:'فك حظر VPN',setVpnSettings:'حفظ إعدادات حظر VPN',setFlagSettings:'حفظ إعدادات علم الدولة',setMemberCountry:'تغيير دولة عضو أو إخفاؤها',systemFeature:'تشغيل أو قفل ميزة من أوامر النظام',systemCatalogAdd:'إضافة عنصر كتالوج',systemCatalogEdit:'تعديل إفيه أو كومكس',systemCatalogDelete:'حذف عنصر كتالوج',systemCatalogToggle:'تشغيل أو تعطيل عنصر كتالوج',systemCatalogRestore:'استرجاع عنصر كتالوج',systemCatalogPrice:'تغيير سعر عنصر كتالوج'};
+  setBannedWords:'حفظ الكلمات المحظورة',announce:'نشر إعلان',resolveReport:'معالجة بلاغ',vpnBan:'حظر VPN تلقائي',vpnUnban:'فك حظر VPN',setVpnSettings:'حفظ إعدادات حظر VPN',setFlagSettings:'حفظ إعدادات علم الدولة',setMemberCountry:'تغيير دولة عضو أو إخفاؤها',systemFeature:'تشغيل أو قفل ميزة من أوامر النظام',systemCatalogAdd:'إضافة عنصر كتالوج',systemCatalogEdit:'تعديل إفيه أو كومكس',systemCatalogDelete:'حذف عنصر كتالوج',systemCatalogToggle:'تشغيل أو تعطيل عنصر كتالوج',systemCatalogRestore:'استرجاع عنصر كتالوج',systemCatalogPrice:'تغيير سعر عنصر كتالوج',securityBan:'حظر أمني طبقي',securityUnban:'فك حظر أمني',banTypeSave:'حفظ نوع حظر',banTypeDelete:'حذف نوع حظر',banTypeToggle:'تشغيل أو تعطيل نوع حظر',setSecuritySettings:'حفظ إعدادات الحماية القصوى',securityWhitelist:'تعديل القائمة البيضاء للحماية',ownerRecovery:'استرجاع عضوية المالك',ownerRecoveryCodes:'إنشاء أكواد استرجاع المالك',ownerSessionRevoke:'إلغاء جلسة مالك'};
   if(a.startsWith('reviewImage:'))return a.endsWith('approve')?'الموافقة على صورة':'رفض صورة';
   return m[a]||'إجراء إدارة';
 }
@@ -1703,7 +2311,7 @@ function ownerSettings(){
   st.site=Object.assign({name:'شات فلاشووو',logo:'💬',color:'#d4a017',tagline:'غرفتك.. ناسك.. حكايتك 👑'},st.site||{});
   st.maintenance=Object.assign({enabled:false,message:'الشات في صيانة قصيرة دلوقتي، ارجع بعد شوية يا بطل 🛠️'},st.maintenance||{});
   st.antiSpam=Object.assign({enabled:true,maxPer5s:6,slowSec:0,blockDuplicates:true,blockLinks:false},st.antiSpam||{});
-  st.features=Object.assign({live:true,calls:true,games:true,shop:true,tiktok:true,ludo:true,xo:true},st.features||{});
+  st.features=Object.assign({live:true,calls:true,games:true,shop:true,tiktok:true,tiktokLive:true,facebookLive:true,instagramLive:true,youtubeSocial:true,ludo:true,xo:true},st.features||{});
   st.boardGames=Object.assign({xoGold:20,ludoGold:100,xoComputerGold:5,ludoComputerGold:25},st.boardGames||{});
   st.perks=Object.assign({enabled:true,priceGold:500,priceGems:40,durationDays:30,quizBonusPct:50,dailyBoostGold:25},st.perks||{});
   st.perks.items=Object.assign({vipBadge:true,nameGlow:true,exclusiveStickers:true,pinMessage:true,noSlowMode:true,songPriority:true,quizBonus:true,dailyBoost:true,vipEntrance:true},st.perks.items||{});
@@ -1711,6 +2319,7 @@ function ownerSettings(){
   st.entrance.prices=Object.assign({royal:800,fire:600,neon:500,diamond:1000},st.entrance.prices||{});
   st.fun=Object.assign({battles:true,reactions:true,voiceCard:true,dailyTitles:true,radioPoints:true,roast:true,art:true,summary:true,exchange:true,secretGifts:true,groupGifts:true,soundboard:true,efehat:true,efehatCooldownSec:8,efehatPriceGold:0,comics:true,comicsCooldownSec:5,comicsPriceGold:0,groupGiftMultiplier:3,soundboardCooldownSec:10,soundboardPriceGold:0,invisiblePriceGold:400,battlePoints:50,radioRequestPoints:10,radioListenPoints:2,exchangePointsPerGold:10,exchangePointsPerGem:100,exchangeDailyCap:500},st.fun||{});
   st.vpn=Object.assign({enabled:true,blockHosting:true},st.vpn||{});
+  st.security=Object.assign({enabled:true,preset:'maximum',warnAt:20,muteAt:40,tempBanAt:60,permBanAt:85,muteMin:30,tempBanMin:10080,loginFailLimit:5,authLimit:20,apiLimit:300,messageLimit:24},st.security||{});
   st.flags=Object.assign({public:false,list:true},st.flags||{});
   return st;
 }
@@ -1723,7 +2332,7 @@ function adminStats(){
   const now=Date.now(), day=86400000, byRank={};
   db.users.forEach(u=>byRank[u.rank]=(byRank[u.rank]||0)+1);
   const online=[...clients].filter(c=>c.user);
-  return {version:'v3.10.47',uptimeSec:Math.floor(process.uptime()),
+  return {version:'v3.10.48',uptimeSec:Math.floor(process.uptime()),
     users:db.users.length,byRank,online:online.length,
     onlineGuests:online.filter(c=>c.user.rank==='guest').length,
     rooms:db.rooms.length,messages:(db.messages||[]).length,privates:(db.privates||[]).length,
@@ -1828,6 +2437,60 @@ function publishQueuedImage(item){
 
 const app = express();
 app.use(express.json({ limit: '16mb' })); // صورة لحد 10 ميجا بعد base64
+app.disable('x-powered-by');
+// v3.10.48 رؤوس أمان + حدود معدل + فحص حمولات/رفع قبل أي مسار
+app.use((req,res,next)=>{
+  res.set('X-Content-Type-Options','nosniff');
+  res.set('Referrer-Policy','strict-origin-when-cross-origin');
+  res.set('X-Frame-Options','SAMEORIGIN');
+  res.set('Permissions-Policy','camera=(self), microphone=(self), geolocation=(), payment=()');
+  res.set('Cross-Origin-Opener-Policy','same-origin');
+  res.set('Content-Security-Policy',[
+    "default-src 'self'","script-src 'self' 'unsafe-inline' https://www.youtube.com https://www.tiktok.com https://meet.jit.si",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com data:",
+    "img-src 'self' data: blob: https:","media-src 'self' data: blob: https:",
+    "connect-src 'self' ws: wss: https:","frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com https://www.tiktok.com https://www.facebook.com https://www.instagram.com https://meet.jit.si",
+    "object-src 'none'","base-uri 'self'","form-action 'self'","frame-ancestors 'self'"].join('; '));
+  if(req.headers['x-forwarded-proto']==='https'||req.secure)
+    res.set('Strict-Transport-Security','max-age=31536000; includeSubDomains');
+  next();
+});
+app.use((req,res,next)=>{
+  if(!req.path.startsWith('/api/'))return next();
+  const info=clientInfo(req); req._secInfo=info;
+  const tokenUser=userByToken(req.headers['x-token']||'');
+  if(tokenUser&&tokenUser.rank==='malik')return next();
+  const x=securitySettings();
+  if(x.enabled){
+    const authRoute=['/api/login','/api/register','/api/guest','/api/claim-owner','/api/owner-recovery/reset'].includes(req.path);
+    const key=(authRoute?'auth:':'api:')+(info.fingerprint||info.ip||'unknown');
+    const count=velocityHit(key,authRoute?x.authLimit:x.apiLimit,authRoute?600000:60000);
+    if(count>(authRoute?x.authLimit:x.apiLimit)){
+      securityAlert('rate-limit',tokenUser||{nick:'زائر',rank:'guest'},info,60,
+        ['تجاوز حد '+(authRoute?'محاولات الدخول':'طلبات API')],'رفض مؤقت');
+      return res.status(429).json({error:'🛡️ طلبات كتير بسرعة، الحماية وقفتها لحظة. استنى شوية وجرب تاني'});
+    }
+    // فحص رفع/حمولات: SVG أو HTML أو تنفيذي متنكر في data URL، وحمولات هجوم في النصوص
+    if(req.method==='POST'&&req.body&&typeof req.body==='object'){
+      const raw=JSON.stringify(req.body).slice(0,300000);
+      const dangerousData=/data:(image\/svg\+xml|text\/html|application\/x-msdownload|application\/octet-stream);base64,/i.test(raw)||
+        /data:[^;]+;base64,(TVq|f0VMRg|UEsDB)/.test(raw);
+      const exempt=['/api/admin','/api/restore'].includes(req.path);
+      const payload=exempt?[]:payloadScan(raw);
+      if(dangerousData||payload.length){
+        const person=tokenUser||{nick:cleanNick(req.body.nick)||'زائر',rank:'guest',id:''};
+        const out=assessSecurity(person,info,'upload-scan','',{trigger:'payload',
+          credential:0,spam:0});
+        // assessSecurity من غير نص ما بيحسبش الحمولة، فنحسبها صراحة هنا
+        const rec=addRisk(person,info,75,dangerousData?['ملف مدمج مشبوه أو تنفيذي متنكر']:payload,'payload');
+        const acted=applyRiskAction(person,info,rec,'payload',rec.reasons);
+        return res.status(403).json({error:acted.message||'🛡️ الحماية وقفت الملف أو الحمولة المشبوهة وسجلت تنبيه للإدارة'});
+      }
+    }
+  }
+  next();
+});
 // 🪶 خفيف على النت الضعيف: ضغط gzip للصفحة وردود JSON + كاش وETag (304 من غير تحميل)
 const _indexFile=path.join(__dirname,'public','index.html');
 let _indexCache={mtime:0,raw:null,gz:null,etag:''};
@@ -1877,8 +2540,8 @@ app.use((req,res,next)=>{
   next();
 });
 
-// ⬇️ v3.10.47 تحميل تطبيق الأندرويد من الشات نفسه — نفس ملف APK الحالي دايمًا
-const APP_INFO={name:'فلاشوو شات',developer:'احمد فلاشووو',developerNick:'فلاشووو',version:'1.4',versionCode:5,
+// ⬇️ v3.10.48 تحميل تطبيق الأندرويد من الشات نفسه — نفس ملف APK الحالي دايمًا
+const APP_INFO={name:'فلاشوو شات',developer:'احمد فلاشووو',developerNick:'فلاشووو',version:'1.5',versionCode:6,
   description:'تطبيق دردشة عربية كتابية وصوتية: غرف لكل الدول والاهتمامات، خاص وهمس، بث صوتي ومرئي، مكالمات، إيموشنات وإفيهات وكومكس، قصص وألعاب ومسابقات مع ميلو.',
   downloadPath:'/download/flashoo-chat.apk'};
 function appApkFile(){return path.join(__dirname,'public','download','flashoo-chat.apk')}
@@ -1907,11 +2570,11 @@ app.use(express.static(path.join(__dirname, 'public'),{maxAge:'1d',etag:true}));
 app.get('/api/bootstrap', (req, res) => {
   if(req.query.lite){ // تحديث خفيف لصفحة الدخول: غرف واسم الموقع بس
     const st=ownerSettings();
-    return res.json({lite:true,version:'v3.10.47',rooms:publicRooms(),
+    return res.json({lite:true,version:'v3.10.48',rooms:publicRooms(),
       site:st.site,maintenance:st.maintenance,allowRegistration:st.allowRegistration,app:appInfo()});
   }
   res.json({ ownerExists: db.users.some(u => u.rank === 'malik'), ownerNick: OWNER_NICK,
-    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.47',
+    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.48',
     ...publicSettings(), app:appInfo(), welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null, voiceRooms:voiceList() });
 });
 
@@ -2073,7 +2736,7 @@ app.post('/api/claim-owner', (req, res) => {
   const u = newUser(nick, pass, 'malik');
   const _info=captureConn(u, req);
   db.users.push(u); const daily=dailyCheck(u); recordDetection(u,req,'claim',_info); save();
-  res.json({ token: issueToken(u.id), user: privateUser(u), daily });
+  res.json({ token: issueToken(u.id,_info), user: privateUser(u), daily });
 });
 
 app.post('/api/register', (req, res) => {
@@ -2092,7 +2755,9 @@ app.post('/api/register', (req, res) => {
   if (req.body.gender !== undefined && req.body.gender !== '' && !['male','female'].includes(req.body.gender))
     return res.status(400).json({error:'اختار النوع ذكر أو أنثى'});
   if (db.users.some(u => u.nick === nick)) return res.status(400).json({ error: 'الاسم ده مستخدم، اختار غيره' });
-  const _vpnInfo=clientInfo(req);
+  const _vpnInfo=req._secInfo||clientInfo(req);
+  const _secMsg=entrySecurity({nick,rank:'member',id:''},_vpnInfo,'register');
+  if(_secMsg)return res.status(403).json({error:_secMsg});
   const _vpnMsg=vpnBlock({nick,rank:'member',id:''},_vpnInfo);
   if(_vpnMsg)return res.status(403).json({error:_vpnMsg});
   const u = newUser(nick, pass, 'member');
@@ -2100,22 +2765,34 @@ app.post('/api/register', (req, res) => {
   if (['male','female'].includes(req.body.gender)) u.gender=req.body.gender;
   const _info=captureConn(u, req);
   db.users.push(u); const daily=dailyCheck(u); recordDetection(u,req,'register',_info); save();
-  res.json({ token: issueToken(u.id), user: privateUser(u), daily });
+  res.json({ token: issueToken(u.id,_info), user: privateUser(u), daily });
 });
 
 app.post('/api/login', (req, res) => {
   const nick = cleanNick(req.body.nick);
   const pass = String(req.body.password || '');
   const u = db.users.find(x => x.nick === nick || (x.email && x.email.toLowerCase() === nick.toLowerCase()));
-  if (!u || hashPass(pass, u.salt) !== u.passHash) return res.status(401).json({ error: 'الاسم أو كلمة السر غلط' });
+  const _preInfo=req._secInfo||clientInfo(req);
+  if(u&&u.rank==='malik'){
+    const lockMsg=ownerLoginLockMessage(u);
+    if(lockMsg)return res.status(423).json({error:lockMsg});
+  }
+  if (!u || hashPass(pass, u.salt) !== u.passHash) {
+    if(u&&u.rank==='malik')ownerLoginFailed(u,_preInfo);
+    const failMsg=loginFailureSecurity(nick,_preInfo,u);
+    return res.status(failMsg?429:401).json({ error: failMsg||'الاسم أو كلمة السر غلط' });
+  }
   if (u.banned) return res.status(403).json({ error: u.vpnBan?VPN_BAN_MSG:'حسابك محظور من الإدارة' });
   const maint=maintenanceBlock(u);
   if(maint)return res.status(503).json({error:'🛠️ '+maint});
   const _info=captureConn(u, req);
+  const _secMsg=entrySecurity(u,_info,'login');
+  if(_secMsg)return res.status(403).json({error:_secMsg});
   const _vpnMsg=vpnBlock(u,_info);
   if(_vpnMsg)return res.status(403).json({error:_vpnMsg});
+  if(u.rank==='malik')ownerLoginSucceeded(u,_info);
   const daily=dailyCheck(u); recordDetection(u,req,'login',_info); save();
-  res.json({ token: issueToken(u.id), user: privateUser(u), daily });
+  res.json({ token: issueToken(u.id,_info), user: privateUser(u), daily });
 });
 
 app.post('/api/guest', (req, res) => {
@@ -2129,7 +2806,9 @@ app.post('/api/guest', (req, res) => {
   if (!(age>=18 && age<=99)) return res.status(400).json({ error: 'اختار عمرك من 18 إلى 99، الموقع للبالغين 18+ فقط' });
   const gender = req.body.gender;
   if (!['male','female'].includes(gender)) return res.status(400).json({ error: 'اختار النوع ذكر أو أنثى' });
-  const _vpnInfo=clientInfo(req); const ip=_vpnInfo.ip;
+  const _vpnInfo=req._secInfo||clientInfo(req); const ip=_vpnInfo.ip;
+  const _secMsg=entrySecurity({nick,rank:'guest',id:''},_vpnInfo,'guest');
+  if(_secMsg)return res.status(403).json({error:_secMsg});
   if ((db.guestBans||[]).some(b=>b.nick===nick || (b.ip && ip && b.ip===ip)))
     return res.status(403).json({ error: (db.guestBans||[]).some(b=>b.reason==='vpn'&&(b.nick===nick||(b.ip&&ip&&b.ip===ip)))?VPN_BAN_MSG:'انت محظور من الشات' });
   const _vpnMsg=vpnBlock({nick,rank:'guest',id:''},_vpnInfo);
@@ -2139,7 +2818,7 @@ app.post('/api/guest', (req, res) => {
     color: '', avatar: '', bio: '', country: '', statusText: '', fontColor: '', fontSize: 16, publicZoom: 100, publicFont: 'Cairo', publicFontSize: 15, age, gender };
   const _info=captureConn(g, req);
   g.deviceKey=_info?_info.deviceKey:''; guests.set(g.id, g); recordDetection(g,req,'guest',_info);
-  res.json({ token: issueToken(g.id), user: publicUser(g) });
+  res.json({ token: issueToken(g.id,_info), user: publicUser(g) });
 });
 
 function auth(req, res) {
@@ -2276,6 +2955,8 @@ function meHandler(req,res){
   const maint=maintenanceBlock(me);
   if(maint)return res.status(503).json({error:'🛠️ '+maint});
   const _info=captureConn(me,req);
+  const _secMsg=entrySecurity(me,_info,'restore');
+  if(_secMsg)return res.status(403).json({error:_secMsg});
   const _vpnMsg=vpnBlock(me,_info);
   if(_vpnMsg)return res.status(403).json({error:_vpnMsg});
   recordDetection(me,req,'restore',_info);
@@ -3218,6 +3899,384 @@ app.post('/api/tiktok',async(req,res)=>{
   }
   res.status(400).json({error:'إجراء مش معروف'});
 });
+
+// ===== بث تيك توك مباشر 🔴: مشاهدة جوه الشات بمشغل تيك توك الرسمي =====
+function parseTikTokLive(raw){
+  let t=String(raw||'').trim().slice(0,600);
+  if(!t)return null;
+  const bare=t.replace(/^@/,'');
+  if(/^[A-Za-z0-9_.-]{2,40}$/.test(bare)&&!t.includes('/'))
+    return {username:bare,url:'https://www.tiktok.com/@'+bare+'/live',
+      embedUrl:'https://www.tiktok.com/embed/@'+bare+'/live'};
+  if(!/^https?:\/\//i.test(t))t='https://'+t;
+  let u;try{u=new URL(t)}catch(e){return null}
+  const host=u.hostname.toLowerCase().replace(/^www\./,'');
+  if(!['tiktok.com','m.tiktok.com'].includes(host))return null;
+  const path=decodeURIComponent(u.pathname||'');
+  let m=path.match(/^\/@([A-Za-z0-9_.-]{2,40})(?:\/live)?\/?$/);
+  if(!m)m=path.match(/^\/embed\/@([A-Za-z0-9_.-]{2,40})\/live\/?$/);
+  if(!m)return null;
+  return {username:m[1],url:'https://www.tiktok.com/@'+m[1]+'/live',
+    embedUrl:'https://www.tiktok.com/embed/@'+m[1]+'/live'};
+}
+app.post('/api/tiktok-live',(req,res)=>{
+  const me=auth(req,res);if(!me)return;
+  if(!featureOn('tiktokLive',me))return res.status(403).json({error:'🔴 بث تيك توك المباشر مقفول من المالك دلوقتي'});
+  db.tiktokLives=db.tiktokLives||[];
+  const {action}=req.body||{};
+  const list=()=>db.tiktokLives.slice().sort((a,b)=>
+    (b.featured?1:0)-(a.featured?1:0)||b.ts-a.ts).slice(0,60);
+  if(action==='list')return res.json({lives:list()});
+  if(me.rank==='guest')return res.status(403).json({error:'إضافة بث تيك توك والتفاعل للعضو المسجل بس، وانت تقدر تتفرج وتسمع من الشات'});
+  if(action==='add'){
+    const parsed=parseTikTokLive(req.body.url||req.body.username);
+    if(!parsed)return res.status(400).json({error:'حط اسم مستخدم تيك توك أو رابط لايف رسمي صح، زي @username أو tiktok.com/@username/live'});
+    const title=String(req.body.title||'').trim().slice(0,140);
+    if(bannedHit(title))return res.status(400).json({error:'في كلمة محظورة في عنوان البث'});
+    let live=db.tiktokLives.find(x=>x.username.toLowerCase()===parsed.username.toLowerCase()&&x.status!=='closed');
+    if(live){live.title=title||live.title;live.ts=Date.now();}
+    else{
+      live={id:crypto.randomUUID(),username:parsed.username,url:parsed.url,embedUrl:parsed.embedUrl,
+        title:title||('لايف @'+parsed.username),from:msgFrom(me),status:'live',featured:false,
+        hearts:[],heartCount:0,comments:[],shares:0,watchers:[],ts:Date.now()};
+      db.tiktokLives.push(live);if(db.tiktokLives.length>100)db.tiktokLives=db.tiktokLives.slice(-100);
+    }
+    save();broadcastAll({type:'tiktokLive',live});
+    return res.json({ok:true,live,lives:list()});
+  }
+  const live=db.tiktokLives.find(x=>x.id===req.body.id);
+  if(!live)return res.status(404).json({error:'البث مش موجود أو اتقفل'});
+  live.hearts=live.hearts||[];live.comments=live.comments||[];live.watchers=live.watchers||[];
+  const update=()=>{save();broadcastAll({type:'tiktokLiveUpdate',live});};
+  if(action==='watch'){
+    if(!live.watchers.includes(me.id))live.watchers.push(me.id);
+    update();return res.json({ok:true,live});
+  }
+  if(action==='heart'){
+    live.heartCount=(live.heartCount||0)+1;
+    if(!live.hearts.includes(me.id))live.hearts.push(me.id);
+    update();return res.json({ok:true,live});
+  }
+  if(action==='comment'){
+    const text=cleanCommentText(req,res);if(!text)return;
+    const c=addComment(live,me,text);update();
+    return res.json({ok:true,live,comment:c});
+  }
+  if(action==='deleteComment'){
+    if(!deleteCommentFrom(live,me,req.body.commentId,res))return;
+    update();return res.json({ok:true,live});
+  }
+  if(action==='share'){
+    live.shares=(live.shares||0)+1;update();
+    return res.json({ok:true,live,shareText:'🔴 بث تيك توك مباشر @'+live.username+
+      (live.title?' · '+live.title:'')+' — شوفه واسمعه من قسم بث تيك توك جوه الشات 🎵 '+live.url});
+  }
+  if(action==='feature'||action==='close'){
+    if(me.rank!=='malik')return res.status(403).json({error:'تثبيت أو قفل بث تيك توك للمالك بس 👑'});
+    if(action==='feature')live.featured=!live.featured;
+    else{live.status='closed';live.featured=false;}
+    update();return res.json({ok:true,live,lives:list()});
+  }
+  if(action==='delete'){
+    if(live.from.id!==me.id&&me.rank!=='malik')
+      return res.status(403).json({error:'حذف بث تيك توك لصاحبه أو المالك بس'});
+    db.tiktokLives=db.tiktokLives.filter(x=>x.id!==live.id);save();
+    broadcastAll({type:'tiktokLiveDelete',id:live.id});return res.json({ok:true,lives:list()});
+  }
+  res.status(400).json({error:'إجراء مش معروف'});
+});
+
+
+// ===== بث وسوشيال 📺: فيسبوك وإنستجرام ويوتيوب بتضمين رسمي جوه الشات =====
+function parseSocialLink(platform,raw){
+  let t=String(raw||'').trim().slice(0,800);
+  if(!t)return null;
+  if(platform==='instagram'&&/^@?[A-Za-z0-9_.]{2,40}$/.test(t)){
+    const user=t.replace(/^@/,'');
+    return {kind:'live',author:'@'+user,url:'https://www.instagram.com/'+user+'/live/',
+      embedUrl:'https://www.instagram.com/'+user+'/live/embed/'};
+  }
+  if(!/^https?:\/\//i.test(t))t='https://'+t;
+  let u;try{u=new URL(t)}catch(e){return null}
+  const host=u.hostname.toLowerCase().replace(/^www\./,'').replace(/^m\./,'');
+  const path=decodeURIComponent(u.pathname||'');
+  if(platform==='facebook'){
+    if(!['facebook.com','fb.watch'].includes(host))return null;
+    const url='https://www.facebook.com'+path+(u.search||'');
+    const kind=/live|videos|watch|reel/.test(path)?'video':'video';
+    return {kind,author:'',url,
+      embedUrl:'https://www.facebook.com/plugins/video.php?href='+encodeURIComponent(url)+
+        '&show_text=false&width=500&autoplay=true'};
+  }
+  if(platform==='instagram'){
+    if(host!=='instagram.com')return null;
+    let m=path.match(/^\/(p|reel|tv)\/([A-Za-z0-9_-]{5,30})\/?$/);
+    if(m)return {kind:m[1]==='reel'?'reel':'post',author:'',url:'https://www.instagram.com/'+m[1]+'/'+m[2]+'/',
+      embedUrl:'https://www.instagram.com/'+m[1]+'/'+m[2]+'/embed/'};
+    m=path.match(/^\/([A-Za-z0-9_.]{2,40})\/live\/?$/);
+    if(m)return {kind:'live',author:'@'+m[1],url:'https://www.instagram.com/'+m[1]+'/live/',
+      embedUrl:'https://www.instagram.com/'+m[1]+'/live/embed/'};
+    return null;
+  }
+  if(platform==='youtube'){
+    let id='';
+    if(host==='youtu.be')id=path.slice(1).split('/')[0];
+    else if(['youtube.com','youtube-nocookie.com'].includes(host)){
+      id=u.searchParams.get('v')||'';
+      const m=path.match(/^\/(?:live|embed|shorts)\/([A-Za-z0-9_-]{6,20})/);
+      if(m)id=m[1];
+    }
+    if(!/^[A-Za-z0-9_-]{6,20}$/.test(id))return null;
+    return {kind:/\/live\//.test(path)?'live':'video',author:'',
+      url:'https://www.youtube.com/watch?v='+id,
+      embedUrl:'https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1&rel=0'};
+  }
+  return null;
+}
+const SOCIAL_FEATURE={facebook:'facebookLive',instagram:'instagramLive',youtube:'youtubeSocial'};
+const SOCIAL_LABEL={facebook:'فيسبوك 📘',instagram:'إنستجرام 📸',youtube:'يوتيوب 📺'};
+app.post('/api/social',(req,res)=>{
+  const me=auth(req,res);if(!me)return;
+  db.socialStreams=db.socialStreams||[];
+  const {action}=req.body||{};
+  const platform=['facebook','instagram','youtube'].includes(req.body.platform)?req.body.platform:'';
+  const list=()=>db.socialStreams.slice().sort((a,b)=>
+    (b.featured?1:0)-(a.featured?1:0)||b.ts-a.ts).slice(0,80);
+  if(action==='list'){
+    return res.json({items:list().filter(x=>featureOn(SOCIAL_FEATURE[x.platform],me)||me.rank==='malik')});
+  }
+  if(platform&&!featureOn(SOCIAL_FEATURE[platform],me))
+    return res.status(403).json({error:SOCIAL_LABEL[platform]+' مقفول من المالك دلوقتي'});
+  if(me.rank==='guest')return res.status(403).json({error:'إضافة روابط السوشيال والتفاعل للعضو المسجل بس، وانت تقدر تتفرج من الشات'});
+  if(action==='add'){
+    if(!platform)return res.status(400).json({error:'اختار المنصة الأول'});
+    const parsed=parseSocialLink(platform,req.body.url);
+    if(!parsed)return res.status(400).json({error:'حط رابط رسمي صح من '+SOCIAL_LABEL[platform]+
+      (platform==='instagram'?'، أو @username للايف، أو رابط ريلز/بوست':'')});
+    const title=String(req.body.title||'').trim().slice(0,140);
+    if(bannedHit(title))return res.status(400).json({error:'في كلمة محظورة في العنوان'});
+    let item=db.socialStreams.find(x=>x.platform===platform&&x.url===parsed.url&&x.status!=='closed');
+    if(item){item.title=title||item.title;item.ts=Date.now();}
+    else{
+      item={id:crypto.randomUUID(),platform,kind:parsed.kind,author:parsed.author||'',
+        url:parsed.url,embedUrl:parsed.embedUrl,title:title||(SOCIAL_LABEL[platform]+' '+(parsed.author||'')),
+        from:msgFrom(me),status:'live',featured:false,hearts:[],heartCount:0,
+        comments:[],shares:0,watchers:[],ts:Date.now()};
+      db.socialStreams.push(item);if(db.socialStreams.length>150)db.socialStreams=db.socialStreams.slice(-150);
+    }
+    save();broadcastAll({type:'social',item});
+    return res.json({ok:true,item,items:list()});
+  }
+  const item=db.socialStreams.find(x=>x.id===req.body.id);
+  if(!item)return res.status(404).json({error:'الرابط مش موجود أو اتقفل'});
+  if(!featureOn(SOCIAL_FEATURE[item.platform],me))
+    return res.status(403).json({error:SOCIAL_LABEL[item.platform]+' مقفول من المالك دلوقتي'});
+  item.hearts=item.hearts||[];item.comments=item.comments||[];item.watchers=item.watchers||[];
+  const update=()=>{save();broadcastAll({type:'socialUpdate',item});};
+  if(action==='watch'){
+    if(!item.watchers.includes(me.id))item.watchers.push(me.id);
+    update();return res.json({ok:true,item});
+  }
+  if(action==='heart'){
+    item.heartCount=(item.heartCount||0)+1;
+    if(!item.hearts.includes(me.id))item.hearts.push(me.id);
+    update();return res.json({ok:true,item});
+  }
+  if(action==='comment'){
+    const text=cleanCommentText(req,res);if(!text)return;
+    const c=addComment(item,me,text);update();return res.json({ok:true,item,comment:c});
+  }
+  if(action==='deleteComment'){
+    if(!deleteCommentFrom(item,me,req.body.commentId,res))return;
+    update();return res.json({ok:true,item});
+  }
+  if(action==='share'){
+    item.shares=(item.shares||0)+1;update();
+    return res.json({ok:true,item,shareText:'📺 '+SOCIAL_LABEL[item.platform]+' '+
+      (item.author?item.author+' ':'')+(item.title?item.title+' ':'')+
+      '— شوفه من قائمة بث وسوشيال جوه الشات '+item.url});
+  }
+  if(action==='feature'||action==='close'){
+    if(me.rank!=='malik')return res.status(403).json({error:'تمييز أو قفل روابط السوشيال للمالك بس 👑'});
+    if(action==='feature')item.featured=!item.featured;
+    else{item.status='closed';item.featured=false;}
+    update();return res.json({ok:true,item,items:list()});
+  }
+  if(action==='delete'){
+    if(item.from.id!==me.id&&me.rank!=='malik')
+      return res.status(403).json({error:'حذف الرابط لصاحبه أو المالك بس'});
+    db.socialStreams=db.socialStreams.filter(x=>x.id!==item.id);save();
+    broadcastAll({type:'socialDelete',id:item.id});return res.json({ok:true,items:list()});
+  }
+  res.status(400).json({error:'إجراء مش معروف'});
+});
+
+
+// ===== 🌉 جسر الشاتات: كل شات يفضل مكانه، والربط بموافقة صاحبه بس =====
+// صاحب الشات الشريك يركب مفتاح API أو ويدجت عنده؛ من غير تركيبه وموافقته
+// ما ينفعش نتصل بأي شات عشوائي ولا نسحب أعضاءه. الرسائل بتتنقل باسم الشات المصدر.
+function bridgeStore(){db.bridges=db.bridges||[];db.bridgeLog=db.bridgeLog||[];return db.bridges}
+function bridgeRoom(){
+  let room=db.rooms.find(r=>r.id==='bridge');
+  if(!room){room={id:'bridge',name:'جسر الشاتات 🌉',topic:'كلام مع شاتات شريكة وافقت على الربط',
+    desc:'غرفة الجسر: رسائل من شاتات شريكة بموافقة أصحابها، وكل واحد يفضل في شاته',
+    passHash:'',passSalt:'',closed:false};db.rooms.push(room);save();
+    broadcastAll({type:'rooms',rooms:publicRooms()});}
+  return room;
+}
+function bridgeAdminView(){
+  return bridgeStore().map(b=>({id:b.id,name:b.name,url:b.url,webhookUrl:b.webhookUrl||'',
+    enabled:b.enabled!==false,createdAt:b.createdAt,lastSeen:b.lastSeen||0,
+    messages:b.messages||0,keyHint:b.keyHint||''}));
+}
+function bridgeAdminAction(me,req,res){
+  if(me.rank!=='malik')return res.status(403).json({error:'ربط الشاتات الشريكة للمالك بس 👑'});
+  const action=String(req.body.action||'');
+  if(action==='bridgeAdd'){
+    const name=String(req.body.name||'').trim().slice(0,60);
+    const url=String(req.body.url||'').trim().slice(0,300);
+    const webhookUrl=String(req.body.webhookUrl||'').trim().slice(0,400);
+    if(!name)return res.status(400).json({error:'اكتب اسم الشات الشريك'});
+    if(webhookUrl&&!/^https?:\/\/[^\s]+$/i.test(webhookUrl))
+      return res.status(400).json({error:'رابط الويب هوك لازم يكون http أو https صح'});
+    const key='FLASH-BRIDGE-'+crypto.randomBytes(24).toString('hex');
+    const salt=crypto.randomBytes(16).toString('hex');
+    const partner={id:crypto.randomUUID(),name,url,webhookUrl,enabled:true,
+      keySalt:salt,keyHash:hashPass(key,salt),keyHint:key.slice(-6),
+      createdAt:Date.now(),lastSeen:0,messages:0,by:me.nick};
+    bridgeStore().push(partner);bridgeRoom();
+    modLog(me,'bridgeAdd',name);save();
+    return res.json({ok:true,partner:bridgeAdminView().find(x=>x.id===partner.id),key,
+      warning:'المفتاح ده بيظهر مرة واحدة بس. اديه لصاحب الشات الشريك بس، ولو اتسرب اعمل إلغاء وولد واحد جديد'});
+  }
+  const partner=bridgeStore().find(b=>b.id===String(req.body.id||''));
+  if(!partner)return res.status(404).json({error:'الشات الشريك مش موجود'});
+  if(action==='bridgeToggle'){
+    partner.enabled=req.body.enabled!==undefined?!!req.body.enabled:partner.enabled===false;
+    modLog(me,'bridgeToggle',partner.name+' '+(partner.enabled?'شغال':'موقوف'));save();
+    return res.json({ok:true,bridges:bridgeAdminView()});
+  }
+  if(action==='bridgeDelete'||action==='bridgeRevoke'){
+    db.bridges=bridgeStore().filter(b=>b.id!==partner.id);
+    modLog(me,'bridgeRevoke',partner.name);save();
+    return res.json({ok:true,bridges:bridgeAdminView()});
+  }
+  return res.status(400).json({error:'إجراء جسر مش معروف'});
+}
+function bridgeAuth(req){
+  const key=String(req.headers['x-bridge-key']||req.body.key||'');
+  if(!key)return null;
+  const partner=bridgeStore().find(b=>b.enabled!==false&&b.keyHash&&
+    hashPass(key,b.keySalt)===b.keyHash);
+  if(partner){partner.lastSeen=Date.now();}
+  return partner||null;
+}
+const bridgeRate=new Map();
+function bridgeRateOk(partner,ip){
+  const key=partner.id+':'+ip,now=Date.now();
+  const arr=(bridgeRate.get(key)||[]).filter(t=>now-t<60000);arr.push(now);
+  bridgeRate.set(key,arr);return arr.length<=30;
+}
+async function bridgeWebhook(partner,payload){
+  if(!partner.webhookUrl)return false;
+  try{
+    const ctrl=new AbortController();const to=setTimeout(()=>ctrl.abort(),6000);
+    const r=await fetch(partner.webhookUrl,{method:'POST',signal:ctrl.signal,
+      headers:{'content-type':'application/json','x-flashoo-bridge':partner.id},
+      body:JSON.stringify(payload)}).finally(()=>clearTimeout(to));
+    return r.ok;
+  }catch(e){return false}
+}
+const bridgeRandomQueue=[]; // {partner,nick,gender,country,language,ts,sessionId}
+const bridgeRandomSessions=new Map(); // sessionId -> {partner,externalNick,localId,localNick,ts}
+app.post('/api/bridge/message',(req,res)=>{
+  const partner=bridgeAuth(req);
+  if(!partner)return res.status(401).json({error:'مفتاح الجسر غلط أو الربط موقوف من المالك'});
+  const info=req._secInfo||clientInfo(req);
+  if(!bridgeRateOk(partner,info.ip))return res.status(429).json({error:'رسائل الجسر سريعة زيادة، هدي شوية'});
+  const nick=cleanNick(req.body.fromNick||req.body.nick)||'زائر';
+  const text=String(req.body.text||'').trim().slice(0,800);
+  if(!text)return res.status(400).json({error:'اكتب رسالة'});
+  if(insultHit(text)||payloadScan(text).length||bannedHit(text)){
+    securityAlert('bridge-block', {nick:nick+' · '+partner.name,rank:'guest',id:''},info,60,
+      ['رسالة جسر مرفوضة من '+partner.name],'وقف الرسالة');
+    return res.status(400).json({error:'الرسالة اتوقفت عشان فيها إساءة أو حمولة مشبوهة'});
+  }
+  const room=bridgeRoom();
+  const msg={id:crypto.randomUUID(),room:room.id,
+    from:{id:'bridge:'+partner.id,nick:nick+' 🌉 '+partner.name,rank:'guest',avatar:'',badge:'🌉'},
+    text,sticker:'',stickerId:'',image:'',audio:'',format:null,reactions:{},quote:null,
+    bridge:{partnerId:partner.id,partnerName:partner.name,fromNick:nick},ts:Date.now()};
+  db.messages.push(msg);if(db.messages.length>2000)db.messages=db.messages.slice(-2000);
+  partner.messages=(partner.messages||0)+1;
+  db.bridgeLog.push({id:msg.id,partnerId:partner.id,partnerName:partner.name,nick,ts:msg.ts});
+  if(db.bridgeLog.length>500)db.bridgeLog=db.bridgeLog.slice(-500);
+  save();broadcastRoom(room.id,{type:'msg',...msg});
+  res.json({ok:true,id:msg.id,room:room.name});
+});
+app.post('/api/bridge/random',(req,res)=>{
+  const partner=bridgeAuth(req);
+  if(!partner)return res.status(401).json({error:'مفتاح الجسر غلط أو الربط موقوف'});
+  const nick=cleanNick(req.body.nick||req.body.fromNick)||'زائر';
+  // شريك محلي مستني في النرد؟
+  const local=[...diceQueue.values()].find(e=>e.ws.readyState===1);
+  if(local){
+    diceQueue.delete(local.user.id);
+    const sessionId=crypto.randomUUID();
+    bridgeRandomSessions.set(sessionId,{partner,externalNick:nick,
+      localId:local.user.id,localNick:local.user.nick,ts:Date.now()});
+    send(local.ws,{type:'randomPartner',action:'matched',
+      partner:{id:'bridge:'+sessionId,nick:nick+' 🌉 '+partner.name,rank:'guest',
+        rankDisplay:'شات شريك',avatar:'',bridgeSession:sessionId}});
+    return res.json({ok:true,matched:true,sessionId,partner:local.user.nick,chat:'فلاشوو شات'});
+  }
+  const entry={partner,nick,gender:req.body.gender||'',country:req.body.country||'',
+    language:req.body.language||'',ts:Date.now(),sessionId:crypto.randomUUID()};
+  bridgeRandomQueue.push(entry);
+  res.json({ok:true,waiting:true,sessionId:entry.sessionId,
+    note:'هنبلغ الويب هوك أول ما شريك من فلاشوو شات يرمي النرد ويطابق'});
+});
+app.post('/api/bridge/random/message',(req,res)=>{
+  const partner=bridgeAuth(req);
+  if(!partner)return res.status(401).json({error:'مفتاح الجسر غلط أو الربط موقوف'});
+  const session=bridgeRandomSessions.get(String(req.body.sessionId||''));
+  if(!session||session.partner.id!==partner.id)
+    return res.status(404).json({error:'جلسة الشريك العشوائي مش موجودة أو انتهت'});
+  const text=String(req.body.text||'').trim().slice(0,800);
+  if(!text||insultHit(text)||payloadScan(text).length)
+    return res.status(400).json({error:'الرسالة فاضية أو اتوقفت للحماية'});
+  sendTalkTo(session.localId,session.localNick,{type:'private',id:crypto.randomUUID(),
+    from:{id:'bridge:'+req.body.sessionId,nick:session.externalNick+' 🌉 '+partner.name,rank:'guest',avatar:''},
+    fromId:'bridge:'+req.body.sessionId,to:session.localNick,toId:session.localId,
+    text,ts:Date.now(),bridgeSession:req.body.sessionId});
+  res.json({ok:true});
+});
+app.get('/bridge-widget.js',(req,res)=>{
+  res.type('application/javascript').send(
+`// فلاشوو شات 🌉 ويدجت جسر الشاتات — يتركب بموافقة صاحب الموقع بس
+(function(){var s=document.currentScript;var chat=(s&&s.dataset.chat)||'شات شريك';
+var host=(s&&s.dataset.host)||location.origin;
+var b=document.createElement('button');b.textContent='🌉 جسر فلاشوو شات';
+b.style.cssText='position:fixed;bottom:16px;inset-inline-end:16px;z-index:99999;background:#d4a017;color:#231a00;border:0;border-radius:999px;padding:12px 16px;font-weight:900;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.3)';
+b.onclick=function(){var f=document.createElement('iframe');
+f.src=host+'/bridge-embed?chat='+encodeURIComponent(chat);
+f.style.cssText='position:fixed;bottom:70px;inset-inline-end:16px;width:min(380px,94vw);height:min(560px,78vh);z-index:99999;border:2px solid #d4a017;border-radius:18px;background:#fff';
+f.title='جسر فلاشوو شات';document.body.appendChild(f);b.remove();};
+document.body.appendChild(b);})();`);
+});
+app.get('/bridge-embed',(req,res)=>{
+  const chat=String(req.query.chat||'شات شريك').slice(0,60).replace(/[<>&"]/g,'');
+  res.type('html').send(`<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>جسر فلاشوو شات</title><body style="font-family:system-ui;text-align:center;padding:28px">
+<h2>🌉 جسر فلاشوو شات</h2><p>انت جاي من <b>${chat}</b>. كمل في غرفة جسر الشاتات
+وكل واحد يفضل في شاته، والرسائل بتظهر باسم الشات المصدر.</p>
+<p><a href="/" target="_blank" rel="noopener" style="background:#d4a017;color:#231a00;
+padding:12px 18px;border-radius:12px;font-weight:900;text-decoration:none">افتح فلاشوو شات وادخل غرفة الجسر</a></p>
+<p style="color:#666">الربط بيتم بموافقة صاحب الشات الشريك بس، والمالك يقدر يوقف أو يلغي أي ربط.</p>
+</body></html>`);
+});
+
 // حائط الأصدقاء: منشورات الأصدقاء بس (والمالك للإشراف)
 function canSeeWallPost(me,post){
   if(post.from.id!==me.id&&(isBlocked(me.id,post.from.id)||isBlocked(post.from.id,me.id)))return false;
@@ -3658,7 +4717,7 @@ app.post('/api/admin', (req, res) => {
           ...(me.rank==='malik'?{ip:g.ip||'غير معروف'}:{})})),
       bannedUsers: db.users.filter(u=>u.banned).map(u=>({id:u.id,nick:u.nick,rank:u.rank,vpn:!!u.vpnBan})),
       guestBans: db.guestBans||[],
-      vpnSettings: vpnSettings(), flagSettings: flagSettings(),
+      vpnSettings: vpnSettings(), flagSettings: flagSettings(), security: securityAdminView(me), bridges: me.rank==='malik'?bridgeAdminView():[],
       vpnBans: me.rank==='malik'?(db.vpnBans||[]).filter(b=>b.active!==false).slice().reverse().slice(0,100):[],
       vpnLog: me.rank==='malik'?(db.vpnLog||[]).slice().reverse().slice(0,100):[],
       system: me.rank==='malik'?systemAdminView():me.rank==='owner'?systemAdminView(true):null,
@@ -3790,6 +4849,12 @@ app.post('/api/admin', (req, res) => {
     modLog(me,'systemCatalogPrice',kind+' · '+id+' · '+price);save();
     broadcastAll({type:'settings',settings:publicSettings()});broadcastPresence();
     return res.json({ok:true,system:systemAdminView()});
+  }
+  if (String(action||'').startsWith('bridge')) {
+    return bridgeAdminAction(me,req,res);
+  }
+  if (String(action||'').startsWith('security')||String(action||'').startsWith('banType')) {
+    return securityAdminAction(me,req,res);
   }
   if (action === 'detection') {
     if (!canDetection(me)) return res.status(403).json({ error: '🔎 كشف الإدارة مش متاح لرتبتك، المالك يقدر يفتحه من إعدادات الكشف' });
@@ -3934,7 +4999,8 @@ app.post('/api/admin', (req, res) => {
       return res.json({ok:true,cleared:count});
     }
     if(value==='clearBans'){
-      let count=0; db.users.forEach(u=>{if(u.banned){u.banned=false;count++}});
+      let count=0; db.users.forEach(u=>{if(u.banned){u.banned=false;count++}u.securityBannedUntil=0});
+      securityStore().bans.forEach(b=>{if(b.active!==false){b.active=false;count++}});
       count+=(db.guestBans||[]).length; db.guestBans=[];
       modLog(me,'emergencyClearBans',count+' حظر اتفك');save();broadcastPresence();
       return res.json({ok:true,unbanned:count});
@@ -4209,7 +5275,7 @@ app.post('/api/admin', (req, res) => {
       if(a.blockLinks!==undefined)st.antiSpam.blockLinks=!!a.blockLinks;
     }
     if (req.body.features&&typeof req.body.features==='object')
-      for(const k of ['live','calls','games','shop','tiktok','ludo','xo'])
+      for(const k of ['live','calls','games','shop','tiktok','tiktokLive','facebookLive','instagramLive','youtubeSocial','ludo','xo'])
         if(req.body.features[k]!==undefined)st.features[k]=!!req.body.features[k];
     modLog(me,'setSettings',JSON.stringify({allowGuests:st.allowGuests,allowRegistration:st.allowRegistration,miloEnabled:st.miloEnabled,antiSpam:st.antiSpam,features:st.features})); save();
     broadcastAll({type:'settings',settings:publicSettings()});
@@ -4229,6 +5295,8 @@ app.post('/api/admin', (req, res) => {
     if (action==='kick') kickUser(guestTarget.id,'اتطردت من الغرفة');
     if (action==='ban'){ db.guestBans=db.guestBans||[];
       db.guestBans.push({id:crypto.randomUUID(),nick:guestTarget.nick,ip:guestTarget.ip||'',by:me.nick,ts:Date.now()});
+      const bt=banTypeForTrigger('manual');
+      if(bt)createSecurityBan(me,bt,guestTarget,{ip:guestTarget.ip,fingerprint:guestTarget.fingerprint,countryCode:guestTarget.countryCode,region:guestTarget.region},{evidence:['حظر يدوي من الإدارة']});
       kickUser(guestTarget.id,'اتحظرت من الشات'); }
     modLog(me,action+'Guest',guestTarget.nick); save(); broadcastPresence();
     return res.json({ok:true});
@@ -4248,9 +5316,13 @@ app.post('/api/admin', (req, res) => {
   } else if (action === 'unmute') {
     target.mutedUntil = 0;
   } else if (action === 'ban') {
-    target.banned = true; db.sessions=(db.sessions||[]).filter(x=>x.userId!==target.id); kickUser(target.id, 'اتحظرت من الشات');
+    target.banned = true; db.sessions=(db.sessions||[]).filter(x=>x.userId!==target.id);
+    const bt=banTypeForTrigger('manual');
+    if(bt)createSecurityBan(me,bt,target,{ip:target.ip,fingerprint:target.fingerprint,countryCode:target.countryCode,region:target.region},{evidence:['حظر يدوي من الإدارة']});
+    kickUser(target.id, 'اتحظرت من الشات');
   } else if (action === 'unban') {
-    target.banned = false; delete target.vpnBan;
+    target.banned = false; delete target.vpnBan; target.securityBannedUntil=0;
+    deactivateSecurityBansForUser(target.id,me);
     (db.vpnBans||[]).forEach(b=>{if(b.userId===target.id)b.active=false;});
   } else if (action === 'kick') {
     kickUser(target.id, 'اتطردت من الغرفة');
@@ -4369,6 +5441,85 @@ app.post('/api/admin', (req, res) => {
   res.json({ ok: true });
 });
 
+app.post('/api/owner-recovery', (req, res) => {
+  const me=auth(req,res); if(!me)return;
+  if(me.rank!=='malik')return res.status(403).json({error:'استرجاع العضوية ده للمالك بس 👑'});
+  const action=String(req.body.action||'status');
+  if(action==='status')return res.json({ok:true,recovery:ownerRecoveryStatus(me)});
+  if(action==='generate'){
+    if(hashPass(String(req.body.password||''),me.salt)!==me.passHash)
+      return res.status(401).json({error:'اكتب كلمة سر المالك الحالية عشان تولد أكواد استرجاع'});
+    const codes=[]; me.recoveryCodes=[];
+    for(let i=0;i<10;i++){
+      const code=makeRecoveryCode(),salt=crypto.randomBytes(16).toString('hex');
+      codes.push(code);
+      me.recoveryCodes.push({id:crypto.randomUUID(),salt,hash:hashPass(normRecoveryCode(code),salt),
+        createdAt:Date.now(),usedAt:0});
+    }
+    modLog(me,'ownerRecoveryCodes','اتولدت 10 أكواد استرجاع واتلغت القديمة');
+    securityAlert('owner-recovery-codes',me,req._secInfo||{},20,['توليد أكواد استرجاع مالك'],'تنبيه تدقيق');
+    save();
+    return res.json({ok:true,codes,recovery:ownerRecoveryStatus(me),
+      warning:'الأكواد دي بتظهر مرة واحدة بس. احفظها بره الشات في مكان آمن، وكل كود بيشتغل مرة واحدة'});
+  }
+  if(action==='setLock'){
+    const lock=ownerRecoveryState(me);
+    if(req.body.enabled!==undefined)lock.enabled=!!req.body.enabled;
+    if(req.body.threshold!==undefined)lock.threshold=Math.min(20,Math.max(3,Math.floor(Number(req.body.threshold)||5)));
+    if(req.body.lockMin!==undefined)lock.lockMin=Math.min(1440,Math.max(5,Math.floor(Number(req.body.lockMin)||15)));
+    if(req.body.unlock===true){lock.lockedUntil=0;lock.failed=0;}
+    modLog(me,'ownerRecovery','قفل دخول المالك '+(lock.enabled?'شغال':'مقفل'));
+    save(); return res.json({ok:true,recovery:ownerRecoveryStatus(me)});
+  }
+  if(action==='revokeSession'){
+    const id=String(req.body.sessionId||'');
+    const before=(db.sessions||[]).length;
+    db.sessions=(db.sessions||[]).filter(x=>!(x.userId===me.id&&x.id===id));
+    modLog(me,'ownerSessionRevoke','إلغاء جلسة مالك');save();
+    return res.json({ok:true,revoked:before-db.sessions.length,recovery:ownerRecoveryStatus(me)});
+  }
+  if(action==='revokeAllSessions'){
+    const keepCurrent=req.body.keepCurrent!==false;
+    revokeAllSessions(me.id,keepCurrent?(req.headers['x-token']||''):'');
+    if(!keepCurrent)kickUser(me.id,'اتلغت كل جلسات المالك من إعدادات الاسترجاع');
+    modLog(me,'ownerSessionRevoke',keepCurrent?'إلغاء كل الجلسات ما عدا الحالية':'إلغاء كل الجلسات');
+    save(); return res.json({ok:true,recovery:ownerRecoveryStatus(me)});
+  }
+  return res.status(400).json({error:'إجراء استرجاع مش معروف'});
+});
+app.post('/api/owner-recovery/reset', (req, res) => {
+  const nick=cleanNick(req.body.nick);
+  const code=normRecoveryCode(req.body.code);
+  const newPass=String(req.body.newPassword||'');
+  const info=req._secInfo||clientInfo(req);
+  const u=db.users.find(x=>x.rank==='malik'&&(!nick||x.nick===nick||(x.email&&x.email.toLowerCase()===nick.toLowerCase())));
+  if(!u)return res.status(404).json({error:'عضوية المالك مش موجودة بالاسم ده'});
+  if(newPass.length<8)return res.status(400).json({error:'كلمة السر الجديدة للمالك لازم 8 حروف على الأقل'});
+  ownerRecoveryState(u);
+  const rec=u.recoveryCodes.find(c=>!c.usedAt&&crypto.timingSafeEqual(
+    Buffer.from(hashPass(code,c.salt),'hex'),Buffer.from(c.hash,'hex')));
+  if(!rec){
+    ownerLoginFailed(u,info);
+    return res.status(401).json({error:'كود الاسترجاع غلط أو اتستخدم قبل كده'});
+  }
+  rec.usedAt=Date.now();
+  u.salt=crypto.randomBytes(16).toString('hex');
+  u.passHash=hashPass(newPass,u.salt);
+  u.banned=false;u.securityBannedUntil=0;
+  const lock=ownerRecoveryState(u);lock.failed=0;lock.lockedUntil=0;
+  revokeAllSessions(u.id,'');
+  kickUser(u.id,'اتغيرت كلمة سر المالك بكود استرجاع واتلغت كل الجلسات');
+  const _info=captureConn(u,req);
+  if(_info&&_info.fingerprint&&!u.knownFingerprints.includes(_info.fingerprint))
+    u.knownFingerprints.push(_info.fingerprint);
+  u.loginAlerts.push({kind:'recovery-reset',ts:Date.now(),ip:info.ip||'',device:info.device||'',
+    countryCode:info.countryCode||'',region:info.region||''});
+  modLog(u,'ownerRecovery','إعادة تعيين طارئة بكود استرجاع وإلغاء كل الجلسات');
+  securityAlert('owner-recovery-reset',u,info,90,['استخدام كود استرجاع مالك'],'تغيير كلمة السر وإلغاء الجلسات');
+  recordDetection(u,req,'login',_info);save();
+  res.json({ok:true,token:issueToken(u.id,_info),user:privateUser(u),
+    message:'رجعت عضوية المالك واتلغت كل الجلسات القديمة. ولّد أكواد استرجاع جديدة واحفظها بره الشات'});
+});
 app.post('/api/change-password', (req, res) => {
   const me = memberOnly(req, res); if (!me) return;
   const { oldPass, newPass } = req.body || {};
@@ -4377,6 +5528,9 @@ app.post('/api/change-password', (req, res) => {
   me.salt = crypto.randomBytes(16).toString('hex');
   me.passHash = hashPass(String(newPass), me.salt);
   me.mustChangePass = false;
+  revokeAllSessions(me.id,req.headers['x-token']||'');
+  if(me.rank==='malik'){modLog(me,'ownerRecovery','تغيير كلمة سر المالك وإلغاء الجلسات التانية');
+    securityAlert('owner-password-change',me,req._secInfo||{},30,['تغيير كلمة سر المالك'],'إلغاء الجلسات التانية');}
   save();
   res.json({ ok: true });
 });
@@ -5225,6 +6379,8 @@ function executeTypedCommand(ws,me,text){
   }else if(cmd.action==='ban'){
     if(target.kind==='user'){
       t.banned=true; db.sessions=(db.sessions||[]).filter(x=>x.userId!==t.id);
+      const _bt=banTypeForTrigger('manual');
+      if(_bt)createSecurityBan(me,_bt,t,{ip:t.ip,fingerprint:t.fingerprint,countryCode:t.countryCode,region:t.region},{evidence:['حظر مكتوب من الإدارة']});
     }else if(target.kind==='guest'){
       db.guestBans=db.guestBans||[];
       if(!db.guestBans.some(b=>b.nick===t.nick))
@@ -5233,7 +6389,7 @@ function executeTypedCommand(ws,me,text){
     confirm='🚫 '+me.nick+' حظر '+target.nick+' من الشات';
     if(t.id)kickUser(t.id,'اتحظرت من الشات');
   }else if(cmd.action==='unban'){
-    if(target.kind==='user')t.banned=false;
+    if(target.kind==='user'){t.banned=false;t.securityBannedUntil=0;deactivateSecurityBansForUser(t.id,me);}
     db.guestBans=(db.guestBans||[]).filter(b=>String(b.nick||'').toLowerCase()!==target.nick.toLowerCase());
     confirm='✅ '+me.nick+' فك حظر '+target.nick;
     if(target.kind==='user')notify(t.id,'ban','✅ الإدارة فكت حظرك، أهلا بيك تاني');
@@ -5453,6 +6609,123 @@ function talkAcceptedBetween(a,b,aId,bId){
 // v3.10.38: توصيل حدث التحدث بالـ id أو الاسم لكل جلسات الشخص، مش بالاسم بس
 function sendTalkTo(id,nick,obj){let n=0;for(const c of clients)
   if(c.user&&((id&&c.user.id===id)||(nick&&c.user.nick===nick))){send(c,obj);n++}return n}
+
+// ===== 🎲 شريك عشوائي بالنرد: من كل غرف فلاشوو شات، خاص جوه الشات =====
+// الشاتات الخارجية ما ينفعش نسحب أعضاءها من غير API أو إذن منها؛ الحل الشرعي
+// دعوة/رابط مشاركة يجيبهم هنا، والمطابقة نفسها بين المتواجدين عندنا بس.
+const diceQueue=new Map(); // userId -> {ws,user,filters,ts,avoid:Set}
+const diceOffers=new Map(); // offerId -> {aId,bId,aNick,bNick,accepted:Set,ts}
+const dicePairs=new Map(); // userId -> partnerId
+function randomPartnerPublic(u,ws){
+  const room=db.rooms.find(r=>r.id===(ws&&ws.room));
+  return {id:u.id,nick:u.nick,rank:u.rank,rankDisplay:RANKS[u.rank]?RANKS[u.rank].label:u.rank,
+    avatar:u.avatar||'',gender:u.gender||'',countryCode:u.hideCountry?'':(u.displayCountryCode||u.countryCode||''),
+    room:room?room.name:'',age:u.age||''};
+}
+function randomFiltersOk(entry,other,otherWs){
+  const f=entry.filters||{},u=other;
+  if(f.gender&&u.gender&&u.gender!==f.gender)return false;
+  if(f.gender&&!u.gender)return false;
+  const cc=u.displayCountryCode||u.countryCode||'';
+  if(f.country&&cc!==f.country)return false;
+  const lang=(otherWs&&otherWs._detectInfo&&otherWs._detectInfo.language)||u.language||'';
+  if(f.language&&!String(lang).toLowerCase().startsWith(f.language))return false;
+  return true;
+}
+function randomCleanupUser(id){
+  diceQueue.delete(id);
+  for(const [oid,o] of [...diceOffers])
+    if(o.aId===id||o.bId===id)diceOffers.delete(oid);
+}
+function handleRandomPartner(ws,me,m){
+  const action=String(m.action||'join');
+  const sendMe=obj=>send(ws,{type:'randomPartner',...obj});
+  if(action==='cancel'||action==='end'){
+    const partnerId=dicePairs.get(me.id);
+    randomCleanupUser(me.id);dicePairs.delete(me.id);
+    if(partnerId){dicePairs.delete(partnerId);
+      sendTalkTo(partnerId,'',{type:'randomPartner',action:'ended',by:me.nick});}
+    sendMe({action:'ended'});return;
+  }
+  if(action==='accept'||action==='decline'||action==='next'){
+    const offer=diceOffers.get(String(m.offerId||''));
+    if(!offer||(offer.aId!==me.id&&offer.bId!==me.id)){
+      sendMe({action:'error',text:'العرض ده انتهى، ارمي النرد تاني 🎲'});return;}
+    const otherId=offer.aId===me.id?offer.bId:offer.aId;
+    const otherNick=offer.aId===me.id?offer.bNick:offer.aNick;
+    if(action!=='accept'){
+      diceOffers.delete(offer.id);
+      sendTalkTo(otherId,otherNick,{type:'randomPartner',action:'declined',by:me.nick});
+      if(action==='next')return handleRandomPartner(ws,me,{...m,action:'join',avoid:[otherId]});
+      sendMe({action:'declined',by:me.nick});return;
+    }
+    offer.accepted.add(me.id);
+    if(offer.accepted.size<2){sendMe({action:'waitingAccept',offerId:offer.id,partner:otherNick,partnerId:otherId});return;}
+    diceOffers.delete(offer.id);
+    const a=findPerson(offer.aId,offer.aNick),b=findPerson(offer.bId,offer.bNick);
+    if(!a||!b){sendMe({action:'error',text:'الشريك خرج، ارمي النرد تاني 🎲'});return;}
+    db.talkRequests=db.talkRequests||[];
+    if(!talkAcceptedBetween(a.nick,b.nick,a.id,b.id)){
+      db.talkRequests.push({id:crypto.randomUUID(),from:a.nick,to:b.nick,fromId:a.id,toId:b.id,
+        state:'accepted',randomPartner:true,ts:Date.now()});save();
+    }
+    dicePairs.set(a.id,b.id);dicePairs.set(b.id,a.id);
+    sendTalkTo(a.id,a.nick,{type:'randomPartner',action:'matched',partner:randomPartnerPublic(b,null)});
+    sendTalkTo(b.id,b.nick,{type:'randomPartner',action:'matched',partner:randomPartnerPublic(a,null)});
+    return;
+  }
+  if(action==='join'){
+    if(me.rank!=='guest'&&me.privateMode==='closed'){
+      sendMe({action:'error',text:'انت قافل الخاص، افتحه من حسابك الأول عشان النرد يوصلك بشريك'});return;}
+    const filters={
+      gender:['male','female'].includes(m.gender)?m.gender:'',
+      country:/^[A-Z]{2}$/.test(String(m.country||'').toUpperCase())?String(m.country).toUpperCase():'',
+      language:['ar','en','fr'].includes(m.language)?m.language:''};
+    const avoid=new Set(Array.isArray(m.avoid)?m.avoid.slice(0,20):[]);
+    const oldPartner=dicePairs.get(me.id);
+    if(oldPartner){dicePairs.delete(me.id);dicePairs.delete(oldPartner);avoid.add(oldPartner);}
+    randomCleanupUser(me.id);
+    const entry={ws,user:me,filters,ts:Date.now(),avoid};
+    const extIdx=bridgeRandomQueue.findIndex(e=>e.partner.enabled!==false&&
+      (!filters.gender||!e.gender||e.gender===filters.gender)&&
+      (!filters.country||!e.country||e.country===filters.country)&&
+      (!filters.language||!e.language||String(e.language).startsWith(filters.language)));
+    if(extIdx>=0){
+      const ext=bridgeRandomQueue.splice(extIdx,1)[0];
+      const sessionId=ext.sessionId||crypto.randomUUID();
+      bridgeRandomSessions.set(sessionId,{partner:ext.partner,externalNick:ext.nick,
+        localId:me.id,localNick:me.nick,ts:Date.now()});
+      bridgeWebhook(ext.partner,{type:'random-matched',sessionId,partner:me.nick,chat:'فلاشوو شات'});
+      sendMe({action:'matched',partner:{id:'bridge:'+sessionId,
+        nick:ext.nick+' 🌉 '+ext.partner.name,rank:'guest',rankDisplay:'شات شريك',
+        avatar:'',bridgeSession:sessionId}});
+      return;
+    }
+    // دور على شريك مستني من أي غرفة
+    const candidates=[...diceQueue.values()].filter(e=>
+      e.user.id!==me.id&&e.ws.readyState===1&&!avoid.has(e.user.id)&&!e.avoid.has(me.id)&&
+      !isBlocked(me.id,e.user.id)&&!isBlocked(e.user.id,me.id)&&
+      randomFiltersOk(entry,e.user,e.ws)&&randomFiltersOk(e,me,ws));
+    if(!candidates.length){
+      diceQueue.set(me.id,entry);
+      sendMe({action:'waiting',waiting:diceQueue.size});
+      return;
+    }
+    const other=candidates[Math.floor(Math.random()*candidates.length)];
+    diceQueue.delete(other.user.id);
+    const offer={id:crypto.randomUUID(),aId:me.id,bId:other.user.id,
+      aNick:me.nick,bNick:other.user.nick,accepted:new Set(),ts:Date.now()};
+    diceOffers.set(offer.id,offer);
+    setTimeout(()=>{if(diceOffers.delete(offer.id)){
+      sendTalkTo(offer.aId,offer.aNick,{type:'randomPartner',action:'expired'});
+      sendTalkTo(offer.bId,offer.bNick,{type:'randomPartner',action:'expired'});}},60000).unref();
+    sendMe({action:'offer',offerId:offer.id,partner:randomPartnerPublic(other.user,other.ws)});
+    send(other.ws,{type:'randomPartner',action:'offer',offerId:offer.id,
+      partner:randomPartnerPublic(me,ws)});
+    return;
+  }
+}
+
 function handleTalk(ws,me,m){
   db.talkRequests=db.talkRequests||[];
   const action=String(m.action||'list');
@@ -6079,9 +7352,11 @@ function summaryLast10(ws,me){
   return true;
 }
 setInterval(()=>{for(const c of [...clients]){
-  if(c.isAlive===false){try{c.terminate()}catch(e){}removeClient(c);continue;}
+  // موبايل في الخلفية ممكن يجمد المؤقتات: نستحمل غياب نبضتين قبل قطع الاتصال
+  c._missedPongs=c.isAlive===false?(c._missedPongs||0)+1:0;
+  if(c._missedPongs>=3){try{c.terminate()}catch(e){}removeClient(c);continue;}
   c.isAlive=false;try{c.ping()}catch(e){}
-}},30000).unref();
+}},45000).unref();
 wss.on('connection', (ws, req) => {
   // v3.10.41: سقف اتصالات يحمي ذاكرة الاستضافة المجانية من موجة دخول تخنق السيرفر
   if (clients.size >= (Number(process.env.MAX_CLIENTS) || 2000)) { try { ws.close(1013, 'busy'); } catch (e) {} return; }
@@ -6092,14 +7367,18 @@ wss.on('connection', (ws, req) => {
   if (maintenanceBlock(user)) { try{ws.send(JSON.stringify({type:'kicked',reason:'🛠️ '+maintenanceBlock(user)}))}catch(e){} ws.close(); return; }
   req.query=Object.fromEntries(url.searchParams.entries());
   const _wsInfo=captureConn(user, req);
+  const _secMsg=entrySecurity(user,_wsInfo,'join');
+  if(_secMsg){try{ws.send(JSON.stringify({type:'kicked',reason:_secMsg}))}catch(e){} ws.close(); return;}
   const _vpnMsg=vpnBlock(user,_wsInfo);
   if(_vpnMsg){try{ws.send(JSON.stringify({type:'kicked',reason:_vpnMsg}))}catch(e){} ws.close(); return;}
   recordDetection(user,req,'join',_wsInfo);
   ws.user = user; ws._detectInfo=_wsInfo;
-  ws.room = (db.rooms.find(r => !r.passHash) || db.rooms[0]).id;
+  const wantedRoom=db.rooms.find(r=>r.id===url.searchParams.get('room'));
+  ws.room = (wantedRoom&&!wantedRoom.passHash&&!wantedRoom.closed?wantedRoom:
+    (db.rooms.find(r => !r.passHash) || db.rooms[0])).id;
   addClient(ws);
   // v3.10.38: طلبات التحدث المعلقة بتيجي مع الترحيب عشان العدد يظهر فوق أيقونة التحدث فوق فورا
-  send(ws, { type: 'welcome', user: user.rank === 'guest' ? publicUser(user) : privateUser(user),
+  send(ws, { type: 'welcome', room: ws.room, user: user.rank === 'guest' ? publicUser(user) : privateUser(user),
     rooms: publicRooms(), announcement: db.announcement || '', songs: db.songs.slice(-30), stories:(pruneStories(),db.stories.slice().reverse().slice(0,50)), welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null, voiceRooms:voiceList(), talk:talkListFor(user) });
   send(ws, { type: 'history', room: ws.room, messages: visibleHistory(user, ws.room) });
   send(ws, { type: 'privateHistory', messages: visiblePrivates(user) });
@@ -6126,6 +7405,7 @@ wss.on('connection', (ws, req) => {
     let m; try { m = JSON.parse(raw); } catch { return; }
     const me = userById(ws.user.id) || ws.user;
     ws.user = me;
+    if(m.type==='ping'){send(ws,{type:'pong',ts:Date.now(),room:ws.room});return;}
     if (m.type === 'join') {
       const room = db.rooms.find(r => r.id === m.room);
       if (!room) return;
@@ -6339,6 +7619,7 @@ wss.on('connection', (ws, req) => {
     if (m.type === 'missedSummary') { summaryLast10(ws, me); return; }
     if (m.type === 'call') { if(!featureOn('calls',me)){send(ws,{type:'error',text:'📞 المكالمات مقفولة من المالك دلوقتي'});return;} handleCallSignal(ws, me, m); return; }
     if (m.type === 'talk') { handleTalk(ws, me, m); return; }
+    if (m.type === 'randomPartner') { handleRandomPartner(ws, me, m); return; }
     if (m.type === 'pin') {
       const msg=db.messages.find(x=>x.id===m.msgId&&x.room===ws.room);
       if(!msg){send(ws,{type:'error',text:'الرسالة مش موجودة'});return;}
@@ -6537,11 +7818,28 @@ wss.on('connection', (ws, req) => {
       else for(const c of clients)if(c.user&&(c.user.id===me.id))send(c,payload);
       return;
     }
+    if (m.type==='private'&&String(m.toId||'').startsWith('bridge:')) {
+      const sessionId=String(m.toId).slice(7);
+      const session=bridgeRandomSessions.get(sessionId);
+      const text=String(m.text||'').trim().slice(0,800);
+      if(!session||session.localId!==me.id){send(ws,{type:'error',text:'جلسة الجسر انتهت، ارمي النرد تاني 🎲'});return;}
+      if(!text||insultHit(text)||payloadScan(text).length){send(ws,{type:'error',text:'الرسالة اتوقفت للحماية'});return;}
+      bridgeWebhook(session.partner,{type:'random-message',sessionId,fromNick:me.nick,
+        chat:'فلاشوو شات',text,ts:Date.now()});
+      send(ws,{type:'private',id:crypto.randomUUID(),from:msgFrom(me),fromId:me.id,
+        to:session.externalNick+' 🌉 '+session.partner.name,toId:m.toId,text,ts:Date.now()});
+      return;
+    }
     if (['msg', 'whisper', 'private', 'gift'].includes(m.type)) {
       if (m.type === 'msg' && !m.sticker && !m.stickerId && !m.image && !m.audio && isMissedSummaryRequest(m.text)) { summaryLast10(ws, me); return; }
-      if (me.mutedUntil && me.mutedUntil > Date.now()) { send(ws, { type: 'error', text: 'انت مكتوم مؤقتا من الإدارة' }); return; }
       const text = String(m.text || '').slice(0, 1000);
       const now = Date.now();
+      // فحص الحماية قبل الكتم: البوت المكتوم لو بعت حمولة هجوم لازم يتصعد لحظر طبقي
+      if(text&&m.type!=='gift'){
+        const secErr=messageSecurity(ws,me,text,m.type);
+        if(secErr){send(ws,{type:'error',text:secErr});return;}
+      }
+      if (me.mutedUntil && me.mutedUntil > Date.now()) { send(ws, { type: 'error', text: 'انت مكتوم مؤقتا من الإدارة' }); return; }
       if (m.type === 'msg') {
         const curRoomObj = db.rooms.find(r=>r.id===ws.room);
         if (curRoomObj && curRoomObj.closed && RANKS[me.rank].power<80){
@@ -6742,7 +8040,7 @@ wss.on('connection', (ws, req) => {
 });
 
 function normalizeDb(){
-  ownerSettings(); detectionSettings();
+  ownerSettings(); detectionSettings(); securitySettings(); securityStore();
   db.detection=db.detection||[]; db.geoCache=db.geoCache||{};
   // بذرة من البيانات القديمة: العضو اللي سجل خروج قبل التحديث يظهر بآخر آي بي وجهاز معروفين
   for(const u of db.users){
@@ -6761,7 +8059,7 @@ function normalizeDb(){
       lastEntry:ts,lastLogout:0,lastDisconnect:0,rank:u.rank,accountDeleted:false,seeded:true});
   }
   pruneDetection();
-  db.sessions = db.sessions||[]; db.guestBans = db.guestBans||[]; db.vpnBans=db.vpnBans||[]; db.vpnLog=db.vpnLog||[]; vpnSettings(); flagSettings(); db.imageQueue=db.imageQueue||[]; imageSettings(); db.stories=db.stories||[]; db.newsPosts=db.newsPosts||[]; db.tiktoks=db.tiktoks||[]; db.reels=db.reels||[];
+  db.sessions = db.sessions||[]; db.guestBans = db.guestBans||[]; db.vpnBans=db.vpnBans||[]; db.vpnLog=db.vpnLog||[]; vpnSettings(); flagSettings(); db.imageQueue=db.imageQueue||[]; imageSettings(); db.stories=db.stories||[]; db.newsPosts=db.newsPosts||[]; db.tiktoks=db.tiktoks||[]; db.tiktokLives=db.tiktokLives||[]; db.socialStreams=db.socialStreams||[]; db.reels=db.reels||[];
   if(db.announcement&&!db.newsPosts.length)
     db.newsPosts.push({id:'news-legacy-'+Date.now(),from:{id:'admin',nick:'الإدارة',rank:'malik'},
       text:db.announcement,image:'',video:'',ytId:'',reactions:{},comments:[],ts:Date.now()}); db.giftLog=db.giftLog||[]; db.recentJoiners=db.recentJoiners||[]; db.pinned=db.pinned||{}; pruneStories();
@@ -6781,5 +8079,5 @@ function normalizeDb(){
 }
 loadDb().then(() => { normalizeDb(); pruneDb(); save();
   setInterval(()=>{ try{ pruneDb(); }catch(e){ console.error('prune',e.message); } }, 30*60*1000).unref();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.10.47 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.10.48 شغال على بورت ' + PORT));
 });
