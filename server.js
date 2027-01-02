@@ -1,4 +1,4 @@
-// فلاشوو شات v3.10.60 — إصلاح ظهور دخولية الهولوغرام عند تسجيل الدخول · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.10.61 — إصلاح ظهور دخولية الهولوغرام عند تسجيل الدخول · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -7,6 +7,8 @@ const crypto = require('crypto');
 const zlib = require('zlib');
 const { WebSocketServer } = require('ws');
 
+const SITE_VERSION='v3.10.61';
+const ASSET_VERSION='61';
 const PORT = process.env.PORT || 3000;
 const OWNER_NICK = process.env.OWNER_NICKNAME || 'فلاشوو';
 const DB_FILE = path.join(__dirname, 'data.json');
@@ -214,7 +216,7 @@ function entranceStyleFor(u){
   if(p>=100)return 'royal'; if(p>=99)return 'fire'; if(p>=80)return 'neon';
   if(p>=50)return 'diamond';
   if(perkOn(u,'vipEntrance')&&isVip(u))return 'diamond';
-  return 'neon'; // v3.10.60: كل عضو مسجل له دخولية هولوغرام افتراضية (الزائر لا)
+  return 'neon'; // v3.10.61: كل عضو مسجل له دخولية هولوغرام افتراضية (الزائر لا)
 }
 function funSettings(){const st=ownerSettings();
   st.images=Object.assign({maxKb:650,moderation:false},st.images||{});
@@ -2739,7 +2741,7 @@ function adminStats(){
   const now=Date.now(), day=86400000, byRank={};
   db.users.forEach(u=>byRank[u.rank]=(byRank[u.rank]||0)+1);
   const online=[...clients].filter(c=>c.user);
-  return {version:'v3.10.60',uptimeSec:Math.floor(process.uptime()),
+  return {version:SITE_VERSION,uptimeSec:Math.floor(process.uptime()),
     users:db.users.length,byRank,online:online.length,
     onlineGuests:online.filter(c=>c.user.rank==='guest').length,
     rooms:db.rooms.length,messages:(db.messages||[]).length,privates:(db.privates||[]).length,
@@ -2942,7 +2944,8 @@ app.use((req,res,next)=>{
     try{
       const c=indexHtml(req,req.path==='/index.html'?'/':req.path);
       res.set('Content-Type','text/html; charset=utf-8');
-      res.set('Cache-Control','no-cache');
+      res.set('Cache-Control','no-store, no-cache, must-revalidate, max-age=0');
+      res.set('Pragma','no-cache');res.set('Expires','0');res.set('X-Flashoo-Version',SITE_VERSION);
       res.set('ETag',c.etag); res.set('Vary','Accept-Encoding');
       if(req.headers['if-none-match']===c.etag)return res.status(304).end();
       if(/\bgzip\b/.test(req.headers['accept-encoding']||'')){
@@ -2975,7 +2978,7 @@ app.use((req,res,next)=>{
 });
 
 // ⬇️ v3.10.49 تحميل تطبيق الأندرويد من الشات نفسه — نفس ملف APK الحالي دايمًا
-const APP_INFO={name:'فلاشوو شات',developer:'احمد فلاشووو',developerNick:'فلاشووو',version:'1.5',versionCode:6,
+const APP_INFO={name:'فلاشوو شات',developer:'احمد فلاشووو',developerNick:'فلاشووو',version:'1.6',versionCode:7,
   description:'تطبيق دردشة عربية كتابية وصوتية: غرف لكل الدول والاهتمامات، خاص وهمس، بث صوتي ومرئي، مكالمات، إيموشنات وإفيهات وكومكس، قصص وألعاب ومسابقات مع ميلو.',
   downloadPath:'/download/flashoo-chat.apk'};
 function appApkFile(){return path.join(__dirname,'public','download','flashoo-chat.apk')}
@@ -2985,7 +2988,8 @@ function appInfo(){
     sha256=crypto.createHash('sha256').update(buf).digest('hex');}catch(e){}
   return {...APP_INFO,size,sha256};
 }
-app.get('/api/app-info',(req,res)=>{res.set('Cache-Control','no-cache');res.json(appInfo())});
+app.get('/api/version',(req,res)=>{res.set('Cache-Control','no-store, no-cache, must-revalidate, max-age=0');res.set('Pragma','no-cache');res.set('Expires','0');res.set('X-Flashoo-Version',SITE_VERSION);res.json({version:SITE_VERSION,assetVersion:ASSET_VERSION,serverTime:Date.now()})});
+app.get('/api/app-info',(req,res)=>{res.set('Cache-Control','no-store, no-cache, must-revalidate, max-age=0');res.set('X-Flashoo-Version',SITE_VERSION);res.json(appInfo())});
 app.get('/download/flashoo-chat.apk',(req,res)=>{
   const file=appApkFile();
   if(!fs.existsSync(file))return res.status(404).send('التطبيق مش متاح للتحميل دلوقتي');
@@ -3023,15 +3027,15 @@ app.get('/sitemap.xml',(req,res)=>{
 });
 app.get('/manifest.webmanifest',(req,res)=>{
   res.set('Content-Type','application/manifest+json; charset=utf-8');
-  res.set('Cache-Control','public, max-age=3600');
+  res.set('Cache-Control','no-store, no-cache, must-revalidate, max-age=0');
   res.json({name:'فلاشوو شات',short_name:'فلاشوو شات',lang:'ar',dir:'rtl',
     description:'شات عربي وغرف دردشة كتابية وصوتية لكل الدول والاهتمامات',
-    start_url:'/',scope:'/',display:'standalone',
+    start_url:'/?v=61',scope:'/',display:'standalone',
     background_color:'#0b1026',theme_color:'#0b1026',
     icons:[
-      {src:'/icon-192.png',sizes:'192x192',type:'image/png',purpose:'any'},
-      {src:'/icon-512.png',sizes:'512x512',type:'image/png',purpose:'any'},
-      {src:'/icon.svg',sizes:'any',type:'image/svg+xml',purpose:'any'}]});
+      {src:'/icon-192.png?v=61',sizes:'192x192',type:'image/png',purpose:'any'},
+      {src:'/icon-512.png?v=61',sizes:'512x512',type:'image/png',purpose:'any'},
+      {src:'/icon.svg?v=61',sizes:'any',type:'image/svg+xml',purpose:'any'}]});
 });
 app.get(/^\/([A-Za-z0-9-]{8,128})\.txt$/,(req,res,next)=>{
   const seo=seoSettings();
@@ -3041,10 +3045,18 @@ app.get(/^\/([A-Za-z0-9-]{8,128})\.txt$/,(req,res,next)=>{
   res.send(seo.indexNowKey);
 });
 
-app.use(express.static(path.join(__dirname, 'public'),{maxAge:'1d',etag:true,
+app.use(express.static(path.join(__dirname, 'public'),{maxAge:0,etag:true,
   setHeaders:(res,filePath)=>{
-    if(/\.(?:png|ico|svg|webp|mp4)$/i.test(filePath))
+    const versioned=res.req&&res.req.query&&String(res.req.query.v||'')===ASSET_VERSION;
+    if(/index\.html$/i.test(filePath)||/\.html$/i.test(filePath)){
+      res.set('Cache-Control','no-store, no-cache, must-revalidate, max-age=0');
+      res.set('Pragma','no-cache');res.set('Expires','0');
+    }else if(/\.(?:png|ico|svg|webp|mp4)$/i.test(filePath)&&versioned){
       res.set('Cache-Control','public, max-age=604800, immutable');
+    }else{
+      res.set('Cache-Control','no-cache, must-revalidate, max-age=0');
+    }
+    res.set('X-Flashoo-Version',SITE_VERSION);
   }}));
 
 app.get('/api/prayer-times',async(req,res)=>{
@@ -3054,13 +3066,14 @@ app.get('/api/prayer-times',async(req,res)=>{
   }catch(e){return res.status(500).json({ok:false,error:'مواقيت الصلاة مش متاحة دلوقتي'})}
 });
 app.get('/api/bootstrap', (req, res) => {
+  res.set('Cache-Control','no-store, no-cache, must-revalidate, max-age=0');res.set('Pragma','no-cache');res.set('Expires','0');res.set('X-Flashoo-Version',SITE_VERSION);
   if(req.query.lite){ // تحديث خفيف لصفحة الدخول: غرف واسم الموقع بس
     const st=ownerSettings();
-    return res.json({lite:true,version:'v3.10.60',rooms:publicRooms(),
+    return res.json({lite:true,version:SITE_VERSION,rooms:publicRooms(),
       site:st.site,maintenance:st.maintenance,allowRegistration:st.allowRegistration,app:appInfo()});
   }
   res.json({ ownerExists: db.users.some(u => u.rank === 'malik'), ownerNick: OWNER_NICK,
-    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.60',
+    rooms: publicRooms(), announcement: db.announcement || '', version: SITE_VERSION,
     ...publicSettings(), app:appInfo(), welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null, voiceRooms:voiceList() });
 });
 
@@ -6706,7 +6719,7 @@ function announceEntrance(ws,u,roomId,opts){
   const en=entranceSettings();
   if(!en.enabled&&!isMalik(u))return false;
   const fresh=!!(opts&&opts.fresh);
-  // v3.10.60: تسجيل دخول فعلي جديد يتجاوز منع التكرار والسوكيت القديم اللي لسه ما اتقفلش بعد الخروج
+  // v3.10.61: تسجيل دخول فعلي جديد يتجاوز منع التكرار والسوكيت القديم اللي لسه ما اتقفلش بعد الخروج
   const already=[...clients].some(c=>c!==ws&&c.user&&c.user.id===u.id&&c.room===roomId&&c.readyState===1);
   if(already&&!fresh)return true;
   const now=Date.now(), last=lastEntrance.get(u.id);
@@ -9076,5 +9089,5 @@ function normalizeDb(){
 }
 loadDb().then(() => { normalizeDb(); pruneDb(); save();
   setInterval(()=>{ try{ pruneDb(); }catch(e){ console.error('prune',e.message); } }, 30*60*1000).unref();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.10.60 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.10.61 شغال على بورت ' + PORT));
 });
