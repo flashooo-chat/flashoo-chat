@@ -1,4 +1,4 @@
-// فلاشوو شات v3.10.56 — دخوليات هولوغرام بأصوات واقعية مولدة أصلية · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.10.57 — دخوليات هولوغرام كاملة تملأ الشات والاسم يخرج من حركة كل دخولية · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -2739,7 +2739,7 @@ function adminStats(){
   const now=Date.now(), day=86400000, byRank={};
   db.users.forEach(u=>byRank[u.rank]=(byRank[u.rank]||0)+1);
   const online=[...clients].filter(c=>c.user);
-  return {version:'v3.10.56',uptimeSec:Math.floor(process.uptime()),
+  return {version:'v3.10.57',uptimeSec:Math.floor(process.uptime()),
     users:db.users.length,byRank,online:online.length,
     onlineGuests:online.filter(c=>c.user.rank==='guest').length,
     rooms:db.rooms.length,messages:(db.messages||[]).length,privates:(db.privates||[]).length,
@@ -3056,11 +3056,11 @@ app.get('/api/prayer-times',async(req,res)=>{
 app.get('/api/bootstrap', (req, res) => {
   if(req.query.lite){ // تحديث خفيف لصفحة الدخول: غرف واسم الموقع بس
     const st=ownerSettings();
-    return res.json({lite:true,version:'v3.10.56',rooms:publicRooms(),
+    return res.json({lite:true,version:'v3.10.57',rooms:publicRooms(),
       site:st.site,maintenance:st.maintenance,allowRegistration:st.allowRegistration,app:appInfo()});
   }
   res.json({ ownerExists: db.users.some(u => u.rank === 'malik'), ownerNick: OWNER_NICK,
-    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.56',
+    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.57',
     ...publicSettings(), app:appInfo(), welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null, voiceRooms:voiceList() });
 });
 
@@ -6407,7 +6407,7 @@ app.post('/api/admin', async (req, res) => {
     target.inventory=target.inventory||[]; target.equipped=target.equipped||{};
     if(!target.inventory.includes('entrance-'+style))target.inventory.push('entrance-'+style);
     target.equipped.entrance='entrance-'+style; target.entranceOn=true;
-    notify(target.id,'entrance','👑 المالك منحك تأثير دخول ملكي: '+style+' — هيظهر بنر متحرك باسمك وصورتك لما تدخل الغرفة');
+    notify(target.id,'entrance','👑 المالك منحك تأثير دخول ملكي: '+style+' — هيظهر مشهد هولوغرام كامل يملأ الشات واسمك يخرج من حركته لما تدخل الغرفة');
   } else if (action === 'revokeEntrance') {
     if (me.rank !== 'malik') return res.status(403).json({ error: 'سحب تأثير الدخول للمالك بس 👑' });
     target.inventory=(target.inventory||[]).filter(x=>!String(x).startsWith('entrance-'));
@@ -9074,5 +9074,5 @@ function normalizeDb(){
 }
 loadDb().then(() => { normalizeDb(); pruneDb(); save();
   setInterval(()=>{ try{ pruneDb(); }catch(e){ console.error('prune',e.message); } }, 30*60*1000).unref();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.10.56 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.10.57 شغال على بورت ' + PORT));
 });
