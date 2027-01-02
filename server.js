@@ -1,4 +1,4 @@
-// فلاشوو شات v3.10.40 — إشعارات إعجاب القلب وطلبات الصداقة · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.10.42 — دخوليات حسب الرتبة والاختيار (أسد/دبابة/نمر/طيارة) · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -43,7 +43,7 @@ const DEFAULT_ROOMS = Object.keys(ROOM_DESCS)
 function freshDb() {
   return { users: [], rooms: DEFAULT_ROOMS.map(r=>({...r,closed:false})), messages: [], privates: [], announcement: '',
     friends: [], blocks: [], talkRequests: [], reports: [], saraha: [], sarahaBlocks: [], bannedWords: [], notifications: [], songs: [], modLog: [],
-    sessions: [], guestBans: [], vpnBans: [], vpnLog: [], detection: [], geoCache: {}, imageQueue: [], gameLog: [], stories: [], newsPosts: [], reels: [], tiktoks: [], wallPosts: [], giftLog: [], recentJoiners: [], pinned: {}, quizBoard: {}, miloMemory: {}, settings: { allowGuests: true, allowRegistration: true, miloEnabled: true, site:{name:'شات فلاشووو',logo:'💬',color:'#d4a017',tagline:'غرفتك.. ناسك.. حكايتك 👑'}, maintenance:{enabled:false,message:'الشات في صيانة قصيرة دلوقتي، ارجع بعد شوية يا بطل 🛠️'}, antiSpam:{enabled:true,maxPer5s:6,slowSec:0,blockDuplicates:true,blockLinks:false}, features:{live:true,calls:true,games:true,shop:true,tiktok:true,ludo:true,xo:true}, boardGames:{xoGold:20,ludoGold:100,xoComputerGold:5,ludoComputerGold:25}, nameStyles:{enabled:true,priceGold:300,priceGems:25,freeForVip:true,allowFonts:true,allowGradient:true,allowGlow:true,allowBold:true,allowDecorations:true,neonEnabled:true,neonAllowAnimated:true,neonFree:["neon-pink", "neon-cyan", "neon-lime", "neon-yellow", "neon-purple", "neon-orange", "neon-red", "neon-blue"],neonPrices:{"neon-mint": 120, "neon-magenta": 120, "neon-violet": 150, "neon-teal": 150, "neon-gold": 200, "neon-rose": 200, "neon-sky": 200, "neon-green": 200, "neon-sunset": 350, "neon-ocean": 350, "neon-candy": 400, "neon-fire": 400, "neon-galaxy": 450, "neon-rainbow": 500, "neon-royal": 600, "neon-ice": 450, "neon-lava": 500, "neon-aurora": 550, "neon-diamond": 700, "neon-flashoo": 1000}}, perks:{enabled:true,priceGold:500,priceGems:40,durationDays:30,quizBonusPct:50,dailyBoostGold:25,items:{vipBadge:true,nameGlow:true,exclusiveStickers:true,pinMessage:true,noSlowMode:true,songPriority:true,quizBonus:true,dailyBoost:true,vipEntrance:true}}, entrance:{enabled:true,sound:true,cooldownSec:90,prices:{royal:800,fire:600,neon:500,diamond:1000}}, fun:{battles:true,reactions:true,voiceCard:true,dailyTitles:true,radioPoints:true,roast:true,art:true,summary:true,exchange:true,secretGifts:true,groupGifts:true,soundboard:true,efehat:true,efehatCooldownSec:8,efehatPriceGold:0,comics:true,comicsCooldownSec:5,comicsPriceGold:0,giftPrices:{rose:5,balloon:20,cake:30,heart:10,crown:50,diamond:100,car:200,rocket:300,palace:500},groupGiftMultiplier:3,soundboardCooldownSec:10,soundboardPriceGold:0,invisiblePriceGold:400,battlePoints:50,radioRequestPoints:10,radioListenPoints:2,exchangePointsPerGold:10,exchangePointsPerGem:100,exchangeDailyCap:500}, ai: {enabled:true,instructions:''}, quiz: {enabled:true,auto:true,intervalSec:45,questionSec:30,gold:50,gems:2,points:20,category:'الكل',difficulty:'الكل'}, welcomeVideo: {enabled:false,id:'',title:'',text:'أهلا بيكم في فلاشوو شات',everyEntry:false}, detection:{enabled:true,minPower:90,geoIp:true,retentionDays:180}, vpn:{enabled:true,blockHosting:true}, flags:{public:false,list:true}, images:{maxKb:650,moderation:false}, profileBackgrounds:{enabled:true,uploadEnabled:true,uploadPriceGold:500,uploadFreeForVip:true,free:["bg-royal","bg-night","bg-ocean","bg-rose","bg-forest","bg-sunset"],disabled:[],prices:{"bg-neon":250,"bg-galaxy":350,"bg-fire":350,"bg-diamond":500,"bg-candy":300,"bg-ice":300,"bg-lava":450,"bg-aurora":450,"bg-rainbow":600,"bg-flashoo":1000}}, system:{features:{},catalogs:{stickers:[],gifts:[],sounds:[],efehat:[],comics:[],backgrounds:[],neon:[],shop:[]},removed:{stickers:[],gifts:[],sounds:[],efehat:[],comics:[],backgrounds:[],neon:[],shop:[]},disabled:{stickers:[],gifts:[],sounds:[],efehat:[],comics:[],backgrounds:[],neon:[],shop:[]},prices:{shop:{}}} } };
+    sessions: [], guestBans: [], vpnBans: [], vpnLog: [], detection: [], geoCache: {}, imageQueue: [], gameLog: [], stories: [], newsPosts: [], reels: [], tiktoks: [], wallPosts: [], giftLog: [], recentJoiners: [], pinned: {}, quizBoard: {}, miloMemory: {}, settings: { allowGuests: true, allowRegistration: true, miloEnabled: true, site:{name:'شات فلاشووو',logo:'💬',color:'#d4a017',tagline:'غرفتك.. ناسك.. حكايتك 👑'}, maintenance:{enabled:false,message:'الشات في صيانة قصيرة دلوقتي، ارجع بعد شوية يا بطل 🛠️'}, antiSpam:{enabled:true,maxPer5s:6,slowSec:0,blockDuplicates:true,blockLinks:false}, features:{live:true,calls:true,games:true,shop:true,tiktok:true,ludo:true,xo:true}, boardGames:{xoGold:20,ludoGold:100,xoComputerGold:5,ludoComputerGold:25}, nameStyles:{enabled:true,priceGold:300,priceGems:25,freeForVip:true,allowFonts:true,allowGradient:true,allowGlow:true,allowBold:true,allowDecorations:true,neonEnabled:true,neonAllowAnimated:true,neonFree:["neon-pink", "neon-cyan", "neon-lime", "neon-yellow", "neon-purple", "neon-orange", "neon-red", "neon-blue"],neonPrices:{"neon-mint": 120, "neon-magenta": 120, "neon-violet": 150, "neon-teal": 150, "neon-gold": 200, "neon-rose": 200, "neon-sky": 200, "neon-green": 200, "neon-sunset": 350, "neon-ocean": 350, "neon-candy": 400, "neon-fire": 400, "neon-galaxy": 450, "neon-rainbow": 500, "neon-royal": 600, "neon-ice": 450, "neon-lava": 500, "neon-aurora": 550, "neon-diamond": 700, "neon-flashoo": 1000}}, perks:{enabled:true,priceGold:500,priceGems:40,durationDays:30,quizBonusPct:50,dailyBoostGold:25,items:{vipBadge:true,nameGlow:true,exclusiveStickers:true,pinMessage:true,noSlowMode:true,songPriority:true,quizBonus:true,dailyBoost:true,vipEntrance:true}}, entrance:{enabled:true,sound:true,cooldownSec:90,prices:{royal:800,fire:600,neon:500,diamond:1000,lion:300,tank:400,tiger:300,plane:350,wolf:250,eagle:350,horse:250,rocket:500,dragon:700,car:400}}, fun:{battles:true,reactions:true,voiceCard:true,dailyTitles:true,radioPoints:true,roast:true,art:true,summary:true,exchange:true,secretGifts:true,groupGifts:true,soundboard:true,efehat:true,efehatCooldownSec:8,efehatPriceGold:0,comics:true,comicsCooldownSec:5,comicsPriceGold:0,giftPrices:{rose:5,balloon:20,cake:30,heart:10,crown:50,diamond:100,car:200,rocket:300,palace:500},groupGiftMultiplier:3,soundboardCooldownSec:10,soundboardPriceGold:0,invisiblePriceGold:400,battlePoints:50,radioRequestPoints:10,radioListenPoints:2,exchangePointsPerGold:10,exchangePointsPerGem:100,exchangeDailyCap:500}, ai: {enabled:true,instructions:''}, quiz: {enabled:true,auto:true,intervalSec:45,questionSec:30,gold:50,gems:2,points:20,category:'الكل',difficulty:'الكل'}, welcomeVideo: {enabled:false,id:'',title:'',text:'أهلا بيكم في فلاشوو شات',everyEntry:false}, detection:{enabled:true,minPower:90,geoIp:true,retentionDays:180}, vpn:{enabled:true,blockHosting:true}, flags:{public:false,list:true}, images:{maxKb:650,moderation:false}, profileBackgrounds:{enabled:true,uploadEnabled:true,uploadPriceGold:500,uploadFreeForVip:true,free:["bg-royal","bg-night","bg-ocean","bg-rose","bg-forest","bg-sunset"],disabled:[],prices:{"bg-neon":250,"bg-galaxy":350,"bg-fire":350,"bg-diamond":500,"bg-candy":300,"bg-ice":300,"bg-lava":450,"bg-aurora":450,"bg-rainbow":600,"bg-flashoo":1000}}, system:{features:{},catalogs:{stickers:[],gifts:[],sounds:[],efehat:[],comics:[],backgrounds:[],neon:[],shop:[]},removed:{stickers:[],gifts:[],sounds:[],efehat:[],comics:[],backgrounds:[],neon:[],shop:[]},disabled:{stickers:[],gifts:[],sounds:[],efehat:[],comics:[],backgrounds:[],neon:[],shop:[]},prices:{shop:{}}} } };
 }
 let db = freshDb();
 let pgPool = null;
@@ -85,14 +85,18 @@ async function loadDb() {
     if (fs.existsSync(DB_FILE)) db = Object.assign(freshDb(), JSON.parse(fs.readFileSync(DB_FILE, 'utf8')));
   } catch (e) { console.error('data.json load error', e.message); }
 }
-let saveTimer = null, saveInFlight = false, saveAgain = false, lastDbBytes = 0;
+let saveTimer = null, saveInFlight = false, saveAgain = false, lastDbBytes = 0, saveDirtySince = 0;
+// v3.10.41 ضغط عالي: تجميع الحفظ — تحت الزحمة ما نكتبش القاعدة كل رسالة،
+// نستنى هدوء 1.5 ثانية وبحد أقصى 5 ثواني من أول تغيير عشان البيانات ما تتأخرش
 function save() {
+  const now = Date.now();
+  if (!saveDirtySince) saveDirtySince = now;
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(runSave, 800);
+  saveTimer = setTimeout(runSave, Math.max(50, Math.min(1500, saveDirtySince + 5000 - now)));
 }
 async function runSave() {
   if (saveInFlight) { saveAgain = true; return; }
-  saveInFlight = true;
+  saveInFlight = true; saveDirtySince = 0;
   try {
     const payload = JSON.stringify(db);
     lastDbBytes = payload.length;
@@ -101,7 +105,8 @@ async function runSave() {
         'INSERT INTO app_state(id,data) VALUES(1,$1) ON CONFLICT(id) DO UPDATE SET data=$1',
         [payload]);
     } else {
-      fs.writeFileSync(DB_FILE, payload);
+      await fs.promises.writeFile(DB_FILE + '.tmp', payload);
+      await fs.promises.rename(DB_FILE + '.tmp', DB_FILE);
     }
   } catch (e) { console.error('save error', e.message); }
   saveInFlight = false;
@@ -143,6 +148,15 @@ function pruneDb() {
     stripEmbedded(db[k]);
 }
 
+// v3.10.41: فهرس أعضاء بالـ id بدل البحث الخطي في كل رسالة/حضور
+let _userIdx = { ref: null, len: -1, map: new Map() };
+function userById(id) {
+  if (!id) return null;
+  if (_userIdx.ref !== db.users || _userIdx.len !== db.users.length) {
+    _userIdx = { ref: db.users, len: db.users.length, map: new Map(db.users.map(u => [u.id, u])) };
+  }
+  return _userIdx.map.get(id) || null;
+}
 const sessions = new Map();
 const guests = new Map();
 const clients = new Set();
@@ -181,9 +195,10 @@ function perksSettings(){const st=ownerSettings();
 function isVip(u){return !!u&&(isMalik(u)||(perksSettings().enabled&&Math.max(u.premiumUntil||0,u.vipUntil||0)>Date.now()))}
 function isPremium(u){return isVip(u)}
 function perkOn(u,item){return isMalik(u)||(isVip(u)&&perksSettings().items[item]!==false)}
-const ENTRANCE_STYLES=['royal','fire','neon','diamond'];
+const ENTRANCE_STYLES=['royal','fire','neon','diamond','lion','tank','tiger','plane','wolf','eagle','horse','rocket','dragon','car'];
+const ENTRANCE_META={malik:{icon:'👑',label:'👑 مالك الموقع وصل 👑'},royal:{icon:'👑',label:'👑 دخول ملكي'},fire:{icon:'🔥',label:'🔥 دخول ناري'},neon:{icon:'💜',label:'💜 دخول نيون'},diamond:{icon:'💎',label:'💎 دخول ماسي'},lion:{icon:'🦁',label:'🦁 دخول الأسد'},tank:{icon:'🛡️',label:'🛡️ دخول الدبابة'},tiger:{icon:'🐯',label:'🐯 دخول النمر'},plane:{icon:'✈️',label:'✈️ دخول الطيارة'},wolf:{icon:'🐺',label:'🐺 دخول الديب'},eagle:{icon:'🦅',label:'🦅 دخول الصقر'},horse:{icon:'🐴',label:'🐴 دخول الحصان'},rocket:{icon:'🚀',label:'🚀 دخول الصاروخ'},dragon:{icon:'🐉',label:'🐉 دخول التنين'},car:{icon:'🏎️',label:'🏎️ دخول العربية'}};
 function entranceSettings(){const st=ownerSettings();
-  st.entrance=Object.assign({enabled:true,sound:true,cooldownSec:90,prices:{royal:800,fire:600,neon:500,diamond:1000}},st.entrance||{});
+  st.entrance=Object.assign({enabled:true,sound:true,cooldownSec:90,prices:{royal:800,fire:600,neon:500,diamond:1000,lion:300,tank:400,tiger:300,plane:350,wolf:250,eagle:350,horse:250,rocket:500,dragon:700,car:400}},st.entrance||{});
   st.entrance.prices=Object.assign({royal:800,fire:600,neon:500,diamond:1000},st.entrance.prices||{});
   return st.entrance;}
 function entranceStyleFor(u){
@@ -1262,7 +1277,7 @@ function userByToken(t) {
     if (rec) { id = rec.userId; sessions.set(t,id); }
   }
   if (!id) return null;
-  const u = db.users.find(u => u.id === id) || guests.get(id) || null;
+  const u = userById(id) || guests.get(id) || null;
   if (u && u.banned) return null;
   return u;
 }
@@ -1598,14 +1613,14 @@ function searchDetection(q,kind,limit){
 function cleanNick(n) { return String(n || '').trim().slice(0, 30); }
 function publicRooms() {
   return db.rooms.map(r => ({ id: r.id, name: r.name, topic: r.topic || '', desc: r.desc || ROOM_DESCS[r.name] || 'غرفة دردشة عربية، نورتنا بوجودك',
-    online: [...clients].filter(c => c.user && c.room === r.id).length,
+    online: (typeof roomClients !== 'undefined' && roomClients.get(r.id)) ? roomClients.get(r.id).size : [...clients].filter(c => c.user && c.room === r.id).length,
     locked: !!r.passHash, closed: !!r.closed, theme:r.theme||'default', slowMode:r.slowMode||0, pinned:(db.pinned||{})[r.id]||null }));
 }
 function unreadNotifCount(userId){return db.notifications.filter(n=>n.userId===userId&&!n.read).length}
 function incomingFriendCount(userId){return db.friends.filter(f=>f.b===userId&&f.status==='pending').length}
 function notify(userId, kind, text, meta) {
   if (!userId || String(userId).startsWith('guest-')) return;
-  const _nu=db.users.find(u=>u.id===userId); if(_nu&&_nu.notifEnabled===false)return;
+  const _nu=userById(userId); if(_nu&&_nu.notifEnabled===false)return;
   const n = { id: crypto.randomUUID(), userId, kind, text, read: false, ts: Date.now(), ...(meta||{}) };
   db.notifications.push(n);
   if (db.notifications.length > 3000) db.notifications = db.notifications.slice(-3000);
@@ -1689,7 +1704,7 @@ function ownerSettings(){
   st.boardGames=Object.assign({xoGold:20,ludoGold:100,xoComputerGold:5,ludoComputerGold:25},st.boardGames||{});
   st.perks=Object.assign({enabled:true,priceGold:500,priceGems:40,durationDays:30,quizBonusPct:50,dailyBoostGold:25},st.perks||{});
   st.perks.items=Object.assign({vipBadge:true,nameGlow:true,exclusiveStickers:true,pinMessage:true,noSlowMode:true,songPriority:true,quizBonus:true,dailyBoost:true,vipEntrance:true},st.perks.items||{});
-  st.entrance=Object.assign({enabled:true,sound:true,cooldownSec:90,prices:{royal:800,fire:600,neon:500,diamond:1000}},st.entrance||{});
+  st.entrance=Object.assign({enabled:true,sound:true,cooldownSec:90,prices:{royal:800,fire:600,neon:500,diamond:1000,lion:300,tank:400,tiger:300,plane:350,wolf:250,eagle:350,horse:250,rocket:500,dragon:700,car:400}},st.entrance||{});
   st.entrance.prices=Object.assign({royal:800,fire:600,neon:500,diamond:1000},st.entrance.prices||{});
   st.fun=Object.assign({battles:true,reactions:true,voiceCard:true,dailyTitles:true,radioPoints:true,roast:true,art:true,summary:true,exchange:true,secretGifts:true,groupGifts:true,soundboard:true,efehat:true,efehatCooldownSec:8,efehatPriceGold:0,comics:true,comicsCooldownSec:5,comicsPriceGold:0,groupGiftMultiplier:3,soundboardCooldownSec:10,soundboardPriceGold:0,invisiblePriceGold:400,battlePoints:50,radioRequestPoints:10,radioListenPoints:2,exchangePointsPerGold:10,exchangePointsPerGem:100,exchangeDailyCap:500},st.fun||{});
   st.vpn=Object.assign({enabled:true,blockHosting:true},st.vpn||{});
@@ -1705,7 +1720,7 @@ function adminStats(){
   const now=Date.now(), day=86400000, byRank={};
   db.users.forEach(u=>byRank[u.rank]=(byRank[u.rank]||0)+1);
   const online=[...clients].filter(c=>c.user);
-  return {version:'v3.10.40',uptimeSec:Math.floor(process.uptime()),
+  return {version:'v3.10.42',uptimeSec:Math.floor(process.uptime()),
     users:db.users.length,byRank,online:online.length,
     onlineGuests:online.filter(c=>c.user.rank==='guest').length,
     rooms:db.rooms.length,messages:(db.messages||[]).length,privates:(db.privates||[]).length,
@@ -1752,7 +1767,7 @@ function storyImageError(image){return imageError(image,'الصورة')}
 const IMAGE_KIND_LABEL={avatar:'صورة شخصية',cover:'صورة الغلاف والخلفية',profileBgCustom:'صورة الغلاف والخلفية',story:'صورة قصة',wall:'صورة حائط أصدقاء',news:'صورة خبر',chat:'صورة في الغرفة',private:'صورة خاصة',whisper:'صورة همس'};
 function queueImage(me,kind,payload){
   db.imageQueue=db.imageQueue||[];
-  const item={id:crypto.randomUUID(),kind,userId:me.id,nick:me.nick,from:publicUser(me),
+  const item={id:crypto.randomUUID(),kind,userId:me.id,nick:me.nick,from:msgFrom(me),
     image:payload.image||'',payload:{...payload,image:undefined},status:'pending',ts:Date.now()};
   db.imageQueue.push(item);
   if(db.imageQueue.length>300)db.imageQueue=db.imageQueue.slice(-300);
@@ -1843,9 +1858,14 @@ app.use((req,res,next)=>{
       try{
         const body=Buffer.from(JSON.stringify(obj));
         if(body.length>1024&&!res.headersSent){
-          res.set('Content-Type','application/json; charset=utf-8');
-          res.set('Content-Encoding','gzip'); res.set('Vary','Accept-Encoding');
-          return res.send(zlib.gzipSync(body,{level:6}));
+          // v3.10.41: ضغط غير حاجب — gzipSync كان بيوقف السيرفر كله تحت الضغط
+          zlib.gzip(body,{level:4},(err,gz)=>{
+            if(err||res.headersSent)return origJson(obj);
+            res.set('Content-Type','application/json; charset=utf-8');
+            res.set('Content-Encoding','gzip'); res.set('Vary','Accept-Encoding');
+            res.send(gz);
+          });
+          return res;
         }
       }catch(e){}
       return origJson(obj);
@@ -1858,25 +1878,34 @@ app.use(express.static(path.join(__dirname, 'public'),{maxAge:'1d',etag:true}));
 app.get('/api/bootstrap', (req, res) => {
   if(req.query.lite){ // تحديث خفيف لصفحة الدخول: غرف واسم الموقع بس
     const st=ownerSettings();
-    return res.json({lite:true,version:'v3.10.40',rooms:publicRooms(),
+    return res.json({lite:true,version:'v3.10.42',rooms:publicRooms(),
       site:st.site,maintenance:st.maintenance,allowRegistration:st.allowRegistration});
   }
   res.json({ ownerExists: db.users.some(u => u.rank === 'malik'), ownerNick: OWNER_NICK,
-    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.38',
+    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.42',
     ...publicSettings(), welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null, voiceRooms:voiceList() });
 });
 
+const _imgCache = new Map();
 app.get('/api/img/:id/:kind', (req, res) => {
   const kind = req.params.kind;
   if (!['avatar','cover','profileBgCustom'].includes(kind)) return res.status(404).end();
   const u = db.users.find(x => x.id === req.params.id);
   const v = u && (kind==='avatar'?u.avatar:unifiedProfileImage(u));
   if (!v || !String(v).startsWith('data:')) return res.status(404).end();
-  const m = String(v).match(/^data:(image\/[a-z+]+);base64,([\s\S]+)$/);
-  if (!m) return res.status(404).end();
-  const buf=Buffer.from(m[2], 'base64');
-  const etag='"'+crypto.createHash('sha1').update(buf).digest('hex').slice(0,20)+'"';
-  res.set('Content-Type', m[1]);
+  // v3.10.41: كاش فك الصورة — من غيره كل طلب صورة يفك base64 ويحسب sha1 من جديد
+  const ck = req.params.id + '/' + kind;
+  let c = _imgCache.get(ck);
+  if (!c || c.src !== v) {
+    const m = String(v).match(/^data:(image\/[a-z+]+);base64,([\s\S]+)$/);
+    if (!m) return res.status(404).end();
+    const buf = Buffer.from(m[2], 'base64');
+    c = { src: v, buf, type: m[1], etag: '"' + crypto.createHash('sha1').update(buf).digest('hex').slice(0, 20) + '"' };
+    if (_imgCache.size > 300) _imgCache.clear();
+    _imgCache.set(ck, c);
+  }
+  const buf = c.buf, etag = c.etag;
+  res.set('Content-Type', c.type);
   res.set('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800');
   res.set('ETag', etag);
   if(req.headers['if-none-match']===etag)return res.status(304).end();
@@ -2307,7 +2336,7 @@ function quoteOf(id, scope, me) {
 function refreshAuthorCountry(list){
   return list.map(m=>{
     if(!m||!m.from||!m.from.id)return m;
-    const author=db.users.find(u=>u.id===m.from.id)||guests.get(m.from.id);
+    const author=userById(m.from.id)||guests.get(m.from.id);
     if(!author)return m;
     const dc=displayCountryOf(author);
     return {...m,from:{...m.from,country:dc.name,countryCode:dc.code,flag:dc.flag,
@@ -2316,11 +2345,21 @@ function refreshAuthorCountry(list){
 }
 function visibleHistory(user, roomId) {
   const hidden = new Set(user.hiddenMsgs || []);
-  return refreshAuthorCountry(db.messages.filter(m => m.room === roomId && !hidden.has(m.id)).slice(-50));
+  const out = [];
+  for (let i = db.messages.length - 1; i >= 0 && out.length < 50; i--) {
+    const m = db.messages[i];
+    if (m.room === roomId && !hidden.has(m.id)) out.push(m);
+  }
+  return refreshAuthorCountry(out.reverse());
 }
 function visiblePrivates(user) {
   const hidden = new Set(user.hiddenMsgs || []);
-  return refreshAuthorCountry((db.privates||[]).filter(p => (p.fromId === user.id || p.toId === user.id || p.to === user.nick || (p.from&&p.from.nick===user.nick)) && !hidden.has(p.id)).slice(-100));
+  const list = db.privates || [], out = [];
+  for (let i = list.length - 1; i >= 0 && out.length < 100; i--) {
+    const p = list[i];
+    if ((p.fromId === user.id || p.toId === user.id || p.to === user.nick || (p.from && p.from.nick === user.nick)) && !hidden.has(p.id)) out.push(p);
+  }
+  return refreshAuthorCountry(out.reverse());
 }
 
 // إخفاء رسالة عندي بس (ازالة) — بيتحفظ على حسابي ويفضل بعد تحديث الصفحة
@@ -2651,6 +2690,16 @@ const SHOP=[
  {id:'entrance-fire',kind:'entrance',name:'دخول ناري 🔥',icon:'🔥',gold:600,value:'fire'},
  {id:'entrance-neon',kind:'entrance',name:'دخول نيون 💜',icon:'💜',gold:500,value:'neon'},
  {id:'entrance-diamond',kind:'entrance',name:'دخول ماسي 💎',icon:'💎',gold:1000,value:'diamond'},
+ {id:'entrance-lion',kind:'entrance',name:'دخول الأسد 🦁',icon:'🦁',gold:300,value:'lion'},
+ {id:'entrance-tank',kind:'entrance',name:'دخول الدبابة 🛡️',icon:'🛡️',gold:400,value:'tank'},
+ {id:'entrance-tiger',kind:'entrance',name:'دخول النمر 🐯',icon:'🐯',gold:300,value:'tiger'},
+ {id:'entrance-plane',kind:'entrance',name:'دخول الطيارة ✈️',icon:'✈️',gold:350,value:'plane'},
+ {id:'entrance-wolf',kind:'entrance',name:'دخول الديب 🐺',icon:'🐺',gold:250,value:'wolf'},
+ {id:'entrance-eagle',kind:'entrance',name:'دخول الصقر 🦅',icon:'🦅',gold:350,value:'eagle'},
+ {id:'entrance-horse',kind:'entrance',name:'دخول الحصان 🐴',icon:'🐴',gold:250,value:'horse'},
+ {id:'entrance-rocket',kind:'entrance',name:'دخول الصاروخ 🚀',icon:'🚀',gold:500,value:'rocket'},
+ {id:'entrance-dragon',kind:'entrance',name:'دخول التنين 🐉',icon:'🐉',gold:700,value:'dragon'},
+ {id:'entrance-car',kind:'entrance',name:'دخول العربية 🏎️',icon:'🏎️',gold:400,value:'car'},
  {id:'frame-rainbow',kind:'frame',name:'إطار قوس قزح متحرك 🌈',icon:'🌈',gold:250},
  {id:'frame-diamond',kind:'frame',name:'إطار ماسي متحرك 💎',icon:'💎',gems:35},
  {id:'invisible30',kind:'invisible',name:'وضع الإخفاء 30 يوم 👻',icon:'👻',gold:400},
@@ -2844,7 +2893,7 @@ app.post('/api/stories',(req,res)=>{
     if(image&&imageModerationOn(me)){queueImage(me,'story',{image,text,video,ytId});
       return res.json({ok:true,pending:true,pendingMessage:'🖼️ صورة القصة اتبعتت لمراجعة المالك، هتتنشر أول ما يوافق عليها',
         stories:db.stories.slice().reverse().slice(0,100)});}
-    const st={id:crypto.randomUUID(),from:publicUser(me),text,image,video,ytId,
+    const st={id:crypto.randomUUID(),from:msgFrom(me),text,image,video,ytId,
       reactions:{},comments:[],ts:Date.now(),expires:Date.now()+24*3600*1000};
     db.stories.push(st); grantAchievement(me,'story_star'); save();
     broadcastAll({type:'story',story:st});
@@ -2859,7 +2908,7 @@ app.post('/api/stories',(req,res)=>{
     const text=String(req.body.text||'').trim().slice(0,300);
     if(!text)return res.status(400).json({error:'اكتب تعليق الأول'});
     if(bannedHit(text))return res.status(400).json({error:'في كلمة محظورة في التعليق'});
-    const c={id:crypto.randomUUID(),from:publicUser(me),text,ts:Date.now()};
+    const c={id:crypto.randomUUID(),from:msgFrom(me),text,ts:Date.now()};
     st.comments.push(c); if(st.comments.length>200)st.comments=st.comments.slice(-200);
     save(); broadcastAll({type:'storyUpdate',story:st});
     if(st.from.id!==me.id)notify(st.from.id,'story',me.nick+' علق على قصتك 💬 '+text.slice(0,60));
@@ -2895,7 +2944,7 @@ function cleanCommentText(req,res){
 }
 function addComment(item,me,text){
   item.comments=item.comments||[];
-  const c={id:crypto.randomUUID(),from:publicUser(me),text,ts:Date.now()};
+  const c={id:crypto.randomUUID(),from:msgFrom(me),text,ts:Date.now()};
   item.comments.push(c); if(item.comments.length>200)item.comments=item.comments.slice(-200);
   return c;
 }
@@ -2941,7 +2990,7 @@ app.post('/api/news',(req,res)=>{
     if(image&&imageModerationOn(me)){queueImage(me,'news',{image,text,video,ytId});
       return res.json({ok:true,pending:true,pendingMessage:'🖼️ صورة الخبر اتبعتت لمراجعة المالك',
         news:db.newsPosts.slice().reverse().slice(0,50)});}
-    const post={id:crypto.randomUUID(),from:publicUser(me),text,image,video,ytId,
+    const post={id:crypto.randomUUID(),from:msgFrom(me),text,image,video,ytId,
       reactions:{},comments:[],ts:Date.now()};
     db.newsPosts.push(post); if(db.newsPosts.length>200)db.newsPosts=db.newsPosts.slice(-200);
     save(); broadcastAll({type:'news',post});
@@ -2997,7 +3046,7 @@ app.post('/api/reels',(req,res)=>{
       const bytes=Buffer.from(m[2],'base64').length;
       if(bytes>2500000)return res.status(400).json({error:'الفيديو كبير، خليه أقل من 2.5 ميجا أو حطه يوتيوب شورتس'});
     }
-    const reel={id:crypto.randomUUID(),from:publicUser(me),caption,
+    const reel={id:crypto.randomUUID(),from:msgFrom(me),caption,
       ytId:video?'':ytId,video,likes:[],comments:[],shares:0,ts:Date.now()};
     db.reels.push(reel); if(db.reels.length>200)db.reels=db.reels.slice(-200);
     save(); broadcastAll({type:'reel',reel});
@@ -3100,7 +3149,7 @@ app.post('/api/tiktok',async(req,res)=>{
     if(db.tiktoks.some(x=>x.videoId===parsed.videoId))
       return res.status(400).json({error:'الفيديو ده موجود في قسم التيك توك خلاص، قلب هتلاقيه 🎵'});
     const video={id:crypto.randomUUID(),videoId:parsed.videoId,url:parsed.url,author:parsed.author||'',
-      caption,from:publicUser(me),likes:[],comments:[],shares:0,ts:Date.now()};
+      caption,from:msgFrom(me),likes:[],comments:[],shares:0,ts:Date.now()};
     db.tiktoks.push(video);if(db.tiktoks.length>300)db.tiktoks=db.tiktoks.slice(-300);
     save();broadcastAll({type:'tiktok',video});
     return res.json({ok:true,video,videos:list()});
@@ -3161,7 +3210,7 @@ app.post('/api/wall',(req,res)=>{
     if(image){const e=storyImageError(image); if(e)return res.status(400).json({error:e});}
     if(image&&imageModerationOn(me)){queueImage(me,'wall',{image,text});
       return res.json({ok:true,pending:true,pendingMessage:'🖼️ صورة المنشور اتبعتت لمراجعة المالك، هتتنشر أول ما يوافق عليها',posts:visible()});}
-    const post={id:crypto.randomUUID(),from:publicUser(me),text,image,likes:[],comments:[],ts:Date.now()};
+    const post={id:crypto.randomUUID(),from:msgFrom(me),text,image,likes:[],comments:[],ts:Date.now()};
     db.wallPosts.push(post); if(db.wallPosts.length>500)db.wallPosts=db.wallPosts.slice(-500);
     save();
     // إشعار للأصدقاء بس
@@ -3281,7 +3330,7 @@ app.post('/api/welcome',(req,res)=>{
     const target=cleanNick(req.body.targetNick); if(!target)return res.status(400).json({error:'اختار زائر'});
     const room=db.rooms.find(r=>r.id===req.body.room)||db.rooms[0];
     const text=WELCOMES[Math.floor(Math.random()*WELCOMES.length)].replace('{n}','@'+target);
-    const msg={id:crypto.randomUUID(),room:room.id,from:publicUser(me),text,sticker:'',image:'',reactions:{},ts:Date.now()};
+    const msg={id:crypto.randomUUID(),room:room.id,from:msgFrom(me),text,sticker:'',image:'',reactions:{},ts:Date.now()};
     db.messages.push(msg);save();broadcastRoom(room.id,{type:'msg',...msg});
     return res.json({ok:true,text});
   }
@@ -3957,7 +4006,7 @@ app.post('/api/admin', (req, res) => {
     db.announcement = String(value || '').slice(0, 300);
     if(db.announcement.trim()){
       db.newsPosts=db.newsPosts||[];
-      const post={id:crypto.randomUUID(),from:publicUser(me),text:db.announcement,
+      const post={id:crypto.randomUUID(),from:msgFrom(me),text:db.announcement,
         image:'',video:'',ytId:'',reactions:{},comments:[],ts:Date.now()};
       db.newsPosts.push(post); if(db.newsPosts.length>200)db.newsPosts=db.newsPosts.slice(-200);
       broadcastAll({type:'news',post});
@@ -4311,19 +4360,87 @@ app.post('/api/delete-account', (req, res) => {
   res.json({ ok: true });
 });
 
+// v3.10.41: خطأ في رسالة واحدة ما يوقعش الشات كله تحت الضغط
+process.on('uncaughtException', e => console.error('uncaught', e && e.message));
+process.on('unhandledRejection', e => console.error('unhandled', e && e.message));
 const server = http.createServer(app);
-const wss = new WebSocketServer({ server, maxPayload: 16*1024*1024 });
+// v3.10.41 ضغط عالي: ضغط WebSocket للرسائل الكبيرة (قائمة الحضور بالذات بتتكرر وبتتضغط جامد)
+const wss = new WebSocketServer({ server, maxPayload: 16*1024*1024,
+  perMessageDeflate: { threshold: 262144, zlibDeflateOptions: { level: 3 } } });
+const roomClients = new Map(); // roomId -> Set<ws> فهرس غرف بدل لف على كل العملاء
+function roomSet(room) { let st = roomClients.get(room); if (!st) { st = new Set(); roomClients.set(room, st); } return st; }
+function addClient(ws) { clients.add(ws); if (ws.room) roomSet(ws.room).add(ws); }
+function removeClient(ws) { clients.delete(ws); const st = roomClients.get(ws.room); if (st) st.delete(ws); }
+function setRoom(ws, room) { const st = roomClients.get(ws.room); if (st) st.delete(ws); ws.room = room; roomSet(room).add(ws); }
 
-function send(ws, obj) { if (ws.readyState === 1) ws.send(JSON.stringify(obj)); }
-function sendRaw(ws, str) { if (ws.readyState === 1) ws.send(str); }
+function send(ws, obj) { if (ws.readyState === 1 && ws.bufferedAmount < 8*1024*1024) ws.send(JSON.stringify(obj)); }
+// dropIfBusy: رسائل غير حرجة (حضور/كتابة) بتتسقط عند العميل البطيء بدل ما تخنق ذاكرة السيرفر
+function sendRaw(ws, str, dropIfBusy) {
+  if (ws.readyState !== 1) return;
+  if (ws.bufferedAmount > (dropIfBusy ? 512*1024 : 4*1024*1024)) return;
+  ws.send(str);
+}
 function broadcastAll(obj) { const str = JSON.stringify(obj); for (const c of clients) sendRaw(c, str); }
-function broadcastRoom(room, obj) { const str = JSON.stringify(obj); for (const c of clients) if (c.room === room) sendRaw(c, str); }
+// v3.10.41: تجميع رسائل الغرفة — في الزحمة رسائل 40ms بتتبعت إطار واحد لكل عميل
+// بدل إطار لكل رسالة، وده بيقلل شغل الشبكة والضغط على السيرفر والموبايل جامد.
+const _roomBatch = new Map();
+function flushRoomBatch(room) {
+  const b = _roomBatch.get(room); if (!b) return;
+  _roomBatch.delete(room); clearTimeout(b.timer);
+  const str = b.msgs.length === 1
+    ? JSON.stringify(b.msgs[0])
+    : JSON.stringify({ type: 'msgs', room, messages: b.msgs });
+  const st = roomClients.get(room);
+  if (st) for (const c of st) sendRaw(c, str);
+}
+function broadcastRoom(room, obj) {
+  if (obj && obj.type === 'msg') {
+    let b = _roomBatch.get(room);
+    if (!b) { b = { msgs: [], timer: setTimeout(() => flushRoomBatch(room), 40) }; _roomBatch.set(room, b); }
+    b.msgs.push(obj);
+    if (b.msgs.length >= 100) flushRoomBatch(room);
+    return;
+  }
+  flushRoomBatch(room); // حافظ على ترتيب الرسائل قبل أي حدث تاني في الغرفة
+  const str = JSON.stringify(obj);
+  const st = roomClients.get(room);
+  if (st) { for (const c of st) sendRaw(c, str); return; }
+  for (const c of clients) if (c.room === room) sendRaw(c, str);
+}
+// v3.10.41: حضور خفيف — اللي واجهة قائمة الأعضاء وكارت العضو محتاجينه بس.
+// قبل كده كل حضور كان بيبعت publicUser كامل (دهب/مخزون/إنجازات/نيون...) لكل عميل،
+// فتكلفة الدخول الواحد كانت بتكبر تربيعيا مع عدد المتصلين.
+function presenceUser(u) {
+  const dc = displayCountryOf(u);
+  // الحقول الفاضية/الافتراضية ما بتتبعتش أصلا — الواجهة بتتعامل مع غيابها
+  const o = { id: u.id, nick: u.nick, rank: RANKS[u.rank] ? u.rank : 'member',
+    rankDisplay: rankDisplay(u), badge: rankOf(u).badge,
+    color: u.nameColor || u.color || rankOf(u).color, level: level(u) };
+  const av = imgUrl(u, 'avatar'); if (av) { o.avatar = av; o.avatarPos = cleanImgPos(u.avatarPos, 35); }
+  const cov = unifiedProfileImage(u);
+  if (cov) { o.cover = imgUrl({ id: u.id, cover: cov }, 'cover'); o.profileBg = effectiveProfileBg(u); }
+  if (u.statusText) o.statusText = u.statusText;
+  const dt = dailyTitle(u); if (dt) o.dailyTitle = dt;
+  if (dc.flag) { o.flag = dc.flag; o.countryCode = dc.code; }
+  if (u.hideCountry) o.hideCountry = true;
+  if (u.age) o.age = u.age;
+  if (u.gender) o.gender = u.gender;
+  if (u.equipped && Object.keys(u.equipped).length) o.equipped = u.equipped;
+  if (isVip(u)) o.vip = true;
+  if (isPremium(u)) o.premium = true;
+  const ns = effectiveNameStyle(u);
+  if (ns && (ns.neonId || ns.gradient || ns.glow || ns.decoration !== 'none' || ns.font !== 'Cairo' || ns.color || ns.color2)) o.nameStyle = ns;
+  if (u.title) o.title = u.title;
+  o.rankLabel = rankOf(u).label;
+  return o;
+}
+function msgFrom(u) { return { ...presenceUser(u), points: u.points || 0, gold: goldOf(u) }; }
 function presenceList() {
   const seen = new Map();
   for (const c of clients) {
     if (!c.user) continue;
-    const u = db.users.find(x => x.id === c.user.id) || c.user;
-    seen.set(u.id, { pub: { ...publicUser(u), room: c.room }, hidden: !!u.hidden, id: u.id });
+    const u = userById(c.user.id) || c.user;
+    seen.set(u.id, { pub: { ...presenceUser(u), room: c.room }, hidden: !!u.hidden, id: u.id });
   }
   return [...seen.values()];
 }
@@ -4332,17 +4449,72 @@ function presenceFor(viewer) {
     .filter(e => !e.hidden || RANKS[viewer.rank].power >= 80 || e.id === viewer.id)
     .map(e => e.pub);
 }
+let _presenceTimer = null, _lastPresence = null;
+function presencePayloads(list) {
+  return {
+    staff: JSON.stringify({ type: 'presence', members: list.map(e => e.pub) }),
+    normal: JSON.stringify({ type: 'presence', members: list.filter(e => !e.hidden).map(e => e.pub) }),
+  };
+}
 function broadcastPresence() {
+  // v3.10.41: تجميع الحضور + دلتا — موجة دخول/خروج بتتبعت مرة كل 250ms،
+  // وبعد أول قائمة كاملة بيتبعت اللي اتغير بس (دخل/خرج/اتعدل) بدل القائمة كلها لكل عميل.
+  if (_presenceTimer) return;
+  _presenceTimer = setTimeout(() => {
+    _presenceTimer = null;
+    const list = presenceList();
+    const cur = new Map(list.map(e => [e.id, { key: JSON.stringify(e.pub) + (e.hidden ? '|h' : ''), e }]));
+    const hiddenIds = new Set(list.filter(e => e.hidden).map(e => e.id));
+    let staffStr, normalStr;
+    if (!_lastPresence) {
+      ({ staff: staffStr, normal: normalStr } = presencePayloads(list));
+    } else {
+      const upStaff = [], upNormal = [], removed = [];
+      for (const [id, v] of cur) {
+        const prev = _lastPresence.get(id);
+        if (!prev || prev.key !== v.key) {
+          upStaff.push(v.e.pub);
+          if (!v.e.hidden) upNormal.push(v.e.pub); else removed.push(id);
+        }
+      }
+      for (const id of _lastPresence.keys()) if (!cur.has(id)) removed.push(id);
+      if (!upStaff.length && !removed.length) { _lastPresence = cur; return; }
+      // لو التغيير كبير (استعادة نسخة/مسح) القائمة الكاملة أبسط وأأمن
+      if (upStaff.length + removed.length > Math.max(50, list.length * 0.6)) {
+        ({ staff: staffStr, normal: normalStr } = presencePayloads(list));
+      } else {
+        staffStr = JSON.stringify({ type: 'presenceDelta', upsert: upStaff, remove: removed });
+        normalStr = JSON.stringify({ type: 'presenceDelta', upsert: upNormal, remove: removed });
+      }
+    }
+    _lastPresence = cur;
+    let fullStaff = null, fullNormal = null;
+    for (const c of clients) {
+      if (!c.user) continue;
+      if (!c._presenceSynced) {
+        // داخل جديد: القائمة الكاملة مرة واحدة (مبنية مرة ومشتركة بين كل الجداد في نفس الدفعة)
+        if (!fullStaff) ({ staff: fullStaff, normal: fullNormal } = presencePayloads(list));
+        const staffC = RANKS[c.user.rank] && RANKS[c.user.rank].power >= 80;
+        if (staffC) sendRaw(c, fullStaff, true);
+        else if (hiddenIds.has(c.user.id))
+          send(c, { type: 'presence', members: list.filter(e => !e.hidden || e.id === c.user.id).map(e => e.pub) });
+        else sendRaw(c, fullNormal, true);
+        c._presenceSynced = true;
+        continue;
+      }
+      if (RANKS[c.user.rank] && RANKS[c.user.rank].power >= 80) sendRaw(c, staffStr, true);
+      else if (hiddenIds.has(c.user.id))
+        send(c, { type: 'presence', members: list.filter(e => !e.hidden || e.id === c.user.id).map(e => e.pub) });
+      else sendRaw(c, normalStr, true);
+    }
+  }, 250);
+  if (_presenceTimer.unref) _presenceTimer.unref();
+}
+// عميل جديد لازم ياخد القائمة الكاملة مرة، وبعدها توصله الدلتا زي الباقيين
+function sendFullPresence(ws) {
   const list = presenceList();
-  const staffStr = JSON.stringify({ type: 'presence', members: list.map(e => e.pub) });
-  const normalStr = JSON.stringify({ type: 'presence', members: list.filter(e => !e.hidden).map(e => e.pub) });
-  for (const c of clients) {
-    if (!c.user) continue;
-    if (RANKS[c.user.rank] && RANKS[c.user.rank].power >= 80) sendRaw(c, staffStr);
-    else if (list.some(e => e.hidden && e.id === c.user.id))
-      send(c, { type: 'presence', members: list.filter(e => !e.hidden || e.id === c.user.id).map(e => e.pub) });
-    else sendRaw(c, normalStr);
-  }
+  const staff = ws.user && RANKS[ws.user.rank] && RANKS[ws.user.rank].power >= 80;
+  send(ws, { type: 'presence', members: list.filter(e => staff || !e.hidden || e.id === ws.user.id).map(e => e.pub) });
 }
 function kickUser(userId, reason) {
   for (const c of clients) if (c.user && c.user.id === userId) { send(c, { type: 'kicked', reason }); c.close(); }
@@ -4362,9 +4534,11 @@ function announceEntrance(ws,u,roomId){
   const cool=(en.cooldownSec??90)*1000;
   if(last&&((last.room===roomId&&now-last.ts<cool)||now-last.ts<15000))return true;
   lastEntrance.set(u.id,{ts:now,room:roomId});
-  broadcastRoom(roomId,{type:'vipEntrance',room:roomId,nick:u.nick,avatar:imgUrl(u,'avatar'),avatarPos:cleanImgPos(u.avatarPos,35),
+  const meta=ENTRANCE_META[style]||ENTRANCE_META.royal;
+  const payload={type:'vipEntrance',room:roomId,nick:u.nick,avatar:imgUrl(u,'avatar'),avatarPos:cleanImgPos(u.avatarPos,35),
     badge:rankOf(u).badge,rank:u.rank,rankDisplay:rankDisplay(u),title:u.title||'',
-    style,sound:en.sound!==false,ts:now});
+    style,icon:meta.icon,label:meta.label,allChat:isMalik(u),sound:en.sound!==false,ts:now};
+  if(isMalik(u))broadcastAll(payload);else broadcastRoom(roomId,payload);
   return true;
 }
 
@@ -5864,10 +6038,12 @@ function summaryLast10(ws,me){
   return true;
 }
 setInterval(()=>{for(const c of [...clients]){
-  if(c.isAlive===false){try{c.terminate()}catch(e){}clients.delete(c);continue;}
+  if(c.isAlive===false){try{c.terminate()}catch(e){}removeClient(c);continue;}
   c.isAlive=false;try{c.ping()}catch(e){}
 }},30000).unref();
 wss.on('connection', (ws, req) => {
+  // v3.10.41: سقف اتصالات يحمي ذاكرة الاستضافة المجانية من موجة دخول تخنق السيرفر
+  if (clients.size >= (Number(process.env.MAX_CLIENTS) || 2000)) { try { ws.close(1013, 'busy'); } catch (e) {} return; }
   ws.isAlive=true;ws.on('pong',()=>{ws.isAlive=true});
   const url = new URL(req.url, 'http://x');
   const user = userByToken(url.searchParams.get('token') || '');
@@ -5880,7 +6056,7 @@ wss.on('connection', (ws, req) => {
   recordDetection(user,req,'join',_wsInfo);
   ws.user = user; ws._detectInfo=_wsInfo;
   ws.room = (db.rooms.find(r => !r.passHash) || db.rooms[0]).id;
-  clients.add(ws);
+  addClient(ws);
   // v3.10.38: طلبات التحدث المعلقة بتيجي مع الترحيب عشان العدد يظهر فوق أيقونة التحدث فوق فورا
   send(ws, { type: 'welcome', user: user.rank === 'guest' ? publicUser(user) : privateUser(user),
     rooms: publicRooms(), announcement: db.announcement || '', songs: db.songs.slice(-30), stories:(pruneStories(),db.stories.slice().reverse().slice(0,50)), welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null, voiceRooms:voiceList(), talk:talkListFor(user) });
@@ -5902,8 +6078,12 @@ wss.on('connection', (ws, req) => {
   if (user.mustChangePass) send(ws, { type: 'system', room: ws.room, text: 'الإدارة طلبت تغيير كلمة سرك من إعدادات حسابك', ts: Date.now() });
 
   ws.on('message', raw => {
+    // v3.10.41: حد رسائل WebSocket لكل اتصال ضد الإغراق (المكالمات واللعب أقل من كده بكتير)
+    const nowR = Date.now();
+    if (nowR - (ws._rateWin || 0) > 10000) { ws._rateWin = nowR; ws._rateCount = 0; }
+    if (++ws._rateCount > 300) { try { ws.close(1008, 'rate'); } catch (e) {} return; }
     let m; try { m = JSON.parse(raw); } catch { return; }
-    const me = db.users.find(u => u.id === ws.user.id) || ws.user;
+    const me = userById(ws.user.id) || ws.user;
     ws.user = me;
     if (m.type === 'join') {
       const room = db.rooms.find(r => r.id === m.room);
@@ -5917,7 +6097,7 @@ wss.on('connection', (ws, req) => {
         send(ws, { type: 'joinDenied', room: room.id });
         return;
       }
-      ws.room = room.id;
+      setRoom(ws, room.id);
       send(ws, { type: 'history', room: room.id, messages: visibleHistory(me, room.id) });
       if (room.name === QUIZ_ROOM_NAME) { send(ws, quizStatePayload());
         setTimeout(()=>quizSay('🏆 أهلا بيك في غرفة المسابقات يا ' + me.nick + ' اكتب ابدأ لسؤال جديد، والجولات شغالة لوحدها وجوائزها دهب وجواهر'), 800); }
@@ -5927,7 +6107,14 @@ wss.on('connection', (ws, req) => {
       broadcastPresence();
       return;
     }
-    if (m.type === 'typing') { broadcastRoom(ws.room, { type: 'typing', nick: me.nick }); return; }
+    if (m.type === 'typing') {
+      const nowT = Date.now();
+      if (nowT - (ws._lastTyping || 0) < 2000) return; // كتابة مرة كل ثانيتين كفاية
+      ws._lastTyping = nowT;
+      const st = roomClients.get(ws.room), tStr = JSON.stringify({ type: 'typing', nick: me.nick });
+      if (st) for (const c of st) if (c !== ws) sendRaw(c, tStr, true);
+      return;
+    }
     if (m.type === 'voice') {
       if(!featureOn('live',me)){send(ws,{type:'error',text:'🎙️ البث مقفول من المالك دلوقتي'});return;}
       const action=String(m.action||'');
@@ -6134,7 +6321,7 @@ wss.on('connection', (ws, req) => {
       }
       soundFxLast.set(me.id,nowFx);
       broadcastRoom(ws.room,{type:'soundFx',room:ws.room,sound:snd.tone||m.sound,icon:snd.icon,name:snd.name,
-        from:publicUser(me),ts:nowFx});
+        from:msgFrom(me),ts:nowFx});
       return;
     }
 
@@ -6173,7 +6360,7 @@ wss.on('connection', (ws, req) => {
           send(ws,{type:'error',text:person.nick+' بيستقبل خاص من الأصدقاء بس'});return;}
         if(efPrice>0){spendGold(me,efPrice);send(ws,{type:'me',user:privateUser(me)});}
         efehatLast.set(me.id,nowEf);
-        const payload={type:'private',id:crypto.randomUUID(),room:ws.room,from:publicUser(me),
+        const payload={type:'private',id:crypto.randomUUID(),room:ws.room,from:msgFrom(me),
           fromId:me.id,to:person.nick,toId:person.id,text:'🎭 '+ef.text,efehat:efData,
           quote:null,sticker:'',stickerId:'',image:'',audio:'',fromMalik:isMalik(me),ts:nowEf};
         db.privates=db.privates||[];db.privates.push(payload);
@@ -6188,7 +6375,7 @@ wss.on('connection', (ws, req) => {
         send(ws,{type:'error',text:'الغرفة مقفولة مؤقتا من الإدارة'});return;}
       if(efPrice>0){spendGold(me,efPrice);send(ws,{type:'me',user:privateUser(me)});}
       efehatLast.set(me.id,nowEf);
-      const msg={id:crypto.randomUUID(),room:ws.room,from:publicUser(me),text:'🎭 '+ef.text,
+      const msg={id:crypto.randomUUID(),room:ws.room,from:msgFrom(me),text:'🎭 '+ef.text,
         efehat:efData,sticker:'',stickerId:'',image:'',audio:'',format:null,reactions:{},quote:null,ts:nowEf};
       db.messages.push(msg);
       if(db.messages.length>2000)db.messages=db.messages.slice(-2000);
@@ -6231,7 +6418,7 @@ wss.on('connection', (ws, req) => {
           send(ws,{type:'error',text:person.nick+' بيستقبل خاص من الأصدقاء بس'});return;}
         if(cmPrice>0){spendGold(me,cmPrice);send(ws,{type:'me',user:privateUser(me)});}
         comicsLast.set(me.id,nowCm);
-        const payload={type:'private',id:crypto.randomUUID(),room:ws.room,from:publicUser(me),
+        const payload={type:'private',id:crypto.randomUUID(),room:ws.room,from:msgFrom(me),
           fromId:me.id,to:person.nick,toId:person.id,text:'🗯️ '+cmData.caption,comic:cmData,
           quote:null,sticker:'',stickerId:'',image:'',audio:'',fromMalik:isMalik(me),ts:nowCm};
         db.privates=db.privates||[];db.privates.push(payload);
@@ -6246,7 +6433,7 @@ wss.on('connection', (ws, req) => {
         send(ws,{type:'error',text:'الغرفة مقفولة مؤقتا من الإدارة'});return;}
       if(cmPrice>0){spendGold(me,cmPrice);send(ws,{type:'me',user:privateUser(me)});}
       comicsLast.set(me.id,nowCm);
-      const msg={id:crypto.randomUUID(),room:ws.room,from:publicUser(me),text:'🗯️ '+cmData.caption,
+      const msg={id:crypto.randomUUID(),room:ws.room,from:msgFrom(me),text:'🗯️ '+cmData.caption,
         comic:cmData,sticker:'',stickerId:'',image:'',audio:'',format:null,reactions:{},quote:null,ts:nowCm};
       db.messages.push(msg);
       if(db.messages.length>2000)db.messages=db.messages.slice(-2000);
@@ -6316,7 +6503,7 @@ wss.on('connection', (ws, req) => {
           send(ws,{type:'error',text:'🖼️ صورتك اتبعتت لمراجعة المالك، هتظهر في الغرفة أول ما يوافق عليها'});
           return;
         }
-        const msg = { id: crypto.randomUUID(), room: ws.room, from: publicUser(me), text,
+        const msg = { id: crypto.randomUUID(), room: ws.room, from: msgFrom(me), text,
           sticker: stickerContent, stickerId:m.stickerId||'', image: m.image || '', audio:m.audio||'', format:sanitizeFormat(m.format), reactions: {}, quote: quoteOf(m.quoteId, 'room', me), ts: now };
         db.messages.push(msg);
         if (db.messages.length > 2000) db.messages = db.messages.slice(-2000);
@@ -6398,7 +6585,7 @@ wss.on('connection', (ws, req) => {
       if (hit && m.type !== 'gift') { send(ws, { type: 'error', text: 'في كلمة محظورة في رسالتك وما اتبعتتش' }); return; }
       if ((m.type==='private'||m.type==='whisper') && (targetNick.includes('ميلو'))) {
         if (isMissedSummaryRequest(text, true)) { summaryLast10(ws, me); return; }
-        const payload0 = { type:m.type, id: crypto.randomUUID(), room: ws.room, from: publicUser(me),
+        const payload0 = { type:m.type, id: crypto.randomUUID(), room: ws.room, from: msgFrom(me),
           fromId: me.id, to: 'ميلو 🤖', toId:'milo', text, quote:null, sticker:'', audio:'', ts: now };
         db.privates=db.privates||[]; db.privates.push(payload0); save(); send(ws, payload0);
         const _songReq=parseMiloSongRequest(text.includes('ميلو')?text:('ميلو '+text));
@@ -6433,7 +6620,7 @@ wss.on('connection', (ws, req) => {
         if(db.giftLog.length>1000)db.giftLog=db.giftLog.slice(-1000);
         save();
         // الرسالة المخفية ما بتتبعتش في البث أبدا — بتتفتح بس لما صاحبها يضغط
-        broadcastRoom(ws.room, { type: 'gift', giftId, room: ws.room, from: publicUser(me), to: toNick,
+        broadcastRoom(ws.room, { type: 'gift', giftId, room: ws.room, from: msgFrom(me), to: toNick,
           toId:group?'':(person?person.id:''), icon: g.icon, name: g.name, price, group,
           hasSecret:!!secret, big:group||price>=200, ts: now });
         send(ws, { type: 'me', user: privateUser(me) });
@@ -6453,7 +6640,7 @@ wss.on('connection', (ws, req) => {
           send(ws,{type:'error',text:'🖼️ صورتك اتبعتت لمراجعة المالك، هتوصل أول ما يوافق عليها'});
           return;
         }}
-      const payload = { type: m.type, id: crypto.randomUUID(), room: ws.room, from: publicUser(me),
+      const payload = { type: m.type, id: crypto.randomUUID(), room: ws.room, from: msgFrom(me),
         fromId: me.id, to: targetNick, toId: person ? person.id : '', text,
         quote: quoteOf(m.quoteId, 'private', me), sticker: privSticker, stickerId: m.stickerId||'', image:privImage, fromMalik:isMalik(me), audio: (m.audio&&/^data:audio\/(webm|ogg|mpeg|mp4|wav|x-m4a);base64,/.test(String(m.audio))&&String(m.audio).length<=2500000)?String(m.audio):'', ts: now };
       db.privates = db.privates || [];
@@ -6466,7 +6653,7 @@ wss.on('connection', (ws, req) => {
     }
   });
 
-  ws.on('close', () => { dropCallsFor(ws.user.nick,ws.user.id,ws); leaveVoice(ws); clients.delete(ws);
+  ws.on('close', () => { dropCallsFor(ws.user.nick,ws.user.id,ws); leaveVoice(ws); removeClient(ws);
     const _du=db.users.find(u=>u.id===ws.user.id)||ws.user;
     if(_du)recordDetection(_du,req,'disconnect',ws._detectInfo);
     broadcastPresence(); });
@@ -6512,5 +6699,5 @@ function normalizeDb(){
 }
 loadDb().then(() => { normalizeDb(); pruneDb(); save();
   setInterval(()=>{ try{ pruneDb(); }catch(e){ console.error('prune',e.message); } }, 30*60*1000).unref();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.10.40 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.10.41 شغال على بورت ' + PORT));
 });
