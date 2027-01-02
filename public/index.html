@@ -1175,7 +1175,7 @@ body.dark #stickerSheet,body.dark .stkHead,body.dark .stkTools,body.dark #sticke
   .vpBigMic{width:96px;height:96px;font-size:44px}.vpEmptyTitle{font-size:19px}
 }
 @media(max-width:340px){.vpTitle span:last-child{display:none}.vpBtn{width:34px;min-width:34px}}
-/* v3.10.46 أزرار تحت كل عضو على مسرح البث + دعم زي التيك توك */
+/* v3.10.47 أزرار تحت كل عضو على مسرح البث + دعم زي التيك توك */
 #liveBox.voiceBox .stage{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
 #liveBox.voiceBox .speaker{width:128px}
 .vpStageBtns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;margin-top:6px;width:128px}
@@ -1492,8 +1492,8 @@ body.dark .zoomFontPreview,body.neon .zoomFontPreview{background:#2a2205;color:#
       <div class="appIcon">👑💬</div>
       <h3>فلاشوو شات</h3>
       <p>تطبيق دردشة عربية كتابية وصوتية: غرف لكل الدول والاهتمامات، خاص وهمس، بث صوتي ومرئي، مكالمات، إيموشنات وإفيهات وكومكس، قصص وألعاب ومسابقات مع ميلو.</p>
-      <p class="dev">المطور: Ahmed Ataallah · فلاشوو 👑</p>
-      <p class="ver">إصدار التطبيق 1.3 · غرفتك.. ناسك.. حكايتك</p>
+      <p class="dev">المطور: احمد فلاشووو 👑</p>
+      <p class="ver">إصدار التطبيق 1.4 · غرفتك.. ناسك.. حكايتك</p>
       <div class="lpAppBtns">
         <a class="lpDownloadBtn" href="/download/flashoo-chat.apk" download="flashoo-chat.apk">⬇️ تحميل التطبيق</a>
         <button class="lpAboutBtn" onclick="shareApp()">🔗 مشاركة رابط التحميل</button>
@@ -2169,7 +2169,7 @@ function openPolicy(k){
   $('policyModal').classList.add('open');
 }
 
-const APP_INFO={name:'فلاشوو شات',developer:'Ahmed Ataallah',developerNick:'فلاشوو',version:'1.3',
+const APP_INFO={name:'فلاشوو شات',developer:'احمد فلاشووو',developerNick:'فلاشووو',version:'1.4',
   description:'تطبيق دردشة عربية كتابية وصوتية: غرف لكل الدول والاهتمامات، خاص وهمس، بث صوتي ومرئي، مكالمات، إيموشنات وإفيهات وكومكس، قصص وألعاب ومسابقات مع ميلو.',
   downloadPath:'/download/flashoo-chat.apk'};
 function appDownloadUrl(){return location.origin+APP_INFO.downloadPath}
@@ -2191,7 +2191,7 @@ function openAppAbout(){
   const html=`<div class="aboutBox"><div class="appIcon">👑💬</div>
     <h3>فلاشوو شات</h3>
     <p>${APP_INFO.description}</p>
-    <p><b>المطور: Ahmed Ataallah · فلاشوو 👑</b></p>
+    <p><b>المطور: احمد فلاشووو 👑</b></p>
     <p>إصدار التطبيق ${APP_INFO.version}${inApp?' · انت داخل التطبيق دلوقتي 📱':''}<br>غرفتك.. ناسك.. حكايتك 👑</p>
     <div class="aboutBtns">
       <a class="dl" href="/download/flashoo-chat.apk" download="flashoo-chat.apk" onclick="if(window.FlashooNative&&FlashooNative.downloadApp){event.preventDefault();downloadApp()}">⬇️ تحميل التطبيق</a>
