@@ -1,4 +1,4 @@
-// فلاشوو شات v3.10.61 — إصلاح ظهور دخولية الهولوغرام عند تسجيل الدخول · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.10.62 — إصلاح ظهور دخولية الهولوغرام عند تسجيل الدخول · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -7,8 +7,8 @@ const crypto = require('crypto');
 const zlib = require('zlib');
 const { WebSocketServer } = require('ws');
 
-const SITE_VERSION='v3.10.61';
-const ASSET_VERSION='61';
+const SITE_VERSION='v3.10.62';
+const ASSET_VERSION='62';
 const PORT = process.env.PORT || 3000;
 const OWNER_NICK = process.env.OWNER_NICKNAME || 'فلاشوو';
 const DB_FILE = path.join(__dirname, 'data.json');
@@ -208,15 +208,16 @@ function entranceSettings(){const st=ownerSettings();
   return st.entrance;}
 function entranceStyleFor(u){
   if(!u||u.rank==='guest'||u.entranceOn===false)return '';
-  if(isMalik(u))return 'malik';
   const eq=u.equipped&&u.equipped.entrance;
-  if(eq&&ENTRANCE_STYLES.includes(eq.replace('entrance-',''))&&((u.inventory||[]).includes(eq)))
-    return eq.replace('entrance-','');
+  const chosen=eq?String(eq).replace(/^entrance[-_]/,''):'';
+  if(chosen&&ENTRANCE_STYLES.includes(chosen)&&((u.inventory||[]).includes(eq)||isMalik(u)))
+    return chosen; // اختيار العضو القديم/المشترى (ناري/أسد...) ما يضيعش ورا رتبته
+  if(isMalik(u))return 'malik';
   const p=rankOf(u).power;
   if(p>=100)return 'royal'; if(p>=99)return 'fire'; if(p>=80)return 'neon';
   if(p>=50)return 'diamond';
   if(perkOn(u,'vipEntrance')&&isVip(u))return 'diamond';
-  return 'neon'; // v3.10.61: كل عضو مسجل له دخولية هولوغرام افتراضية (الزائر لا)
+  return 'neon'; // v3.10.62: كل عضو مسجل له دخولية هولوغرام افتراضية (الزائر لا)
 }
 function funSettings(){const st=ownerSettings();
   st.images=Object.assign({maxKb:650,moderation:false},st.images||{});
@@ -2978,7 +2979,7 @@ app.use((req,res,next)=>{
 });
 
 // ⬇️ v3.10.49 تحميل تطبيق الأندرويد من الشات نفسه — نفس ملف APK الحالي دايمًا
-const APP_INFO={name:'فلاشوو شات',developer:'احمد فلاشووو',developerNick:'فلاشووو',version:'1.6',versionCode:7,
+const APP_INFO={name:'فلاشوو شات',developer:'احمد فلاشووو',developerNick:'فلاشووو',version:'1.7',versionCode:8,
   description:'تطبيق دردشة عربية كتابية وصوتية: غرف لكل الدول والاهتمامات، خاص وهمس، بث صوتي ومرئي، مكالمات، إيموشنات وإفيهات وكومكس، قصص وألعاب ومسابقات مع ميلو.',
   downloadPath:'/download/flashoo-chat.apk'};
 function appApkFile(){return path.join(__dirname,'public','download','flashoo-chat.apk')}
@@ -3030,12 +3031,12 @@ app.get('/manifest.webmanifest',(req,res)=>{
   res.set('Cache-Control','no-store, no-cache, must-revalidate, max-age=0');
   res.json({name:'فلاشوو شات',short_name:'فلاشوو شات',lang:'ar',dir:'rtl',
     description:'شات عربي وغرف دردشة كتابية وصوتية لكل الدول والاهتمامات',
-    start_url:'/?v=61',scope:'/',display:'standalone',
+    start_url:'/?v=62',scope:'/',display:'standalone',
     background_color:'#0b1026',theme_color:'#0b1026',
     icons:[
-      {src:'/icon-192.png?v=61',sizes:'192x192',type:'image/png',purpose:'any'},
-      {src:'/icon-512.png?v=61',sizes:'512x512',type:'image/png',purpose:'any'},
-      {src:'/icon.svg?v=61',sizes:'any',type:'image/svg+xml',purpose:'any'}]});
+      {src:'/icon-192.png?v=62',sizes:'192x192',type:'image/png',purpose:'any'},
+      {src:'/icon-512.png?v=62',sizes:'512x512',type:'image/png',purpose:'any'},
+      {src:'/icon.svg?v=62',sizes:'any',type:'image/svg+xml',purpose:'any'}]});
 });
 app.get(/^\/([A-Za-z0-9-]{8,128})\.txt$/,(req,res,next)=>{
   const seo=seoSettings();
@@ -6719,7 +6720,7 @@ function announceEntrance(ws,u,roomId,opts){
   const en=entranceSettings();
   if(!en.enabled&&!isMalik(u))return false;
   const fresh=!!(opts&&opts.fresh);
-  // v3.10.61: تسجيل دخول فعلي جديد يتجاوز منع التكرار والسوكيت القديم اللي لسه ما اتقفلش بعد الخروج
+  // v3.10.62: تسجيل دخول فعلي جديد يتجاوز منع التكرار والسوكيت القديم اللي لسه ما اتقفلش بعد الخروج
   const already=[...clients].some(c=>c!==ws&&c.user&&c.user.id===u.id&&c.room===roomId&&c.readyState===1);
   if(already&&!fresh)return true;
   const now=Date.now(), last=lastEntrance.get(u.id);
@@ -8428,7 +8429,7 @@ wss.on('connection', (ws, req) => {
       send(ws, { type: 'history', room: room.id, messages: visibleHistory(me, room.id) });
       if (room.name === QUIZ_ROOM_NAME) { send(ws, quizStatePayload());
         setTimeout(()=>quizSay('🏆 أهلا بيك في غرفة المسابقات يا ' + me.nick + ' اكتب ابدأ لسؤال جديد، والجولات شغالة لوحدها وجوائزها دهب وجواهر'), 800); }
-      if(!announceEntrance(ws,me,room.id))
+      if(!announceEntrance(ws,me,room.id,{fresh:m.entrance===true}))
         sysMsg(room.id, `${me.nick} : has joined the room [ ${rankDisplay(me)} ]`);
       if (me.autoWelcome) sysMsg(room.id, '✋ ' + me.nick + ': ' + me.autoWelcome);
       broadcastPresence();
@@ -9089,5 +9090,5 @@ function normalizeDb(){
 }
 loadDb().then(() => { normalizeDb(); pruneDb(); save();
   setInterval(()=>{ try{ pruneDb(); }catch(e){ console.error('prune',e.message); } }, 30*60*1000).unref();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.10.61 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.10.62 شغال على بورت ' + PORT));
 });
