@@ -1,4 +1,4 @@
-// فلاشوو شات v3.10.48 — غرفة الصوت: أيقونات ظاهرة وتحدي ودعم وقلوب تحت كل عضو في البث · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.10.49 — غرفة الصوت: أيقونات ظاهرة وتحدي ودعم وقلوب تحت كل عضو في البث · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -1460,6 +1460,7 @@ function applyGeo(ip,rec){
     if(dev.ip===ip){
       if(!dev.countryCode){dev.countryCode=rec.countryCode; dev.countryName=rec.countryName;
         dev.countrySource=rec.source||'GeoIP مجاني (ip-api.com)';}
+      if(rec.regionName)dev.region=rec.regionName; if(rec.city)dev.city=rec.city;
       if(rec.proxy||rec.hosting)dev.vpnSource='GeoIP مجاني (ip-api.com)'+(rec.proxy?' · proxy':'')+(rec.hosting?' · hosting':'');
     }
   enforceVpnByIp(ip,rec); enforceSecurityByIp(ip,rec);
@@ -1537,7 +1538,7 @@ function enforceVpnByIp(ip,rec){
   for(const person of people.values())
     if(person.rank!=='malik')banForVpn(person,{ip,deviceKey:person.deviceKey||''},sig);
 }
-// ===== v3.10.48 أقوى حماية عملية: محرك مخاطر محلي + أنواع حظر للإدارة =====
+// ===== v3.10.49 أقوى حماية عملية: محرك مخاطر محلي + أنواع حظر للإدارة =====
 // الذكاء هنا قواعد وإشارات سلوكية محلية سريعة، مش ادعاء كشف برامج تجسس على جهاز العضو
 // ولا ضمان استحالة الدخول. الهدف طبقات: حساب + آي بي + بصمة جهاز + دولة/منطقة عند تفعيلها.
 const SECURITY_SCOPES=['account','ip','device','country','region'];
@@ -1914,10 +1915,68 @@ function enforceSecurityByIp(ip,rec){
     if(ban)kickUser(c.user.id,securityBanMessage(ban));
   }
 }
+
+// v3.10.49: كل حظر مربوط بسجل كشف صاحبه (أسماء/دولة/منطقة/مدينة/جهاز/آي بي/بصمة)
+function detectionForBan(values){
+  values=values||{};
+  const recs=db.detection||[];
+  let rec=values.userId?recs.find(r=>r.kind==='member'&&r.userId===values.userId):null;
+  if(!rec&&values.fingerprint)rec=recs.find(r=>(r.devices||[]).some(d=>d.fingerprint===values.fingerprint));
+  if(!rec&&values.ip)rec=recs.slice().sort((a,b)=>(b.lastSeen||0)-(a.lastSeen||0))
+    .find(r=>(r.devices||[]).some(d=>d.ip===values.ip));
+  if(!rec&&values.nick)rec=recs.slice().sort((a,b)=>(b.lastSeen||0)-(a.lastSeen||0))
+    .find(r=>(r.names||[]).some(n=>n.nick===values.nick));
+  return rec||null;
+}
+function banDurationLabel(b){
+  if(!b.expires)return 'دائم';
+  const left=b.expires-Date.now();
+  if(left<=0)return 'منتهي';
+  const d=Math.floor(left/86400000),h=Math.floor(left%86400000/3600000),m=Math.floor(left%3600000/60000);
+  return 'مؤقت · باقي '+(d?d+' يوم ':'')+(h?h+' ساعة ':'')+m+' دقيقة';
+}
+function banView(b,kind){
+  const values=b.values||{userId:b.userId||'',nick:b.nick||'',ip:b.ip||'',fingerprint:'',countryCode:'',region:''};
+  const rec=detectionForBan(values);
+  const view=rec?detectionView(rec,detectionOnlineIds()):null;
+  const dev=view&&view.devices&&view.devices[0]?view.devices[0]:{};
+  const user=values.userId?db.users.find(u=>u.id===values.userId):null;
+  const cc=values.countryCode||dev.countryCode||(user&&user.countryCode)||'';
+  return {...b,kind:kind||'security',values,
+    nick:values.nick||b.nick||(view&&view.nick)||'غير معروف',
+    reason:b.reason||'',by:b.by||'السيستم',durationLabel:banDurationLabel(b),
+    countryCode:cc,countryName:countryNameAr(cc)||dev.countryName||'غير متاح',flag:flagEmoji(cc),
+    region:values.region||dev.region||(user&&user.region)||'',city:dev.city||(user&&user.city)||'',
+    device:dev.device||(user&&user.device)||'غير معروف',browser:dev.browser||'غير معروف',
+    os:dev.os||'غير معروف',deviceType:dev.deviceType||'غير معروف',
+    ip:values.ip||dev.ip||'',fingerprint:values.fingerprint||dev.fingerprint||'',
+    imei:'غير متاح',names:view?view.names:[],namesCount:view?view.namesCount:0,
+    linkedNames:view?view.linkedNames:[],detectionId:view?view.id:'',
+    userId:values.userId||'',online:view?view.online:false};
+}
+function allBansView(q){
+  const now=Date.now(); q=String(q||'').trim().toLowerCase();
+  let rows=[
+    ...securityStore().bans.filter(b=>b.active!==false&&(!b.expires||b.expires>now)).map(b=>banView(b,'security')),
+    ...(db.vpnBans||[]).filter(b=>b.active!==false).map(b=>banView({...b,typeName:'حظر VPN/بروكسي',icon:'🛡️',
+      scopes:['account','ip'],by:'السيستم',expires:0,reason:(b.reason||'VPN')+' · '+(b.source||'')},'vpn')),
+    ...(db.guestBans||[]).filter(b=>b.reason!=='vpn').map(b=>banView({...b,typeName:'حظر زائر',icon:'🚫',
+      scopes:['account','ip'],expires:0,reason:b.reason||'حظر زائر'},'guest')),
+    ...db.users.filter(u=>u.banned&&!securityStore().bans.some(b=>b.active!==false&&b.values&&b.values.userId===u.id)
+      &&!(db.vpnBans||[]).some(b=>b.active!==false&&b.userId===u.id))
+      .map(u=>banView({id:'member-'+u.id,ts:u.lastSeen||u.created||0,typeName:'حظر عضوية',icon:'🚫',
+        scopes:['account'],by:'الإدارة',expires:0,reason:'عضوية محظورة',
+        values:{userId:u.id,nick:u.nick,ip:u.ip||'',fingerprint:u.fingerprint||'',countryCode:u.countryCode||'',region:u.region||''}},'member')),
+  ];
+  if(q)rows=rows.filter(b=>[b.nick,b.typeName,b.reason,b.by,b.ip,b.fingerprint,b.countryCode,b.countryName,
+    b.region,b.city,b.device,b.browser,b.os,...(b.names||[]).map(n=>n.nick),...(b.linkedNames||[])]
+    .join(' ').toLowerCase().includes(q));
+  return rows.sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,300);
+}
 function securityAdminView(me){
   const st=securityStore(),now=Date.now();
   return {settings:securitySettings(),banTypes:st.banTypes,
-    bans:st.bans.filter(b=>b.active!==false&&(!b.expires||b.expires>now)).slice().reverse().slice(0,200),
+    bans:st.bans.filter(b=>b.active!==false&&(!b.expires||b.expires>now)).slice().reverse().slice(0,200).map(b=>banView(b,'security')),
     alerts:st.alerts.slice().reverse().slice(0,100),
     risks:Object.values(st.risks).sort((a,b)=>(b.score||0)-(a.score||0)).slice(0,100),
     whitelist:st.whitelist.filter(w=>w.active!==false).slice().reverse().slice(0,200),
@@ -2013,6 +2072,45 @@ function securityAdminAction(me,req,res){
     modLog(me,'securityUnban',(ban.typeName||'')+' · '+((ban.values&&ban.values.nick)||''));
     save();broadcastPresence();
     return res.json({ok:true,security:securityAdminView(me)});
+  }
+
+  if(action==='securityExtendBan'||action==='securityChangeBanType'){
+    const ban=securityStore().bans.find(b=>b.id===String(value||req.body.id||''));
+    if(!ban||ban.active===false)return res.status(404).json({error:'الحظر الأمني ده مش موجود أو اتفك'});
+    const oldType=banTypeById(ban.typeId);
+    if(me.rank!=='malik'&&oldType&&myPower<oldType.minPower)
+      return res.status(403).json({error:'تعديل النوع ده محتاج رتبة أعلى'});
+    if(action==='securityExtendBan'){
+      const addMin=Math.floor(Number(req.body.addMin)||0);
+      if(req.body.permanent===true){ban.expires=0;}
+      else{
+        if(addMin<=0||addMin>525600)return res.status(400).json({error:'اكتب مدة تمديد صح بالدقائق'});
+        ban.expires=(ban.expires&&ban.expires>Date.now()?ban.expires:Date.now())+addMin*60000;
+      }
+      ban.updatedAt=Date.now();ban.extendedBy=me.nick;
+      const u=ban.values&&ban.values.userId?db.users.find(x=>x.id===ban.values.userId):null;
+      if(u&&ban.scopes.includes('account')){u.securityBannedUntil=ban.expires||0;if(!ban.expires)u.banned=true;}
+      modLog(me,'securityBan','تمديد حظر '+((ban.values&&ban.values.nick)||'')+' · '+(ban.expires?'لحد '+new Date(ban.expires).toLocaleString('ar-EG'):'دائم'));
+    }else{
+      const type=banTypeById(req.body.typeId);
+      if(!type)return res.status(404).json({error:'اختار نوع حظر موجود'});
+      if(!type.enabled)return res.status(403).json({error:'نوع الحظر ده معطل من المالك أو الأونر'});
+      if(myPower<type.minPower)return res.status(403).json({error:'نوع الحظر ده محتاج رتبة أعلى من رتبتك'});
+      ban.typeId=type.id;ban.typeName=type.name;ban.icon=type.icon;ban.scopes=type.scopes.slice();
+      if(req.body.reason)ban.reason=String(req.body.reason).slice(0,200);
+      ban.expires=type.durationMin>0?Date.now()+type.durationMin*60000:0;
+      ban.updatedAt=Date.now();ban.changedBy=me.nick;
+      const u=ban.values&&ban.values.userId?db.users.find(x=>x.id===ban.values.userId):null;
+      if(u){u.securityBannedUntil=ban.scopes.includes('account')?(ban.expires||0):0;
+        if(ban.scopes.includes('account')&&!ban.expires)u.banned=true;}
+      for(const c of [...clients])if(c.user&&c.user.rank!=='malik'
+        &&securityBanMatch(c.user,{ip:c.user.ip,fingerprint:c.user.fingerprint,
+          countryCode:c.user.countryCode,region:c.user.region}))
+        kickUser(c.user.id,securityBanMessage(ban));
+      modLog(me,'securityBan','تغيير نوع حظر '+((ban.values&&ban.values.nick)||'')+' إلى '+type.name);
+    }
+    save();broadcastPresence();
+    return res.json({ok:true,ban:banView(ban,'security'),security:securityAdminView(me)});
   }
   if(action==='securityWhitelistAdd'){
     if(!canManageBanTypes(me))return res.status(403).json({error:'القائمة البيضاء للمالك والأونر بس 👑'});
@@ -2148,7 +2246,8 @@ function recordDetection(u,req,event,infoIn){
   if(!dev){dev={deviceKey:info.deviceKey,first:now,last:now,count:0};rec.devices.push(dev);
     if(rec.devices.length>20)rec.devices=rec.devices.slice(-20);}
   Object.assign(dev,{ip:info.ip||dev.ip||'',device:info.device,browser:info.browser,os:info.os,
-    deviceType:info.deviceType,timezone:info.timezone||dev.timezone||'',
+    deviceType:info.deviceType,fingerprint:info.fingerprint||dev.fingerprint||'',
+    region:info.region||dev.region||'',city:info.city||dev.city||'',timezone:info.timezone||dev.timezone||'',
     language:info.language||dev.language||'',userAgent:info.userAgent||dev.userAgent||'',last:now});
   if(info.countryCode){dev.countryCode=info.countryCode;dev.countryName=info.countryName;
     dev.countrySource=info.countrySource;}
@@ -2190,12 +2289,13 @@ function detectionView(rec,onlineIds){
     rank:user?user.rank:(rec.rank||'guest'),
     rankDisplay:user?rankDisplay(user):(rec.kind==='guest'?'زائر':rankDisplay({rank:rec.rank||'member',points:0})),
     banned:!!(user&&user.banned),accountDeleted:!!rec.accountDeleted,online,
-    names:rec.names||[],linkedNames:linkedNames.slice(0,20),
+    names:rec.names||[],namesCount:(rec.names||[]).length,linkedNames:linkedNames.slice(0,20),
     devices:(rec.devices||[]).slice().sort((a,b)=>(b.last||0)-(a.last||0)).map(d=>({
       ip:d.ip||'',countryCode:d.countryCode||'',countryName:d.countryName||'غير متاح',
       flag:flagEmoji(d.countryCode),countrySource:d.countrySource||'غير متاح',
       device:d.device||'غير معروف',browser:d.browser||'غير معروف',os:d.os||'غير معروف',
-      deviceType:d.deviceType||'غير معروف',timezone:d.timezone||'غير متاح',
+      deviceType:d.deviceType||'غير معروف',region:d.region||'',city:d.city||'',
+      fingerprint:d.fingerprint||'',imei:'غير متاح',timezone:d.timezone||'غير متاح',
       language:d.language||'غير متاح',vpnSource:d.vpnSource||'',first:d.first||0,last:d.last||0,count:d.count||0})),
     events:(rec.events||[]).slice(-15).reverse(),
     entries:rec.entries||0,logouts:rec.logouts||0,
@@ -2213,7 +2313,7 @@ function searchDetection(q,kind,limit){
   if(q)rows=rows.filter(r=>{
     const hay=[r.nick,r.rank,r.rankDisplay,
       ...(r.names||[]).map(n=>n.nick),
-      ...(r.devices||[]).flatMap(d=>[d.ip,d.countryCode,d.countryName,d.device,d.browser,d.os,d.timezone,d.language,d.vpnSource])]
+      ...(r.devices||[]).flatMap(d=>[d.ip,d.countryCode,d.countryName,d.region,d.city,d.fingerprint,d.device,d.browser,d.os,d.timezone,d.language,d.vpnSource])]
       .join(' ').toLowerCase();
     return hay.includes(q);});
   rows.sort((a,b)=>(b.online-a.online)||((b.lastSeen||0)-(a.lastSeen||0)));
@@ -2332,7 +2432,7 @@ function adminStats(){
   const now=Date.now(), day=86400000, byRank={};
   db.users.forEach(u=>byRank[u.rank]=(byRank[u.rank]||0)+1);
   const online=[...clients].filter(c=>c.user);
-  return {version:'v3.10.48',uptimeSec:Math.floor(process.uptime()),
+  return {version:'v3.10.49',uptimeSec:Math.floor(process.uptime()),
     users:db.users.length,byRank,online:online.length,
     onlineGuests:online.filter(c=>c.user.rank==='guest').length,
     rooms:db.rooms.length,messages:(db.messages||[]).length,privates:(db.privates||[]).length,
@@ -2438,7 +2538,7 @@ function publishQueuedImage(item){
 const app = express();
 app.use(express.json({ limit: '16mb' })); // صورة لحد 10 ميجا بعد base64
 app.disable('x-powered-by');
-// v3.10.48 رؤوس أمان + حدود معدل + فحص حمولات/رفع قبل أي مسار
+// v3.10.49 رؤوس أمان + حدود معدل + فحص حمولات/رفع قبل أي مسار
 app.use((req,res,next)=>{
   res.set('X-Content-Type-Options','nosniff');
   res.set('Referrer-Policy','strict-origin-when-cross-origin');
@@ -2540,7 +2640,7 @@ app.use((req,res,next)=>{
   next();
 });
 
-// ⬇️ v3.10.48 تحميل تطبيق الأندرويد من الشات نفسه — نفس ملف APK الحالي دايمًا
+// ⬇️ v3.10.49 تحميل تطبيق الأندرويد من الشات نفسه — نفس ملف APK الحالي دايمًا
 const APP_INFO={name:'فلاشوو شات',developer:'احمد فلاشووو',developerNick:'فلاشووو',version:'1.5',versionCode:6,
   description:'تطبيق دردشة عربية كتابية وصوتية: غرف لكل الدول والاهتمامات، خاص وهمس، بث صوتي ومرئي، مكالمات، إيموشنات وإفيهات وكومكس، قصص وألعاب ومسابقات مع ميلو.',
   downloadPath:'/download/flashoo-chat.apk'};
@@ -2570,11 +2670,11 @@ app.use(express.static(path.join(__dirname, 'public'),{maxAge:'1d',etag:true}));
 app.get('/api/bootstrap', (req, res) => {
   if(req.query.lite){ // تحديث خفيف لصفحة الدخول: غرف واسم الموقع بس
     const st=ownerSettings();
-    return res.json({lite:true,version:'v3.10.48',rooms:publicRooms(),
+    return res.json({lite:true,version:'v3.10.49',rooms:publicRooms(),
       site:st.site,maintenance:st.maintenance,allowRegistration:st.allowRegistration,app:appInfo()});
   }
   res.json({ ownerExists: db.users.some(u => u.rank === 'malik'), ownerNick: OWNER_NICK,
-    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.48',
+    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.49',
     ...publicSettings(), app:appInfo(), welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null, voiceRooms:voiceList() });
 });
 
@@ -4856,6 +4956,15 @@ app.post('/api/admin', (req, res) => {
   if (String(action||'').startsWith('security')||String(action||'').startsWith('banType')) {
     return securityAdminAction(me,req,res);
   }
+
+  if (action === 'banDetection') {
+    if (!canDetection(me)) return res.status(403).json({ error: '🚫 الحظر والكشف مش متاح لرتبتك، المالك يقدر يفتحه من إعدادات الكشف' });
+    const q=req.body.q||'';
+    const det=searchDetection(q,req.body.kind,req.body.limit);
+    return res.json({bans:allBansView(q),detection:det.rows,detectionTotal:det.total,
+      banTypes:securityStore().banTypes,scopeLabels:SECURITY_SCOPE_LABEL,
+      note:'رقم IMEI أو IM بتاع الجهاز مش بيصل من المتصفح ولا من تطبيق الويب عادة، فبيظهر «غير متاح» وبنستخدم بصمة جهاز مهشرة بدل ما نخترع رقم. الدولة والمنطقة والمدينة بيظهروا بس لو وصلوا فعلا من الاستضافة أو GeoIP.'});
+  }
   if (action === 'detection') {
     if (!canDetection(me)) return res.status(403).json({ error: '🔎 كشف الإدارة مش متاح لرتبتك، المالك يقدر يفتحه من إعدادات الكشف' });
     return res.json(searchDetection(req.body.q, req.body.kind, req.body.limit));
@@ -4877,12 +4986,12 @@ app.post('/api/admin', (req, res) => {
       row={id:'',kind:person.rank==='guest'?'guest':'member',userId:person.rank==='guest'?'':person.id,
         nick:person.nick,rank:person.rank,rankDisplay:rankDisplay(person),banned:!!person.banned,
         accountDeleted:false,online:personOnline(person.id),
-        names:[{nick:person.nick,first:person.created||person.lastSeen||Date.now(),last:person.lastSeen||Date.now(),count:1}],
+        names:[{nick:person.nick,first:person.created||person.lastSeen||Date.now(),last:person.lastSeen||Date.now(),count:1}],namesCount:1,
         linkedNames:[],devices:[{ip:person.ip||'',countryCode:person.countryCode||'',
           countryName:countryNameAr(person.countryCode)||'غير متاح',flag:flagEmoji(person.countryCode),
           countrySource:person.countryCode?'ترويسة الاستضافة':'غير متاح',
           device:person.device||'غير معروف',browser:'غير معروف',os:'غير معروف',deviceType:'غير معروف',
-          timezone:'غير متاح',language:'غير متاح',first:person.lastSeen||0,last:person.lastSeen||0,count:1}],
+          region:person.region||'',city:person.city||'',fingerprint:person.fingerprint||'',imei:'غير متاح',timezone:'غير متاح',language:'غير متاح',first:person.lastSeen||0,last:person.lastSeen||0,count:1}],
         events:[],entries:1,logouts:0,firstSeen:person.created||person.lastSeen||0,
         lastSeen:person.lastSeen||0,lastEntry:person.lastSeen||0,lastLogout:0,lastDisconnect:0,seeded:true};
     }
@@ -8079,5 +8188,5 @@ function normalizeDb(){
 }
 loadDb().then(() => { normalizeDb(); pruneDb(); save();
   setInterval(()=>{ try{ pruneDb(); }catch(e){ console.error('prune',e.message); } }, 30*60*1000).unref();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.10.48 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.10.49 شغال على بورت ' + PORT));
 });
