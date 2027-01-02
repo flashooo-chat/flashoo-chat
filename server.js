@@ -1,4 +1,4 @@
-// فلاشوو شات v3.10.46 — غرفة الصوت: أيقونات ظاهرة وتحدي ودعم وقلوب تحت كل عضو في البث · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.10.47 — غرفة الصوت: أيقونات ظاهرة وتحدي ودعم وقلوب تحت كل عضو في البث · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -1723,7 +1723,7 @@ function adminStats(){
   const now=Date.now(), day=86400000, byRank={};
   db.users.forEach(u=>byRank[u.rank]=(byRank[u.rank]||0)+1);
   const online=[...clients].filter(c=>c.user);
-  return {version:'v3.10.46',uptimeSec:Math.floor(process.uptime()),
+  return {version:'v3.10.47',uptimeSec:Math.floor(process.uptime()),
     users:db.users.length,byRank,online:online.length,
     onlineGuests:online.filter(c=>c.user.rank==='guest').length,
     rooms:db.rooms.length,messages:(db.messages||[]).length,privates:(db.privates||[]).length,
@@ -1877,8 +1877,8 @@ app.use((req,res,next)=>{
   next();
 });
 
-// ⬇️ v3.10.46 تحميل تطبيق الأندرويد من الشات نفسه — نفس ملف APK الحالي دايمًا
-const APP_INFO={name:'فلاشوو شات',developer:'Ahmed Ataallah',developerNick:'فلاشوو',version:'1.3',versionCode:4,
+// ⬇️ v3.10.47 تحميل تطبيق الأندرويد من الشات نفسه — نفس ملف APK الحالي دايمًا
+const APP_INFO={name:'فلاشوو شات',developer:'احمد فلاشووو',developerNick:'فلاشووو',version:'1.4',versionCode:5,
   description:'تطبيق دردشة عربية كتابية وصوتية: غرف لكل الدول والاهتمامات، خاص وهمس، بث صوتي ومرئي، مكالمات، إيموشنات وإفيهات وكومكس، قصص وألعاب ومسابقات مع ميلو.',
   downloadPath:'/download/flashoo-chat.apk'};
 function appApkFile(){return path.join(__dirname,'public','download','flashoo-chat.apk')}
@@ -1907,11 +1907,11 @@ app.use(express.static(path.join(__dirname, 'public'),{maxAge:'1d',etag:true}));
 app.get('/api/bootstrap', (req, res) => {
   if(req.query.lite){ // تحديث خفيف لصفحة الدخول: غرف واسم الموقع بس
     const st=ownerSettings();
-    return res.json({lite:true,version:'v3.10.46',rooms:publicRooms(),
+    return res.json({lite:true,version:'v3.10.47',rooms:publicRooms(),
       site:st.site,maintenance:st.maintenance,allowRegistration:st.allowRegistration,app:appInfo()});
   }
   res.json({ ownerExists: db.users.some(u => u.rank === 'malik'), ownerNick: OWNER_NICK,
-    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.46',
+    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.47',
     ...publicSettings(), app:appInfo(), welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null, voiceRooms:voiceList() });
 });
 
@@ -6781,5 +6781,5 @@ function normalizeDb(){
 }
 loadDb().then(() => { normalizeDb(); pruneDb(); save();
   setInterval(()=>{ try{ pruneDb(); }catch(e){ console.error('prune',e.message); } }, 30*60*1000).unref();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.10.46 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.10.47 شغال على بورت ' + PORT));
 });
