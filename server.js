@@ -1,4 +1,4 @@
-// فلاشوو شات v3.10.65 — هدايا هولوغرام كفيلم سينمائي ملء الشاشة · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.10.66 — الهمس سطر في العام للطرفين بس · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -7,8 +7,8 @@ const crypto = require('crypto');
 const zlib = require('zlib');
 const { WebSocketServer } = require('ws');
 
-const SITE_VERSION='v3.10.65';
-const ASSET_VERSION='65';
+const SITE_VERSION='v3.10.66';
+const ASSET_VERSION='66';
 const PORT = process.env.PORT || 3000;
 const OWNER_NICK = process.env.OWNER_NICKNAME || 'فلاشوو';
 const DB_FILE = path.join(__dirname, 'data.json');
@@ -2863,11 +2863,12 @@ function publishQueuedImage(item){
   }
   if(item.kind==='private'||item.kind==='whisper'){
     const payload={type:item.kind,id:crypto.randomUUID(),room:p.room||'',from,fromId:item.userId,
-      to:p.to||'',toId:p.toId||'',threadKey:threadKeyOf(item.userId,p.toId||''),text:p.text||'',quote:null,sticker:'',stickerId:'',image:item.image,audio:'',ts:Date.now()};
+      to:p.to||'',toId:p.toId||'',threadKey:threadKeyOf(item.userId,p.toId||''),scope:item.kind,publicLine:item.kind==='whisper',visibleTo:item.kind==='whisper'?[item.userId,p.toId||''].filter(Boolean):undefined,text:p.text||'',quote:null,sticker:'',stickerId:'',image:item.image,audio:'',ts:Date.now()};
     db.privates=db.privates||[]; db.privates.push(payload);
     if(db.privates.length>2000)db.privates=db.privates.slice(-2000);
     for(const c of clients)if(c.user&&(c.user.id===item.userId||c.user.id===payload.toId))send(c,payload);
     if(item.kind==='private'&&payload.toId)notify(payload.toId,'private',item.nick+' بعتلك رسالة خاصة',{fromId:item.userId||'',fromNick:item.nick});
+    if(item.kind==='whisper'&&payload.toId)notify(payload.toId,'whisper',item.nick+' همس لك في العام 🤫',{fromId:item.userId||'',fromNick:item.nick,room:payload.room||''});
     return '';
   }
   return 'نوع صورة مش معروف';
@@ -3007,7 +3008,7 @@ app.use((req,res,next)=>{
 });
 
 // ⬇️ v3.10.49 تحميل تطبيق الأندرويد من الشات نفسه — نفس ملف APK الحالي دايمًا
-const APP_INFO={name:'فلاشوو شات',developer:'احمد فلاشووو',developerNick:'فلاشووو',version:'2.0',versionCode:11,
+const APP_INFO={name:'فلاشوو شات',developer:'احمد فلاشووو',developerNick:'فلاشووو',version:'2.1',versionCode:12,
   description:'تطبيق دردشة عربية كتابية وصوتية: غرف لكل الدول والاهتمامات، خاص وهمس، بث صوتي ومرئي، مكالمات، إيموشنات وإفيهات وكومكس، قصص وألعاب ومسابقات مع ميلو.',
   downloadPath:'/download/flashoo-chat.apk'};
 function appApkFile(){return path.join(__dirname,'public','download','flashoo-chat.apk')}
@@ -3727,12 +3728,17 @@ function refreshAuthorCountry(list){
 }
 function visibleHistory(user, roomId) {
   const hidden = new Set(user.hiddenMsgs || []);
-  const out = [];
-  for (let i = db.messages.length - 1; i >= 0 && out.length < 50; i--) {
-    const m = db.messages[i];
-    if (m.room === roomId && !hidden.has(m.id) && !(m.fromId&&m.fromId!==user.id&&isBlocked(user.id,m.fromId))) out.push(m);
-  }
-  return refreshAuthorCountry(out.reverse());
+  const roomMsgs=(db.messages||[]).filter(m=>m.room===roomId&&!hidden.has(m.id)&&
+    !(m.fromId&&m.fromId!==user.id&&isBlocked(user.id,m.fromId)));
+  // v3.10.66 الهمس سطر في العام، بس للمرسل والمستلم فقط: يدخل تاريخ الغرفة
+  // للطرفين (ومنهم المستلم اللي كان غير متصل) ومستحيل يظهر لمراقب ثالث.
+  const whispers=(db.privates||[]).filter(p=>p.type==='whisper'&&!hidden.has(p.id)&&
+    (p.fromId===user.id||p.toId===user.id)&&
+    !(p.fromId&&p.fromId!==user.id&&isBlocked(user.id,p.fromId)))
+    .map(p=>({...p,scope:'whisper',publicLine:true,visibleTo:[p.fromId,p.toId].filter(Boolean),
+      threadKey:p.threadKey||threadKeyOf(p.fromId,p.toId)}));
+  const out=[...roomMsgs,...whispers].sort((a,b)=>(a.ts||0)-(b.ts||0)).slice(-50);
+  return refreshAuthorCountry(out);
 }
 function visiblePrivates(user) {
   const hidden = new Set(user.hiddenMsgs || []);
@@ -9095,7 +9101,7 @@ wss.on('connection', (ws, req) => {
       if ((m.type==='private'||m.type==='whisper') && (targetNick.includes('ميلو'))) {
         if (isMissedSummaryRequest(text, true)) { summaryLast10(ws, me); return; }
         const payload0 = { type:m.type, id: crypto.randomUUID(), room: ws.room, from: msgFrom(me),
-          fromId: me.id, to: 'ميلو 🤖', toId:'milo', threadKey:threadKeyOf(me.id,'milo'), text, quote:null, sticker:'', audio:'', ts: now };
+          fromId: me.id, to: 'ميلو 🤖', toId:'milo', threadKey:threadKeyOf(me.id,'milo'), scope:m.type, publicLine:m.type==='whisper', visibleTo:m.type==='whisper'?[me.id,'milo']:undefined, text, quote:null, sticker:'', audio:'', ts: now };
         db.privates=db.privates||[]; db.privates.push(payload0); save(); send(ws, payload0);
         const _songReq=parseMiloSongRequest(text.includes('ميلو')?text:('ميلو '+text));
         if(_songReq&&(!db.settings||db.settings.miloEnabled!==false))
@@ -9182,7 +9188,7 @@ wss.on('connection', (ws, req) => {
       const privFile=m.fileId?(db.files||[]).find(x=>x.id===String(m.fileId)&&x.fromId===me.id):null;
       if(m.fileId&&!privFile){send(ws,{type:'error',text:'الملف مش موجود أو مش بتاعك'});return;}
       const payload = { type: m.type, id: crypto.randomUUID(), room: ws.room, from: msgFrom(me),
-        fromId: me.id, to: targetNick, toId: person ? person.id : '', threadKey:threadKeyOf(me.id,person?person.id:''), text,
+        fromId: me.id, to: targetNick, toId: person ? person.id : '', threadKey:threadKeyOf(me.id,person?person.id:''), scope:m.type, publicLine:m.type==='whisper', visibleTo:m.type==='whisper'?[me.id,person?person.id:''].filter(Boolean):undefined, text,
         quote: quoteOf(m.quoteId, 'private', me), sticker: privSticker, stickerId: m.stickerId||'', image:privImage, file:safeFileMeta(privFile), fromMalik:isMalik(me),
         recipientOnline, offline:!recipientOnline, audio: (m.audio&&/^data:audio\/(webm|ogg|mpeg|mp4|wav|x-m4a);base64,/.test(String(m.audio))&&String(m.audio).length<=2500000)?String(m.audio):'', ts: now };
       db.privates = db.privates || [];
@@ -9193,10 +9199,10 @@ wss.on('connection', (ws, req) => {
       for (const t of targets) if (t !== ws) send(t, payload);
       if (m.type === 'private' && tUser) notify(tUser.id, 'private', isMalik(me) ? '👑 المالك '+me.nick+' بعتلك رسالة خاصة مباشرة، افتح الخاص ورد عليه' : me.nick + ' بعتلك رسالة خاصة', {fromId:me.id,fromNick:me.nick});
       if (m.type === 'whisper' && tUser) notify(tUser.id, 'whisper',
-        me.nick + ' همس لك 🤫'+(recipientOnline?'':' وانت غير متصل، الهمس محفوظ في الخاص وهيظهر لك أول ما تدخل'),
+        me.nick + ' همس لك في العام 🤫'+(recipientOnline?'':' وانت غير متصل، هيظهر لك سطر الهمس في العام أول ما تدخل'),
         {fromId:me.id,fromNick:me.nick,room:ws.room||''});
       if (m.type === 'whisper' && tUser && !recipientOnline) send(ws,{type:'system',room:ws.room,
-        text:'🤫 وصل همسك لـ '+targetNick+' وهو غير متصل، محفوظ في الخاص وهيشوفه أول ما يدخل',ts:now});
+        text:'🤫 وصل همسك لـ '+targetNick+' وهو غير متصل، وهيظهر له سطر الهمس في العام أول ما يدخل',ts:now});
     }
   });
 
@@ -9246,5 +9252,5 @@ function normalizeDb(){
 }
 loadDb().then(() => { normalizeDb(); pruneDb(); save();
   setInterval(()=>{ try{ pruneDb(); }catch(e){ console.error('prune',e.message); } }, 30*60*1000).unref();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.10.65 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.10.66 شغال على بورت ' + PORT));
 });
