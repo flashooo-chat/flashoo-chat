@@ -1,4 +1,4 @@
-// فلاشوو شات v3.10.45 — عن التطبيق والمطور وأيقونة تحميل التطبيق · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.10.46 — غرفة الصوت: أيقونات ظاهرة وتحدي ودعم وقلوب تحت كل عضو في البث · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -217,7 +217,7 @@ function funSettings(){const st=ownerSettings();
   st.images=Object.assign({maxKb:650,moderation:false},st.images||{});
   st.images.maxKb=Math.min(10240,Math.max(50,Math.floor(Number(st.images.maxKb)||650)));
   st.images.moderation=!!st.images.moderation;
-  st.fun=Object.assign({battles:true,reactions:true,voiceCard:true,dailyTitles:true,radioPoints:true,roast:true,art:true,summary:true,exchange:true,secretGifts:true,groupGifts:true,soundboard:true,efehat:true,efehatCooldownSec:8,efehatPriceGold:0,comics:true,comicsCooldownSec:5,comicsPriceGold:0,groupGiftMultiplier:3,soundboardCooldownSec:10,soundboardPriceGold:0,invisiblePriceGold:400,battlePoints:50,radioRequestPoints:10,radioListenPoints:2,exchangePointsPerGold:10,exchangePointsPerGem:100,exchangeDailyCap:500},st.fun||{});
+  st.fun=Object.assign({battles:true,reactions:true,voiceCard:true,dailyTitles:true,radioPoints:true,roast:true,art:true,summary:true,exchange:true,secretGifts:true,groupGifts:true,soundboard:true,efehat:true,efehatCooldownSec:8,efehatPriceGold:0,comics:true,comicsCooldownSec:5,comicsPriceGold:0,groupGiftMultiplier:3,soundboardCooldownSec:10,soundboardPriceGold:0,invisiblePriceGold:400,battlePoints:50,radioRequestPoints:10,radioListenPoints:2,exchangePointsPerGold:10,exchangePointsPerGem:100,exchangeDailyCap:500,liveSupport:true,liveHearts:true,liveHeartCooldownSec:2},st.fun||{});
   const f=st.fun;
   f.giftPrices=Object.assign({rose:5,balloon:20,cake:30,heart:10,crown:50,diamond:100,car:200,rocket:300,palace:500},f.giftPrices||{});
   for(const k of Object.keys(f.giftPrices))f.giftPrices[k]=Math.min(1000000,Math.max(0,Math.floor(Number(f.giftPrices[k])||0)));
@@ -228,6 +228,9 @@ function funSettings(){const st=ownerSettings();
   f.efehatPriceGold=Math.min(1000000,Math.max(0,Math.floor(Number(f.efehatPriceGold)||0)));
   f.comicsCooldownSec=Math.min(3600,Math.max(0,Math.floor(Number(f.comicsCooldownSec??5)||0)));
   f.comicsPriceGold=Math.min(1000000,Math.max(0,Math.floor(Number(f.comicsPriceGold)||0)));
+  f.liveHeartCooldownSec=Math.min(3600,Math.max(0,Math.floor(Number(f.liveHeartCooldownSec??2)||0)));
+  f.liveSupportPrices=Object.assign({rose:1,heart:5,cake:30,crown:100,diamond:300,car:500,plane:800,lion:1000,palace:1000,rocket:500,universe:10000},f.liveSupportPrices||{});
+  for(const k of Object.keys(f.liveSupportPrices))f.liveSupportPrices[k]=Math.min(1000000,Math.max(0,Math.floor(Number(f.liveSupportPrices[k])||0)));
   return st.fun;}
 function imageSettings(){const st=ownerSettings();
   st.images=Object.assign({maxKb:650,moderation:false},st.images||{});
@@ -866,8 +869,8 @@ const SYSTEM_FEATURES=[
  {id:'detection',label:'🔎 كشف الإدارة',group:'الأمان',get:()=>detectionSettings().enabled!==false,set:v=>detectionSettings().enabled=v},
  {id:'vpn',label:'🛡️ حظر VPN فورا',group:'الأمان',get:()=>vpnSettings().enabled!==false,set:v=>vpnSettings().enabled=v},
 ];
-for(const k of ['battles','reactions','voiceCard','dailyTitles','radioPoints','roast','art','summary','exchange','secretGifts','groupGifts','soundboard','efehat','comics']){
-  const labels={battles:'⚔️ المعارك',reactions:'🔥 التفاعلات',voiceCard:'🎙️ بطاقة صوت البروفايل',dailyTitles:'🏷️ الألقاب اليومية',radioPoints:'📻 نقاط الراديو',roast:'💥 القصف الخفيف',art:'🎨 الملصق الفوري',summary:'⏰ ايه اللي فاتني',exchange:'🔁 استبدال النقاط',secretGifts:'🔒 رسالة الهدية المخفية',groupGifts:'🎉 الهدايا الجماعية',soundboard:'🎛️ المؤثرات الصوتية',efehat:'🎭 الإفيهات',comics:'🗯️ الكومكس المصري'};
+for(const k of ['battles','reactions','voiceCard','dailyTitles','radioPoints','roast','art','summary','exchange','secretGifts','groupGifts','soundboard','efehat','comics','liveSupport','liveHearts']){
+  const labels={battles:'⚔️ المعارك',reactions:'🔥 التفاعلات',voiceCard:'🎙️ بطاقة صوت البروفايل',dailyTitles:'🏷️ الألقاب اليومية',radioPoints:'📻 نقاط الراديو',roast:'💥 القصف الخفيف',art:'🎨 الملصق الفوري',summary:'⏰ ايه اللي فاتني',exchange:'🔁 استبدال النقاط',secretGifts:'🔒 رسالة الهدية المخفية',groupGifts:'🎉 الهدايا الجماعية',soundboard:'🎛️ المؤثرات الصوتية',efehat:'🎭 الإفيهات',comics:'🗯️ الكومكس المصري',liveSupport:'🎁 دعم البث',liveHearts:'❤️ قلوب البث'};
   SYSTEM_FEATURES.push({id:'fun:'+k,label:labels[k],group:'المرح والمتجر',
     get:()=>funSettings()[k]!==false,set:v=>funSettings()[k]=v});
 }
@@ -1720,7 +1723,7 @@ function adminStats(){
   const now=Date.now(), day=86400000, byRank={};
   db.users.forEach(u=>byRank[u.rank]=(byRank[u.rank]||0)+1);
   const online=[...clients].filter(c=>c.user);
-  return {version:'v3.10.45',uptimeSec:Math.floor(process.uptime()),
+  return {version:'v3.10.46',uptimeSec:Math.floor(process.uptime()),
     users:db.users.length,byRank,online:online.length,
     onlineGuests:online.filter(c=>c.user.rank==='guest').length,
     rooms:db.rooms.length,messages:(db.messages||[]).length,privates:(db.privates||[]).length,
@@ -1874,7 +1877,7 @@ app.use((req,res,next)=>{
   next();
 });
 
-// ⬇️ v3.10.45 تحميل تطبيق الأندرويد من الشات نفسه — نفس ملف APK الحالي دايمًا
+// ⬇️ v3.10.46 تحميل تطبيق الأندرويد من الشات نفسه — نفس ملف APK الحالي دايمًا
 const APP_INFO={name:'فلاشوو شات',developer:'Ahmed Ataallah',developerNick:'فلاشوو',version:'1.3',versionCode:4,
   description:'تطبيق دردشة عربية كتابية وصوتية: غرف لكل الدول والاهتمامات، خاص وهمس، بث صوتي ومرئي، مكالمات، إيموشنات وإفيهات وكومكس، قصص وألعاب ومسابقات مع ميلو.',
   downloadPath:'/download/flashoo-chat.apk'};
@@ -1904,11 +1907,11 @@ app.use(express.static(path.join(__dirname, 'public'),{maxAge:'1d',etag:true}));
 app.get('/api/bootstrap', (req, res) => {
   if(req.query.lite){ // تحديث خفيف لصفحة الدخول: غرف واسم الموقع بس
     const st=ownerSettings();
-    return res.json({lite:true,version:'v3.10.45',rooms:publicRooms(),
+    return res.json({lite:true,version:'v3.10.46',rooms:publicRooms(),
       site:st.site,maintenance:st.maintenance,allowRegistration:st.allowRegistration,app:appInfo()});
   }
   res.json({ ownerExists: db.users.some(u => u.rank === 'malik'), ownerNick: OWNER_NICK,
-    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.45',
+    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.46',
     ...publicSettings(), app:appInfo(), welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null, voiceRooms:voiceList() });
 });
 
@@ -3373,7 +3376,9 @@ const radioState=new Map(); // room -> {on,index,by}
 // بث صوتي WebRTC أصلي (من غير Jitsi اللي بيطلب تسجيل دخول المذيع)
 const voiceRooms=new Map(); // roomId -> {roomId,title,host,chatRoom,participants:Set(nick),speakers:Set,hands:Set,ts}
 function voicePublic(v){return {roomId:v.roomId,title:v.title,host:v.host,chatRoom:v.chatRoom,
-  participants:[...v.participants],speakers:[...v.speakers],hands:[...v.hands],ts:v.ts}}
+  participants:[...v.participants],speakers:[...v.speakers],hands:[...v.hands],ts:v.ts,
+  hearts:v.hearts||{},supporters:Object.entries(v.supporters||{}).map(([nick,gold])=>({nick,gold})).sort((a,b)=>b.gold-a.gold).slice(0,10),
+  supportTotal:v.supportTotal||{}}}
 function voiceList(){return [...voiceRooms.values()].map(voicePublic)}
 function broadcastVoiceRooms(){broadcastAll({type:'voiceRooms',rooms:voiceList()})}
 function sendVoiceState(v){for(const c of clients)if(c.user&&v.participants.has(c.user.nick))
@@ -3983,14 +3988,17 @@ app.post('/api/admin', (req, res) => {
   if (action === 'setFunSettings') {
     if (me.rank!=='malik') return res.status(403).json({error:'إعدادات المرح والأسعار للمالك بس 👑'});
     const f=funSettings();
-    for(const k of ['battles','reactions','voiceCard','dailyTitles','radioPoints','roast','art','summary','exchange','secretGifts','groupGifts','soundboard','efehat','comics'])
+    for(const k of ['battles','reactions','voiceCard','dailyTitles','radioPoints','roast','art','summary','exchange','secretGifts','groupGifts','soundboard','efehat','comics','liveSupport','liveHearts'])
       if(req.body[k]!==undefined)f[k]=!!req.body[k];
-    for(const k of ['invisiblePriceGold','battlePoints','radioRequestPoints','radioListenPoints','exchangePointsPerGold','exchangePointsPerGem','exchangeDailyCap','soundboardCooldownSec','soundboardPriceGold','efehatCooldownSec','efehatPriceGold','comicsCooldownSec','comicsPriceGold'])
+    for(const k of ['invisiblePriceGold','battlePoints','radioRequestPoints','radioListenPoints','exchangePointsPerGold','exchangePointsPerGem','exchangeDailyCap','soundboardCooldownSec','soundboardPriceGold','efehatCooldownSec','efehatPriceGold','comicsCooldownSec','comicsPriceGold','liveHeartCooldownSec'])
       if(req.body[k]!==undefined)f[k]=Math.min(1000000,Math.max(0,Math.floor(Number(req.body[k])||0)));
     if(req.body.groupGiftMultiplier!==undefined)f.groupGiftMultiplier=Math.min(100,Math.max(1,Number(req.body.groupGiftMultiplier)||3));
     if(req.body.giftPrices&&typeof req.body.giftPrices==='object')
       for(const k of Object.keys(req.body.giftPrices))if(giftById(k))
         f.giftPrices[k]=Math.min(1000000,Math.max(0,Math.floor(Number(req.body.giftPrices[k])||0)));
+    if(req.body.liveSupportPrices&&typeof req.body.liveSupportPrices==='object')
+      for(const k of Object.keys(req.body.liveSupportPrices))if(LIVE_SUPPORT_GIFTS[k])
+        f.liveSupportPrices[k]=Math.min(1000000,Math.max(0,Math.floor(Number(req.body.liveSupportPrices[k])||0)));
     modLog(me,'setFunSettings',JSON.stringify(f));save();
     broadcastAll({type:'settings',settings:publicSettings()});
     return res.json({ok:true,funSettings:f});
@@ -5551,6 +5559,13 @@ const GIFTS = { rose: { icon: '🌹', name: 'وردة', price: 5 }, balloon: { i
   crown: { icon: '👑', name: 'تاج', price: 50 }, diamond: { icon: '💎', name: 'ألماسة', price: 100 },
   car: { icon: '🚗', name: 'سيارة', price: 200 }, rocket: { icon: '🚀', name: 'صاروخ', price: 300 },
   palace: { icon: '🏰', name: 'قصر', price: 500 } };
+const LIVE_SUPPORT_GIFTS={rose:{icon:'🌹',name:'وردة',price:1},heart:{icon:'❤️',name:'قلب',price:5},
+ cake:{icon:'🎂',name:'تورتة',price:30},crown:{icon:'👑',name:'تاج',price:100},diamond:{icon:'💎',name:'ألماسة',price:300},
+ car:{icon:'🚗',name:'سيارة',price:500},rocket:{icon:'🚀',name:'صاروخ',price:500},plane:{icon:'✈️',name:'طيارة',price:800},
+ lion:{icon:'🦁',name:'أسد',price:1000},palace:{icon:'🏰',name:'قصر',price:1000},universe:{icon:'🌌',name:'يونيفرس',price:10000}};
+const voiceHeartLast=new Map();
+function liveSupportPrice(id){const f=funSettings();const g=LIVE_SUPPORT_GIFTS[id];
+ return (f.liveSupportPrices&&f.liveSupportPrices[id]!==undefined)?f.liveSupportPrices[id]:(g?g.price:0);}
 function giftPrice(id){const f=funSettings();const g=giftById(id);return (f.giftPrices&&f.giftPrices[id]!==undefined)?f.giftPrices[id]:(g?g.price:0);}
 // مؤثرات صوتية مولّدة بالكامل في المتصفح (WebAudio) — مافيش أي مقطع من فيلم أو تسجيل محمي
 const SOUNDBOARD = { clap:{icon:'👏',name:'تصفيق'}, shock:{icon:'😱',name:'صدمة'}, laugh:{icon:'😂',name:'ضحكة'},
@@ -6149,7 +6164,7 @@ wss.on('connection', (ws, req) => {
         if(!roomId)return;
         leaveVoice(ws,true);
         const v={roomId,title:String(m.title||'بث صوتي').slice(0,80),host:me.nick,chatRoom:ws.room,
-          participants:new Set([me.nick]),speakers:new Set([me.nick]),hands:new Set(),ts:Date.now()};
+          participants:new Set([me.nick]),speakers:new Set([me.nick]),hands:new Set(),hearts:{},supporters:{},supportTotal:{},ts:Date.now()};
         voiceRooms.set(roomId,v);
         sysMsg(ws.room,'🎙️ '+me.nick+' بدأ بث صوتي: '+v.title+' — دوس غرفة الصوت وادخل اسمع');
         sendVoiceState(v);broadcastVoiceRooms();return;
@@ -6172,6 +6187,47 @@ wss.on('connection', (ws, req) => {
         const parts=[...v.participants];voiceRooms.delete(roomId);
         for(const c of clients)if(c.user&&parts.includes(c.user.nick))send(c,{type:'voiceEnded',roomId,by:me.nick});
         broadcastVoiceRooms();return;
+      }
+      if(action==='hearts'||action==='support'){
+        const f=funSettings(),target=cleanNick(m.target);
+        if(!v.participants.has(me.nick)){send(ws,{type:'error',text:'ادخل البث الأول عشان تدعم اللي على المسرح 🎙️'});return;}
+        if(!v.speakers.has(target)){send(ws,{type:'error',text:target+' مش على مسرح البث دلوقتي 🎙️'});return;}
+        if(target===me.nick){send(ws,{type:'error',text:'ما ينفعش تدعم نفسك يا بطل 😄'});return;}
+        v.hearts=v.hearts||{};v.supporters=v.supporters||{};v.supportTotal=v.supportTotal||{};
+        if(action==='hearts'){
+          if(f.liveHearts===false&&!isMalik(me)){send(ws,{type:'error',text:'❤️ قلوب البث مقفولة من المالك دلوقتي'});return;}
+          const nowH=Date.now(),cdH=(f.liveHeartCooldownSec??2)*1000,lastH=voiceHeartLast.get(me.id)||0;
+          if(cdH&&nowH-lastH<cdH&&!isMalik(me)){send(ws,{type:'error',text:'❤️ استنى لحظة قبل قلوب تانية'});return;}
+          voiceHeartLast.set(me.id,nowH);
+          v.hearts[target]=(v.hearts[target]||0)+1;
+          for(const c of clients)if(c.user&&v.participants.has(c.user.nick))
+            send(c,{type:'voiceFx',kind:'hearts',roomId,from:me.nick,to:target,count:v.hearts[target],ts:nowH});
+          sendVoiceState(v);return;
+        }
+        if(f.liveSupport===false&&!isMalik(me)){send(ws,{type:'error',text:'🎁 دعم البث مقفول من المالك دلوقتي'});return;}
+        if(me.rank==='guest'){send(ws,{type:'error',text:'🎁 الدعم بالدهب للعضو المسجل بس'});return;}
+        const g=LIVE_SUPPORT_GIFTS[String(m.gift||'')];
+        if(!g){send(ws,{type:'error',text:'هدية دعم مش موجودة 🎁'});return;}
+        const price=liveSupportPrice(String(m.gift));
+        if(!canAfford(me,price)){send(ws,{type:'error',text:'دهبك مش كفاية، '+g.name+' '+g.icon+' بـ '+price+' دهب'});return;}
+        spendGold(me,price);
+        const tUser=db.users.find(u=>u.nick===target);
+        const points=Math.max(1,Math.ceil(price/10));
+        if(tUser){if(!isMalik(tUser))tUser.gold=(tUser.gold||0)+price;addPoints(tUser,points);
+          notify(tUser.id,'gift',me.nick+' دعمك في البث بـ '+g.name+' '+g.icon+' ('+price+' دهب) 🎁');}
+        v.supporters[me.nick]=(v.supporters[me.nick]||0)+price;
+        v.supportTotal[target]=(v.supportTotal[target]||0)+price;
+        const giftId=crypto.randomUUID();
+        db.giftLog=db.giftLog||[];db.giftLog.push({id:giftId,from:me.nick,fromId:me.id,to:target,
+          toId:tUser?tUser.id:'',icon:g.icon,name:'دعم بث: '+g.name,price,group:false,room:v.chatRoom,
+          secretMessage:'',opened:false,ts:Date.now()});
+        if(db.giftLog.length>1000)db.giftLog=db.giftLog.slice(-1000);
+        save();
+        for(const c of clients)if(c.user&&v.participants.has(c.user.nick))
+          send(c,{type:'voiceFx',kind:'support',roomId,from:me.nick,to:target,gift:String(m.gift),
+            icon:g.icon,name:g.name,price,points,big:price>=500,ts:Date.now()});
+        send(ws,{type:'me',user:privateUser(me)});
+        sendVoiceState(v);broadcastPresence();return;
       }
       if(action==='signal'){
         const target=cleanNick(m.target);
@@ -6725,5 +6781,5 @@ function normalizeDb(){
 }
 loadDb().then(() => { normalizeDb(); pruneDb(); save();
   setInterval(()=>{ try{ pruneDb(); }catch(e){ console.error('prune',e.message); } }, 30*60*1000).unref();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.10.45 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.10.46 شغال على بورت ' + PORT));
 });
