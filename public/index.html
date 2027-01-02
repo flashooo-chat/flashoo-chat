@@ -240,7 +240,7 @@ body.light #notifModal .box{animation:none}body.light .holoOrb{animation:none}bo
 #joinFx div{background:linear-gradient(90deg,#000,#b8860b,#000);color:#fff;font-weight:900;font-size:20px;padding:14px 28px;border-radius:99px;animation:joinIn .6s ease;box-shadow:0 10px 30px #0008}
 @keyframes joinIn{from{transform:translateY(-40px) scale(.8);opacity:0}to{transform:none;opacity:1}}
 /* v3.9.1 تأثيرات دخول ملكية VIP Entrance */
-#vipEntrance{position:fixed;inset-inline:0;top:64px;z-index:95;display:none;justify-content:center;pointer-events:none;padding:0 8px}
+#vipEntrance{position:fixed;inset-inline:0;top:64px;z-index:5000;display:none;justify-content:center;pointer-events:none;padding:0 8px}
 .vipBanner{position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;max-width:min(560px,96vw);
  padding:12px 22px 12px 16px;border-radius:99px;color:#fff;font-weight:900;text-align:start;
  animation:vipIn .65s cubic-bezier(.2,1.4,.4,1),vipFloat 1.6s ease-in-out .65s infinite}
@@ -3481,7 +3481,8 @@ function connect(){
   if(ws&&(ws.readyState===0||ws.readyState===1))return;
   clearTimeout(_wsReconnectTimer);
   const room=desiredRoomId();
-  const sock=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/?token='+encodeURIComponent(token)
+  const freshLogin=!!window._freshLogin; window._freshLogin=false; // v3.10.59: مرة واحدة بس مع أول اتصال بعد تسجيل الدخول
+  const sock=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/?token='+encodeURIComponent(token)+(freshLogin?'&fresh=1':'')
     +(room?'&room='+encodeURIComponent(room):'')
     +'&tz='+encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone||'')
     +'&lang='+encodeURIComponent(navigator.language||'')+'&sig='+encodeURIComponent(JSON.stringify(clientSignals())));
@@ -7470,7 +7471,7 @@ function entranceSound(style,volumePct){
    (تجسيد من قاعدة الإسقاط، حركة كاميرا، طبقات شبحية، جسيمات، فعل كل دخولية، تفكك) — والتنين فيديو سينمائي مضغوط */
 const ENTRANCE_ASSET={malik:'malik',royal:'royal',fire:'fire',neon:'neon',diamond:'diamond',lion:'lion',tank:'tank',tiger:'tiger',plane:'plane',wolf:'wolf',eagle:'eagle',horse:'horse',rocket:'rocket',dragon:'dragon',car:'car'};
 const _entranceImgCache={};
-function entranceAssetUrl(style){return '/entrances/'+(ENTRANCE_ASSET[style]||'royal')+'.webp?v=58'}
+function entranceAssetUrl(style){return '/entrances/'+(ENTRANCE_ASSET[style]||'royal')+'.webp?v=59'}
 function loadEntranceImage(style){
   if(_entranceImgCache[style])return _entranceImgCache[style];
   const p=new Promise(res=>{const im=new Image();im.decoding='async';
@@ -7589,15 +7590,22 @@ const ENTRANCE_MOTION={dragon:'fly',eagle:'fly',plane:'fly',lion:'rise',tiger:'r
 const ENTRANCE_REVEAL={dragon:'fire',fire:'fire',lion:'shock',tiger:'shock',eagle:'shock',plane:'sky',rocket:'sky',tank:'blast',car:'blast',wolf:'moon',horse:'moon'};
 
 function showVipEntrance(m){
-  if(me&&me.entranceFx===false&&m.nick!==me.nick)return;
+  const isSelf=!!(me&&((m.userId&&m.userId===me.id)||m.nick===me.nick));
+  if(me&&me.entranceFx===false&&!isSelf)return;
   vipQueue.push(m); if(vipQueue.length>4)vipQueue=vipQueue.slice(-4);
   if(!vipShowing)nextVipEntrance();
 }
+function flushVipEntrance(){if(!vipShowing&&vipQueue.length)nextVipEntrance()}
 function nextVipEntrance(){
-  const m=vipQueue.shift(); const box=$('vipEntrance');
+  const box=$('vipEntrance');
+  // v3.10.59: ما نضيعش المشهد ورا نافذة فيديو الترحيب أو والصفحة في الخلفية — يستنى في الطابور
+  if(vipQueue.length&&(welcomeModalOpen||document.hidden)){vipShowing=false;
+    clearTimeout(window._vipHoldT);window._vipHoldT=setTimeout(flushVipEntrance,700);return}
+  const m=vipQueue.shift();
   stopFilmEntrance();
   if(!m){vipShowing=false;box.style.display='none';box.className='';box.innerHTML='';return}
   vipShowing=true;
+  clearTimeout(window._vipT);window._vipT=setTimeout(nextVipEntrance,6500); // صمام أمان: الطابور ما يعلقش أبدا
   const style=Object.keys(ENTRANCE_LABEL).includes(m.style)?m.style:'royal';
   const cfg=(siteSettings&&siteSettings.entrance)||{};
   const holo=m.hologram!==undefined?m.hologram!==false:cfg.hologram!==false;
@@ -7611,7 +7619,7 @@ function nextVipEntrance(){
   const dur=style==='dragon'?5000:(style==='malik'?4700:4200);
   const useVideo=style==='dragon'&&holo&&!light&&!reduced;
   const film=useVideo
-    ?`<video class="filmVideo" autoplay muted playsinline preload="auto" poster="${entranceAssetUrl('dragon')}"><source src="/entrances/dragon.mp4?v=58" type="video/mp4"></video><span class="bakedCover" aria-hidden="true"></span><canvas class="filmCanvas" data-film="dragon" aria-hidden="true"></canvas>`
+    ?`<video class="filmVideo" autoplay muted playsinline preload="auto" poster="${entranceAssetUrl('dragon')}"><source src="/entrances/dragon.mp4?v=59" type="video/mp4"></video><span class="bakedCover" aria-hidden="true"></span><canvas class="filmCanvas" data-film="dragon" aria-hidden="true"></canvas>`
     :`<canvas class="filmCanvas" data-film="${style}" role="img" aria-label="${esc(ENTRANCE_LABEL[style])}"></canvas>`;
   box.className='full';
   box.innerHTML=`<div class="holoScene scene-${style} motion-${ENTRANCE_MOTION[style]||'rise'} reveal-${ENTRANCE_REVEAL[style]||'shock'}" style="--dur:${dur}ms" role="status" aria-label="${esc(m.nick)} ${esc(m.label||ENTRANCE_LABEL[style])}">
@@ -7976,7 +7984,7 @@ function maybeShowWelcomeVideo(forcePreview){
     </div></div>`);
 }
 function closeWelcomeVideo(){
-  welcomeModalOpen=false;extraClose();renderWelcomeWall();
+  welcomeModalOpen=false;extraClose();renderWelcomeWall();setTimeout(flushVipEntrance,150);
 }
 $('extraModal').addEventListener('click',e=>{
   if(e.target!==$('extraModal'))return;
