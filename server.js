@@ -1,4 +1,4 @@
-// فلاشوو شات v3.10.44 — إصلاح حفظ الإعدادات وعلامة تم الحفظ · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.10.45 — عن التطبيق والمطور وأيقونة تحميل التطبيق · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -1720,7 +1720,7 @@ function adminStats(){
   const now=Date.now(), day=86400000, byRank={};
   db.users.forEach(u=>byRank[u.rank]=(byRank[u.rank]||0)+1);
   const online=[...clients].filter(c=>c.user);
-  return {version:'v3.10.44',uptimeSec:Math.floor(process.uptime()),
+  return {version:'v3.10.45',uptimeSec:Math.floor(process.uptime()),
     users:db.users.length,byRank,online:online.length,
     onlineGuests:online.filter(c=>c.user.rank==='guest').length,
     rooms:db.rooms.length,messages:(db.messages||[]).length,privates:(db.privates||[]).length,
@@ -1873,17 +1873,43 @@ app.use((req,res,next)=>{
   }
   next();
 });
+
+// ⬇️ v3.10.45 تحميل تطبيق الأندرويد من الشات نفسه — نفس ملف APK الحالي دايمًا
+const APP_INFO={name:'فلاشوو شات',developer:'Ahmed Ataallah',developerNick:'فلاشوو',version:'1.3',versionCode:4,
+  description:'تطبيق دردشة عربية كتابية وصوتية: غرف لكل الدول والاهتمامات، خاص وهمس، بث صوتي ومرئي، مكالمات، إيموشنات وإفيهات وكومكس، قصص وألعاب ومسابقات مع ميلو.',
+  downloadPath:'/download/flashoo-chat.apk'};
+function appApkFile(){return path.join(__dirname,'public','download','flashoo-chat.apk')}
+function appInfo(){
+  let size=0,sha256='';
+  try{const buf=fs.readFileSync(appApkFile());size=buf.length;
+    sha256=crypto.createHash('sha256').update(buf).digest('hex');}catch(e){}
+  return {...APP_INFO,size,sha256};
+}
+app.get('/api/app-info',(req,res)=>{res.set('Cache-Control','no-cache');res.json(appInfo())});
+app.get('/download/flashoo-chat.apk',(req,res)=>{
+  const file=appApkFile();
+  if(!fs.existsSync(file))return res.status(404).send('التطبيق مش متاح للتحميل دلوقتي');
+  const info=appInfo();
+  res.set('Content-Type','application/vnd.android.package-archive');
+  res.set('Content-Disposition','attachment; filename="flashoo-chat.apk"');
+  res.set('Content-Length',String(info.size));
+  res.set('Cache-Control','no-cache, must-revalidate');
+  if(info.sha256)res.set('ETag','"'+info.sha256.slice(0,32)+'"');
+  if(req.headers['if-none-match']===res.get('ETag'))return res.status(304).end();
+  fs.createReadStream(file).pipe(res);
+});
+
 app.use(express.static(path.join(__dirname, 'public'),{maxAge:'1d',etag:true}));
 
 app.get('/api/bootstrap', (req, res) => {
   if(req.query.lite){ // تحديث خفيف لصفحة الدخول: غرف واسم الموقع بس
     const st=ownerSettings();
-    return res.json({lite:true,version:'v3.10.44',rooms:publicRooms(),
-      site:st.site,maintenance:st.maintenance,allowRegistration:st.allowRegistration});
+    return res.json({lite:true,version:'v3.10.45',rooms:publicRooms(),
+      site:st.site,maintenance:st.maintenance,allowRegistration:st.allowRegistration,app:appInfo()});
   }
   res.json({ ownerExists: db.users.some(u => u.rank === 'malik'), ownerNick: OWNER_NICK,
-    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.44',
-    ...publicSettings(), welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null, voiceRooms:voiceList() });
+    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.45',
+    ...publicSettings(), app:appInfo(), welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null, voiceRooms:voiceList() });
 });
 
 const _imgCache = new Map();
@@ -6699,5 +6725,5 @@ function normalizeDb(){
 }
 loadDb().then(() => { normalizeDb(); pruneDb(); save();
   setInterval(()=>{ try{ pruneDb(); }catch(e){ console.error('prune',e.message); } }, 30*60*1000).unref();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.10.44 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.10.45 شغال على بورت ' + PORT));
 });
