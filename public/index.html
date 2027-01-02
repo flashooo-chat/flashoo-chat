@@ -1659,6 +1659,19 @@ let _toastTimer=null;
 function showToast(text,ms){const t=document.getElementById('toast');if(!t)return;
   t.textContent=text;t.classList.add('show');clearTimeout(_toastTimer);
   _toastTimer=setTimeout(()=>t.classList.remove('show'),ms||4200)}
+/* v3.10.43: الحفظ يأكد بعلامة صح، والأخطاء التقنية ما تظهرش للعضو */
+function friendlyError(e){
+  const msg=String((e&&e.message)||e||'').trim();
+  if(/[\u0600-\u06FF]/.test(msg))return msg;
+  if(/failed to fetch|network|load failed|internet|offline/i.test(msg))
+    return 'النت قطع لحظة، اتأكد من الاتصال وحاول تاني 🔄';
+  return 'حصلت مشكلة بسيطة، حاول تاني بعد لحظة 🙏';
+}
+function showSaved(msg){
+  const text=String(msg||'تم الحفظ').replace(/✅/g,'').trim();
+  showToast('✓ '+(text||'تم الحفظ'),4200);
+}
+function showSaveError(e){showToast('⚠️ '+friendlyError(e),5200)}
 function renderNotifBadges(){
   const nb=document.getElementById('notifBadge');
   if(nb){nb.style.display=notifUnread?'':'none';nb.textContent=notifUnread}
@@ -1823,8 +1836,8 @@ function applyPublicView(v,save){
       clearTimeout(_publicViewSaveTimer);
       _publicViewSaveTimer=setTimeout(async()=>{
         try{const d=await api('/api/profile',{publicZoom:publicView.zoom,publicFont:publicView.font,publicFontSize:publicView.fontSize});
-          if(d.user){const keep={...publicView};me=d.user;publicView=keep;applyPublicView(keep,false)}
-        }catch(e){}
+          if(d.user){const keep={...publicView};me=d.user;publicView=keep;applyPublicView(keep,false);showSaved('تم الحفظ')}
+        }catch(e){showSaveError(e)}
       },450);
     }
   }
@@ -1943,7 +1956,7 @@ async function saveMemberCountry(id){
   const sel=$('countryPick-'+id),hide=$('countryHide-'+id);if(!sel)return;
   try{await api('/api/admin',{action:'setMemberCountry',targetId:id,
     displayCountryCode:sel.value,hideCountry:!!(hide&&hide.checked)});
-    alert('اتحفظت دولة العضو 🌍');openAdmin()}catch(e){alert(e.message)}}
+    showSaved('اتحفظت دولة العضو 🌍');openAdmin()}catch(e){alert(friendlyError(e))}}
 function publicFlagHtml(u){return flagSettingsClient().public&&u&&u.flag?' <span class="countryFlag" title="علم الدولة">'+esc(u.flag)+'</span>':''}
 function listFlagHtml(u){return flagSettingsClient().list&&u&&u.flag?esc(u.flag):''}
 
@@ -2380,14 +2393,14 @@ async function addAudioFolder(){
     await api('/api/admin',{action:'systemCatalogAdd',kind:'efehat',item});
     efFolderUpload=null;efFolderDraft={name:'',cat,url:''};
     showToast('اتضاف الصوت في Audio Folder 📁');renderEfehat();
-  }catch(e){alert(e.message);renderEfehat()}
+  }catch(e){alert(friendlyError(e));renderEfehat()}
 }
 async function audioFolderToggle(id){
-  try{await api('/api/admin',{action:'systemCatalogToggle',kind:'efehat',id,enabled:false});showToast('الصوت اتعطل ⏸️')}catch(e){alert(e.message)}
+  try{await api('/api/admin',{action:'systemCatalogToggle',kind:'efehat',id,enabled:false});showToast('الصوت اتعطل ⏸️')}catch(e){alert(friendlyError(e))}
 }
 async function audioFolderDelete(id,name){
   if(!confirm('حذف «'+name+'» من Audio Folder؟'))return;
-  try{await api('/api/admin',{action:'systemCatalogDelete',kind:'efehat',id,confirm:true});showToast('الصوت اتحذف 🗑️')}catch(e){alert(e.message)}
+  try{await api('/api/admin',{action:'systemCatalogDelete',kind:'efehat',id,confirm:true});showToast('الصوت اتحذف 🗑️')}catch(e){alert(friendlyError(e))}
 }
 function sendEfehat(id){
   unlockAudio();
@@ -2552,7 +2565,7 @@ async function saveWebComic(id,btn){
     const d=await api('/api/comics/save-external',{resultId:id});
     showToast(d.already?'الكومكس محفوظ قبل كده 💾':'اتحفظ في الكومكس 💾');
     await loadComics(true);
-  }catch(e){alert(e.message);if(btn){btn.disabled=false;btn.textContent='💾 حفظ'}}
+  }catch(e){alert(friendlyError(e));if(btn){btn.disabled=false;btn.textContent='💾 حفظ'}}
 }
 async function saveComicEdit(id){
   const item=COMICS_CLIENT.find(x=>x.id===id);if(!item)return;
@@ -2562,8 +2575,8 @@ async function saveComicEdit(id){
   try{
     await api('/api/admin',{action:'systemCatalogEdit',kind:'comics',id,
       item:{name:caption,caption,cat,scene:item.scene,character:item.character,prop:item.prop,palette:item.palette,icon:item.icon}});
-    cmEditingId='';showToast('اتعدل الكومكس المحفوظ ✅');await loadComics(true);
-  }catch(e){alert(e.message)}
+    cmEditingId='';showSaved('تم الحفظ');await loadComics(true);
+  }catch(e){alert(friendlyError(e))}
 }
 function deleteSavedComic(id,name){
   askDeleteConfirm('حذف الكومكس؟','حذف «'+name+'» من الكومكس؟ هيختفي من اللوحة والبحث على طول، وتقدر تسترجعه من أوامر النظام.',async()=>{
@@ -2717,8 +2730,14 @@ function updateMe(){ if(me&&Array.isArray(me.hiddenMsgs)){me.hiddenMsgs.forEach(
   ['adminBtnTop','adminBtnBottom'].forEach(id=>{const b=$(id);if(b){b.classList.toggle('show',!!staff);b.title=lbl}});
   ['adminLblTop','adminLblBottom'].forEach(id=>{const e=$(id);if(e)e.textContent=lbl});
   const regBtn=$('registerBottomBtn');if(regBtn)regBtn.classList.toggle('show',!!me&&me.rank==='guest');
-  $('meInfo').textContent=`${me.badge} ${me.nick} · ${me.rankDisplay||me.rankLabel} · 🪙 ${goldTxt(me)} · 💎 ${gemsTxt(me)}`;
-  $('meAvatar').outerHTML=avatarHtml(me).replace('class="avatar"','class="avatar" id="meAvatar"');
+  const meInfo=$('meInfo');
+  if(meInfo)meInfo.textContent=`${me.badge||''} ${me.nick||''} · ${me.rankDisplay||me.rankLabel||''} · 🪙 ${goldTxt(me)} · 💎 ${gemsTxt(me)}`;
+  const meAvatar=$('meAvatar');
+  if(meAvatar){
+    const tmp=document.createElement('template');tmp.innerHTML=avatarHtml(me).trim();
+    const nextAvatar=tmp.content.firstElementChild;
+    if(nextAvatar){nextAvatar.id='meAvatar';meAvatar.replaceWith(nextAvatar)}
+  }
   document.body.classList.toggle('dark',me.theme?me.theme==='dark':!!me.dark);
   document.body.classList.toggle('neon',me.theme==='neon');
   document.documentElement.style.setProperty('--chat-font',Math.min(20,Math.max(12,me.fontSize||16))+'px');syncPublicViewFromMe();
@@ -2914,7 +2933,7 @@ async function renderFriendsTab(){
   const box=$('friendsTabList');if(!box)return;
   if(!me||me.rank==='guest'){box.innerHTML='<p class="drawerEmpty">🤝 الأصدقاء للعضو المسجل بس<br>اعمل عضوية واضغط على أي عضو واطلب صداقته</p>';return}
   if(!friendsCache)box.innerHTML='<p class="drawerEmpty">بنحمل أصدقائك..</p>';
-  try{const d=await api('/api/friends',{action:'list'});friendsCache=d.friends||[];friendPending=Number.isFinite(d.friendPending)?d.friendPending:friendsCache.filter(f=>f.status==='pending'&&f.incoming).length;renderNotifBadges()}catch(e){box.innerHTML='<p class="drawerEmpty">'+esc(e.message)+'</p>';return}
+  try{const d=await api('/api/friends',{action:'list'});friendsCache=d.friends||[];friendPending=Number.isFinite(d.friendPending)?d.friendPending:friendsCache.filter(f=>f.status==='pending'&&f.incoming).length;renderNotifBadges()}catch(e){box.innerHTML='<p class="drawerEmpty">'+esc(friendlyError(e))+'</p>';return}
   const q=(($('memberSearch')||{}).value||'').trim();
   const list=friendsCache.filter(f=>!q||f.nick.includes(q))
     .sort((a,b)=>(b.online?1:0)-(a.online?1:0));
@@ -2928,7 +2947,7 @@ async function renderFriendsTab(){
     </div>`).join('')||'<p class="drawerEmpty">🤝 لسه مافيش أصدقاء<br>روح خانة الأعضاء واضغط على عضو واطلب صداقته</p>';
 }
 async function friendTabAct(action,nick){
-  try{await api('/api/friends',{action,targetNick:nick});friendsCache=null;await loadNotifBadge();renderFriendsTab()}catch(e){alert(e.message)}
+  try{await api('/api/friends',{action,targetNick:nick});friendsCache=null;await loadNotifBadge();renderFriendsTab()}catch(e){alert(friendlyError(e))}
 }
 function renderMembers(){
   const q=(($('memberSearch')||{}).value||'').trim();
@@ -3047,7 +3066,7 @@ async function openDetectionOne(nick,id){
       <button class="btn2" onclick="extraClose()">قفل</button>
     </div>`);
   }catch(e){
-    extra(`<h3>🔎 كشف عضوية ${esc(nick)}</h3><p style="color:#c62828">${esc(e.message)}</p>
+    extra(`<h3>🔎 كشف عضوية ${esc(nick)}</h3><p style="color:#c62828">${esc(friendlyError(e))}</p>
       <button class="btn2" onclick="extraClose()">قفل</button>`);
   }
 }
@@ -3055,7 +3074,7 @@ async function reportMember(nick,msgId){
   const reason=prompt('سبب الإبلاغ عن '+nick+'؟');if(reason===null)return;
   try{await api('/api/report',{targetNick:nick,reason,msgId:msgId||''});
     alert('وصل بلاغك للإدارة 🚩');closeModal('memberModal');
-  }catch(e){alert(e.message)}
+  }catch(e){alert(friendlyError(e))}
 }
 function rpsMenu(nick){
   $('memberBox').innerHTML=`<h3>✊ تحدي حجر ورقة مقص ضد ${esc(nick)}</h3>
@@ -3084,7 +3103,7 @@ async function openNotifs(){
        <button class="btn2" onclick="markNotifsRead()">تعليم الكل كمقروء</button>
        <button class="btn2" onclick="closeModal('notifModal')">قفل</button></div>`;
     $('notifModal').classList.add('open');
-  }catch(e){alert(e.message)}
+  }catch(e){alert(friendlyError(e))}
 }
 async function markNotifsRead(){await api('/api/notifications',{action:'readAll'});
   notifUnread=0;renderNotifBadges();closeModal('notifModal')}
@@ -3105,10 +3124,10 @@ async function openFriends(){
          <button class="btn2" onclick="friendListAct('unblock','${esc(u.nick)}')">فك حظر</button></div>`).join(''):'')+
       `<button class="btn2" style="margin-top:12px" onclick="closeModal('friendsModal')">قفل</button>`;
     $('friendsModal').classList.add('open');
-  }catch(e){alert(e.message)}
+  }catch(e){alert(friendlyError(e))}
 }
 async function friendListAct(action,nick){
-  try{await api('/api/friends',{action,targetNick:nick});await loadNotifBadge();openFriends()}catch(e){alert(e.message)}
+  try{await api('/api/friends',{action,targetNick:nick});await loadNotifBadge();openFriends()}catch(e){alert(friendlyError(e))}
 }
 async function openLeaderboard(){
   try{
@@ -3134,7 +3153,7 @@ async function openLeaderboard(){
       ${d.schedule.map(e=>`<div class="setRow"><b style="width:80px">${esc(e.day)}</b><span>${esc(e.name)}</span></div>`).join('')}
       <button class="btn2" style="margin-top:12px" onclick="closeModal('boardModal')">قفل</button>`;
     $('boardModal').classList.add('open');
-  }catch(e){alert(e.message)}
+  }catch(e){alert(friendlyError(e))}
 }
 async function openSongs(focusYt){
   try{const d=await api('/api/songs',{action:'list'});songs=d.songs;}catch(e){}
@@ -3181,7 +3200,7 @@ async function searchYoutube(){
         <button class="btn" onclick="playYoutube(${i})">▶️ شغل في الغرفة</button>
         <button class="btn2" onclick="queueYoutube(${i})">🎵 اطلبها</button>
       </div>`).join('')||'<p>مافيش نتائج</p>';
-  }catch(e){$('ytResults').innerHTML='<p style="color:#c62828">'+esc(e.message)+'</p>'}
+  }catch(e){$('ytResults').innerHTML='<p style="color:#c62828">'+esc(friendlyError(e))+'</p>'}
 }
 function playYoutube(i){
   const r=window._ytResults[i];if(!r)return;
@@ -3192,15 +3211,15 @@ async function queueYoutube(i){
   const r=window._ytResults[i];if(!r)return;
   try{const d=await api('/api/songs',{action:'request',title:r.title,url:r.url});
     songs=d.songs;renderSongs();alert('اتضافت لطلبات الأغاني 🎵');
-  }catch(e){alert(e.message)}
+  }catch(e){alert(friendlyError(e))}
 }
 async function requestSong(){
   try{const d=await api('/api/songs',{action:'request',title:$('songTitle').value,url:$('songUrl').value});
     songs=d.songs;renderSongs();
-  }catch(e){alert(e.message)}
+  }catch(e){alert(friendlyError(e))}
 }
 async function songAct(action,id){
-  try{const d=await api('/api/songs',{action,id});songs=d.songs;renderSongs()}catch(e){alert(e.message)}
+  try{const d=await api('/api/songs',{action,id});songs=d.songs;renderSongs()}catch(e){alert(friendlyError(e))}
 }
 let GIFT_CATALOG=[['rose','🌹','وردة',5],['balloon','🎈','بالونة',20],['cake','🎂','تورتة',30],
  ['heart','❤️','قلب',10],['crown','👑','تاج',50],['diamond','💎','ألماسة',100],
@@ -3432,7 +3451,7 @@ async function privMic(){
     };
     _privRec.start();alert('🎤 بنسجل.. دوس مايك تاني عشان تبعت');
     setTimeout(()=>{if(_privRec)_privRec.stop()},60000);
-  }catch(e){alert('المايك مش متاح: '+(e.message||e))}
+  }catch(e){alert('المايك مش متاح دلوقتي، اتأكد من إذن المايك وحاول تاني 🎙️')}
 }
 function privToggleFull(){
   const sh=$('privateSheet');sh.classList.toggle('full');
@@ -3885,7 +3904,7 @@ async function chooseStickerUploadFiles(input){
     }
     stkPendingUploads=stkEditingUploaded?prepared.slice(0,1):[...stkPendingUploads,...prepared];
     renderStickerUploadPanel();
-  }catch(e){alert(e.message);renderStickerUploadPanel()}
+  }catch(e){alert(friendlyError(e));renderStickerUploadPanel()}
 }
 async function saveStickerUploads(){
   if(!canUploadStickers()){alert('رفع الاستيكرات للمالك والأونر 100 بس 👑');return}
@@ -3899,7 +3918,7 @@ async function saveStickerUploads(){
       const item={name,subcat:cat,image:stkPendingUploads[0]?stkPendingUploads[0].data:'',
         imageUrl:stkPendingUploads[0]?'':(stkEditingUploaded.imageUrl||'')};
       await api('/api/admin',{action:'systemCatalogEdit',kind:'uploadedStickers',id:stkEditingUploaded.id,item});
-      showToast('اتعدل الاستيكر ✅');
+      showSaved('تم الحفظ');
     }else{
       if(!stkPendingUploads.length)throw new Error('اختار صورة واحدة على الأقل من الهاتف 📱');
       if(stkPendingUploads.some(x=>!String(x.name||'').trim()))throw new Error('اكتب اسم لكل استيكر');
@@ -3918,12 +3937,12 @@ async function saveStickerUploads(){
         }catch(e){stkPendingUploads=[...batch,...stkPendingUploads];stkUploadProgress=null;throw e}
       }
       stkUploadProgress=null;
-      showToast('اترفع '+saved+' استيكر دفعة واحدة في تصنيف '+cat+' 📱✅');
+      showSaved('تم الحفظ — اترفع '+saved+' استيكر في تصنيف '+cat);
     }
     stkUploadBusy=false;closeStickerUpload();
     stkCatalog=null;stkCache={};stkTab='استيكراتي';stkUploadedCat=cat;$('stkSearch').value='';
     await renderStickers();
-  }catch(e){stkUploadBusy=false;stkUploadProgress=null;renderStickerUploadPanel();alert(e.message)}
+  }catch(e){stkUploadBusy=false;stkUploadProgress=null;renderStickerUploadPanel();alert(friendlyError(e))}
 }
 function editUploadedSticker(id){
   if(!canUploadStickers()){alert('تعديل الاستيكرات للمالك والأونر 100 بس 👑');return}
@@ -3940,7 +3959,7 @@ async function deleteUploadedSticker(id){
   try{
     await api('/api/admin',{action:'systemCatalogDelete',kind:'uploadedStickers',id,confirm:true});
     stkCatalog=null;stkCache={};showToast('اتحذف الاستيكر 🗑️');await renderStickers();
-  }catch(e){alert(e.message)}
+  }catch(e){alert(friendlyError(e))}
 }
 function setStkSize(v,quiet){localStorage.setItem('flashoo_stk_size',String(v));document.documentElement.style.setProperty('--stk-size',v+'px');
   const p=$('stkPreview'); if(p)p.style.fontSize=v+'px';
@@ -4267,14 +4286,14 @@ async function uploadAvatar(input){
   try{showToast('بنجهز صورتك ونضغطها لحد '+imageLimitText()+' ⏳');
     const image=await compressStoryImage(f);
     openCropEditor('avatar',image,cleanPosClient(me.avatarPos,35),true);
-  }catch(e){alert(e.message)}
+  }catch(e){alert(friendlyError(e))}
 }
 async function removeMyImage(kind){
   if(!confirm(kind==='avatar'?'شيل صورتك الشخصية؟':'شيل صورة الغلاف والخلفية؟'))return;
   try{const body={};body[kind]='';
     const d=await api('/api/profile',body);me=d.user;updateMe();openAccount('account');
-    showToast(kind==='avatar'?'اتشالت صورتك الشخصية 🗑️':'اتشال الغلاف والخلفية 🗑️');
-  }catch(e){alert(e.message)}
+    showSaved('تم الحفظ');
+  }catch(e){alert(friendlyError(e))}
 }
 
 function profileBgUploadLabel(){const b=profileBgSettingsClient();
@@ -4308,8 +4327,8 @@ async function pickProfileBg(id){
     }
     const d=await api('/api/profile',{profileBg:id});
     me=d.user;updateMe();openAccount('account');
-    showToast(id?'اتحطت غلاف وخلفية واحدة 🖼️✅':'اتشال الغلاف والخلفية ✖️');
-  }catch(e){previewProfileBg(me.profileBg||'');alert(e.message)}
+    showSaved(id?'تم الحفظ — الغلاف والخلفية واحدة':'تم الحفظ — اتشال الغلاف والخلفية');
+  }catch(e){previewProfileBg(me.profileBg||'');alert(friendlyError(e))}
 }
 async function uploadProfileBg(input){return uploadCover(input)}
 function neonSettings(){return (siteSettings&&siteSettings.nameStyles)||{}}
@@ -4349,7 +4368,7 @@ async function buyNeon(id){
     if(d.user){me=d.user;updateMe()}
     showToast('اشتريت '+x.name+' 🌈 دوس عليه واحفظ');
     openAccount('account');setTimeout(()=>pickNeon(id),50);
-  }catch(e){alert(e.message)}
+  }catch(e){alert(friendlyError(e))}
 }
 function readNameStyle(){
   if(!$('nsFont'))return me.nameStyle||{};
@@ -4368,7 +4387,7 @@ async function buyNameStyle(pay){
     if(d.user){me=d.user;updateMe()}
     alert('اتفتح تشكيل النيم 🎨 ظبط خطك ولونك واحفظ');
     openAccount('account');
-  }catch(e){alert(e.message)}
+  }catch(e){alert(friendlyError(e))}
 }
 let _vcRec=null,_vcChunks=[],_vcStart=0;
 async function recordVoiceCard(){
@@ -4384,12 +4403,12 @@ async function recordVoiceCard(){
       const blob=new Blob(_vcChunks,{type:_vcRec.mimeType||'audio/webm'});_vcRec=null;
       const r=new FileReader();
       r.onload=async()=>{try{const d=await api('/api/profile',{voiceCard:r.result,voiceCardDur:dur});
-        me=d.user;updateMe();openAccount('account');alert('اتحفظت بطاقة صوتك 🎙️ هتشتغل لما حد يفتح بروفايلك');
-      }catch(e){alert(e.message)}};
+        me=d.user;updateMe();openAccount('account');showSaved('اتحفظت بطاقة صوتك 🎙️ هتشتغل لما حد يفتح بروفايلك');
+      }catch(e){alert(friendlyError(e))}};
       r.readAsDataURL(blob);
     };
     _vcRec.start();setTimeout(()=>{if(_vcRec)_vcRec.stop()},5000);
-  }catch(e){alert('المايك مش متاح: '+(e.message||e))}
+  }catch(e){alert('المايك مش متاح دلوقتي، اتأكد من إذن المايك وحاول تاني 🎙️')}
 }
 function uploadVoiceCard(input){
   const f=input.files[0];if(!f)return;
@@ -4399,15 +4418,15 @@ function uploadVoiceCard(input){
     if(a.duration>6.5){alert('المقطع أطول من 5 ثواني، قصه الأول 🎙️');return}
     const r=new FileReader();
     r.onload=async()=>{try{const d=await api('/api/profile',{voiceCard:r.result,voiceCardDur:a.duration});
-      me=d.user;updateMe();openAccount('account');alert('اتحفظت بطاقة صوتك 🎙️');
-    }catch(e){alert(e.message)}};
+      me=d.user;updateMe();openAccount('account');showSaved('اتحفظت بطاقة صوتك 🎙️');
+    }catch(e){alert(friendlyError(e))}};
     r.readAsDataURL(f);
   };
   input.value='';
 }
 async function deleteVoiceCard(){
-  try{const d=await api('/api/profile',{voiceCard:''});me=d.user;updateMe();openAccount('account')}
-  catch(e){alert(e.message)}
+  try{const d=await api('/api/profile',{voiceCard:''});me=d.user;updateMe();openAccount('account');showSaved('تم الحفظ')}
+  catch(e){alert(friendlyError(e))}
 }
 async function saveProfile(){
   try{
@@ -4435,18 +4454,18 @@ async function saveProfile(){
       entranceOn:$('setEntranceOn').checked,entranceStyle:$('setEntranceStyle').value,
       theme:$('setTheme').value,email:$('setEmail').value,
       profileSong:songUrl?{url:songUrl,id:songId,title:songTitle||('أغنية '+me.nick)}:null});
-    me=d.user;acctData=null;updateMe();openAccount('account');alert('اتحفظت إعداداتك ✅');
-  }catch(e){alert(e.message)}
+    me=d.user;acctData=null;updateMe();openAccount('account');showSaved('تم الحفظ');
+  }catch(e){alert(friendlyError(e))}
 }
 async function changePass(){try{
   await api('/api/change-password',{oldPass:$('oldPass').value,newPass:$('newPass').value});
-  alert('اتغيرت كلمة السر ✅');
-}catch(e){alert(e.message)}}
+  showSaved('تم الحفظ — اتغيرت كلمة السر');
+}catch(e){alert(friendlyError(e))}}
 async function deleteMyAccount(){
   const pw=prompt('اكتب كلمة سرك لتأكيد حذف عضويتك نهائيا:');if(!pw)return;
   if(!confirm('متأكد؟ عضويتك هتتحذف ومش هترجع'))return;
   try{await api('/api/delete-account',{password:pw});alert('اتحذفت عضويتك');location.reload()}
-  catch(e){alert(e.message)}
+  catch(e){alert(friendlyError(e))}
 }
 
 
@@ -4497,7 +4516,7 @@ async function loadSaraha(){
         <button class="btn2" style="color:#c62828" onclick="if(confirm('حذفها من قائمتك؟'))sarahaAct('delete','${m.id}')">🗑️ حذف من عندي</button>
       </div>`).join(''):'<p style="color:#888">لسه ما بعتش رسايل صراحة</p>'}`;
     if(d.unread)api('/api/saraha',{action:'readAll'}).catch(()=>{});
-  }catch(e){box.innerHTML='<p style="color:#c62828">'+esc(e.message)+'</p>'}
+  }catch(e){box.innerHTML='<p style="color:#c62828">'+esc(friendlyError(e))+'</p>'}
 }
 async function sendSaraha(){
   const to=$('sarahaTo').value, text=$('sarahaText').value.trim();
@@ -4505,7 +4524,7 @@ async function sendSaraha(){
   if(!text)return alert('اكتب رسالة الصراحة الأول');
   try{const d=await api('/api/saraha',{action:'send',toNick:to,text});
     alert('💌 '+d.note);loadSaraha();
-  }catch(e){alert(e.message)}
+  }catch(e){alert(friendlyError(e))}
 }
 function openSarahaSend(nick){
   closeModal('memberModal');
@@ -4520,29 +4539,29 @@ async function sendSarahaTo(nick){
   if(!text)return alert('اكتب رسالة الصراحة الأول');
   try{const d=await api('/api/saraha',{action:'send',toNick:nick,text});
     extraClose();alert('💌 '+d.note);
-  }catch(e){alert(e.message)}
+  }catch(e){alert(friendlyError(e))}
 }
 async function replySaraha(id){
   const text=($('sarahaReply_'+id)||{}).value||'';
   if(!text.trim())return alert('اكتب الرد الأول');
   try{await api('/api/saraha',{action:'reply',id,text});alert('وصل ردك ↩️');loadSaraha()}
-  catch(e){alert(e.message)}
+  catch(e){alert(friendlyError(e))}
 }
 async function reportSaraha(id){
   const reason=prompt('سبب الإبلاغ؟ هيوصل للمالك بنص الرسالة واسم اللي بعتها للمالك بس');
   if(reason===null)return;
   try{const d=await api('/api/saraha',{action:'report',id,reason});alert('🚩 '+d.note);loadSaraha()}
-  catch(e){alert(e.message)}
+  catch(e){alert(friendlyError(e))}
 }
 async function sarahaAct(action,id){
   try{const d=await api('/api/saraha',{action,id:id||''});
     if(d.note)alert(d.note);loadSaraha();
-  }catch(e){alert(e.message)}
+  }catch(e){alert(friendlyError(e))}
 }
 async function toggleSarahaAccept(on){
   try{const d=await api('/api/profile',{acceptSaraha:on});me=d.user;
-    alert(on?'💌 رسايل الصراحة مفتوحة في حسابك':'💌 قفلت رسايل الصراحة في حسابك');
-  }catch(e){alert(e.message);loadSaraha()}
+    showSaved(on?'تم الحفظ — رسايل الصراحة مفتوحة':'تم الحفظ — رسايل الصراحة مقفولة');
+  }catch(e){alert(friendlyError(e));loadSaraha()}
 }
 
 /* سجل المالك: للمالك بس، بحث وفلترة وتصرف من نفس المكان */
@@ -4601,23 +4620,23 @@ async function loadOwnerLog(){
         ${e.kind==='report'&&!e.resolved?`<button class="btn2" onclick="ownerLogResolve(${i})">✅ تعليم كمعالج</button>`:''}
         ${e.kind==='report'&&e.resolved?'<span class="meta">✅ اتعالج</span>':''}
       </div></div>`).join(''):'<p style="color:#888">مافيش نتائج بالفلترة دي</p>');
-  }catch(e){box.innerHTML='<p style="color:#c62828">'+esc(e.message)+'</p>'}
+  }catch(e){box.innerHTML='<p style="color:#c62828">'+esc(friendlyError(e))+'</p>'}
 }
 async function ownerLogPunish(i,action){
   const e=ownerLogEntries[i]; if(!e)return;
   try{await api('/api/admin',{action,targetId:e.fromId||undefined,targetNick:e.fromNick,value:action==='mute'?10:undefined});
     alert('تم ✅ اتنفذ على '+e.fromNick);loadOwnerLog();
-  }catch(err){alert(err.message)}
+  }catch(err){alert(friendlyError(err))}
 }
 async function ownerLogDelete(i){
   const e=ownerLogEntries[i]; if(!e)return;
   try{await api('/api/owner-log',{action:'deleteMsg',msgId:e.id});alert('اتحذفت الرسالة 🗑️');loadOwnerLog()}
-  catch(err){alert(err.message)}
+  catch(err){alert(friendlyError(err))}
 }
 async function ownerLogResolve(i){
   const e=ownerLogEntries[i]; if(!e)return;
   try{await api('/api/owner-log',{action:'resolveReport',id:e.id});loadOwnerLog()}
-  catch(err){alert(err.message)}
+  catch(err){alert(friendlyError(err))}
 }
 
 let detectionTimer=null;
@@ -4685,28 +4704,28 @@ async function loadDetection(){
         onclick="if(confirm('حذف سجل كشف ${esc(r.nick)}؟'))deleteDetection('${r.id}')">حذف سجل الكشف 🗑️</button>`:''}
     </div>`).join(''):'<p>مافيش نتائج مطابقة في سجل الكشف</p>')
       +`<p class="meta">${esc(d.note||'')} · النتائج: ${d.rows.length} من ${d.total}</p>`;
-  }catch(e){box.innerHTML='<p style="color:#c62828">'+esc(e.message)+'</p>'}
+  }catch(e){box.innerHTML='<p style="color:#c62828">'+esc(friendlyError(e))+'</p>'}
 }
 async function saveDetectionSettings(){
   try{await api('/api/admin',{action:'setDetectionSettings',
     enabled:$('detectOn').checked,geoIp:$('detectGeo').checked,
     minPower:Number($('detectMin').value),retentionDays:Number($('detectRet').value)});
-    alert('اتحفظت إعدادات كشف الإدارة 🔎');openAdmin()}catch(e){alert(e.message)}
+    showSaved('اتحفظت إعدادات كشف الإدارة 🔎');openAdmin()}catch(e){alert(friendlyError(e))}
 }
 async function saveVpnSettings(){
   try{await api('/api/admin',{action:'setVpnSettings',
     enabled:$('vpnOn').checked,blockHosting:$('vpnHosting').checked});
-    alert('اتحفظت إعدادات حظر VPN 🛡️');openAdmin()}catch(e){alert(e.message)}
+    showSaved('اتحفظت إعدادات حظر VPN 🛡️');openAdmin()}catch(e){alert(friendlyError(e))}
 }
 async function saveFlagSettings(){
   try{const d=await api('/api/admin',{action:'setFlagSettings',
     public:$('flagPublic').checked,list:$('flagList').checked});
     if(siteSettings)siteSettings.flags=d.flagSettings;
-    alert('اتحفظت إعدادات علم الدولة 🏳️');openAdmin()}catch(e){alert(e.message)}
+    showSaved('اتحفظت إعدادات علم الدولة 🏳️');openAdmin()}catch(e){alert(friendlyError(e))}
 }
 async function deleteDetection(id){
   try{await api('/api/admin',{action:'deleteDetection',value:id});loadDetection()}
-  catch(e){alert(e.message)}
+  catch(e){alert(friendlyError(e))}
 }
 
 function adminActionLabel(a){
@@ -4743,8 +4762,8 @@ function filterSysPanel(q){
   });
 }
 async function sysCall(body,msg){
-  try{await api('/api/admin',body);showToast(msg||'اتحفظ ✅');openAdmin()}
-  catch(e){alert(e.message)}
+  try{await api('/api/admin',body);showSaved(msg||'تم الحفظ');openAdmin()}
+  catch(e){alert(friendlyError(e))}
 }
 function sysFeature(id,on){sysCall({action:'systemFeature',feature:id,enabled:!!on},
   on?'الميزة اشتغلت ✅':'الميزة اتقفلت على الأعضاء 🔒')}
@@ -5386,29 +5405,29 @@ async function openAdmin(){
       <button class="btn2" onclick="closeModal('adminModal')">قفل</button>`;
     $('adminModal').classList.add('open');
     if(d.detectionAccess)loadDetection();
-  }catch(e){alert(e.message)}
+  }catch(e){alert(friendlyError(e))}
 }
 async function saveSite(){try{
   const d=await api('/api/admin',{action:'setSite',name:$('siteName').value,logo:$('siteLogoIn').value,color:$('siteColor').value,tagline:$('siteTaglineIn').value});
-  applySite({...(siteSettings||{}),site:d.site});alert('اتحفظ اسم وشعار الموقع 🎨');openAdmin()}catch(e){alert(e.message)}}
+  applySite({...(siteSettings||{}),site:d.site});showSaved('اتحفظ اسم وشعار الموقع 🎨');openAdmin()}catch(e){alert(friendlyError(e))}}
 async function saveMaintenance(){try{
   await api('/api/admin',{action:'setSettings',allowGuests:$('guestOn2').checked,allowRegistration:$('regOn').checked});
   await api('/api/admin',{action:'setMaintenance',enabled:$('maintOn').checked,message:$('maintMsg').value});
-  alert('اتحفظت الصيانة والتسجيل 🛠️');openAdmin()}catch(e){alert(e.message)}}
+  showSaved('اتحفظت الصيانة والتسجيل 🛠️');openAdmin()}catch(e){alert(friendlyError(e))}}
 async function saveFeatures(){try{
   await api('/api/admin',{action:'setSettings',features:{live:$('featLive').checked,calls:$('featCalls').checked,games:$('featGames').checked,shop:$('featShop').checked,tiktok:$('featTikTok').checked,ludo:$('featLudo').checked,xo:$('featXo').checked}});
   await api('/api/admin',{action:'setBoardGameSettings',xoGold:Number($('bgXoGold').value),xoComputerGold:Number($('bgXoCpuGold').value),ludoGold:Number($('bgLudoGold').value),ludoComputerGold:Number($('bgLudoCpuGold').value)});
-  alert('اتحفظت مفاتيح الميزات 🔘');openAdmin()}catch(e){alert(e.message)}}
+  showSaved('اتحفظت مفاتيح الميزات 🔘');openAdmin()}catch(e){alert(friendlyError(e))}}
 async function saveAntiSpam(){try{
   await api('/api/admin',{action:'setSettings',antiSpam:{enabled:$('antiOn').checked,maxPer5s:Number($('antiMax').value),slowSec:Number($('antiSlow').value),blockDuplicates:$('antiDup').checked,blockLinks:$('antiLinks').checked}});
-  alert('اتحفظت مكافحة الإزعاج 🚫');openAdmin()}catch(e){alert(e.message)}}
+  showSaved('اتحفظت مكافحة الإزعاج 🚫');openAdmin()}catch(e){alert(friendlyError(e))}}
 async function savePerks(){try{
   const items={};['vipBadge','nameGlow','exclusiveStickers','pinMessage','noSlowMode','songPriority','quizBonus','dailyBoost']
     .forEach(k=>items[k]=$('pk_'+k).checked);
   await api('/api/admin',{action:'setPerksSettings',enabled:$('pkOn').checked,priceGold:Number($('pkGold').value),
     priceGems:Number($('pkGems').value),durationDays:Number($('pkDays').value),quizBonusPct:Number($('pkQuiz').value),
     dailyBoostGold:Number($('pkDaily').value),items});
-  alert('اتحفظت مميزات وأسعار VIP 💎');openAdmin()}catch(e){alert(e.message)}}
+  showSaved('اتحفظت مميزات وأسعار VIP 💎');openAdmin()}catch(e){alert(friendlyError(e))}}
 async function saveFunSettings(){try{
   const body={action:'setFunSettings',invisiblePriceGold:Number($('funInvisible').value),
     battlePoints:Number($('funBattlePts').value),radioRequestPoints:Number($('funRadioReq').value),
@@ -5420,12 +5439,12 @@ async function saveFunSettings(){try{
   ['battles','reactions','voiceCard','dailyTitles','radioPoints','roast','art','summary','exchange','secretGifts','groupGifts','soundboard','efehat','comics']
     .forEach(k=>body[k]=$('fun_'+k).checked);
   await api('/api/admin',body);
-  alert('اتحفظت إعدادات المرح والأسعار 🎉');openAdmin()}catch(e){alert(e.message)}}
+  showSaved('اتحفظت إعدادات المرح والأسعار 🎉');openAdmin()}catch(e){alert(friendlyError(e))}}
 async function saveEntranceSettings(){try{
   await api('/api/admin',{action:'setEntranceSettings',enabled:$('enOn').checked,sound:$('enSound').checked,
     cooldownSec:Number($('enCool').value),prices:{royal:Number($('enRoyal').value),fire:Number($('enFire').value),
     neon:Number($('enNeon').value),diamond:Number($('enDiamond').value),lion:Number($('en_lion').value),tank:Number($('en_tank').value),tiger:Number($('en_tiger').value),plane:Number($('en_plane').value),wolf:Number($('en_wolf').value),eagle:Number($('en_eagle').value),horse:Number($('en_horse').value),rocket:Number($('en_rocket').value),dragon:Number($('en_dragon').value),car:Number($('en_car').value)}});
-  alert('اتحفظت تأثيرات الدخول الملكية وأسعارها 👑');openAdmin()}catch(e){alert(e.message)}}
+  showSaved('اتحفظت تأثيرات الدخول الملكية وأسعارها 👑');openAdmin()}catch(e){alert(friendlyError(e))}}
 async function saveNameStyles(){try{
   await api('/api/admin',{action:'setNameStyleSettings',enabled:$('nsOn').checked,
     priceGold:Number($('nsGold').value),priceGems:Number($('nsGems').value),freeForVip:$('nsVipFree').checked,
@@ -5434,21 +5453,21 @@ async function saveNameStyles(){try{
     neonEnabled:$('nsNeonOn').checked,neonAllowAnimated:$('nsNeonAnim').checked,
     neonFree:NEON_COLORS.filter(x=>$('neonFree_'+x.id)&&$('neonFree_'+x.id).checked).map(x=>x.id),
     neonPrices:Object.fromEntries(NEON_COLORS.map(x=>[x.id,Number(($('neonPrice_'+x.id)||{}).value)||0]))});
-  alert('اتحفظ تشكيل النيم وأسعاره 🎨');openAdmin()}catch(e){alert(e.message)}}
+  showSaved('اتحفظ تشكيل النيم وأسعاره 🎨');openAdmin()}catch(e){alert(friendlyError(e))}}
 async function saveAiSettings(){
   try{await api('/api/admin',{action:'setAiSettings',enabled:$('aiEnabled').checked,instructions:$('aiInstructions').value});
-    alert('اتحفظت إعدادات ميلو 🤖');openAdmin()}catch(e){alert(e.message)}
+    showSaved('اتحفظت إعدادات ميلو 🤖');openAdmin()}catch(e){alert(friendlyError(e))}
 }
 async function saveQuizSettings(){
   try{await api('/api/admin',{action:'setQuizSettings',enabled:$('qzEnabled').checked,auto:$('qzAuto').checked,
     intervalSec:Number($('qzInterval').value),questionSec:Number($('qzSecs').value),gold:Number($('qzGold').value),
     gems:Number($('qzGems').value),points:Number($('qzPoints').value),category:$('qzCat').value,difficulty:$('qzDiff').value});
-    alert('اتحفظت إعدادات المسابقات 🏆');openAdmin()}catch(e){alert(e.message)}
+    showSaved('اتحفظت إعدادات المسابقات 🏆');openAdmin()}catch(e){alert(friendlyError(e))}
 }
 async function createRoomAdmin(){
   try{await api('/api/admin',{action:'createRoom',name:$('roomName').value,
     topic:$('roomTopic').value,password:$('roomPass').value});openAdmin()}
-  catch(e){alert(e.message)}
+  catch(e){alert(friendlyError(e))}
 }
 function restoreBackup(input){
   const f=input.files[0];if(!f)return;
@@ -5459,26 +5478,26 @@ function restoreBackup(input){
     const d=await api('/api/restore',data.db?data:{db:data});
     alert('اتستعادت النسخة ✅ أعضاء: '+d.users+' غرف: '+d.rooms);
     openAdmin();
-  }catch(e){alert(e.message)}};
+  }catch(e){alert(friendlyError(e))}};
   r.readAsText(f);input.value='';
 }
 async function adminSettings(obj){
-  try{await api('/api/admin',{action:'setSettings',...obj});openAdmin()}catch(e){alert(e.message)}
+  try{await api('/api/admin',{action:'setSettings',...obj});openAdmin()}catch(e){alert(friendlyError(e))}
 }
 async function roomAdmin(action,roomId,extra){
   if(Object.values(extra).some(v=>v===null))return;
-  try{await api('/api/admin',{action,value:roomId,...extra});openAdmin()}catch(e){alert(e.message)}
+  try{await api('/api/admin',{action,value:roomId,...extra});openAdmin()}catch(e){alert(friendlyError(e))}
 }
 async function adminAct(action,targetId,value,extra){
   try{await api('/api/admin',{action,targetId,value,...(extra||{})});openAdmin()}
-  catch(e){alert(e.message)}
+  catch(e){alert(friendlyError(e))}
 }
 async function saveImageSettings(){
   try{const d=await api('/api/admin',{action:'setImageSettings',
     maxKb:Number($('imgMaxKb').value),moderation:$('imgModeration').checked});
     if(siteSettings)siteSettings.images=d.imageSettings;
-    alert('اتحفظ حد الصور: أقصى حجم '+imageLimitText()+(d.imageSettings.moderation?' ومراجعة الصور شغالة 🖼️':' ومراجعة الصور مقفولة'));
-    openAdmin()}catch(e){alert(e.message)}
+    showSaved('تم الحفظ — أقصى حجم '+imageLimitText()+(d.imageSettings.moderation?' ومراجعة الصور شغالة':' ومراجعة الصور مقفولة'));
+    openAdmin()}catch(e){alert(friendlyError(e))}
 }
 
 async function saveProfileBgSettings(){
@@ -5489,12 +5508,12 @@ async function saveProfileBgSettings(){
     disabled:PROFILE_BGS.filter(x=>!($('pbgAvail_'+x.id)&&$('pbgAvail_'+x.id).checked)).map(x=>x.id),
     prices:Object.fromEntries(PROFILE_BGS.map(x=>[x.id,Number(($('pbgPrice_'+x.id)||{}).value)||0]))});
     if(siteSettings)siteSettings.profileBackgrounds=d.profileBgSettings;
-    alert('اتحفظت خلفيات البروفايل وأسعارها 🖼️');openAdmin()}catch(e){alert(e.message)}
+    showSaved('اتحفظت خلفيات البروفايل وأسعارها 🖼️');openAdmin()}catch(e){alert(friendlyError(e))}
 }
 async function reviewImage(id,decision){
   try{await api('/api/admin',{action:'reviewImage',value:id,decision});
     showToast(decision==='approve'?'اتنشرت الصورة ✅':'اترفضت الصورة ❌');openAdmin()}
-  catch(e){alert(e.message)}
+  catch(e){alert(friendlyError(e))}
 }
 function viewMemberImage(nick,label,src){
   extra(`<h3>👁️ ${esc(label)} — ${esc(nick)}</h3>
@@ -5512,7 +5531,7 @@ function replaceMemberImage(id,nick,kind){
       await api('/api/admin',{action:'setMemberImage',targetId:id,kind,image});
       alert('اتغيرت '+(kind==='avatar'?'الصورة الشخصية':'صورة الغلاف والخلفية')+' لـ '+nick+' ✅');
       openAdmin();
-    }catch(e){alert(e.message)}
+    }catch(e){alert(friendlyError(e))}
   };
   inp.click();
 }
@@ -5722,7 +5741,7 @@ function renderVoiceRoom(){
   renderStage();renderHands();syncVoicePeers();
 }
 function toggleMyMic(){
-  if(!voice.stream){getMic().then(()=>toggleMyMic()).catch(e=>alert('المايك مش شغال: '+(e.message||e)));return;}
+  if(!voice.stream){getMic().then(()=>toggleMyMic()).catch(e=>alert('المايك مش شغال دلوقتي، اتأكد من إذن المايك وحاول تاني 🎙️'));return;}
   const tr=voice.stream.getAudioTracks()[0];if(!tr)return;
   tr.enabled=!tr.enabled;voice.micMuted=!tr.enabled;
   renderVoicePopup();
@@ -5804,7 +5823,7 @@ function watchSpeaking(nick,stream){
 async function syncVoicePeers(){
   if(!voice.joined||typeof RTCPeerConnection==='undefined')return;
   const amSpeaker=voice.speakers.includes(me.nick);
-  if(amSpeaker&&!voice.stream){try{await getMic()}catch(e){alert('المايك مش شغال: '+(e.message||e));return}}
+  if(amSpeaker&&!voice.stream){try{await getMic()}catch(e){alert('المايك مش شغال دلوقتي، اتأكد من إذن المايك وحاول تاني 🎙️');return}}
   for(const nick of voice.participants){
     if(nick===me.nick)continue;
     const pc=voicePeer(nick);
@@ -5905,7 +5924,7 @@ function extraClose(){if(typeof newsOpen!=='undefined')newsOpen=false;
   $('extraBox').dataset.board='';closeModal('extraModal')}
 const _toggleSheetOrig=toggleSheet;
 toggleSheet=function(id,force){_toggleSheetOrig(id,force);
-  if(id==='stickerSheet'&&$('stickerSheet').classList.contains('open'))renderStickers().catch(e=>alert(e.message));};
+  if(id==='stickerSheet'&&$('stickerSheet').classList.contains('open'))renderStickers().catch(e=>alert(friendlyError(e)));};
 function showJoinFx(m){
   const fx=$('joinFx');$('joinFxText').textContent=m.badge+' '+m.nick+' دخل الغرفة · '+m.rankDisplay+(m.title?' '+m.title:'')+(m.premium?' 💎':'');
   fx.style.display='flex';clearTimeout(window._jfx);window._jfx=setTimeout(()=>fx.style.display='none',3500);
@@ -6290,7 +6309,7 @@ async function openStories(){
       :'<p style="color:#888;text-align:center;padding:24px">لسه مافيش منشورات، كن أول واحد ينشر على الحائط</p>'}
     </div>`);
     storyPreviewHtml();
-  }catch(e){alert(e.message)}
+  }catch(e){alert(friendlyError(e))}
 }
 /* تفاعلات تحت أي بوست أو فيديو: لايك وديس لايك وحب وضحك + تعليقات */
 const POST_REACTS=[['👍','لايك'],['👎','ديس لايك'],['❤️','حب'],['😂','ضحك']];
@@ -6318,7 +6337,7 @@ async function reactPost(kind,id,emoji){
     if(kind==='news')newsPosts=newsPosts.map(x=>x.id===id?item:x);
     else stories=stories.map(x=>x.id===id?item:x);
     syncReacts(kind,item);
-  }catch(e){alert(e.message)}
+  }catch(e){alert(friendlyError(e))}
 }
 function commentItemHtml(item,kind,c){
   return `<div class="commentItem" data-cid="${c.id}">${avatarHtml(c.from)}
@@ -6372,7 +6391,7 @@ async function addComment(kind,id){
       const inp2=$('commentText_tiktok_'+id);if(inp2)inp2.value='';}
     else{const d=await api('/api/wall',{action:'comment',id,text});
       wallPosts=wallPosts.map(x=>x.id===id?d.post:x); renderWall();}
-  }catch(e){alert(e.message)}
+  }catch(e){alert(friendlyError(e))}
 }
 async function deleteComment(kind,id,commentId){
   try{
@@ -6386,7 +6405,7 @@ async function deleteComment(kind,id,commentId){
       tiktoks=tiktoks.map(x=>x.id===id?d.video:x);appendLiveComments('tiktok',d.video);}
     else{const d=await api('/api/wall',{action:'deleteComment',id,commentId});
       wallPosts=wallPosts.map(x=>x.id===id?d.post:x); renderWall();}
-  }catch(e){alert(e.message)}
+  }catch(e){alert(friendlyError(e))}
 }
 let storyViewIdx=0,storyViewTimer=null;
 function viewStory(id){
@@ -6438,7 +6457,7 @@ async function deleteStoryViewer(id){
     if(storyViewIdx>=stories.length)storyViewIdx=stories.length-1;
     if(stories.length)renderStoryViewer();else closeStoryViewer();
     renderStoriesBar();
-  }catch(e){alert(e.message)}
+  }catch(e){alert(friendlyError(e))}
 }
 /* صورة القصة: ضغط صور الموبايل الكبيرة قبل الإرسال + معاينة قبل النشر */
 let storyPendingImage='', storyImageBusy=false, storyPendingVideo='';
@@ -6536,7 +6555,7 @@ async function postStoryImage(inp){
   const btn=$('storyPostBtn'); if(btn)btn.disabled=true;
   try{storyPendingImage=await compressStoryImage(f)}
   catch(e){storyPendingImage='';storyImageBusy=false;storyPreviewHtml(e.message);
-    if(btn)btn.disabled=false;alert(e.message);return}
+    if(btn)btn.disabled=false;alert(friendlyError(e));return}
   storyImageBusy=false; if(btn)btn.disabled=false; storyPreviewHtml();
 }
 async function postStory(){
@@ -6552,17 +6571,17 @@ async function postStory(){
     if(d&&d.pendingMessage)alert(d.pendingMessage);
     if(d&&d.stories)stories=d.stories;
     await openStories();
-  }catch(e){alert(e.message)}
+  }catch(e){alert(friendlyError(e))}
   finally{const b=$('storyPostBtn');if(b){b.disabled=false;b.textContent='➤'}}
 }
 async function reactStory(id,emoji){return reactPost('story',id,emoji)}
-async function deleteStory(id){try{await api('/api/stories',{action:'delete',id});openStories()}catch(e){alert(e.message)}}
+async function deleteStory(id){try{await api('/api/stories',{action:'delete',id});openStories()}catch(e){alert(friendlyError(e))}}
 
 /* ===== ريلز 🎬 ===== */
 let reels=[], reelPendingVideo='';
 async function openReels(){
   try{const d=await api('/api/reels',{action:'list'});reels=d.reels;renderReels()}
-  catch(e){alert(e.message)}
+  catch(e){alert(friendlyError(e))}
 }
 function renderReels(){
   extra(`<h3>🎬 ريلز فلاشووو</h3>
@@ -6616,7 +6635,7 @@ async function searchReel(){
       <button class="btn" data-url="${esc(r.url)}" data-title="${esc(r.title)}"
         onclick="pickReelResult(this)">اختيار</button></div>`).join('')
       ||'<p>مافيش نتائج، جرب اسم تاني</p>';
-  }catch(e){box.innerHTML='';alert(e.message)}
+  }catch(e){box.innerHTML='';alert(friendlyError(e))}
 }
 function pickReelResult(btn){
   $('reelUrl').value=btn.dataset.url;
@@ -6637,23 +6656,23 @@ async function postReel(){
   try{const d=await api('/api/reels',{action:'post',caption:$('reelCaption').value,
       url:$('reelUrl').value,video:reelPendingVideo});
     reelPendingVideo=''; reels=d.reels; renderReels();
-  }catch(e){alert(e.message)}
+  }catch(e){alert(friendlyError(e))}
 }
 async function likeReel(id){try{const d=await api('/api/reels',{action:'like',id});
-  reels=reels.map(x=>x.id===id?d.reel:x);renderReels()}catch(e){alert(e.message)}}
+  reels=reels.map(x=>x.id===id?d.reel:x);renderReels()}catch(e){alert(friendlyError(e))}}
 async function deleteReel(id){if(!confirm('حذف الريلز؟'))return;
-  try{await api('/api/reels',{action:'delete',id});openReels()}catch(e){alert(e.message)}}
+  try{await api('/api/reels',{action:'delete',id});openReels()}catch(e){alert(friendlyError(e))}}
 async function shareReel(id){
   try{const d=await api('/api/reels',{action:'share',id});
     if(ws&&ws.readyState===1)ws.send(JSON.stringify({type:'msg',text:d.shareText}));
     extraClose(); alert('اتشارك في غرفتك الحالية ↗️');
-  }catch(e){alert(e.message)}
+  }catch(e){alert(friendlyError(e))}
 }
 /* ===== حائط الأصدقاء 🧱 ===== */
 let wallPosts=[], wallPendingImage='';
 async function openWall(){
   try{const d=await api('/api/wall',{action:'list'});wallPosts=d.posts;renderWall()}
-  catch(e){alert(e.message)}
+  catch(e){alert(friendlyError(e))}
 }
 function renderWall(){
   extra(`<h3>🧱 حائط الأصدقاء</h3>
@@ -6691,29 +6710,29 @@ async function pickWallImage(inp){
   const f=inp.files&&inp.files[0]; inp.value=''; if(!f)return;
   $('wallPreview').innerHTML='<p>بنجهز الصورة ونضغطها.. ⏳</p>';
   try{wallPendingImage=await compressStoryImage(f);renderWall()}
-  catch(e){wallPendingImage='';renderWall();alert(e.message)}
+  catch(e){wallPendingImage='';renderWall();alert(friendlyError(e))}
 }
 async function postWall(){
   const text=$('wallText').value;
   if(!text.trim()&&!wallPendingImage){alert('اكتب منشور أو ارفع صورة الأول');return}
   try{const d=await api('/api/wall',{action:'post',text,image:wallPendingImage});
     wallPendingImage=''; wallPosts=d.posts; renderWall(); if(d.pendingMessage)alert(d.pendingMessage);
-  }catch(e){alert(e.message)}
+  }catch(e){alert(friendlyError(e))}
 }
 async function likeWall(id){try{const d=await api('/api/wall',{action:'like',id});
-  wallPosts=wallPosts.map(x=>x.id===id?d.post:x);renderWall()}catch(e){alert(e.message)}}
+  wallPosts=wallPosts.map(x=>x.id===id?d.post:x);renderWall()}catch(e){alert(friendlyError(e))}}
 async function deleteWall(id){if(!confirm('حذف المنشور؟'))return;
   try{const d=await api('/api/wall',{action:'delete',id});wallPosts=d.posts;renderWall()}
-  catch(e){alert(e.message)}}
+  catch(e){alert(friendlyError(e))}}
 async function reportWall(id){
   const reason=prompt('سبب الإبلاغ؟'); if(reason===null)return;
   try{await api('/api/wall',{action:'report',id,reason});alert('وصل بلاغك للإدارة 🚩')}
-  catch(e){alert(e.message)}
+  catch(e){alert(friendlyError(e))}
 }
 async function blockWallAuthor(nick){
   if(!confirm('حظر '+nick+'؟ مش هتشوف منشوراته ولا يقدر يكلمك'))return;
   try{await api('/api/friends',{action:'block',targetNick:nick});openWall()}
-  catch(e){alert(e.message)}
+  catch(e){alert(friendlyError(e))}
 }
 
 /* متجر */
@@ -6750,7 +6769,7 @@ async function openShop(giftTo){
       </div>`}).join('')}</div>
     <button class="btn2" style="margin-top:12px" onclick="extraClose()">قفل</button>`);
     loadVipCard();
-  }catch(e){alert(e.message)}
+  }catch(e){alert(friendlyError(e))}
 }
 async function loadVipCard(){
   const el=$('vipCard');if(!el)return;
@@ -6771,20 +6790,20 @@ async function buyVip(pay){
     if(d.user){me=d.user;updateMe()}
     alert('مبروك 💎 مميزات VIP شغالة لحد '+new Date(d.vipUntil).toLocaleDateString('ar-EG'));
     openShop(shopGiftTo);
-  }catch(e){alert(e.message)}
+  }catch(e){alert(friendlyError(e))}
 }
 async function exchangePoints(want){
   try{const d=await api('/api/exchange',{action:'exchange',want,units:Number(($('exUnits')||{}).value)||1});
     if(d.user){me=d.user;updateMe()}
     alert('تم الاستبدال 🔁 نقاطك دلوقتي '+d.points+' ودهبك '+d.gold+' وجواهرك '+d.gems);
     openShop(shopGiftTo);
-  }catch(e){alert(e.message)}
+  }catch(e){alert(friendlyError(e))}
 }
 async function shopAct(action,itemId){
   try{const d=await api('/api/shop',{action,itemId,targetNick:shopGiftTo});
     if(d.user){me=d.user;updateMe()}
     alert(action==='gift'?'وصلت الهدية 🎁':'تم ✅');openShop(shopGiftTo);
-  }catch(e){alert(e.message)}
+  }catch(e){alert(friendlyError(e))}
 }
 /* شريك عشوائي */
 let randomPartner=null;
@@ -6816,14 +6835,14 @@ async function randomAct(action){
   try{const d=await api('/api/random',{action});
     randomPartner=d.partner||null;renderRandomState(d);
     if(action==='leave'||action==='block'||action==='report')$('randomMsgs').innerHTML='';
-  }catch(e){alert(e.message)}
+  }catch(e){alert(friendlyError(e))}
 }
 async function sendRandom(){
   const t=$('randomText').value.trim();if(!t)return;
   try{await api('/api/random',{action:'msg',text:t});
     $('randomMsgs').innerHTML+=`<div class="row"><div class="body"><b>انت:</b> ${esc(t)}</div></div>`;
     $('randomText').value='';$('randomMsgs').scrollTop=99999;
-  }catch(e){alert(e.message)}
+  }catch(e){alert(friendlyError(e))}
 }
 function handleRandom(m){
   if(m.action==='matched'){randomPartner=m.partner;if($('randomState'))renderRandomState({partner:m.partner});
@@ -6845,11 +6864,11 @@ async function openWelcome(){
       <button class="btn2" style="float:left" onclick="sendWelcome('${esc(x.nick)}')">رحب بيه 👋</button></div>`).join('')
       :'<p style="color:#888">لسه مافيش زوار جداد</p>'}
     <button class="btn2" style="margin-top:10px" onclick="extraClose()">قفل</button>`);
-  }catch(e){alert(e.message)}
+  }catch(e){alert(friendlyError(e))}
 }
 async function sendWelcome(nick){
   try{await api('/api/welcome',{action:'send',targetNick:nick,room:curRoom});extraClose();alert('اتبعت الترحيب لـ '+nick+' 👋')}
-  catch(e){alert(e.message)}
+  catch(e){alert(friendlyError(e))}
 }
 /* راديو الغرفة */
 let radioClient={on:false,index:0,songId:'',playing:false};
@@ -6933,7 +6952,7 @@ async function radioSearchAdd(){
     radioClient.on=true;radioClient.playing=true;
     renderRadio({on:true,index:radioClient.index,total:queue.length,song:queue[radioClient.index],by:me.nick},true);
     ws.send(JSON.stringify({type:'radio',action:'play'}));
-  }catch(e){alert(e.message)}
+  }catch(e){alert(friendlyError(e))}
 }
 /* مكالمات صوت وفيديو WebRTC أصلية: رنين وقبول ورفض وكتم وكاميرا وإنهاء */
 let callState=null; // {callId,peer,video,role,pc,stream,iceServers,pendingIce[],startedAt,timer,ringTimer}
@@ -7214,8 +7233,8 @@ async function saveCropEditor(){
   const btn=document.getElementById('cropSave');if(btn){btn.disabled=true;btn.textContent='بنحفظ ⏳'}
   try{const body={};const k=kind==='avatar'?'avatar':'cover';if(isNew)body[k]=image;body[k+'Pos']={x:Math.round(pos.x),y:Math.round(pos.y),zoom:Math.round(pos.zoom*100)/100};
     const d=await api('/api/profile',body);me=d.user;updateMe();closeCropEditor();openAccount('account');
-    showToast(d.pendingMessage||(kind==='avatar'?'اتظبطت صورتك وبقت باينة في كل حتة ✅':'اتحطت صورة الغلاف والخلفية كاملة 🖼️✅'));
-  }catch(e){if(btn){btn.disabled=false;btn.textContent='حفظ ✅'}alert(e.message)}
+    if(d.pendingMessage)showToast(d.pendingMessage);else showSaved('تم الحفظ');
+  }catch(e){if(btn){btn.disabled=false;btn.textContent='حفظ ✅'}alert(friendlyError(e))}
 }
 
 async function uploadCover(input){
@@ -7224,8 +7243,8 @@ async function uploadCover(input){
     const image=await compressStoryImage(f);
     const d=await api('/api/profile',{cover:image,coverPos:{x:50,y:50,zoom:1}});
     me=d.user;updateMe();openAccount('account');
-    showToast(d.pendingMessage||'اتحطت نفس الصورة غلاف وخلفية كاملة من غير قص 🖼️✅');
-  }catch(e){alert(e.message)}
+    if(d.pendingMessage)showToast(d.pendingMessage);else showSaved('تم الحفظ');
+  }catch(e){alert(friendlyError(e))}
 }
 function playProfileSong(el){
   const id=el.dataset.ytid; if(!id)return;
@@ -7242,7 +7261,7 @@ async function searchProfileSong(){
       <img loading="lazy" decoding="async" src="${esc(r.thumb)}" style="width:90px;aspect-ratio:16/9;object-fit:cover;border-radius:8px">
       <span style="flex:1"><b>${esc(r.title)}</b><br><small>${esc(r.channel)} ${esc(r.duration||'')}</small></span>
       <button class="btn2" onclick="pickProfileSong(${i})">اختيار 🎵</button></div>`).join('');
-  }catch(e){if(box)box.innerHTML='<p style="color:#c62828">'+esc(e.message)+'</p>';else alert(e.message)}
+  }catch(e){if(box)box.innerHTML='<p style="color:#c62828">'+esc(friendlyError(e))+'</p>';else alert(friendlyError(e))}
 }
 function pickProfileSong(i){
   const r=(window._profileSongResults||[])[i]; if(!r)return;
@@ -7257,7 +7276,7 @@ async function searchWelcomeVideo(){
     $('wvResults').innerHTML=d.results.map((r,i)=>`<div class="songItem"><img loading="lazy" decoding="async" src="${esc(r.thumb)}" style="width:90px;border-radius:8px">
       <span style="flex:1"><b>${esc(r.title)}</b><br><small>${esc(r.channel)} ${esc(r.duration)}</small></span>
       <button class="btn2" data-url="${esc(r.url)}" data-title="${esc(r.title)}" onclick="pickWelcomeVideo(this)">اختيار</button></div>`).join('');
-  }catch(e){alert(e.message)}
+  }catch(e){alert(friendlyError(e))}
 }
 function pickWelcomeVideo(btn){$('wvUrl').value=btn.dataset.url;$('wvTitle').value=btn.dataset.title;$('wvEnabled').checked=true;alert('اتختار الفيديو ✅ دوس حفظ فيديو الترحيب 🕌')}
 function previewWelcomeVideo(){
@@ -7269,8 +7288,8 @@ function previewWelcomeVideo(){
 async function saveWelcomeVideo(){
   try{const d=await api('/api/admin',{action:'setWelcomeVideo',url:$('wvUrl').value,
     text:$('wvText').value,title:$('wvTitle').value,enabled:$('wvEnabled').checked,everyEntry:false});
-    welcomeVideo=d.welcomeVideo;renderWelcomeWall();showToast('اتحفظ فيديو الترحيب 🕌 هيشتغل مرة واحدة عند تسجيل دخول كل عضو أو زائر');
-  }catch(e){alert(e.message)}
+    welcomeVideo=d.welcomeVideo;renderWelcomeWall();showSaved('اتحفظ فيديو الترحيب 🕌 هيشتغل مرة واحدة عند تسجيل دخول كل عضو أو زائر');
+  }catch(e){alert(friendlyError(e))}
 }
 
 /* ===== v3.4.1 قائمة جانبية وأخبار وطلبات وألعاب ===== */
@@ -7354,7 +7373,7 @@ async function pickNewsImage(inp){
   try{newsPendingImage=await compressStoryImage(f);
     $('newsPreview').innerHTML=`<img loading="lazy" decoding="async" src="${newsPendingImage}" style="max-width:100%;max-height:300px;border-radius:10px">
       <div>الصورة جاهزة ✅ <button class="btn2" onclick="newsPendingImage='';document.getElementById('newsPreview').innerHTML=''">شيلها ✕</button></div>`;
-  }catch(e){alert(e.message)}
+  }catch(e){alert(friendlyError(e))}
 }
 async function pickNewsVideo(inp){
   const f=inp.files&&inp.files[0];inp.value='';if(!f)return;
@@ -7375,13 +7394,13 @@ async function postNews(){
     newsPendingImage='';newsPendingVideo='';
     if(d.news)newsPosts=d.news;
     renderNews(); if(d.pendingMessage)alert(d.pendingMessage);
-  }catch(e){alert(e.message);if(btn){btn.disabled=false;btn.textContent='انشر الخبر 📰'}}
+  }catch(e){alert(friendlyError(e));if(btn){btn.disabled=false;btn.textContent='انشر الخبر 📰'}}
 }
 async function deleteNews(id){
   if(!confirm('حذف الخبر ده؟'))return;
   try{await api('/api/news',{action:'delete',id});
     newsPosts=newsPosts.filter(x=>x.id!==id);renderNews();
-  }catch(e){alert(e.message)}
+  }catch(e){alert(friendlyError(e))}
 }
 async function openRequests(){
   let pend=[];
@@ -7469,7 +7488,7 @@ async function reportMsg(mid){
   const reason=prompt('سبب الإبلاغ عن '+nick+'؟');if(reason===null)return;
   try{await api('/api/report',{targetNick:nick,reason,msgId:mid});
     alert('وصل بلاغك للإدارة 🚩');
-  }catch(e){alert(e.message)}
+  }catch(e){alert(friendlyError(e))}
 }
 function deleteMsgCtx(mid,scope){
   closeMsgCtx();
@@ -7495,7 +7514,7 @@ async function openGameLog(){
     extra(`<h3>🎮 سجل اللعبة</h3>
     ${d.log.length?d.log.map(g=>`<div class="notifItem"><b>${esc(g.nick)}</b> ${esc(g.text)}<div class="meta">${new Date(g.ts).toLocaleString('ar-EG')}</div></div>`).join(''):'<p style="color:#888">لسه مافيش لعب، جرب بالحظ أو Keno من القائمة</p>'}
     <button class="btn2" style="margin-top:12px" onclick="extraClose()">قفل</button>`);
-  }catch(e){alert(e.message)}
+  }catch(e){alert(friendlyError(e))}
 }
 function openLuck(){
   extra(`<h3>🗄️ بالحظ | By Luck</h3>
@@ -7535,7 +7554,7 @@ async function playKeno(btn){
       if(d.draw.includes(Number(b.textContent)))b.classList.add('hit')});
     $('kenoResult').textContent='السحب: '+d.draw.join(' · ')+' — تطابق '+d.matches+(d.prize?' 🎉 كسبت '+d.prize+' دهب':'، حظ أوفر المرة الجاية');
     if(me&&me.rank!=='malik')me.gold=d.gold;
-  }catch(e){alert(e.message);btn.disabled=false}
+  }catch(e){alert(friendlyError(e));btn.disabled=false}
 }
 
 /* ===== v3.8 تيك توك 🎵 + لودو 🎲 + إكس أو ❌⭕ ===== */
@@ -7555,7 +7574,7 @@ function boardPrizeClient(kind,mode){
 async function openTikTok(){
   if(!featureClient('tiktok')){alert('🎵 التيك توك مقفول من المالك دلوقتي');return}
   try{const d=await api('/api/tiktok',{action:'list'});tiktoks=d.videos||[];renderTikTok()}
-  catch(e){alert(e.message)}
+  catch(e){alert(friendlyError(e))}
 }
 function ttCardHtml(v){
   const liked=me&&(v.likes||[]).includes(me.id);
@@ -7640,7 +7659,7 @@ async function postTikTok(){
   try{
     const d=await api('/api/tiktok',{action:'post',url:$('ttUrl').value,caption:$('ttCaption').value});
     tiktoks=d.videos||[d.video,...tiktoks];renderTikTok();
-  }catch(e){alert(e.message);if(btn){btn.disabled=false;btn.textContent='ضيف الفيديو 🎵'}}
+  }catch(e){alert(friendlyError(e));if(btn){btn.disabled=false;btn.textContent='ضيف الفيديو 🎵'}}
 }
 function syncTikTokCard(v){
   document.querySelectorAll(`[data-tt-like="${v.id}"]`).forEach(b=>{
@@ -7652,7 +7671,7 @@ function syncTikTokCard(v){
 async function likeTikTok(id){
   try{const d=await api('/api/tiktok',{action:'like',id});
     tiktoks=tiktoks.map(x=>x.id===id?d.video:x);syncTikTokCard(d.video);}
-  catch(e){alert(e.message)}
+  catch(e){alert(friendlyError(e))}
 }
 function toggleTikTokComments(id){
   const box=$('ttComments_'+id);if(box)box.classList.toggle('open');
@@ -7662,13 +7681,13 @@ async function shareTikTok(id){
     tiktoks=tiktoks.map(x=>x.id===id?d.video:x);
     if(ws&&ws.readyState===1)ws.send(JSON.stringify({type:'msg',text:d.shareText}));
     alert('اتشارك في غرفتك الحالية ↗️');}
-  catch(e){alert(e.message)}
+  catch(e){alert(friendlyError(e))}
 }
 async function deleteTikTok(id){
   if(!confirm('حذف الفيديو من قسم التيك توك؟'))return;
   try{await api('/api/tiktok',{action:'delete',id});
     tiktoks=tiktoks.filter(x=>x.id!==id);renderTikTok();}
-  catch(e){alert(e.message)}
+  catch(e){alert(friendlyError(e))}
 }
 /* --- لودو وإكس أو --- */
 function boardSend(payload){
