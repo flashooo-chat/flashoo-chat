@@ -1,4 +1,4 @@
-// فلاشوو شات v3.10.63 — هدايا هولوغرام كفيلم سينمائي ملء الشاشة · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.10.64 — هدايا هولوغرام كفيلم سينمائي ملء الشاشة · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -7,8 +7,8 @@ const crypto = require('crypto');
 const zlib = require('zlib');
 const { WebSocketServer } = require('ws');
 
-const SITE_VERSION='v3.10.63';
-const ASSET_VERSION='63';
+const SITE_VERSION='v3.10.64';
+const ASSET_VERSION='64';
 const PORT = process.env.PORT || 3000;
 const OWNER_NICK = process.env.OWNER_NICKNAME || 'فلاشوو';
 const DB_FILE = path.join(__dirname, 'data.json');
@@ -217,7 +217,7 @@ function entranceStyleFor(u){
   if(p>=100)return 'royal'; if(p>=99)return 'fire'; if(p>=80)return 'neon';
   if(p>=50)return 'diamond';
   if(perkOn(u,'vipEntrance')&&isVip(u))return 'diamond';
-  return 'neon'; // v3.10.63: كل عضو مسجل له دخولية هولوغرام افتراضية (الزائر لا)
+  return 'neon'; // v3.10.64: كل عضو مسجل له دخولية هولوغرام افتراضية (الزائر لا)
 }
 function funSettings(){const st=ownerSettings();
   st.images=Object.assign({maxKb:650,moderation:false},st.images||{});
@@ -2981,7 +2981,7 @@ app.use((req,res,next)=>{
 });
 
 // ⬇️ v3.10.49 تحميل تطبيق الأندرويد من الشات نفسه — نفس ملف APK الحالي دايمًا
-const APP_INFO={name:'فلاشوو شات',developer:'احمد فلاشووو',developerNick:'فلاشووو',version:'1.8',versionCode:9,
+const APP_INFO={name:'فلاشوو شات',developer:'احمد فلاشووو',developerNick:'فلاشووو',version:'1.9',versionCode:10,
   description:'تطبيق دردشة عربية كتابية وصوتية: غرف لكل الدول والاهتمامات، خاص وهمس، بث صوتي ومرئي، مكالمات، إيموشنات وإفيهات وكومكس، قصص وألعاب ومسابقات مع ميلو.',
   downloadPath:'/download/flashoo-chat.apk'};
 function appApkFile(){return path.join(__dirname,'public','download','flashoo-chat.apk')}
@@ -3033,12 +3033,12 @@ app.get('/manifest.webmanifest',(req,res)=>{
   res.set('Cache-Control','no-store, no-cache, must-revalidate, max-age=0');
   res.json({name:'فلاشوو شات',short_name:'فلاشوو شات',lang:'ar',dir:'rtl',
     description:'شات عربي وغرف دردشة كتابية وصوتية لكل الدول والاهتمامات',
-    start_url:'/?v=63',scope:'/',display:'standalone',
+    start_url:'/?v=64',scope:'/',display:'standalone',
     background_color:'#0b1026',theme_color:'#0b1026',
     icons:[
-      {src:'/icon-192.png?v=63',sizes:'192x192',type:'image/png',purpose:'any'},
-      {src:'/icon-512.png?v=63',sizes:'512x512',type:'image/png',purpose:'any'},
-      {src:'/icon.svg?v=63',sizes:'any',type:'image/svg+xml',purpose:'any'}]});
+      {src:'/icon-192.png?v=64',sizes:'192x192',type:'image/png',purpose:'any'},
+      {src:'/icon-512.png?v=64',sizes:'512x512',type:'image/png',purpose:'any'},
+      {src:'/icon.svg?v=64',sizes:'any',type:'image/svg+xml',purpose:'any'}]});
 });
 app.get(/^\/([A-Za-z0-9-]{8,128})\.txt$/,(req,res,next)=>{
   const seo=seoSettings();
@@ -4304,8 +4304,13 @@ app.post('/api/shop',(req,res)=>{
   else if(!target.inventory.includes(item.id))target.inventory.push(item.id);
   if(action==='buy')applyEquip(me,item);
   grantAchievement(me,'shopper');
-  if(action==='gift'){db.giftLog=db.giftLog||[];db.giftLog.push({id:crypto.randomUUID(),from:me.nick,to:target.nick,icon:item.icon,name:item.name,price:item.gold||0,gems:item.gems||0,ts:Date.now()});
-    notify(target.id,'gift',me.nick+' أهداك '+item.name+' '+item.icon+' من المتجر');}
+  if(action==='gift'){const _online=personOnline(target.id);db.giftLog=db.giftLog||[];
+    db.giftLog.push({id:crypto.randomUUID(),from:me.nick,fromId:me.id,to:target.nick,toId:target.id,
+      gift:'crown',scope:'private',holo:giftHoloStyle('crown',item.gold||0),
+      fromAvatar:imgUrl(me,'avatar'),fromAvatarPos:cleanImgPos(me.avatarPos,35),
+      recipientOnline:_online,pendingHolo:!_online,holoDelivered:_online,
+      icon:item.icon,name:item.name,price:item.gold||0,gems:item.gems||0,secretMessage:'',opened:false,room:'',ts:Date.now()});
+    notify(target.id,'gift',me.nick+' أهداك '+item.name+' '+item.icon+' من المتجر'+(_online?'':' وانت غير متصل، وفيلم الهولوغرام هيظهر لك أول ما تدخل 🎬'));}
   save();broadcastPresence();
   res.json({ok:true,...shopView(me),user:privateUser(me)});
 });
@@ -6722,7 +6727,7 @@ function announceEntrance(ws,u,roomId,opts){
   const en=entranceSettings();
   if(!en.enabled&&!isMalik(u))return false;
   const fresh=!!(opts&&opts.fresh);
-  // v3.10.63: تسجيل دخول فعلي جديد يتجاوز منع التكرار والسوكيت القديم اللي لسه ما اتقفلش بعد الخروج
+  // v3.10.64: تسجيل دخول فعلي جديد يتجاوز منع التكرار والسوكيت القديم اللي لسه ما اتقفلش بعد الخروج
   const already=[...clients].some(c=>c!==ws&&c.user&&c.user.id===u.id&&c.room===roomId&&c.readyState===1);
   if(already&&!fresh)return true;
   const now=Date.now(), last=lastEntrance.get(u.id);
@@ -7850,7 +7855,7 @@ const voiceHeartLast=new Map();
 function liveSupportPrice(id){const f=funSettings();const g=LIVE_SUPPORT_GIFTS[id];
  return (f.liveSupportPrices&&f.liveSupportPrices[id]!==undefined)?f.liveSupportPrices[id]:(g?g.price:0);}
 function giftPrice(id){const f=funSettings();const g=giftById(id);return (f.giftPrices&&f.giftPrices[id]!==undefined)?f.giftPrices[id]:(g?g.price:0);}
-// v3.10.63 هدايا الهولوغرام كفيلم: كل هدية ليها مشهد سينمائي من فيديوهات الدخوليات بصوت حقيقي
+// v3.10.64 هدايا الهولوغرام كفيلم: كل هدية ليها مشهد سينمائي من فيديوهات الدخوليات بصوت حقيقي
 const GIFT_HOLO={rose:'neon',balloon:'neon',heart:'fire',cake:'royal',crown:'royal',diamond:'diamond',
  car:'car',rocket:'rocket',plane:'plane',lion:'lion',palace:'malik',castle:'malik',universe:'neon',trophy:'royal'};
 function giftHoloStyle(id,price){return GIFT_HOLO[String(id||'')]||(Number(price)>=500?'malik':Number(price)>=200?'royal':'neon');}
@@ -7861,6 +7866,22 @@ function giftHoloFor(me,id,price){const f=funSettings();
   if(cd&&!isMalik(me)&&now-(giftHoloLast.get(me.id)||0)<cd)return null; // الهدية توصل، الفيلم بس يتهدّى
   giftHoloLast.set(me.id,now);
   return giftHoloStyle(id,price);}
+// v3.10.64 هدية العضو غير المتصل: الفيلم يفضل معلق في سجل الهدية ويتعرض للمستلم أول دخول
+function sendPendingGiftHolograms(ws,user){
+  if(!user||user.rank==='guest')return;
+  const pending=(db.giftLog||[]).filter(g=>g.toId===user.id&&g.pendingHolo&&!g.holoDelivered).slice(-4);
+  if(!pending.length)return;
+  for(const g of pending){
+    g.holoDelivered=true;g.holoDeliveredAt=Date.now();
+    send(ws,{type:'gift',giftId:g.id,gift:g.gift||'',scope:g.scope||'room',offlineReplay:true,
+      holo:g.holo===undefined?giftHoloStyle(g.gift,g.price):g.holo,room:g.room||ws.room,
+      from:{nick:g.from,avatar:g.fromAvatar||'',avatarPos:g.fromAvatarPos??35},fromId:g.fromId||'',
+      to:g.to,toId:g.toId,toAvatar:imgUrl(user,'avatar'),toAvatarPos:cleanImgPos(user.avatarPos,35),
+      icon:g.icon,name:g.name,price:g.price,group:!!g.group,hasSecret:!!g.secretMessage,
+      big:!!g.group||Number(g.price)>=200,ts:g.ts});
+  }
+  save();
+}
 // مؤثرات صوتية مولّدة بالكامل في المتصفح (WebAudio) — مافيش أي مقطع من فيلم أو تسجيل محمي
 const SOUNDBOARD = { clap:{icon:'👏',name:'تصفيق'}, shock:{icon:'😱',name:'صدمة'}, laugh:{icon:'😂',name:'ضحكة'},
   tabla:{icon:'🥁',name:'طبلة بلدي'}, zaghrouta:{icon:'🎉',name:'زغروطة'}, whistle:{icon:'🎵',name:'صفارة إعجاب'},
@@ -8404,6 +8425,7 @@ wss.on('connection', (ws, req) => {
     rooms: publicRooms(), announcement: db.announcement || '', songs: db.songs.slice(-30), stories:(pruneStories(),db.stories.slice().reverse().slice(0,50)), welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null, voiceRooms:voiceList(), talk:talkListFor(user) });
   send(ws, { type: 'history', room: ws.room, messages: visibleHistory(user, ws.room) });
   send(ws, { type: 'privateHistory', messages: visiblePrivates(user) });
+  setTimeout(()=>{try{sendPendingGiftHolograms(ws,user)}catch(e){}},900); // v3.10.64 أفلام هدايا وصلت وهو غير متصل
   if(!announceEntrance(ws,user,ws.room,{fresh:url.searchParams.get('fresh')==='1'}))
     sysMsg(ws.room, `${user.nick} : has joined the room [ ${rankDisplay(user)} ]`);
   db.recentJoiners=db.recentJoiners||[]; db.recentJoiners.push({nick:user.nick,rank:user.rank,room:ws.room,ts:Date.now()});
@@ -8521,7 +8543,8 @@ wss.on('connection', (ws, req) => {
         v.supportTotal[target]=(v.supportTotal[target]||0)+price;
         const giftId=crypto.randomUUID();const giftHolo=giftHoloFor(me,String(m.gift),price);
         db.giftLog=db.giftLog||[];db.giftLog.push({id:giftId,from:me.nick,fromId:me.id,to:target,
-          toId:tUser?tUser.id:'',icon:g.icon,name:'دعم بث: '+g.name,price,group:false,room:v.chatRoom,
+          toId:tUser?tUser.id:'',gift:String(m.gift),scope:'voice',holo:giftHolo,recipientOnline:true,pendingHolo:false,holoDelivered:true,
+          icon:g.icon,name:'دعم بث: '+g.name,price,group:false,room:v.chatRoom,
           secretMessage:'',opened:false,ts:Date.now()});
         if(db.giftLog.length>1000)db.giftLog=db.giftLog.slice(-1000);
         save();
@@ -9002,7 +9025,16 @@ wss.on('connection', (ws, req) => {
         return;
       }
       const targets = person ? personSessions(person.id,person.nick) : personSessions('',targetNick);
-      if (!targets.length && m.type !== 'private' && !(m.type==='gift'&&m.group)) { send(ws, { type: 'error', text: targetNick + ' مش متصل دلوقتي' }); return; }
+      const recipientOnline=targets.length>0;
+      // v3.10.64: الهدية للعضو المسجل توصل حتى لو غير متصل (دهب+إشعار+فيلم عند الدخول).
+      // الهمس بس محتاج اتصال، والزائر غير المتصل ما عندوش حساب يستلم عليه.
+      if (!recipientOnline && m.type !== 'private' && !(m.type==='gift'&&(m.group||tUser)) && !(m.type==='whisper'&&tUser)) {
+        const text=(m.type==='gift'||m.type==='whisper')
+          ? (person&&person.rank==='guest'
+            ? targetNick+' زائر وغير متصل دلوقتي '+(m.type==='gift'?'🎁 الهدايا':'🤫 الهمس')+' للزائر لازم يكون متصل، أما العضو المسجل فتوصله حتى وهو غير متصل'
+            : 'العضو '+targetNick+' مش موجود، اتأكد من الاسم، ولو زائر لازم يكون متصل عشان يستلم '+(m.type==='gift'?'هدية':'همس'))
+          : targetNick + ' مش متصل دلوقتي';
+        send(ws, { type: 'error', text }); return; }
       if (m.type === 'gift') { if(!systemFeatureOn('gifts',me)){send(ws,{type:'error',text:'🎁 الهدايا مقفولة من المالك دلوقتي'});return;}
         const g = giftById(m.gift);
         if (!g) return;
@@ -9018,18 +9050,26 @@ wss.on('connection', (ws, req) => {
         if (!canAfford(me, price)) { send(ws, { type: 'error', text: 'دهبك مش كفاية، الهدية دي بـ ' + price + ' دهب' }); return; }
         spendGold(me, price); // المالك ما بيتصرفش من كنزه ∞
         const toNick=group?'الغرفة كلها 🎉':targetNick;
+        const giftScope=group?'group':(m.scope==='private'?'private':'room');
+        const giftHolo=giftHoloFor(me,String(m.gift),price);
+        const recipientOffline=!group&&!!tUser&&!recipientOnline;
         if (!group&&tUser) { if (!isMalik(tUser)) tUser.gold = (tUser.gold || 0) + base;
-          notify(tUser.id, 'gift', me.nick + ' أهداك ' + g.name + ' ' + g.icon+(secret?' ومعاها رسالة مخفية 🔒 دوس عليها في الغرفة عشان تفتحها':'')); }
+          notify(tUser.id, 'gift', me.nick + ' أهداك ' + g.name + ' ' + g.icon+
+            (recipientOffline?' وانت غير متصل، وفيلم الهولوغرام هيظهر لك أول ما تدخل 🎬':'')+
+            (secret?' ومعاها رسالة مخفية 🔒 دوس عليها عشان تفتحها':'')); }
         const giftId=crypto.randomUUID();
         db.giftLog=db.giftLog||[];db.giftLog.push({id:giftId,from:me.nick,fromId:me.id,to:toNick,
-          toId:group?'':(person?person.id:''),icon:g.icon,name:g.name,price,group,room:ws.room,
+          toId:group?'':(person?person.id:''),gift:String(m.gift),scope:giftScope,holo:giftHolo,
+          fromAvatar:imgUrl(me,'avatar'),fromAvatarPos:cleanImgPos(me.avatarPos,35),
+          recipientOnline:group?true:recipientOnline,pendingHolo:recipientOffline,holoDelivered:!recipientOffline,
+          icon:g.icon,name:g.name,price,group,room:ws.room,
           secretMessage:secret,opened:false,ts:now});
         if(db.giftLog.length>1000)db.giftLog=db.giftLog.slice(-1000);
         save();
         // الرسالة المخفية ما بتتبعتش في البث أبدا — بتتفتح بس لما صاحبها يضغط
-        const giftScope=group?'group':(m.scope==='private'?'private':'room');
         const giftPayload={ type: 'gift', giftId, gift:String(m.gift), scope:giftScope,
-          holo:giftHoloFor(me,String(m.gift),price), room: ws.room, from: msgFrom(me), fromId:me.id, to: toNick,
+          holo:giftHolo, recipientOnline:group?true:recipientOnline, offline:recipientOffline,
+          room: ws.room, from: msgFrom(me), fromId:me.id, to: toNick,
           toId:group?'':(person?person.id:''),
           toAvatar:(!group&&person)?imgUrl(person,'avatar'):'', toAvatarPos:person?cleanImgPos(person.avatarPos,35):35,
           icon: g.icon, name: g.name, price, group,
@@ -9037,7 +9077,12 @@ wss.on('connection', (ws, req) => {
         if(giftScope==='private'){ // هدية خاصة: الفيلم والسطر للمرسل والمستلم بس، مش للغرفة
           send(ws,giftPayload);
           for(const c of targets)if(c!==ws)send(c,giftPayload);
-        } else broadcastRoom(ws.room, giftPayload);
+        } else { broadcastRoom(ws.room, giftPayload);
+          // v3.10.64 المستلم متصل في غرفة تانية: الفيلم يوصله مباشرة وما يضيعش ولا يتحسب غير متصل
+          if(!group&&tUser&&recipientOnline&&!targets.some(c=>c.room===ws.room))
+            for(const c of targets)send(c,{...giftPayload,directToRecipient:true}); }
+        if(recipientOffline)send(ws,{type:'system',room:ws.room,
+          text:'🎁 وصلت هديتك لـ '+targetNick+' وهو غير متصل، الدهب اتضاف له وفيلم الهولوغرام هيظهر له أول ما يدخل 🎬',ts:now});
         send(ws, { type: 'me', user: privateUser(me) });
         return;
       }
@@ -9059,7 +9104,8 @@ wss.on('connection', (ws, req) => {
       if(m.fileId&&!privFile){send(ws,{type:'error',text:'الملف مش موجود أو مش بتاعك'});return;}
       const payload = { type: m.type, id: crypto.randomUUID(), room: ws.room, from: msgFrom(me),
         fromId: me.id, to: targetNick, toId: person ? person.id : '', text,
-        quote: quoteOf(m.quoteId, 'private', me), sticker: privSticker, stickerId: m.stickerId||'', image:privImage, file:safeFileMeta(privFile), fromMalik:isMalik(me), audio: (m.audio&&/^data:audio\/(webm|ogg|mpeg|mp4|wav|x-m4a);base64,/.test(String(m.audio))&&String(m.audio).length<=2500000)?String(m.audio):'', ts: now };
+        quote: quoteOf(m.quoteId, 'private', me), sticker: privSticker, stickerId: m.stickerId||'', image:privImage, file:safeFileMeta(privFile), fromMalik:isMalik(me),
+        recipientOnline, offline:!recipientOnline, audio: (m.audio&&/^data:audio\/(webm|ogg|mpeg|mp4|wav|x-m4a);base64,/.test(String(m.audio))&&String(m.audio).length<=2500000)?String(m.audio):'', ts: now };
       db.privates = db.privates || [];
       db.privates.push(payload);
       if (db.privates.length > 2000) db.privates = db.privates.slice(-2000);
@@ -9067,6 +9113,11 @@ wss.on('connection', (ws, req) => {
       send(ws, payload);
       for (const t of targets) if (t !== ws) send(t, payload);
       if (m.type === 'private' && tUser) notify(tUser.id, 'private', isMalik(me) ? '👑 المالك '+me.nick+' بعتلك رسالة خاصة مباشرة، افتح الخاص ورد عليه' : me.nick + ' بعتلك رسالة خاصة', {fromId:me.id,fromNick:me.nick});
+      if (m.type === 'whisper' && tUser) notify(tUser.id, 'whisper',
+        me.nick + ' همس لك 🤫'+(recipientOnline?'':' وانت غير متصل، الهمس محفوظ في الخاص وهيظهر لك أول ما تدخل'),
+        {fromId:me.id,fromNick:me.nick,room:ws.room||''});
+      if (m.type === 'whisper' && tUser && !recipientOnline) send(ws,{type:'system',room:ws.room,
+        text:'🤫 وصل همسك لـ '+targetNick+' وهو غير متصل، محفوظ في الخاص وهيشوفه أول ما يدخل',ts:now});
     }
   });
 
@@ -9116,5 +9167,5 @@ function normalizeDb(){
 }
 loadDb().then(() => { normalizeDb(); pruneDb(); save();
   setInterval(()=>{ try{ pruneDb(); }catch(e){ console.error('prune',e.message); } }, 30*60*1000).unref();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.10.63 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.10.64 شغال على بورت ' + PORT));
 });
