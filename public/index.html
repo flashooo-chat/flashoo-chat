@@ -1444,6 +1444,36 @@ body.dark .zoomFontPreview,body.neon .zoomFontPreview{background:#2a2205;color:#
 
 .diceRoll{font-size:76px;text-align:center;animation:diceSpin .7s ease-in-out infinite alternate}
 @keyframes diceSpin{from{transform:rotate(-14deg) scale(1)}to{transform:rotate(14deg) scale(1.12)}}
+
+/* v3.10.52 صف أيقونات منظم حوالين الكتابة */
+#quickIcons{display:flex;gap:6px;align-items:center;overflow-x:auto;padding:5px 8px;background:#f7f7f7;border-top:1px solid #e5e5e5;scrollbar-width:none;flex:none}
+#quickIcons::-webkit-scrollbar{display:none}
+#quickIcons button{flex:1 0 58px;min-height:48px;border-radius:14px;background:#fff;color:#222;font-size:23px;font-weight:900;box-shadow:0 1px 5px #0002;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05}
+#quickIcons small{font-size:10.5px;margin-top:2px}
+#quickIcons .qiDice{background:linear-gradient(145deg,#00a86b,#007a50);color:#fff}
+#quickIcons .qiUpload{background:linear-gradient(145deg,#29b6f6,#0277bd);color:#fff}
+#quickIcons .qiYt{background:linear-gradient(145deg,#ff3b30,#b71c1c);color:#fff}
+#quickIcons .qiTt{background:linear-gradient(145deg,#111,#263238);color:#fff}
+#quickIcons .qiMic{background:linear-gradient(145deg,#ab47bc,#6a1b9a);color:#fff}
+#micBtn.rec,#privMicBtn.rec{background:#c62828!important;color:#fff!important;border-radius:50%;animation:pulse 1s infinite}
+.fileCard{display:block;max-width:min(420px,88vw);margin:6px 0;padding:10px;border:1px solid #d7e3ee;border-radius:14px;background:#f7fbff;color:#123;text-decoration:none}
+.fileCard audio,.fileCard video{width:100%;margin-top:7px}.fileCard b{overflow-wrap:anywhere}.fileCard small{display:block;color:#667;margin-top:3px}
+.diceFaces{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px 0}
+.diceFaces button{width:58px;height:58px;border-radius:16px;background:#eef7f2;font-size:34px;border:2px solid #b9dfcc}
+.diceFaces button.sel{background:#00a86b;color:#fff;border-color:#006b45;transform:scale(1.06)}
+.diceRoll{font-size:92px;text-align:center;line-height:1.15}.diceRoll.rolling{animation:diceShake .55s ease-in-out}
+@keyframes diceShake{0%{transform:rotate(0)}25%{transform:rotate(18deg) scale(1.12)}50%{transform:rotate(-16deg)}75%{transform:rotate(10deg)}100%{transform:rotate(0)}}
+.voicePreview{width:100%;margin:10px 0}.recLevel{height:12px;background:#e0e0e0;border-radius:99px;overflow:hidden;margin:10px 0}
+.recLevel i{display:block;height:100%;width:0;background:linear-gradient(90deg,#00a86b,#ffd54f,#e53935);transition:width .08s}
+body.dark #quickIcons{background:#181818;border-color:#333}body.dark #quickIcons button{color:#fff}
+
+.gameSoundBtn{border-radius:999px;background:#263238;color:#fff;padding:8px 13px;font-weight:900}
+.ludoDiceFace{display:inline-block;font-size:42px;line-height:1;vertical-align:middle}
+.ludoDiceFace.rolling{animation:diceShake .6s ease-in-out}
+
+.diceRoll{perspective:700px;transform-style:preserve-3d;filter:drop-shadow(0 14px 18px #0005)}
+.diceRoll.rolling{animation:diceFantasy .6s cubic-bezier(.2,.8,.3,1)}
+@keyframes diceFantasy{0%{transform:rotateX(0) rotateY(0) rotateZ(0) scale(.82)}22%{transform:rotateX(190deg) rotateY(140deg) rotateZ(35deg) scale(1.18)}48%{transform:rotateX(360deg) rotateY(300deg) rotateZ(-28deg) scale(1.05)}72%{transform:rotateX(520deg) rotateY(470deg) rotateZ(14deg) scale(1.13)}100%{transform:rotateX(720deg) rotateY(720deg) rotateZ(0) scale(1)}}
 </style>
 </head>
 <body>
@@ -1650,6 +1680,15 @@ body.dark .zoomFontPreview,body.neon .zoomFontPreview{background:#2a2205;color:#
         <label>اللون <input type="color" id="fmtColor" value="#111111"></label>
         <button onclick="clearFmt()">بدون تنسيق</button>
       </div>
+      <div id="quickIcons" aria-label="أيقونات سريعة">
+        <button class="qiDice" onclick="openDiceGame()" title="لعبة النرد">🎲<small>نرد</small></button>
+        <button class="qiUpload" onclick="pickChatFiles(false)" title="رفع ملفات وموسيقى">📎<small>رفع</small></button>
+        <button class="qiYt" onclick="openSongs(true)" title="يوتيوب بحث ومشاهدة">▶️<small>يوتيوب</small></button>
+        <button class="qiTt" onclick="openTikTok()" title="تيك توك بحث ومشاهدة">🎵<small>تيك توك</small></button>
+        <button class="qiMic" onclick="voiceNote()" title="تسجيل صوتي عالي الجودة">🎙️<small>مايك</small></button>
+        <input type="file" id="chatFiles" multiple style="display:none" accept=".mp3,.wav,.ogg,.m4a,.mp4,.webm,.pdf,.txt,.zip,.docx,.xlsx,.pptx,.jpg,.jpeg,.png,.gif,.webp,audio/*,video/mp4,video/webm" onchange="uploadChatFiles(this,false)">
+        <input type="file" id="privChatFiles" multiple style="display:none" accept=".mp3,.wav,.ogg,.m4a,.mp4,.webm,.pdf,.txt,.zip,.docx,.xlsx,.pptx,.jpg,.jpeg,.png,.gif,.webp,audio/*,video/mp4,video/webm" onchange="uploadChatFiles(this,true)">
+      </div>
       <div id="composer">
         <button id="send" onclick="sendMsg()" title="إرسال">➤</button>
         <div class="pill">
@@ -1658,7 +1697,7 @@ body.dark .zoomFontPreview,body.neon .zoomFontPreview{background:#2a2205;color:#
           <button class="iconBtn" onclick="openComics(false)" title="كومكس مصري مضحك" aria-label="كومكس مصري مضحك">🗯️</button>
           <input id="text" placeholder="اكتب هنا..." onkeydown="if(event.key==='Enter')sendMsg()" oninput="onTyping();mentionAutocomplete()">
         </div>
-        <button class="iconBtn" onclick="voiceNote()" title="تسجيل مقطع صوتي" id="micBtn">🎤</button>
+        <button class="iconBtn" onclick="voiceNote()" title="تسجيل مقطع صوتي" id="micBtn">🎙️</button>
         <input type="file" id="gifFile" accept="image/gif,image/*" style="display:none" onchange="uploadGif(this)">
         <button class="iconBtn" onclick="openPlus()" title="المزيد">＋</button>
       </div>
@@ -1758,7 +1797,7 @@ body.dark .zoomFontPreview,body.neon .zoomFontPreview{background:#2a2205;color:#
       <button class="iconBtn" onclick="openComics(true)" title="كومكس مصري مضحك" aria-label="كومكس مصري مضحك">🗯️</button>
       <input id="privText" placeholder="اكتب هنا..." onkeydown="if(event.key==='Enter')sendPrivate()">
     </div>
-    <button class="iconBtn" id="privMicBtn" onclick="privMic()" title="مقطع صوتي" aria-label="مقطع صوتي">🎤</button>
+    <button class="iconBtn" id="privMicBtn" onclick="privMic()" title="مقطع صوتي" aria-label="مقطع صوتي">🎙️</button>
     <input type="file" id="privImageFile" accept="image/*,.heic,.heif" style="display:none" onchange="uploadPrivateImage(this)">
     <button class="iconBtn" onclick="privPlus()" title="المزيد" aria-label="المزيد">＋</button>
   </div>
@@ -3061,6 +3100,9 @@ function handle(m){
       if(!$('privateSheet').classList.contains('open')){privCount++;const b=$('privBadge');b.style.display='';b.textContent=privCount;
         showToast('✉️ رسالة خاصة من '+m.from.nick+'، دوس ✉️ فوق عشان تشوفها',6000)}}}
 
+  if(m.type==='diceResult'&&m.room===curRoom){
+    // الأنيميشن والصوت للاعب بس جوه نافذة النرد؛ الباقيين يشوفوا رسالة النتيجة بس من غير حركة أو صوت
+    addSys('🎲 '+(m.from?.nick||'عضو')+' رمى النرد واختار '+m.pick+' وطلع له '+m.roll+(m.win?' وكسب '+m.payout+' دهب 🎉':' وخسر '+m.bet+' دهب'));scrollDown()}
   if(m.type==='giftOpened')showGiftOpened(m);
   if(m.type==='soundFx'&&m.room===curRoom){addSoundRow(m);playSoundFx(m.sound);scrollDown()}
   if(m.type==='gift'&&m.room===curRoom){addGift(m);if(m.big)showGiftFx(m);scrollDown();
@@ -3659,7 +3701,7 @@ function msgHtml(m){
     :`${m.prefix?esc(m.prefix):''}${m.sticker?stickerHtml(m.sticker):''}
       ${m.comic?comicHtml(m.comic):m.efehat?efehatBubbleHtml(m.efehat):`<span style="${fmtStyle}">${richText(m.text||'')}</span>`}${m.yt?ytPlayerHtml(m.yt):''}
       ${m.image?extImgHtml(m.image):''}
-      ${m.audio?`<audio class="voiceMsg" controls src="${m.audio}"></audio>`:''}
+      ${m.audio?`<audio class="voiceMsg" controls src="${m.audio}"></audio>`:''}${m.file?fileCardHtml(m.file):''}
       ${m.edited?' <small class="meta">(تم التعديل)</small>':''}`);
   return `<div class="row ${m.cls||''}" data-mid="${m.id||''}"><button class="avatarBtn" title="الملف والقائمة" data-nick="${esc(f.nick||'')}" data-id="${esc(f.id||'')}" onclick="memberMenu(this.dataset.nick,this.dataset.id)">${avatarHtml(f)}</button>
     <div class="body"><span class="medal">${esc(f.badge||'🎖️')}</span> <span class="nick ${nickClass(f)}" title="اضغط للمنشن" data-nick="${esc(f.nick||'')}" onclick="mentionNick(this.dataset.nick)" style="${nickStyleAttr(f)}">${decoratedNick(f)}</span>${publicFlagHtml(f)}${f.vip?' <span class="vipBadge" title="عضو VIP">💎VIP</span>':''}${f.dailyTitle?' <span class="dailyTitle">'+esc(f.dailyTitle)+'</span>':''}<span class="colon">:</span> ${body}${reactChipsHtml(m)}</div>
@@ -3723,7 +3765,7 @@ function addPrivate(m,history){
   const f=m.from||{};
   const d=document.createElement('div');d.className='row';d.dataset.mid=m.id||'';
   d.innerHTML=`<button class="avatarBtn" data-nick="${esc(f.nick||'')}" data-id="${esc(f.id||'')}" onclick="memberMenu(this.dataset.nick,this.dataset.id)">${avatarHtml(f)}</button>
-    <div class="body"><span class="medal">${esc(f.badge||'🎖️')}</span> <span class="nick ${nickClass(f)}" data-nick="${esc(f.nick||'')}" onclick="mentionNick(this.dataset.nick)" style="${nickStyleAttr(f)}">${decoratedNick(f)}</span><span class="colon">:</span> ${(m.fromMalik||f.rank==='malik')?'<span class="malikPrivChip">👑 المالك</span> ':''}${m.quote?`<div class="quoteBox"><b>${esc(m.quote.nick)}</b> : ${esc(stripImageUrls(m.quote.text))}</div>`:''}${m.sticker?stickerHtml(m.sticker):''}${m.comic?comicHtml(m.comic):m.efehat?efehatBubbleHtml(m.efehat):richText(m.text||'')}${m.yt?ytPlayerHtml(m.yt):''}${m.image?extImgHtml(m.image):''}${m.audio?`<audio class="voiceMsg" controls src="${m.audio}"></audio>`:''}</div>
+    <div class="body"><span class="medal">${esc(f.badge||'🎖️')}</span> <span class="nick ${nickClass(f)}" data-nick="${esc(f.nick||'')}" onclick="mentionNick(this.dataset.nick)" style="${nickStyleAttr(f)}">${decoratedNick(f)}</span><span class="colon">:</span> ${(m.fromMalik||f.rank==='malik')?'<span class="malikPrivChip">👑 المالك</span> ':''}${m.quote?`<div class="quoteBox"><b>${esc(m.quote.nick)}</b> : ${esc(stripImageUrls(m.quote.text))}</div>`:''}${m.sticker?stickerHtml(m.sticker):''}${m.comic?comicHtml(m.comic):m.efehat?efehatBubbleHtml(m.efehat):richText(m.text||'')}${m.yt?ytPlayerHtml(m.yt):''}${m.image?extImgHtml(m.image):''}${m.audio?`<audio class="voiceMsg" controls src="${m.audio}"></audio>`:''}${m.file?fileCardHtml(m.file):''}</div>
     <button class="msgMenu" title="القائمة" data-mid="${m.id||''}" onclick="msgOptions(event,this.dataset.mid,'private')">···</button>`;
   list.appendChild(d);
   list.scrollTop=list.scrollHeight;
@@ -3744,28 +3786,7 @@ async function uploadPrivateImage(input){
     wsSend({type:'private',to:privPartner,toId:privPartnerId,text:'',image});
   }catch(e){showToast(e.message)}
 }
-let _privRec=null,_privChunks=[];
-async function privMic(){
-  if(_privRec){_privRec.stop();return}
-  if(!privPartner){showToast('اختار عضو أو زائر من المتصلين واضغط رسالة 💬');return}
-  try{
-    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
-    _privRec=new MediaRecorder(stream);_privChunks=[];
-    const mb=$('privMicBtn');if(mb){mb.classList.add('rec');mb.textContent='⏹️'}
-    _privRec.ondataavailable=e=>_privChunks.push(e.data);
-    _privRec.onstop=()=>{
-      stream.getTracks().forEach(t=>t.stop());
-      const blob=new Blob(_privChunks,{type:_privRec.mimeType||'audio/webm'});_privRec=null;
-      const mb=$('privMicBtn');if(mb){mb.classList.remove('rec');mb.textContent='🎤'}
-      if(blob.size>1800000){alert('المقطع طويل، خليه أقصر');return}
-      const r=new FileReader();
-      r.onload=()=>wsSend({type:'private',to:privPartner,toId:privPartnerId,text:'🎤 مقطع صوتي',audio:r.result,quoteId:(quoteCtx&&quoteCtx.scope==='private')?quoteCtx.id:''});
-      r.readAsDataURL(blob);clearQuote();
-    };
-    _privRec.start();alert('🎤 بنسجل.. دوس مايك تاني عشان تبعت');
-    setTimeout(()=>{if(_privRec)_privRec.stop()},60000);
-  }catch(e){alert('المايك مش متاح دلوقتي، اتأكد من إذن المايك وحاول تاني 🎙️')}
-}
+async function privMic(){return startVoicePreview(true)}
 function privToggleFull(){
   const sh=$('privateSheet');sh.classList.toggle('full');
   $('privFullBtn').textContent=sh.classList.contains('full')?'🗗':'⛶';
@@ -3799,7 +3820,10 @@ function privPlus(){
     <button class="btn2" onclick="extraClose();openEfehat(true)">🎭 إفيهات مصنفة</button>
     <button class="btn2" onclick="extraClose();openComics(true)">🗯️ كومكس مصري مضحك</button>
     <button class="btn2" onclick="extraClose();document.getElementById('privImageFile').click()">🖼️ صورة (أقصى حجم ${imageLimitText()})</button>
-    <button class="btn2" onclick="extraClose();privMic()">🎤 مقطع صوتي</button>
+    <button class="btn2" onclick="extraClose();pickChatFiles(true)">📎 رفع ملفات وموسيقى من الهاتف</button>
+    <button class="btn2" onclick="extraClose();openSongs(true)">▶️ يوتيوب بحث ومشاهدة</button>
+    <button class="btn2" onclick="extraClose();openTikTok()">🎵 تيك توك بحث ومشاهدة</button>
+    <button class="btn2" onclick="extraClose();privMic()">🎙️ مقطع صوتي عالي الجودة</button>
     <button class="btn2" onclick="extraClose();privCall()">📞 مكالمة صوتية</button>
     <button class="btn2" onclick="extraClose();startCall(privPartner,true,privPartnerId)">📹 مكالمة فيديو</button>
     <button class="btn2" onclick="extraClose();giftMenu(privPartner)">🎁 هدية دهب</button>
@@ -3887,31 +3911,7 @@ async function uploadGif(input){
     ws.send(JSON.stringify({type:'msg',text:'',image}));
   }catch(e){showToast(e.message)}
 }
-let _rec=null,_recChunks=[];
-async function voiceNote(){
-  if(_rec){_rec.stop();return}
-  try{
-    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
-    _rec=new MediaRecorder(stream);_recChunks=[];
-    _rec.ondataavailable=e=>_recChunks.push(e.data);
-    _rec.onstop=()=>{
-      stream.getTracks().forEach(t=>t.stop());$('micBtn').textContent='🎤';
-      const blob=new Blob(_recChunks,{type:_rec.mimeType||'audio/webm'});_rec=null;
-      if(blob.size>1800000){alert('المقطع طويل، خليه أقصر');return}
-      const r=new FileReader();r.onload=()=>ws.send(JSON.stringify({type:'msg',text:'🎤 مقطع صوتي',audio:r.result}));
-      r.readAsDataURL(blob);
-    };
-    _rec.start();$('micBtn').textContent='⏹️';
-    setTimeout(()=>{if(_rec)_rec.stop()},60000);
-  }catch(e){
-    const inp=document.createElement('input');inp.type='file';inp.accept='audio/*';
-    inp.onchange=()=>{const f=inp.files[0];if(!f)return;
-      if(f.size>1800000){alert('ملف الصوت كبير');return}
-      const r=new FileReader();r.onload=()=>ws.send(JSON.stringify({type:'msg',text:'🎤 مقطع صوتي',audio:r.result}));
-      r.readAsDataURL(f)};
-    inp.click();
-  }
-}
+async function voiceNote(){return startVoicePreview(false)}
 function toggleFormat(){const b=$('formatBar');b.style.display=b.style.display==='flex'?'none':'flex'}
 function toggleFmt(k){fmt[k]=!fmt[k];$('fmt'+k[0].toUpperCase()+k.slice(1)).classList.toggle('on',fmt[k])}
 function clearFmt(){fmt={bold:false,italic:false,underline:false};
@@ -5845,6 +5845,17 @@ async function openAdmin(){
           <label>إكس أو ضد كمبيوتر <input type="number" id="bgXoCpuGold" value="${(st.boardGames||{}).xoComputerGold??5}" style="width:80px"></label>
           <label>لودو ضد عضو <input type="number" id="bgLudoGold" value="${(st.boardGames||{}).ludoGold??100}" style="width:80px"></label>
           <label>لودو ضد كمبيوتر <input type="number" id="bgLudoCpuGold" value="${(st.boardGames||{}).ludoComputerGold??25}" style="width:80px"></label>
+          <hr><b>🎲 لعبة النرد و📎 رفع الملفات</b>
+          <label><input type="checkbox" id="diceEnabled" ${(st.diceGame||{}).enabled!==false?'checked':''}> النرد شغال</label>
+          <label>أقل رهان <input type="number" id="diceMinBet" value="${(st.diceGame||{}).minBet??10}" style="width:80px"></label>
+          <label>أعلى رهان <input type="number" id="diceMaxBet" value="${(st.diceGame||{}).maxBet??500}" style="width:90px"></label>
+          <label>انتظار ثواني <input type="number" id="diceCooldown" value="${(st.diceGame||{}).cooldownSec??5}" style="width:80px"></label>
+          <label>المكسب × <input type="number" step="0.5" id="dicePayout" value="${(st.diceGame||{}).payoutMultiplier??5}" style="width:80px"></label>
+          <label>نقاط الفوز <input type="number" id="dicePoints" value="${(st.diceGame||{}).pointsWin??10}" style="width:80px"></label>
+          <label><input type="checkbox" id="uploadsEnabled" ${(st.uploads||{}).enabled!==false?'checked':''}> رفع الملفات شغال</label>
+          <label>حد الملف KB <input type="number" id="uploadMaxKb" value="${(st.uploads||{}).maxKb??5120}" style="width:100px"></label>
+          <label>عدد الملفات <input type="number" id="uploadMaxFiles" value="${(st.uploads||{}).maxFiles??5}" style="width:80px"></label>
+          <button class="btn" onclick="saveDiceUploadSettings()">حفظ النرد والرفع ✓</button>
         </div>
         <button class="btn" style="margin-top:8px" onclick="saveFeatures()">حفظ مفاتيح الميزات وجوائز الألعاب 🔘</button>
       </div>
@@ -6900,13 +6911,161 @@ function artPrompt(){
   const idea=prompt('🎨 اكتب فكرة الملصق أو الصورة وميلو تعملهالك فورا:','فلاشوو يجمعنا');
   if(idea)sendTextCmd('ميلو اعملي ملصق '+idea);
 }
+
+/* v3.10.52 نرد ورفع ملفات ومايك عالي الجودة */
+
+/* صوت نرد مولّد أصلي: خبطات دحرجة متباعدة وبعدها استقرار */
+function gameSoundsOn(){try{return localStorage.getItem('flashoo_game_sounds')!=='off'}catch(e){return true}}
+function gameSoundBtnHtml(){return `<button class="gameSoundBtn" data-game-sound onclick="toggleGameSounds()" title="أصوات الألعاب">${gameSoundsOn()?'🔊 أصوات اللعبة':'🔇 أصوات اللعبة'}</button>`}
+function toggleGameSounds(){try{localStorage.setItem('flashoo_game_sounds',gameSoundsOn()?'off':'on')}catch(e){}
+ document.querySelectorAll('[data-game-sound]').forEach(b=>b.textContent=gameSoundsOn()?'🔊 أصوات اللعبة':'🔇 أصوات اللعبة');
+ if(gameSoundsOn())playDiceSound(450)}
+function diceClick(ctx,at,vol,freq){
+ const dur=.045,buf=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*dur),ctx.sampleRate),d=buf.getChannelData(0);
+ for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2.2);
+ const src=ctx.createBufferSource();src.buffer=buf;
+ const bp=ctx.createBiquadFilter();bp.type='bandpass';bp.frequency.value=freq;bp.Q.value=1.1;
+ const g=ctx.createGain();g.gain.setValueAtTime(vol,at);g.gain.exponentialRampToValueAtTime(.001,at+dur);
+ src.connect(bp).connect(g).connect(ctx.destination);src.start(at);
+ const o=ctx.createOscillator(),og=ctx.createGain();o.type='sine';o.frequency.setValueAtTime(freq*.32,at);
+ o.frequency.exponentialRampToValueAtTime(95,at+.07);og.gain.setValueAtTime(vol*.55,at);
+ og.gain.exponentialRampToValueAtTime(.001,at+.09);o.connect(og).connect(ctx.destination);o.start(at);o.stop(at+.1);
+}
+function playDiceSound(durationMs){
+ if(!gameSoundsOn())return;
+ try{const ctx=window._ac||(window._ac=new (window.AudioContext||window.webkitAudioContext)());
+  if(ctx.state==='suspended')ctx.resume();
+  const dur=Math.max(250,Number(durationMs)||600)/1000,t0=ctx.currentTime+.01;
+  const hits=[0,.055,.12,.19,.27,.36,.46,.56].filter(x=>x<dur-.04);
+  hits.forEach((x,i)=>diceClick(ctx,t0+x,.34-i*.025,1500+Math.random()*900));
+  diceClick(ctx,t0+dur-.035,.5,1050); // خبطة الاستقرار الأخيرة
+ }catch(e){}
+}
+function animateDiceFace(el,finalRoll,durationMs){
+ if(!el)return;const dur=Number(durationMs)||600;el.classList.remove('rolling');void el.offsetWidth;el.classList.add('rolling');
+ let i=0;const faces='⚀⚁⚂⚃⚄⚅';clearInterval(el._diceTimer);
+ el._diceTimer=setInterval(()=>{el.textContent=faces[i++%6]},75);
+ setTimeout(()=>{clearInterval(el._diceTimer);el.classList.remove('rolling');if(finalRoll)el.textContent=faces[finalRoll-1]},dur);
+}
+
+let dicePick=6;
+function fileCardHtml(f){
+ if(!f||!f.url)return'';
+ const icon=f.kind==='audio'?'🎵':f.kind==='video'?'🎬':f.kind==='image'?'🖼️':'📎';
+ const player=f.kind==='audio'?`<audio controls preload="metadata" src="${esc(f.url)}"></audio>`
+  :f.kind==='video'?`<video controls preload="metadata" playsinline src="${esc(f.url)}"></video>`
+  :f.kind==='image'?`<img loading="lazy" src="${esc(f.url)}" alt="" style="width:100%;max-height:320px;object-fit:contain;border-radius:10px;margin-top:7px">`:'';
+ return `<span class="fileCard">${icon} <b>${esc(f.name||'ملف')}</b><small>${Math.max(1,Math.round((f.size||0)/1024))} كيلوبايت</small>${player}<a href="${esc(f.url)}?download=1" download>⬇️ تحميل الملف</a></span>`;
+}
+function openDiceGame(){
+ const cfg=(siteSettings&&siteSettings.diceGame)||{enabled:true,minBet:10,maxBet:500,cooldownSec:5,payoutMultiplier:5,pointsWin:10};
+ if(!me||me.rank==='guest'){showToast('🎲 لعبة النرد بالدهب للعضو المسجل، سجل عضوية والعب');return}
+ extra(`<h3>🎲 لعبة النرد</h3><div style="text-align:center">${gameSoundBtnHtml()}</div><div class="diceRoll" id="diceFace">⚅</div>
+ <p style="text-align:center;line-height:1.8">اختار رقم وارمي النرد. لو طلع رقمك تكسب <b>الرهان × ${cfg.payoutMultiplier}</b> دهب و${cfg.pointsWin} نقطة.<br>الرهان من ${cfg.minBet} ل${cfg.maxBet} دهب · انتظار ${cfg.cooldownSec} ثانية بين الرميات · دهبك 🪙 ${goldTxt(me)}</p>
+ <div class="diceFaces">${[1,2,3,4,5,6].map(n=>`<button data-dice-pick="${n}" class="${n===dicePick?'sel':''}" onclick="pickDice(${n})">${'⚀⚁⚂⚃⚄⚅'[n-1]}</button>`).join('')}</div>
+ <label style="display:block;text-align:center">الرهان بالدهب <input id="diceBet" type="number" min="${cfg.minBet}" max="${cfg.maxBet}" value="${cfg.minBet}" style="width:110px;padding:10px;border-radius:10px;border:1px solid #ccc"></label>
+ <div id="diceResult" style="text-align:center;font-weight:900;margin:12px"></div>
+ <button class="btn" id="diceRollBtn" style="width:100%" onclick="rollDiceGame()">🎲 ارمي النرد</button>
+ <button class="btn2" style="width:100%;margin-top:8px" onclick="extraClose()">قفل</button>`,'diceGame');
+}
+function pickDice(n){dicePick=n;document.querySelectorAll('[data-dice-pick]').forEach(b=>b.classList.toggle('sel',Number(b.dataset.dicePick)===n))}
+async function rollDiceGame(){
+ const btn=$('diceRollBtn'),face=$('diceFace'),out=$('diceResult');if(btn)btn.disabled=true;playDiceSound(600);
+ if(face){face.classList.remove('rolling');void face.offsetWidth;face.classList.add('rolling');
+  let i=0;const t=setInterval(()=>{face.textContent='⚀⚁⚂⚃⚄⚅'[i++%6]},80);face._timer=t}
+ try{const d=await api('/api/dice-game',{pick:dicePick,bet:Number($('diceBet').value),room:curRoom});
+  setTimeout(()=>{if(face){clearInterval(face._timer);face.textContent='⚀⚁⚂⚃⚄⚅'[d.roll-1]}
+   if(out)out.textContent=d.win?`🎉 طلع ${d.roll} وكسبت ${d.payout} دهب و${d.points} نقطة`:`طلع ${d.roll}، خسرت ${d.bet} دهب. جرب تاني يا بطل`;
+   if(me&&me.rank!=='malik')me.gold=d.gold;if(btn)btn.disabled=false;},600);
+ }catch(e){if(face)clearInterval(face._timer);if(out)out.textContent=friendlyError(e);if(btn)btn.disabled=false}
+}
+function pickChatFiles(priv){
+ if(priv&&!privPartner){showToast('اختار عضو أو زائر من المتصلين واضغط رسالة 💬');return}
+ const el=$(priv?'privChatFiles':'chatFiles');if(el)el.click();
+}
+function readFileDataUrl(f){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(f)})}
+async function uploadChatFiles(input,priv){
+ const files=[...input.files];input.value='';if(!files.length)return;
+ const cfg=(siteSettings&&siteSettings.uploads)||{maxKb:5120,maxFiles:5};
+ if(files.length>cfg.maxFiles){showToast('اختار لحد '+cfg.maxFiles+' ملفات في المرة 📎');return}
+ const big=files.find(f=>f.size>cfg.maxKb*1024);
+ if(big){showToast('ملف '+big.name+' أكبر من حد المالك '+cfg.maxKb+' كيلوبايت');return}
+ try{showToast('بنرفع '+files.length+' ملف ⏳');
+  const payload=[];for(const f of files)payload.push({name:f.name,data:await readFileDataUrl(f)});
+  const d=await api('/api/files',{files:payload});
+  for(const f of d.files){
+   if(priv)wsSend({type:'private',to:privPartner,toId:privPartnerId,text:'📎 '+f.name,fileId:f.id});
+   else ws.send(JSON.stringify({type:'msg',text:'📎 '+f.name,fileId:f.id}));
+  }
+  showToast('اترفع واتبعت ✓');
+ }catch(e){showToast(friendlyError(e))}
+}
+let voiceRec=null;
+async function startVoicePreview(priv){
+ if(voiceRec){voiceRec.recorder.stop();return}
+ if(priv&&!privPartner){showToast('اختار عضو أو زائر من المتصلين واضغط رسالة 💬');return}
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia({audio:{noiseSuppression:true,echoCancellation:true,autoGainControl:true,channelCount:1,sampleRate:48000}});
+  const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus'].find(x=>window.MediaRecorder&&MediaRecorder.isTypeSupported(x))||'';
+  const recorder=new MediaRecorder(stream,mime?{mimeType:mime,audioBitsPerSecond:128000}:{audioBitsPerSecond:128000});
+  const chunks=[],started=Date.now();voiceRec={recorder,stream,chunks,priv,started,timer:null,raf:0,ctx:null};
+  const btn=$(priv?'privMicBtn':'micBtn');if(btn){btn.classList.add('rec');btn.textContent='⏹️'}
+  extra(`<h3>🎙️ بنسجل بصوت نضيف</h3><p>تنقية ضوضاء وإلغاء صدى وضبط مستوى الصوت شغالين.</p>
+   <div style="font-size:34px;text-align:center" id="recTime">0:00</div><div class="recLevel"><i id="recLevelBar"></i></div>
+   <button class="btn" style="width:100%" onclick="stopVoicePreview()">⏹️ وقف واسمع التسجيل</button>`,'voiceRec');
+  try{const ctx=new (window.AudioContext||window.webkitAudioContext)();voiceRec.ctx=ctx;
+   const src=ctx.createMediaStreamSource(stream),an=ctx.createAnalyser();an.fftSize=256;src.connect(an);
+   const data=new Uint8Array(an.frequencyBinCount);
+   const meter=()=>{if(!voiceRec)return;an.getByteFrequencyData(data);
+    const avg=data.reduce((a,b)=>a+b,0)/data.length;const bar=$('recLevelBar');if(bar)bar.style.width=Math.min(100,avg*1.8)+'%';
+    const sec=Math.floor((Date.now()-started)/1000),t=$('recTime');if(t)t.textContent=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
+    voiceRec.raf=requestAnimationFrame(meter)};meter();
+  }catch(e){}
+  recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  recorder.onstop=async()=>{
+   clearTimeout(voiceRec&&voiceRec.timer);cancelAnimationFrame(voiceRec&&voiceRec.raf);
+   stream.getTracks().forEach(t=>t.stop());if(voiceRec&&voiceRec.ctx)voiceRec.ctx.close().catch(()=>{});
+   const blob=new Blob(chunks,{type:recorder.mimeType||mime||'audio/webm'}),wasPriv=priv;voiceRec=null;
+   const b=$(wasPriv?'privMicBtn':'micBtn');if(b){b.classList.remove('rec');b.textContent='🎙️'}
+   if(blob.size>1800000){extraClose();showToast('المقطع طويل وكبير، سجل أقصر');return}
+   const data=await readFileDataUrl(blob),url=URL.createObjectURL(blob);
+   window._voicePreview={data,priv:wasPriv,url};
+   extra(`<h3>🎙️ اسمع قبل ما تبعت</h3><audio class="voicePreview" controls src="${url}"></audio>
+    <div style="display:grid;gap:8px"><button class="btn" onclick="sendVoicePreview()">➤ ابعت المقطع</button>
+    <button class="btn2" onclick="rerecordVoice()">🔁 سجل من جديد</button>
+    <button class="btn2" onclick="deleteVoicePreview()">🗑️ احذف التسجيل</button></div>`,'voicePreview');
+  };
+  recorder.start(250);voiceRec.timer=setTimeout(()=>{if(voiceRec)voiceRec.recorder.stop()},60000);
+ }catch(e){showToast('المايك مش متاح، اتأكد من إذن المايك وحاول تاني 🎙️')}
+}
+function stopVoicePreview(){if(voiceRec)voiceRec.recorder.stop()}
+function deleteVoicePreview(){if(window._voicePreview&&window._voicePreview.url)URL.revokeObjectURL(window._voicePreview.url);window._voicePreview=null;extraClose()}
+function rerecordVoice(){const priv=window._voicePreview&&window._voicePreview.priv;deleteVoicePreview();startVoicePreview(!!priv)}
+function sendVoicePreview(){
+ const v=window._voicePreview;if(!v)return;
+ if(v.priv)wsSend({type:'private',to:privPartner,toId:privPartnerId,text:'🎙️ مقطع صوتي',audio:v.data,quoteId:(quoteCtx&&quoteCtx.scope==='private')?quoteCtx.id:''});
+ else ws.send(JSON.stringify({type:'msg',text:'🎙️ مقطع صوتي',audio:v.data,quoteId:quoteCtx?quoteCtx.id:''}));
+ clearQuote();deleteVoicePreview();showToast('اتبعت المقطع ✓');
+}
+async function saveDiceUploadSettings(){
+ try{const d=await api('/api/admin',{action:'setDiceUploadSettings',diceEnabled:$('diceEnabled').checked,
+  minBet:Number($('diceMinBet').value),maxBet:Number($('diceMaxBet').value),cooldownSec:Number($('diceCooldown').value),
+  payoutMultiplier:Number($('dicePayout').value),pointsWin:Number($('dicePoints').value),
+  uploadsEnabled:$('uploadsEnabled').checked,uploadMaxKb:Number($('uploadMaxKb').value),uploadMaxFiles:Number($('uploadMaxFiles').value)});
+  if(siteSettings){siteSettings.diceGame=d.diceGame;siteSettings.uploads=d.uploads}showSavedCheck();
+ }catch(e){alert(friendlyError(e))}
+}
+
 function openPlus(){
   if($('extraModal').classList.contains('open')&&$('extraBox').dataset.tag==='plus'){extraClose();return}
   extra(`<h3>＋ إضافة</h3><div class="plusList">
     <button onclick="extraClose();openStories()">📸 القصص · Room wall${storiesBadgeHtml()}</button>
     <button onclick="extraClose();openZoomFont()">🔎 تكبير وتصغير العام والخط</button>
     <button onclick="extraClose();document.getElementById('gifFile').click()">🖼️ رفع صورة / GIF (أقصى حجم ${imageLimitText()})</button>
-    <button onclick="extraClose();openSongs(true)">📺 يوتيوب — ابحث باسم الأغنية</button>
+    <button onclick="extraClose();openDiceGame()">🎲 لعبة النرد بالدهب</button>
+    <button onclick="extraClose();pickChatFiles(false)">📎 رفع ملفات وموسيقى من الهاتف</button>
+    <button onclick="extraClose();openSongs(true)">▶️ يوتيوب — ابحث وشوف جوه الشات</button>
+    <button onclick="extraClose();openTikTok()">🎵 تيك توك — ابحث برابط وشوف جوه الشات</button>
     <button onclick="extraClose();toggleFormat()">T تنسيق النص (عريض / مائل / لون)</button>
     <button onclick="extraClose();openStickers(false)">😊 إيموشنات وملصقات متحركة</button>
     <button onclick="extraClose();openGifts()">🎁 إرسال هدية</button>
@@ -8987,7 +9146,7 @@ function renderBoardHub(){
   const kind=boardKind,isLudo=kind==='ludo';
   const online=members.filter(u=>u.id!==me.id&&u.rank!=='guest');
   const mine=boardGamesList.filter(g=>g.kind===kind&&['pending','playing'].includes(g.status));
-  extra(`<h3>${isLudo?'🎲 لودو فلاشووو':'❌⭕ إكس أو فلاشووو'}</h3>
+  extra(`<h3>${isLudo?'🎲 لودو فلاشووو':'❌⭕ إكس أو فلاشووو'}</h3>${isLudo?`<div style="text-align:center;margin-bottom:8px">${gameSoundBtnHtml()}</div>`:''}
   <p style="color:#888;margin-top:-6px">${isLudo
     ?'ارمي النرد، طلع قطعك بـ6، كل قطع الخصم بره الخانات الآمنة ⭐، ووصّل الأربع قطع للبيت الأول. الفوز ضد عضو جائزته '+boardPrizeClient(kind,'member')+' دهب، وضد الكمبيوتر '+boardPrizeClient(kind,'computer')+' دهب.'
     :'اعمل صف 3 من علامتك قبل خصمك. الفوز ضد عضو جائزته '+boardPrizeClient(kind,'member')+' دهب، وضد الكمبيوتر '+boardPrizeClient(kind,'computer')+' دهب، وفيه ريماتش ونتيجة متراكمة.'}</p>
@@ -9044,7 +9203,7 @@ function renderBoardGame(g){
   else status='الدعوة اتلغت';
   const scoreTxt=g.players.map(p=>esc(p.nick)+' '+(g.score[p.nick]||0)).join(' · ')+
     (g.score.draws?' · تعادل '+g.score.draws:'');
-  extra(`<h3>${isLudo?'🎲 لودو':'❌⭕ إكس أو'} · جولة ${g.round||1}</h3>
+  extra(`<h3>${isLudo?'🎲 لودو':'❌⭕ إكس أو'} · جولة ${g.round||1}</h3>${isLudo?`<div style="text-align:center;margin-bottom:8px">${gameSoundBtnHtml()}</div>`:''}
   <div class="boardTop">
     ${g.players.map((p,i)=>`<div class="bp ${g.status==='playing'&&g.turn===i?'on':''}">
       <b>${isLudo?(i===0?'🔴':'🟡'):esc(p.symbol)} ${esc(p.nick)}${p.id===me.id?' (انت)':''}</b>
@@ -9069,7 +9228,7 @@ function boardActionsHtml(g,idx){
     if(g.kind==='ludo'&&g.turn===idx&&!g.dice)
       btns.push(`<button class="btn diceBtnBig" onclick="boardAct('roll')">🎲 ارمي النرد</button>`);
     if(g.kind==='ludo'&&g.dice)
-      btns.push(`<span style="font-size:30px;font-weight:900">${['','⚀','⚁','⚂','⚃','⚄','⚅'][g.dice]} ${g.dice}</span>
+      btns.push(`<span class="ludoDiceFace" id="ludoDiceFace">${['','⚀','⚁','⚂','⚃','⚄','⚅'][g.dice]}</span><span style="font-size:24px;font-weight:900"> ${g.dice}</span>
         <span>${g.turn===idx?'اختار قطعة منورة':'الكمبيوتر/خصمك بيحرك'}</span>`);
     btns.push(`<button class="btn2" onclick="if(confirm('تنسحب وتخسر الجولة؟'))boardAct('resign')">🏳️ انسحاب</button>`);
   }else if(g.status==='finished'){
@@ -9089,6 +9248,11 @@ function boardActionsHtml(g,idx){
 }
 function boardAct(action,extraPayload){
   if(!boardGame)return;
+  if(action==='roll'&&boardGame.kind==='ludo'){
+    window._ludoDiceStartedAt=Date.now();playDiceSound(600);
+    const btn=document.querySelector('.diceBtnBig');if(btn){btn.disabled=true;btn.innerHTML='<span class="ludoDiceFace rolling" id="ludoDiceFace">🎲</span> النرد بيتدحرج..';
+      animateDiceFace($('ludoDiceFace'),0,600);}
+  }
   boardSend({action,gameId:boardGame.id,...(extraPayload||{})});
 }
 function xoBoardHtml(g,idx){
@@ -9157,6 +9321,12 @@ function handleBoardGameMsg(m){
   const boardOpen=$('extraModal').classList.contains('open')&&$('extraBox').dataset.board===g.id;
   if(m.event==='invite'&&idx===1){mentionTone();renderBoardGame(g);return;}
   if(m.event==='rematchRequest'&&g.rematchBy!==me.nick){mentionTone();renderBoardGame(g);return;}
+  if(m.event==='roll'&&g.kind==='ludo'){
+    const ownStarted=Date.now()-(window._ludoDiceStartedAt||0)<1500;
+    if(!ownStarted)playDiceSound(600);
+    if(boardOpen||$('extraModal').classList.contains('open')){renderBoardGame(g);animateDiceFace($('ludoDiceFace'),g.lastDice||g.dice,ownStarted?Math.max(120,600-(Date.now()-window._ludoDiceStartedAt)):600);}
+    return;
+  }
   if(boardOpen){renderBoardGame(g);return;}
   if(m.event==='created'||m.event==='invite'||m.event==='accepted'){renderBoardGame(g);return;}
   if(m.event==='finished'){
