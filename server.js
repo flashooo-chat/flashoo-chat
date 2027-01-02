@@ -1,4 +1,4 @@
-// فلاشوو شات v3.10.39 — إصلاح الخاص وطلبات التحدث والمكالمات · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.10.40 — إشعارات إعجاب القلب وطلبات الصداقة · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -1601,14 +1601,17 @@ function publicRooms() {
     online: [...clients].filter(c => c.user && c.room === r.id).length,
     locked: !!r.passHash, closed: !!r.closed, theme:r.theme||'default', slowMode:r.slowMode||0, pinned:(db.pinned||{})[r.id]||null }));
 }
-function notify(userId, kind, text) {
+function unreadNotifCount(userId){return db.notifications.filter(n=>n.userId===userId&&!n.read).length}
+function incomingFriendCount(userId){return db.friends.filter(f=>f.b===userId&&f.status==='pending').length}
+function notify(userId, kind, text, meta) {
   if (!userId || String(userId).startsWith('guest-')) return;
   const _nu=db.users.find(u=>u.id===userId); if(_nu&&_nu.notifEnabled===false)return;
-  const n = { id: crypto.randomUUID(), userId, kind, text, read: false, ts: Date.now() };
+  const n = { id: crypto.randomUUID(), userId, kind, text, read: false, ts: Date.now(), ...(meta||{}) };
   db.notifications.push(n);
   if (db.notifications.length > 3000) db.notifications = db.notifications.slice(-3000);
   save();
-  for (const c of clients) if (c.user && c.user.id === userId) send(c, { type: 'notification', notification: n });
+  const counts={unread:unreadNotifCount(userId),friendPending:incomingFriendCount(userId)};
+  for (const c of clients) if (c.user && c.user.id === userId) send(c, { type: 'notification', notification: n, ...counts });
 }
 function isBlocked(aId, bId) { return db.blocks.some(x => x.a === aId && x.b === bId); }
 function areFriends(aId, bId) {
@@ -1702,7 +1705,7 @@ function adminStats(){
   const now=Date.now(), day=86400000, byRank={};
   db.users.forEach(u=>byRank[u.rank]=(byRank[u.rank]||0)+1);
   const online=[...clients].filter(c=>c.user);
-  return {version:'v3.10.39',uptimeSec:Math.floor(process.uptime()),
+  return {version:'v3.10.40',uptimeSec:Math.floor(process.uptime()),
     users:db.users.length,byRank,online:online.length,
     onlineGuests:online.filter(c=>c.user.rank==='guest').length,
     rooms:db.rooms.length,messages:(db.messages||[]).length,privates:(db.privates||[]).length,
@@ -1855,7 +1858,7 @@ app.use(express.static(path.join(__dirname, 'public'),{maxAge:'1d',etag:true}));
 app.get('/api/bootstrap', (req, res) => {
   if(req.query.lite){ // تحديث خفيف لصفحة الدخول: غرف واسم الموقع بس
     const st=ownerSettings();
-    return res.json({lite:true,version:'v3.10.39',rooms:publicRooms(),
+    return res.json({lite:true,version:'v3.10.40',rooms:publicRooms(),
       site:st.site,maintenance:st.maintenance,allowRegistration:st.allowRegistration});
   }
   res.json({ ownerExists: db.users.some(u => u.rank === 'malik'), ownerNick: OWNER_NICK,
@@ -2245,7 +2248,7 @@ app.post('/api/friends', (req, res) => {
       }).filter(Boolean);
     const blocked = db.blocks.filter(x => x.a === me.id)
       .map(x => db.users.find(u => u.id === x.b)).filter(Boolean).map(publicUser);
-    return res.json({ friends, blocked });
+    return res.json({ friends, blocked, friendPending:incomingFriendCount(me.id), unread:unreadNotifCount(me.id) });
   }
   if (!target) return res.status(404).json({ error: 'العضو مش موجود دلوقتي، حدث قائمة المتصلين وجرب تاني' });
   if (target.id === me.id) return res.status(400).json({ error: 'ما ينفعش مع نفسك' });
@@ -2257,12 +2260,12 @@ app.post('/api/friends', (req, res) => {
     if (db.friends.some(f => (f.a === me.id && f.b === target.id) || (f.a === target.id && f.b === me.id)))
       return res.status(400).json({ error: 'في طلب أو صداقة موجودة بالفعل' });
     db.friends.push({ a: me.id, b: target.id, status: 'pending', ts: Date.now() });
-    notify(target.id, 'friend', me.nick + ' بعتلك طلب صداقة');
+    notify(target.id, 'friendRequest', '🤝 ' + me.nick + ' بعتلك طلب صداقة، دوس ⚑ طلباتي فوق عشان تقبل أو ترفض', {fromId:me.id,fromNick:me.nick});
   } else if (action === 'accept') {
     const f = db.friends.find(f => f.a === target.id && f.b === me.id && f.status === 'pending');
     if (!f) return res.status(404).json({ error: 'مافيش طلب صداقة منه' });
     f.status = 'accepted';
-    notify(target.id, 'friend', me.nick + ' قبل طلب صداقتك');
+    notify(target.id, 'friendAccepted', '🤝 ' + me.nick + ' قبل طلب صداقتك وبقيتوا أصدقاء', {fromId:me.id,fromNick:me.nick});
   } else if (action === 'reject' || action === 'cancel' || action === 'unfriend') {
     db.friends = db.friends.filter(f => !((f.a === me.id && f.b === target.id) || (f.a === target.id && f.b === me.id)));
   } else if (action === 'block') {
@@ -2281,10 +2284,10 @@ app.post('/api/notifications', (req, res) => {
   if (req.body.action === 'readAll') {
     db.notifications.forEach(n => { if (n.userId === me.id) n.read = true; });
     save();
-    return res.json({ ok: true, notifications: [] });
+    return res.json({ ok: true, notifications: [], unread:0, friendPending:incomingFriendCount(me.id) });
   }
   const list = db.notifications.filter(n => n.userId === me.id).slice(-50).reverse();
-  res.json({ notifications: list, unread: list.filter(n => !n.read).length });
+  res.json({ notifications: list, unread: unreadNotifCount(me.id), friendPending: incomingFriendCount(me.id) });
 });
 
 // اقتباس رسالة: السيرفر بيجيب النص الأصلي بنفسه عشان محدش يزوّر اقتباس
@@ -2872,8 +2875,11 @@ app.post('/api/stories',(req,res)=>{
     return res.json({ok:true,story:st});
   }
   if(action==='react'){const e=String(req.body.emoji||'');
-    if(!togglePostReaction(st,me,e))return res.status(400).json({error:'تفاعل غلط، اختار لايك أو ديس لايك أو حب أو ضحك'});
-    save(); broadcastAll({type:'storyUpdate',story:st}); return res.json({ok:true,story:st});}
+    const _r=togglePostReaction(st,me,e);
+    if(!_r)return res.status(400).json({error:'تفاعل غلط، اختار لايك أو ديس لايك أو حب أو ضحك'});
+    save(); broadcastAll({type:'storyUpdate',story:st});
+    if(_r==='added'&&e==='❤️'&&st.from.id!==me.id)notify(st.from.id,'storyLike','❤️ '+me.nick+' عمل إعجاب قلب على قصتك',{fromId:me.id,fromNick:me.nick});
+    return res.json({ok:true,story:st});}
   if(action==='delete'){if(st.from.id!==me.id&&RANKS[me.rank].power<80)return res.status(403).json({error:'ما تقدرش تحذف قصة غيرك'});
     db.stories=db.stories.filter(x=>x.id!==st.id);save();broadcastAll({type:'storyDelete',id:st.id});
     return res.json({ok:true});}
@@ -2911,7 +2917,7 @@ function togglePostReaction(item,me,emoji){
   for(const e of Object.keys(item.reactions))
     item.reactions[e]=(item.reactions[e]||[]).filter(n=>n!==me.nick);
   if(!had){item.reactions[emoji]=item.reactions[emoji]||[];item.reactions[emoji].push(me.nick);}
-  return true;
+  return had?'removed':'added';
 }
 // ===== الأخبار 📰: بوستات الإدارة (نص/صورة/فيديو/يوتيوب) + تفاعلات + تعليقات =====
 app.post('/api/news',(req,res)=>{
@@ -2945,9 +2951,11 @@ app.post('/api/news',(req,res)=>{
   if(!post)return res.status(404).json({error:'الخبر مش موجود'});
   post.comments=post.comments||[]; post.reactions=post.reactions||{};
   if(action==='react'){
-    if(!togglePostReaction(post,me,String(req.body.emoji||'')))
-      return res.status(400).json({error:'تفاعل غلط، اختار لايك أو ديس لايك أو حب أو ضحك'});
-    save(); broadcastAll({type:'newsUpdate',post}); return res.json({ok:true,post});
+    const _e=String(req.body.emoji||''); const _r=togglePostReaction(post,me,_e);
+    if(!_r) return res.status(400).json({error:'تفاعل غلط، اختار لايك أو ديس لايك أو حب أو ضحك'});
+    save(); broadcastAll({type:'newsUpdate',post});
+    if(_r==='added'&&_e==='❤️'&&post.from.id!==me.id)notify(post.from.id,'newsLike','❤️ '+me.nick+' عمل إعجاب قلب على خبرك',{fromId:me.id,fromNick:me.nick});
+    return res.json({ok:true,post});
   }
   if(action==='comment'){
     const text=cleanCommentText(req,res); if(!text)return;
@@ -3207,7 +3215,7 @@ app.post('/api/profile-view',(req,res)=>{
     if(me.rank==='guest')return res.status(403).json({error:'الإعجاب للعضو المسجل بس'});
     if(u.id===me.id)return res.status(400).json({error:'ما ينفعش تعجب بنفسك'});
     u.likes=u.likes||[]; const i=u.likes.indexOf(me.id);
-    if(i>=0)u.likes.splice(i,1);else{u.likes.push(me.id);notify(u.id,'like',me.nick+' أعجب ببروفايلك ❤️');
+    if(i>=0)u.likes.splice(i,1);else{u.likes.push(me.id);notify(u.id,'profileLike','❤️ '+me.nick+' عمل إعجاب قلب على بروفايلك',{fromId:me.id,fromNick:me.nick});
       if(u.likes.length>=10)grantAchievement(u,'liked');}
     save();
   }
@@ -6013,7 +6021,8 @@ wss.on('connection', (ws, req) => {
         const author=db.users.find(u=>msg.from&&u.id===msg.from.id);
         if(author&&author.id!==me.id){bumpDaily(author,'reactionsGot');
           if(m.emoji==='😂')bumpDaily(author,'laughGot');
-          if(m.emoji==='🔥')bumpDaily(author,'fireGot');} }
+          if(m.emoji==='🔥')bumpDaily(author,'fireGot');
+          if(m.emoji==='❤️')notify(author.id,'messageLike','❤️ '+me.nick+' عمل إعجاب قلب على رسالتك في الغرفة',{fromId:me.id,fromNick:me.nick,msgId:msg.id,room:msg.room});} }
       if (!list.length) delete msg.reactions[m.emoji];
       save();
       broadcastRoom(msg.room, { type: 'msgUpdate', msg });
@@ -6503,5 +6512,5 @@ function normalizeDb(){
 }
 loadDb().then(() => { normalizeDb(); pruneDb(); save();
   setInterval(()=>{ try{ pruneDb(); }catch(e){ console.error('prune',e.message); } }, 30*60*1000).unref();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.10.39 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.10.40 شغال على بورت ' + PORT));
 });
