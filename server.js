@@ -1,4 +1,4 @@
-// فلاشوو شات v3.10.73 — فحص شامل لكل الأوامر والأزرار · حفظ قاعدة البيانات بإعادة محاولة ومهلات وفحص صحة · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.10.74 — فحص شامل لكل الأوامر والأزرار · حفظ قاعدة البيانات بإعادة محاولة ومهلات وفحص صحة · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -7,8 +7,13 @@ const crypto = require('crypto');
 const zlib = require('zlib');
 const { WebSocketServer } = require('ws');
 
-const SITE_VERSION='v3.10.73';
-const ASSET_VERSION='73';
+const SITE_VERSION='v3.10.74';
+const ACCOUNT_THEMES=["light", "white", "rose", "pink", "candy", "sakura", "ocean", "blue", "forest", "green", "gold", "royal", "sunset", "desert", "red", "dark", "black", "neon", "hologram", "galaxy", "aurora", "cyber", "matrix", "fire", "ice", "rainbow", "purple"];
+const ACCOUNT_THEMES_DARK=["ocean", "royal", "desert", "dark", "black", "neon", "hologram", "galaxy", "aurora", "cyber", "matrix", "fire"];
+function validAccountTheme(id){return ACCOUNT_THEMES.includes(id)?id:''}
+function accountThemeDefault(){return validAccountTheme(ownerSettings().accountThemeDefault)||'light'}
+
+const ASSET_VERSION='74';
 const PORT = process.env.PORT || 3000;
 const OWNER_NICK = process.env.OWNER_NICKNAME || 'فلاشوو';
 const DB_FILE = path.join(__dirname, 'data.json');
@@ -279,7 +284,7 @@ function newUser(nick, pass, rank) {
     bio: '', country: '', displayCountryCode: '', hideCountry: false, city: '', statusText: '', email: '', age: null, gender: '',
     showLastSeen: true, showFriends: true, showGifts: true, acceptWhisper: true, acceptCalls: true, acceptFriendReq: true, notifEnabled: true, acceptSaraha: true,
     nameColor: '', fontColor: '', fontSize: 16, publicZoom: 100, publicFont: 'Cairo', publicFontSize: 15, hidden: false,
-    privateMode: 'all', autoWelcome: '', sounds: true, dark: false, entranceFx: true, entranceSound: true, entranceOn: true, voiceCard: '', voiceCardDur: 0, theme: 'light', whisperMode: 'all', invisibleUntil: 0, dailyStats: null, exchangeDay: '', exchangeToday: 0,
+    privateMode: 'all', autoWelcome: '', sounds: true, dark: ACCOUNT_THEMES_DARK.includes(accountThemeDefault()), entranceFx: true, entranceSound: true, entranceOn: true, voiceCard: '', voiceCardDur: 0, theme: accountThemeDefault(), whisperMode: 'all', invisibleUntil: 0, dailyStats: null, exchangeDay: '', exchangeToday: 0,
     ip: '', countryCode: '', device: '', lastSeen: Date.now(),
     streak: 0, lastLoginDay: '', achievements: [], weeklyPoints: 0, weekKey: '',
     dailyChallenge: null, stats: { quizWins: 0, songs: 0, rpsWins: 0, logins: 0 },
@@ -1335,7 +1340,7 @@ function publicUser(u) {
     bio: u.bio || '', country: dc.name, city: dc.hidden?'':(u.city || ''), countryCode: dc.code, hideCountry: !!u.hideCountry,
     lastSeen: u.showLastSeen===false?null:(u.lastSeen||null),
     flag: dc.flag, statusText: u.statusText || '',
-    fontColor: u.fontColor || '', fontSize: u.fontSize || 16,
+    fontColor: u.fontColor || '', fontSize: u.fontSize || 16, theme: validAccountTheme(u.theme)||accountThemeDefault(), dark: ACCOUNT_THEMES_DARK.includes(validAccountTheme(u.theme)||accountThemeDefault()),
     achievements: u.achievements || [], streak: u.streak || 0,
     gems: gemsOf(u), gemsInfinite: isMalik(u), gemsLabel: isMalik(u)?'∞ كنز لا ينتهي':String(u.gems||0),
     cover: unifiedProfileImage(u)?imgUrl({id:u.id,cover:unifiedProfileImage(u)},'cover'):'', profileBg: effectiveProfileBg(u), profileBgCustom: effectiveProfileBg(u)==='custom'?imgUrl({id:u.id,cover:unifiedProfileImage(u)},'cover'):'', profileBgPos: cleanImgPos(u.profileBgPos,50), profileBgOwned:u.profileBgOwned||[], profileBgUploadUnlocked:profileBgUploadEntitled(u), profileSong: u.profileSong||null, likesCount:(u.likes||[]).length,
@@ -1349,7 +1354,7 @@ function privateUser(u) {
     acceptWhisper: u.acceptWhisper!==false, acceptCalls: u.acceptCalls!==false,
     acceptFriendReq: u.acceptFriendReq!==false, notifEnabled: u.notifEnabled!==false, acceptSaraha: u.acceptSaraha!==false,
     publicZoom: Math.min(160,Math.max(70,Math.round((Number(u.publicZoom)||100)/5)*5)), publicFont: NAME_FONTS.includes(u.publicFont)?u.publicFont:'Cairo', publicFontSize: Math.min(22,Math.max(12,Number(u.publicFontSize)||15)), dailyChallenge: u.dailyChallenge || null, stats: u.stats || {}, weeklyPoints: u.weeklyPoints || 0,
-    theme: u.theme||'light', whisperMode: u.whisperMode||'all', invisibleUntil: u.invisibleUntil||0, voiceCard: u.voiceCard||'', voiceCardDur: u.voiceCardDur||0, dailyTitle: dailyTitle(u), entranceFx: u.entranceFx!==false, entranceSound: u.entranceSound!==false, entranceOn: u.entranceOn!==false, inventory: u.inventory||[], favStickers:u.favStickers||[], recentStickers:u.recentStickers||[], premiumUntil:u.premiumUntil||0, vipUntil:u.vipUntil||0, vipSource:u.vipSource||'', hiddenMsgs:u.hiddenMsgs||[], detectionAccess:canDetection(u), blockedIds:(db.blocks||[]).filter(x=>x.a===u.id).map(x=>x.b), forcedIgnoreIds:forcedIgnoreIdsFor(u.id), neonOwned:u.neonOwned||[], ownerRecovery:u.rank==='malik'?ownerRecoveryStatus(u):null };
+    theme: validAccountTheme(u.theme)||accountThemeDefault(), whisperMode: u.whisperMode||'all', invisibleUntil: u.invisibleUntil||0, voiceCard: u.voiceCard||'', voiceCardDur: u.voiceCardDur||0, dailyTitle: dailyTitle(u), entranceFx: u.entranceFx!==false, entranceSound: u.entranceSound!==false, entranceOn: u.entranceOn!==false, inventory: u.inventory||[], favStickers:u.favStickers||[], recentStickers:u.recentStickers||[], premiumUntil:u.premiumUntil||0, vipUntil:u.vipUntil||0, vipSource:u.vipSource||'', hiddenMsgs:u.hiddenMsgs||[], detectionAccess:canDetection(u), blockedIds:(db.blocks||[]).filter(x=>x.a===u.id).map(x=>x.b), forcedIgnoreIds:forcedIgnoreIdsFor(u.id), neonOwned:u.neonOwned||[], ownerRecovery:u.rank==='malik'?ownerRecoveryStatus(u):null };
 }
 function dayKey(d=new Date()){
   return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Riyadh',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
@@ -3002,6 +3007,7 @@ function ownerSettings(){
   if(st.allowGuests===undefined)st.allowGuests=true;
   if(st.allowRegistration===undefined)st.allowRegistration=true;
   if(st.miloEnabled===undefined)st.miloEnabled=true;
+  if(!validAccountTheme(st.accountThemeDefault))st.accountThemeDefault='light';
   st.site=Object.assign({name:'شات فلاشووو',logo:'💬',color:'#d4a017',tagline:'غرفتك.. ناسك.. حكايتك 👑'},st.site||{});
   st.maintenance=Object.assign({enabled:false,message:'الشات في صيانة قصيرة دلوقتي، ارجع بعد شوية يا بطل 🛠️'},st.maintenance||{});
   st.antiSpam=Object.assign({enabled:true,maxPer5s:6,slowSec:0,blockDuplicates:true,blockLinks:false},st.antiSpam||{});
@@ -3028,7 +3034,7 @@ function ownerSettings(){
   return st;
 }
 function publicSettings(){const st=ownerSettings();profileBgSettings();return {site:st.site,maintenance:st.maintenance,
-  allowGuests:st.allowGuests,allowRegistration:st.allowRegistration,miloEnabled:st.miloEnabled,features:st.features,boardGames:st.boardGames,diceGame:st.diceGame,uploads:st.uploads,perks:st.perks,nameStyles:st.nameStyles,entrance:st.entrance,fun:st.fun,dhikr:dhikrSettings(),images:st.images,profileBackgrounds:st.profileBackgrounds,flags:flagSettings(),system:publicCatalogs()};}
+  allowGuests:st.allowGuests,allowRegistration:st.allowRegistration,miloEnabled:st.miloEnabled,accountThemeDefault:st.accountThemeDefault,accountThemes:ACCOUNT_THEMES,features:st.features,boardGames:st.boardGames,diceGame:st.diceGame,uploads:st.uploads,perks:st.perks,nameStyles:st.nameStyles,entrance:st.entrance,fun:st.fun,dhikr:dhikrSettings(),images:st.images,profileBackgrounds:st.profileBackgrounds,flags:flagSettings(),system:publicCatalogs()};}
 function maintenanceBlock(u){const st=ownerSettings();
   return st.maintenance.enabled&&(!u||u.rank!=='malik')?st.maintenance.message:'';}
 function featureOn(name,u){return isMalik(u)||ownerSettings().features[name]!==false;}
@@ -3274,7 +3280,7 @@ app.use((req,res,next)=>{
 });
 
 // ⬇️ v3.10.49 تحميل تطبيق الأندرويد من الشات نفسه — نفس ملف APK الحالي دايمًا
-const APP_INFO={name:'فلاشوو شات',developer:'احمد فلاشووو',developerNick:'فلاشووو',version:'2.7',versionCode:18,
+const APP_INFO={name:'فلاشوو شات',developer:'احمد فلاشووو',developerNick:'فلاشووو',version:'2.8',versionCode:19,
   description:'تطبيق دردشة عربية كتابية وصوتية: غرف لكل الدول والاهتمامات، خاص وهمس، بث صوتي ومرئي، مكالمات، إيموشنات وإفيهات وكومكس، قصص وألعاب ومسابقات مع ميلو.',
   downloadPath:'/download/flashoo-chat.apk'};
 function appApkFile(){return path.join(__dirname,'public','download','flashoo-chat.apk')}
@@ -3380,7 +3386,7 @@ app.get('/api/bootstrap', (req, res) => {
   if(req.query.lite){ // تحديث خفيف لصفحة الدخول: غرف واسم الموقع بس
     const st=ownerSettings();
     return res.json({lite:true,version:SITE_VERSION,rooms:publicRooms(),
-      site:st.site,maintenance:st.maintenance,allowRegistration:st.allowRegistration,app:appInfo()});
+      site:st.site,maintenance:st.maintenance,allowRegistration:st.allowRegistration,accountThemeDefault:st.accountThemeDefault,accountThemes:ACCOUNT_THEMES,app:appInfo()});
   }
   res.json({ ownerExists: db.users.some(u => u.rank === 'malik'), ownerNick: OWNER_NICK,
     rooms: publicRooms(), announcement: db.announcement || '', version: SITE_VERSION,
@@ -3631,7 +3637,7 @@ app.post('/api/guest', (req, res) => {
   if(_vpnMsg)return res.status(403).json({error:_vpnMsg});
   if (db.users.some(u => u.nick === nick)) return res.status(400).json({ error: 'الاسم ده عضوية مسجلة، سجل دخول أو غير الاسم' });
   const g = { id: 'guest-' + crypto.randomUUID(), nick, rank: 'guest', points: 0, gold: 0,
-    color: '', avatar: '', bio: '', country: '', statusText: '', fontColor: '', fontSize: 16, publicZoom: 100, publicFont: 'Cairo', publicFontSize: 15, age, gender };
+    color: '', avatar: '', bio: '', country: '', statusText: '', fontColor: '', fontSize: 16, publicZoom: 100, publicFont: 'Cairo', publicFontSize: 15, age, gender, theme:accountThemeDefault(), dark:ACCOUNT_THEMES_DARK.includes(accountThemeDefault()) };
   const _info=captureConn(g, req);
   g.deviceKey=_info?_info.deviceKey:''; guests.set(g.id, g); recordDetection(g,req,'guest',_info);
   res.json({ token: issueToken(g.id,_info), user: publicUser(g) });
@@ -3648,6 +3654,16 @@ function memberOnly(req, res) {
   if (u && u.rank === 'guest') { res.status(403).json({ error: 'دي للعضو المسجل بس' }); return null; }
   return u;
 }
+
+
+app.post('/api/guest-theme',(req,res)=>{
+  const me=auth(req,res); if(!me)return;
+  const theme=validAccountTheme(req.body&&req.body.theme);
+  if(!theme)return res.status(400).json({error:'اختار ثيم صح 🎨'});
+  me.theme=theme; me.dark=ACCOUNT_THEMES_DARK.includes(theme);
+  if(me.rank!=='guest')save();
+  return res.json({ok:true,theme});
+});
 
 // البروفايل وإعدادات الحساب
 app.post('/api/profile', (req, res) => {
@@ -3704,7 +3720,7 @@ app.post('/api/profile', (req, res) => {
     else return res.status(403).json({error:'تأثير الدخول ده مش متاح ليك دلوقتي: '+(ENTRANCE_STYLES.includes(v)?holoAccessLabel(v):'غير معروف')+' 👑'});
   }
   if (b.dark !== undefined) me.dark = !!b.dark;
-  if (b.theme !== undefined) { me.theme=['light','dark','neon'].includes(b.theme)?b.theme:'light'; me.dark=me.theme!=='light'; }
+  if (b.theme !== undefined) { me.theme=validAccountTheme(b.theme)||accountThemeDefault(); me.dark=ACCOUNT_THEMES_DARK.includes(me.theme); }
   if (b.whisperMode !== undefined) { me.whisperMode=['all','friends','closed'].includes(b.whisperMode)?b.whisperMode:'all';
     me.acceptWhisper=me.whisperMode!=='closed'; }
   if (b.voiceCard !== undefined) {
@@ -6287,6 +6303,16 @@ app.post('/api/admin', async (req, res) => {
     save(); broadcastPresence();
     return res.json({ok:true,user:publicUser(target)});
   }
+
+  if (action === 'setAccountThemeDefault') {
+    if (me.rank!=='malik') return res.status(403).json({error:'الثيم الافتراضي للمالك بس 👑'});
+    const theme=validAccountTheme(req.body.theme);
+    if(!theme)return res.status(400).json({error:'اختار ثيم صح 🎨'});
+    ownerSettings().accountThemeDefault=theme;
+    modLog(me,'setAccountThemeDefault',theme);save();
+    broadcastAll({type:'settings',settings:publicSettings()});
+    return res.json({ok:true,accountThemeDefault:theme});
+  }
   if (action === 'setSite') {
     if (me.rank!=='malik') return res.status(403).json({error:'اسم وشعار الموقع للمالك بس 👑'});
     const st=ownerSettings();
@@ -6707,7 +6733,7 @@ app.post('/api/admin', async (req, res) => {
     if (req.body.features&&typeof req.body.features==='object')
       for(const k of ['live','calls','games','shop','tiktok','tiktokLive','facebookLive','instagramLive','youtubeSocial','ludo','xo'])
         if(req.body.features[k]!==undefined)st.features[k]=!!req.body.features[k];
-    modLog(me,'setSettings',JSON.stringify({allowGuests:st.allowGuests,allowRegistration:st.allowRegistration,miloEnabled:st.miloEnabled,antiSpam:st.antiSpam,features:st.features})); save();
+    modLog(me,'setSettings',JSON.stringify({allowGuests:st.allowGuests,allowRegistration:st.allowRegistration,miloEnabled:st.miloEnabled,accountThemeDefault:st.accountThemeDefault,accountThemes:ACCOUNT_THEMES,antiSpam:st.antiSpam,features:st.features})); save();
     broadcastAll({type:'settings',settings:publicSettings()});
     return res.json({ok:true,settings:st});
   }
@@ -9683,5 +9709,5 @@ function normalizeDb(){
 loadDb().then(() => { normalizeDb(); pruneDb(); expireTimedBans(); expireTimedMutes(); save();
   setInterval(()=>{try{expireTimedBans();expireTimedMutes()}catch(e){console.error('ban/mute expiry',e.message)}},5000).unref();
   setInterval(()=>{ try{ pruneDb(); }catch(e){ console.error('prune',e.message); } }, 30*60*1000).unref();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.10.73 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.10.74 شغال على بورت ' + PORT));
 });
