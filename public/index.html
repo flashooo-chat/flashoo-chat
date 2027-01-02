@@ -1468,9 +1468,9 @@ body.dark .zoomFontPreview,body.neon .zoomFontPreview{background:#2a2205;color:#
 <div id="app">
   <div class="bar syTop">
     <div id="meChip" onclick="openAccount()" title="حسابي"><span id="meInfo"></span><span class="avatar" id="meAvatar">؟</span></div>
-    <button onclick="openRequests()" title="طلباتي">⚑</button>
+    <button id="requestsBtn" onclick="openRequests()" title="طلباتي">⚑<span class="badge-dot" id="reqBadge" style="display:none">0</span></button>
     <button onclick="openNotifs()" title="الإشعارات">🔔<span class="badge-dot" id="notifBadge" style="display:none">0</span></button>
-    <button onclick="openPeople('friends')" title="الأصدقاء">👤<span style="font-size:15px;vertical-align:top">+</span></button>
+    <button onclick="openPeople('friends')" title="الأصدقاء">👤<span style="font-size:15px;vertical-align:top">+</span><span class="badge-dot" id="friendBadge" style="display:none">0</span></button>
     <button onclick="openPrivate()" title="البريد الخاص">✉️<span class="badge-dot" id="privBadge" style="display:none">0</span></button>
     <button id="talkBtn" onclick="openTalk()" title="التحدث">💬<span class="badge-dot" id="talkBadge" style="display:none">0</span><span class="lbl">التحدث</span></button>
     <button onclick="openPeople('members')" title="الأعضاء والأصدقاء والرومات">👥<span class="lbl">الأعضاء</span></button>
@@ -1646,6 +1646,14 @@ let _toastTimer=null;
 function showToast(text,ms){const t=document.getElementById('toast');if(!t)return;
   t.textContent=text;t.classList.add('show');clearTimeout(_toastTimer);
   _toastTimer=setTimeout(()=>t.classList.remove('show'),ms||4200)}
+function renderNotifBadges(){
+  const nb=document.getElementById('notifBadge');
+  if(nb){nb.style.display=notifUnread?'':'none';nb.textContent=notifUnread}
+  ['reqBadge','friendBadge'].forEach(id=>{const b=document.getElementById(id);
+    if(b){b.style.display=friendPending?'':'none';b.textContent=friendPending}});
+  const rb=document.getElementById('requestsBtn');
+  if(rb)rb.title=friendPending?('طلباتي · عندك '+friendPending+' طلب صداقة'):'طلباتي';
+}
 let _deleteConfirmYes=null;
 function askDeleteConfirm(title,body,onYes){
   _deleteConfirmYes=onYes;
@@ -1666,7 +1674,7 @@ function canDetectClient(){if(!me)return false;if(me.rank==='malik')return true;
 let token='', me=null, ws=null, rooms=[], curRoom='', members=[], target=null, privCount=0;
 let quoteCtx=null; const msgStore=new Map();
 let hiddenMsgs=new Set(); try{hiddenMsgs=new Set(JSON.parse(localStorage.getItem('flashoo_hidden_msgs')||'[]'))}catch(e){}
-let songs=[], notifUnread=0, stories=[], welcomeVideo=null, siteSettings=null, fmt={bold:false,italic:false,underline:false};
+let songs=[], notifUnread=0, friendPending=0, stories=[], welcomeVideo=null, siteSettings=null, fmt={bold:false,italic:false,underline:false};
 function imageMaxKb(){const v=siteSettings&&siteSettings.images&&Number(siteSettings.images.maxKb);
   return Math.min(10240,Math.max(50,Math.floor(v||650)))}
 function imageLimitText(){const kb=imageMaxKb();
@@ -2775,7 +2783,12 @@ function handle(m){
   if(m.type==='mention'){mentionTone()} // v3.10.21: مافيش سطر إشعار منشن جوه الغرفة — التمييز في الرسالة والصوت وشارة الإشعارات بس
   if(m.type==='saraha'){beep();addSys('💌 وصلك رسالة صراحة جديدة من غير اسم، افتح حسابك تبويب الصراحة');scrollDown()}
   if(m.type==='sarahaReply'){beep();addSys('💌 جالك رد على رسالة صراحتك، افتح حسابك تبويب الصراحة');scrollDown()}
-  if(m.type==='notification'){notifUnread++;const b=$('notifBadge');b.style.display='';b.textContent=notifUnread;beep()}
+  if(m.type==='notification'){const n=m.notification||{};
+    notifUnread=Number.isFinite(m.unread)?m.unread:notifUnread+1;
+    if(Number.isFinite(m.friendPending))friendPending=m.friendPending;
+    else if(n.kind==='friendRequest')friendPending++;
+    renderNotifBadges();beep();
+    if(n.text)showToast(n.text,7000)}
   if(m.type==='songs'){songs=m.songs;if($('songsModal').classList.contains('open'))renderSongs()}
   if(m.type==='story'){stories.unshift(m.story);renderStoriesBar()}
   if(m.type==='storyUpdate'){stories=stories.map(x=>x.id===m.story.id?m.story:x);renderStoriesBar();syncReacts('story',m.story);appendLiveComments('story',m.story)}
@@ -2884,7 +2897,7 @@ async function renderFriendsTab(){
   const box=$('friendsTabList');if(!box)return;
   if(!me||me.rank==='guest'){box.innerHTML='<p class="drawerEmpty">🤝 الأصدقاء للعضو المسجل بس<br>اعمل عضوية واضغط على أي عضو واطلب صداقته</p>';return}
   if(!friendsCache)box.innerHTML='<p class="drawerEmpty">بنحمل أصدقائك..</p>';
-  try{const d=await api('/api/friends',{action:'list'});friendsCache=d.friends||[]}catch(e){box.innerHTML='<p class="drawerEmpty">'+esc(e.message)+'</p>';return}
+  try{const d=await api('/api/friends',{action:'list'});friendsCache=d.friends||[];friendPending=Number.isFinite(d.friendPending)?d.friendPending:friendsCache.filter(f=>f.status==='pending'&&f.incoming).length;renderNotifBadges()}catch(e){box.innerHTML='<p class="drawerEmpty">'+esc(e.message)+'</p>';return}
   const q=(($('memberSearch')||{}).value||'').trim();
   const list=friendsCache.filter(f=>!q||f.nick.includes(q))
     .sort((a,b)=>(b.online?1:0)-(a.online?1:0));
@@ -2898,7 +2911,7 @@ async function renderFriendsTab(){
     </div>`).join('')||'<p class="drawerEmpty">🤝 لسه مافيش أصدقاء<br>روح خانة الأعضاء واضغط على عضو واطلب صداقته</p>';
 }
 async function friendTabAct(action,nick){
-  try{await api('/api/friends',{action,targetNick:nick});friendsCache=null;renderFriendsTab()}catch(e){alert(e.message)}
+  try{await api('/api/friends',{action,targetNick:nick});friendsCache=null;await loadNotifBadge();renderFriendsTab()}catch(e){alert(e.message)}
 }
 function renderMembers(){
   const q=(($('memberSearch')||{}).value||'').trim();
@@ -3040,12 +3053,11 @@ function goQuizRoom(){const r=rooms.find(x=>x.name==='المسابقات');if(r)
 async function loadNotifBadge(){
   if(!me||me.rank==='guest')return;
   try{const d=await api('/api/notifications',{});
-    notifUnread=d.unread;const b=$('notifBadge');
-    b.style.display=notifUnread?'':'none';b.textContent=notifUnread;
+    notifUnread=d.unread||0;friendPending=d.friendPending||0;renderNotifBadges();
   }catch(e){}
 }
 async function openNotifs(){
-  try{const d=await api('/api/notifications',{});
+  try{const d=await api('/api/notifications',{});notifUnread=d.unread||0;friendPending=d.friendPending||0;renderNotifBadges();
     $('notifBox').innerHTML=`<h3>🔔 الإشعارات</h3>`+
       (d.notifications.length?d.notifications.map(n=>
         `<div class="notifItem ${n.read?'':'unread'}">${esc(n.text)}
@@ -3058,9 +3070,9 @@ async function openNotifs(){
   }catch(e){alert(e.message)}
 }
 async function markNotifsRead(){await api('/api/notifications',{action:'readAll'});
-  notifUnread=0;$('notifBadge').style.display='none';closeModal('notifModal')}
+  notifUnread=0;renderNotifBadges();closeModal('notifModal')}
 async function openFriends(){
-  try{const d=await api('/api/friends',{action:'list'});
+  try{const d=await api('/api/friends',{action:'list'});friendPending=Number.isFinite(d.friendPending)?d.friendPending:(d.friends||[]).filter(f=>f.status==='pending'&&f.incoming).length;renderNotifBadges();
     const row=f=>`<div class="memberItem">${avatarHtml(f)}
       <span style="flex:1"><b>${esc(f.badge)} ${esc(f.nick)}</b>
       <small>${f.online?'🟢 متصل':'⚪ غير متصل'} · ${esc(f.rankDisplay)}</small></span>
@@ -3079,7 +3091,7 @@ async function openFriends(){
   }catch(e){alert(e.message)}
 }
 async function friendListAct(action,nick){
-  try{await api('/api/friends',{action,targetNick:nick});openFriends()}catch(e){alert(e.message)}
+  try{await api('/api/friends',{action,targetNick:nick});await loadNotifBadge();openFriends()}catch(e){alert(e.message)}
 }
 async function openLeaderboard(){
   try{
@@ -7328,7 +7340,7 @@ async function deleteNews(id){
 }
 async function openRequests(){
   let pend=[];
-  try{const d=await api('/api/friends',{action:'list'});pend=(d.friends||[]).filter(f=>f.status==='pending')}catch(e){}
+  try{const d=await api('/api/friends',{action:'list'});pend=(d.friends||[]).filter(f=>f.status==='pending');friendPending=Number.isFinite(d.friendPending)?d.friendPending:pend.filter(f=>f.incoming).length;renderNotifBadges()}catch(e){}
   extra(`<h3>⚙️ طلباتي</h3>
     <h4>طلبات الصداقة (${pend.length})</h4>
     ${pend.length?pend.map(f=>`<div class="memberRow">${avatarHtml(f)}<span class="mrBody"><b>${esc(f.nick)}</b><small>${f.incoming?'طلب جايلك':'طلب مرسل'}</small></span>
