@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="فلاشوو شات">
+  <title>فلاشوو شات</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b1026"/><stop offset="1" stop-color="#1b2a52"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="220" fill="url(#bg)"/>
+  <rect x="28" y="28" width="968" height="968" rx="195" fill="none" stroke="#d4a017" stroke-width="14"/>
+  <polygon points="330,318 382,198 466,292 512,172 558,292 642,198 694,318" fill="#f5b731"/>
+  <rect x="330" y="300" width="364" height="52" rx="24" fill="#d4a017"/>
+  <circle cx="382" cy="182" r="30" fill="#f5b731"/>
+  <circle cx="512" cy="152" r="30" fill="#f5b731"/>
+  <circle cx="642" cy="182" r="30" fill="#f5b731"/>
+  <polygon points="372,724 372,886 560,738" fill="#f5b731"/>
+  <rect x="222" y="368" width="580" height="394" rx="150" fill="#f5b731"/>
+  <polygon points="556,428 428,622 504,622 462,724 626,530 544,530" fill="#0b1026"/>
+</svg>
