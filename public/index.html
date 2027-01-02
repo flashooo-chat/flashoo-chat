@@ -3301,12 +3301,12 @@ async function openDetectionOne(nick,id){
     <div class="detectCard">
       <b>${r.online?'🟢 متصل دلوقتي':'⚪ غير متصل'} · ${esc(r.rankDisplay||r.rank||'')} · ${r.kind==='guest'?'زائر':'عضو مسجل'}</b>
       ${r.banned?' · 🚫 محظور':''}${r.accountDeleted?' · عضوية محذوفة':''}${r.seeded?' · سجل من قبل التحديث':''}
-      <div class="meta">الأسماء اللي دخل بيها: ${(r.names||[]).map(n=>esc(n.nick)+' ('+(n.count||0)+' دخول)').join(' · ')||'غير متاح'}</div>
+      <div class="meta">عدد الأسماء اللي دخل بيها: <b>${r.namesCount||(r.names||[]).length}</b> · الأسماء: ${(r.names||[]).map(n=>esc(n.nick)+' ('+(n.count||0)+' دخول)').join(' · ')||'غير متاح'}</div>
       ${r.linkedNames&&r.linkedNames.length?`<div class="meta">أسماء مرتبطة بنفس الجهاز والشبكة تقريبا: ${r.linkedNames.map(esc).join(' · ')}</div>`:''}
       <div class="meta">أول ظهور: ${detectDate(r.firstSeen)} · آخر دخول: ${detectDate(r.lastEntry||r.lastSeen)} · آخر خروج: ${detectDate(r.lastLogout)} · مرات الدخول: ${r.entries||0}</div>
       ${(r.devices||[]).map(dev=>`<div style="margin-top:6px;padding:8px;background:#fff8;border-radius:8px">
         📱 <b>${esc(dev.device||'غير معروف')}</b> · متصفح ${esc(dev.browser||'غير معروف')} · نظام ${esc(dev.os||'غير معروف')}<br>
-        🌐 الآي بي: <b dir="ltr">${esc(dev.ip||'غير متاح')}</b> · الدولة: <b>${esc(dev.flag||'')} ${esc(dev.countryName||'غير متاح')}</b>
+        🌐 الآي بي: <b dir="ltr">${esc(dev.ip||'غير متاح')}</b> · الدولة: <b>${esc(dev.flag||'')} ${esc(dev.countryName||'غير متاح')}</b> · المنطقة: <b>${esc(dev.region||'غير متاح')}</b> · المدينة: <b>${esc(dev.city||'غير متاح')}</b><br>🧬 بصمة الجهاز: <b dir="ltr">${esc(dev.fingerprint||'غير متاح')}</b> · رقم IMEI/IM: <b>غير متاح</b>
         <span class="meta">(المصدر: ${esc(dev.countrySource||'غير متاح')})</span><br>
         🕐 المنطقة الزمنية: ${esc(dev.timezone||'غير متاح')} · اللغة: ${esc(dev.language||'غير متاح')}
       </div>`).join('')||'<div class="meta">الجهاز: غير متاح</div>'}
@@ -4897,7 +4897,7 @@ async function ownerLogResolve(i){
   catch(err){alert(friendlyError(err))}
 }
 
-/* v3.10.48 مركز الحماية القصوى + أنواع الحظر + استرجاع المالك */
+/* v3.10.49 مركز الحماية القصوى + أنواع الحظر + استرجاع المالك */
 function clientSignals(){
   try{return {webdriver:!!navigator.webdriver,platform:navigator.platform||'',
     screen:Math.round(screen.width/100)*100+'x'+Math.round(screen.height/100)*100,
@@ -5193,6 +5193,115 @@ async function loadDetection(){
     </div>`).join(''):'<p>مافيش نتائج مطابقة في سجل الكشف</p>')
       +`<p class="meta">${esc(d.note||'')} · النتائج: ${d.rows.length} من ${d.total}</p>`;
   }catch(e){box.innerHTML='<p style="color:#c62828">'+esc(friendlyError(e))+'</p>'}
+}
+
+/* v3.10.49 🚫 الحظر والكشف من القائمة */
+let _banDetectTypes=[],_banDetectTimer=null;
+async function openBanDetection(){
+  extra(`<h3>🚫 الحظر والكشف</h3>
+    <p class="meta">كل المحظورين بسبب الحظر ونوعه ومدته ومين حظرهم، والدولة والمنطقة والمدينة اللي دخلوا منها، ونوع الجهاز، وعدد الأسماء اللي دخلوا بيها، والآي بي وبصمة الجهاز. رقم IMEI/IM مش بيصل من المتصفح فبيظهر غير متاح.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <input id="banDetectQ" placeholder="ابحث بالاسم أو الآي بي أو الدولة أو المنطقة أو الجهاز أو سبب الحظر.." style="flex:1;min-width:200px"
+        oninput="clearTimeout(_banDetectTimer);_banDetectTimer=setTimeout(loadBanDetection,350)"
+        onkeydown="if(event.key==='Enter')loadBanDetection()">
+      <button class="btn" onclick="loadBanDetection()">بحث 🚫</button>
+    </div>
+    <div id="banDetectBox" style="margin-top:12px">بنحمل الحظر والكشف..</div>
+    <button class="btn2" style="margin-top:12px" onclick="extraClose()">قفل</button>`);
+  loadBanDetection();
+}
+function banCardHtml(b){
+  const scopeName={account:'الحساب',ip:'الآي بي',device:'بصمة الجهاز',country:'الدولة',region:'المنطقة'};
+  return `<div class="notifItem" style="text-align:right;border-inline-start:5px solid #c62828">
+    <b>${esc(b.icon||'🚫')} ${esc(b.nick||'غير معروف')}</b> · ${esc(b.typeName||'حظر')} · ${esc(b.durationLabel||'')}
+    <div class="meta">سبب الحظر: <b>${esc(b.reason||'غير متاح')}</b> · حظره: <b>${esc(b.by||'السيستم')}</b>
+      · ${detectDate(b.ts)}${b.expires?' · ينتهي '+detectDate(b.expires):''}
+      · النطاق: ${(b.scopes||[]).map(x=>esc(scopeName[x]||x)).join(' + ')||'غير متاح'}
+      ${(b.evidence||[]).length?' · الدليل: '+b.evidence.map(esc).join('، '):''}</div>
+    <div style="margin-top:6px;padding:8px;background:#f5f7fa;border-radius:8px">
+      🌍 الدولة: <b>${esc(b.flag||'')} ${esc(b.countryName||'غير متاح')}</b>
+      · المنطقة: <b>${esc(b.region||'غير متاح')}</b> · المدينة: <b>${esc(b.city||'غير متاح')}</b><br>
+      📱 الجهاز: <b>${esc(b.device||'غير معروف')}</b> · النوع: ${esc(b.deviceType||'غير معروف')}
+      · المتصفح: ${esc(b.browser||'غير معروف')} · النظام: ${esc(b.os||'غير معروف')}<br>
+      🌐 الآي بي: <b dir="ltr">${esc(b.ip||'غير متاح')}</b>
+      · 🧬 بصمة الجهاز: <b dir="ltr">${esc(b.fingerprint||'غير متاح')}</b>
+      · رقم IMEI/IM: <b>غير متاح</b><br>
+      👤 عدد الأسماء اللي دخل بيها: <b>${b.namesCount||0}</b>
+      ${(b.names||[]).length?' · '+b.names.map(n=>esc(n.nick)+' ('+(n.count||0)+' دخول)').join(' · '):''}
+      ${b.linkedNames&&b.linkedNames.length?'<br>أسماء مرتبطة بنفس الجهاز والشبكة تقريبا: '+b.linkedNames.map(esc).join(' · '):''}
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+      ${b.kind==='security'?`<button class="btn2" onclick="banDetectUnban('${esc(b.id)}')">فك الحظر ✅</button>
+      <button class="btn2" onclick="banDetectExtend('${esc(b.id)}')">تمديد الحظر ⏳</button>
+      <select id="banTypeFor-${esc(b.id)}">${_banDetectTypes.filter(t=>t.enabled).map(t=>
+        `<option value="${esc(t.id)}" ${t.id===b.typeId?'selected':''}>${esc(t.icon||'🚫')} ${esc(t.name)}</option>`).join('')}</select>
+      <button class="btn2" onclick="banDetectChangeType('${esc(b.id)}')">تغيير نوع الحظر 🔁</button>`
+      :b.kind==='vpn'?`<button class="btn2" onclick="banDetectVpnUnban('${esc(b.id)}')">فك حظر VPN ✅</button>`
+      :b.kind==='guest'?`<button class="btn2" onclick="banDetectGuestUnban('${esc(b.id)}')">فك حظر الزائر ✅</button>`
+      :`<button class="btn2" onclick="banDetectMemberUnban('${esc(b.userId)}')">فك حظر العضوية ✅</button>`}
+      ${b.nick?`<button class="btn2" data-nick="${esc(b.nick)}" data-id="${esc(b.userId||'')}"
+        onclick="openDetectionOne(this.dataset.nick,this.dataset.id)">🔎 كشف كامل</button>`:''}
+    </div></div>`;
+}
+async function loadBanDetection(){
+  const box=$('banDetectBox'); if(!box)return;
+  try{
+    const d=await api('/api/admin',{action:'banDetection',q:($('banDetectQ')||{}).value||'',limit:100});
+    _banDetectTypes=d.banTypes||[];
+    box.innerHTML=`<h4>⛔ المحظورين دلوقتي (${(d.bans||[]).length})</h4>`
+      +((d.bans||[]).length?d.bans.map(banCardHtml).join(''):'<p style="color:#888">مافيش حد محظور دلوقتي ✅</p>')
+      +`<h4 style="margin-top:16px">🔎 سجل الكشف (${(d.detection||[]).length} من ${d.detectionTotal||0})</h4>`
+      +((d.detection||[]).length?d.detection.map(r=>`<div class="notifItem" style="text-align:right">
+        <b>${r.online?'🟢':'⚪'} ${esc(r.nick)}</b> · ${esc(r.rankDisplay||r.rank)}${r.banned?' · 🚫 محظور':''}
+        <div class="meta">عدد الأسماء: <b>${r.namesCount||(r.names||[]).length}</b> · ${(r.names||[]).map(n=>esc(n.nick)).join(' · ')||'غير متاح'}
+        · آخر دخول ${detectDate(r.lastEntry||r.lastSeen)} · آخر خروج ${detectDate(r.lastLogout)}</div>
+        ${(r.devices||[]).map(dev=>`<div style="margin-top:6px;padding:8px;background:#f5f7fa;border-radius:8px">
+          📱 <b>${esc(dev.device)}</b> · ${esc(dev.deviceType)} · متصفح ${esc(dev.browser)} · نظام ${esc(dev.os)}<br>
+          🌍 ${esc(dev.flag||'')} ${esc(dev.countryName||'غير متاح')} · المنطقة: <b>${esc(dev.region||'غير متاح')}</b>
+          · المدينة: <b>${esc(dev.city||'غير متاح')}</b><br>
+          🌐 الآي بي: <b dir="ltr">${esc(dev.ip||'غير متاح')}</b>
+          · 🧬 بصمة الجهاز: <b dir="ltr">${esc(dev.fingerprint||'غير متاح')}</b> · IMEI/IM: <b>غير متاح</b>
+        </div>`).join('')}
+        <button class="btn2" style="margin-top:6px" data-nick="${esc(r.nick)}" data-id="${esc(r.userId||'')}"
+          onclick="openDetectionOne(this.dataset.nick,this.dataset.id)">🔎 كشف كامل</button>
+      </div>`).join(''):'<p style="color:#888">مافيش نتائج كشف مطابقة</p>')
+      +`<p class="meta">${esc(d.note||'')}</p>`;
+  }catch(e){box.innerHTML='<p style="color:#c62828">'+esc(friendlyError(e))+'</p>'}
+}
+async function banDetectUnban(id){
+  if(!confirm('فك الحظر ده؟'))return;
+  try{await api('/api/admin',{action:'securityUnban',value:id});showSaved('اتفك الحظر ✅');loadBanDetection()}
+  catch(e){alert(friendlyError(e))}
+}
+async function banDetectExtend(id){
+  const v=prompt('تمديد الحظر كام يوم؟ اكتب 0 عشان يبقى دائم','7'); if(v===null)return;
+  const days=Number(v);
+  try{await api('/api/admin',{action:'securityExtendBan',value:id,
+      permanent:days===0,addMin:Math.round(days*1440)});
+    showSaved(days===0?'بقى الحظر دائم 🚫':'اتمدد الحظر ⏳');loadBanDetection()}
+  catch(e){alert(friendlyError(e))}
+}
+async function banDetectChangeType(id){
+  const sel=$('banTypeFor-'+id); if(!sel||!sel.value)return;
+  if(!confirm('تغيير نوع الحظر للنوع المختار؟ المدة والنطاق هيتغيروا حسب النوع الجديد'))return;
+  try{await api('/api/admin',{action:'securityChangeBanType',value:id,typeId:sel.value});
+    showSaved('اتغير نوع الحظر 🔁');loadBanDetection()}
+  catch(e){alert(friendlyError(e))}
+}
+async function banDetectVpnUnban(id){
+  if(!confirm('فك حظر VPN ده؟'))return;
+  try{await api('/api/admin',{action:'vpnUnban',value:id});showSaved('اتفك حظر VPN ✅');loadBanDetection()}
+  catch(e){alert(friendlyError(e))}
+}
+async function banDetectGuestUnban(id){
+  if(!confirm('فك حظر الزائر ده؟'))return;
+  try{await api('/api/admin',{action:'unbanGuest',value:id});showSaved('اتفك حظر الزائر ✅');loadBanDetection()}
+  catch(e){alert(friendlyError(e))}
+}
+async function banDetectMemberUnban(userId){
+  if(!confirm('فك حظر العضوية دي؟'))return;
+  try{await api('/api/admin',{action:'unban',targetId:userId});showSaved('اتفك حظر العضوية ✅');loadBanDetection()}
+  catch(e){alert(friendlyError(e))}
 }
 async function saveDetectionSettings(){
   try{await api('/api/admin',{action:'setDetectionSettings',
@@ -7889,6 +7998,7 @@ function openSideMenu(){
     ${row('⚙️','طلباتي','openRequests()')}
     <div class="smSep">
     ${staff?row('👑',me.rank==='malik'?'لوحة المالك':'لوحة الإدارة','openAdmin()'):''}
+    ${canDetectClient()?row('🚫','الحظر والكشف','openBanDetection()'):''}
     ${row('🎬','ريلز','openReels()')}
     ${featureClient('tiktok')?row('🎵','تيك توك','openTikTok()'):''}
     ${featureClient('tiktokLive')?row('🔴','بث تيك توك مباشر','openTikTokLive()'):''}
