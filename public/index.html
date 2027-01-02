@@ -1609,11 +1609,13 @@ body.dark .zoomFontPreview,body.neon .zoomFontPreview{background:#2a2205;color:#
     <div class="ttlHead"><span>📺</span><b id="socialTitle">بث وسوشيال</b>
       <button onclick="toggleSocialMin()" id="socialMinBtn" title="تصغير أو تكبير">▁</button>
       <button onclick="closeSocialPlayer()" title="قفل المشغل">✕</button></div>
-    <iframe id="socialFrame" title="بث وسوشيال" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    <iframe id="socialFrame" title="بث وسوشيال" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    <div id="socialNote" style="display:none;padding:8px 10px;background:#241a05;color:#ffe1a8;font-size:13px;line-height:1.6"></div>
     <div class="ttlActions">
       <button onclick="heartSocial(currentSocialId)">❤️ قلب</button>
       <button onclick="commentSocial(currentSocialId)">💬 تعليق</button>
       <button onclick="shareSocial(currentSocialId)">↗️ شارك</button>
+      <button onclick="retrySocial()">↻ إعادة</button>
       <button onclick="openSocialExternal()">فتح التطبيق</button>
     </div>
   </div>
@@ -8316,7 +8318,7 @@ function loadTikTokFrame(id,videoId,manual){
   const box=document.querySelector(`[data-tt-media="${id}"]`);
   if(!box||box.querySelector('iframe'))return;
   box.innerHTML=`<iframe title="فيديو تيك توك" loading="lazy"
-    src="https://www.tiktok.com/embed/v2/${esc(videoId)}?lang=ar"
+    src="https://www.tiktok.com/player/v1/${esc(videoId)}?autoplay=1&muted=1&description=1&music_info=1&lang=ar"
     allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen
     referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
   if(manual)box.scrollIntoView({behavior:'smooth',block:'start'});
@@ -8494,7 +8496,7 @@ async function deleteTikTokLive(id){
 
 /* --- بث وسوشيال موحد: تيك توك + فيسبوك + إنستجرام + يوتيوب --- */
 let socialItems=[],currentSocialId='',currentSocial=null,socialPlatform='facebook';
-const SOCIAL_UI={facebook:{label:'فيسبوك',icon:'📘',hint:'رابط لايف أو فيديو أو ريلز فيسبوك'},
+const SOCIAL_UI={facebook:{label:'فيسبوك',icon:'📘',hint:'رابط مشاركة فيسبوك: لايف أو فيديو أو ريلز أو fb.watch'},
   instagram:{label:'إنستجرام',icon:'📸',hint:'@username للايف أو رابط ريلز/بوست'},
   youtube:{label:'يوتيوب',icon:'📺',hint:'رابط لايف أو فيديو يوتيوب'}};
 async function openSocialHub(platform){
@@ -8558,18 +8560,26 @@ async function watchSocial(id){
   currentSocialId=id;currentSocial=v;
   const player=$('socialPlayer'),frame=$('socialFrame');
   $('socialTitle').textContent=(SOCIAL_UI[v.platform]?.icon||'📺')+' '+(v.author||v.title||'بث وسوشيال');
+  const note=$('socialNote');
+  if(note){note.textContent=v.embedNote||'لو المنصة منعت التضمين أو طلبت تسجيل دخول، دوس فتح التطبيق.';
+    note.style.display='block';}
   if(frame.dataset.socialId!==id){frame.src=v.embedUrl;frame.dataset.socialId=id;}
   player.classList.add('open');player.classList.remove('min');$('socialMinBtn').textContent='▁';
   extraClose();
   try{const d=await api('/api/social',{action:'watch',id});
-    socialItems=socialItems.map(x=>x.id===id?d.item:x);}catch(e){}
-  showToast('📺 شغال جوه الشات، صغّره من ▁ وكمل كلامك. لو المنصة منعت التضمين دوس فتح التطبيق');
+    socialItems=socialItems.map(x=>x.id===id?d.item:x);
+    if(d.item&&d.item.embedUrl&&d.item.embedUrl!==v.embedUrl){currentSocial=d.item;frame.src=d.item.embedUrl;}
+    if(d.item&&d.item.embedNote&&note)note.textContent=d.item.embedNote;}catch(e){}
+  showToast('📺 المشغل جوه الشات، صغّره من ▁ وكمل كلامك. لو ظهر غير متوفر دوس فتح التطبيق');
 }
 function toggleSocialMin(){const p=$('socialPlayer');p.classList.toggle('min');
   $('socialMinBtn').textContent=p.classList.contains('min')?'▢':'▁';}
 function closeSocialPlayer(){const p=$('socialPlayer'),f=$('socialFrame');
   p.classList.remove('open','min');f.removeAttribute('src');f.dataset.socialId='';
+  const note=$('socialNote');if(note)note.style.display='none';
   currentSocialId='';currentSocial=null;}
+function retrySocial(){const f=$('socialFrame');if(!currentSocial||!f)return;
+  f.removeAttribute('src');setTimeout(()=>{f.src=currentSocial.embedUrl},80);}
 function openSocialExternal(){if(currentSocial)window.open(currentSocial.url,'_blank','noopener')}
 async function heartSocial(id){if(!id)return;
   try{const d=await api('/api/social',{action:'heart',id});
