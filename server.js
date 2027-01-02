@@ -1,4 +1,4 @@
-// فلاشوو شات v3.10.53 — شريط ذكر ذهبي أعلى الشات كل 30 دقيقة بتحكم المالك · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.10.54 — شريط ذكر ذهبي أعلى الشات كل 30 دقيقة بتحكم المالك · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -2698,7 +2698,7 @@ function adminStats(){
   const now=Date.now(), day=86400000, byRank={};
   db.users.forEach(u=>byRank[u.rank]=(byRank[u.rank]||0)+1);
   const online=[...clients].filter(c=>c.user);
-  return {version:'v3.10.53',uptimeSec:Math.floor(process.uptime()),
+  return {version:'v3.10.54',uptimeSec:Math.floor(process.uptime()),
     users:db.users.length,byRank,online:online.length,
     onlineGuests:online.filter(c=>c.user.rank==='guest').length,
     rooms:db.rooms.length,messages:(db.messages||[]).length,privates:(db.privates||[]).length,
@@ -2795,7 +2795,7 @@ function publishQueuedImage(item){
     db.privates=db.privates||[]; db.privates.push(payload);
     if(db.privates.length>2000)db.privates=db.privates.slice(-2000);
     for(const c of clients)if(c.user&&(c.user.id===item.userId||c.user.id===payload.toId))send(c,payload);
-    if(item.kind==='private'&&payload.toId)notify(payload.toId,'private',item.nick+' بعتلك رسالة خاصة');
+    if(item.kind==='private'&&payload.toId)notify(payload.toId,'private',item.nick+' بعتلك رسالة خاصة',{fromId:item.userId||'',fromNick:item.nick});
     return '';
   }
   return 'نوع صورة مش معروف';
@@ -2942,11 +2942,11 @@ app.get('/api/prayer-times',async(req,res)=>{
 app.get('/api/bootstrap', (req, res) => {
   if(req.query.lite){ // تحديث خفيف لصفحة الدخول: غرف واسم الموقع بس
     const st=ownerSettings();
-    return res.json({lite:true,version:'v3.10.53',rooms:publicRooms(),
+    return res.json({lite:true,version:'v3.10.54',rooms:publicRooms(),
       site:st.site,maintenance:st.maintenance,allowRegistration:st.allowRegistration,app:appInfo()});
   }
   res.json({ ownerExists: db.users.some(u => u.rank === 'malik'), ownerNick: OWNER_NICK,
-    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.53',
+    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.54',
     ...publicSettings(), app:appInfo(), welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null, voiceRooms:voiceList() });
 });
 
@@ -3517,14 +3517,31 @@ app.post('/api/thief',(req,res)=>{
 });
 
 // الإشعارات
+function notifView(n){
+  const from=n.fromId?userById(n.fromId):(n.fromNick?db.users.find(u=>u.nick===n.fromNick):null);
+  return {...n,fromNick:n.fromNick||(from?from.nick:''),fromAvatar:from?(from.avatar||''):''};
+}
 app.post('/api/notifications', (req, res) => {
   const me = memberOnly(req, res); if (!me) return;
-  if (req.body.action === 'readAll') {
+  const action=req.body.action;
+  if (action === 'readAll') {
     db.notifications.forEach(n => { if (n.userId === me.id) n.read = true; });
+    save();
+    return res.json({ ok: true, notifications: db.notifications.filter(n=>n.userId===me.id).slice(-50).reverse().map(notifView), unread:0, friendPending:incomingFriendCount(me.id) });
+  }
+  if (action === 'deleteAll') {
+    db.notifications = db.notifications.filter(n => n.userId !== me.id);
     save();
     return res.json({ ok: true, notifications: [], unread:0, friendPending:incomingFriendCount(me.id) });
   }
-  const list = db.notifications.filter(n => n.userId === me.id).slice(-50).reverse();
+  if (action === 'delete' || action === 'read') {
+    const id=String(req.body.id||'');
+    if(action==='delete')db.notifications=db.notifications.filter(n=>!(n.id===id&&n.userId===me.id));
+    else db.notifications.forEach(n=>{if(n.id===id&&n.userId===me.id)n.read=true});
+    save();
+    return res.json({ ok:true, unread:unreadNotifCount(me.id), friendPending:incomingFriendCount(me.id) });
+  }
+  const list = db.notifications.filter(n => n.userId === me.id).slice(-50).reverse().map(notifView);
   res.json({ notifications: list, unread: unreadNotifCount(me.id), friendPending: incomingFriendCount(me.id) });
 });
 
@@ -7374,6 +7391,7 @@ function handleCallSignal(ws,me,m){
     activeCalls.set(call.id,call);
     send(ws,{type:'call',action:'ringing',callId:call.id,from:me.nick,to:targetNick,toId:target.id,video:call.video,iceServers:iceServers()});
     sendToNick(targetNick,{type:'call',action:'incoming',callId:call.id,from:me.nick,to:targetNick,fromId:me.id,toId:target.id,video:call.video,iceServers:iceServers()},target.id);
+    if(target.rank!=='guest')notify(target.id,'call','📞 '+me.nick+' بيتصل بيك'+(call.video?' مكالمة فيديو':' مكالمة صوتية'),{fromId:me.id,fromNick:me.nick});
     return;
   }
   const call=activeCalls.get(String(m.callId||''));
@@ -7582,7 +7600,7 @@ function handleTalk(ws,me,m){
     for(const c of clients)if(c.user&&c.user.id===target.id)
       send(c,{type:'talk',action:'direct',id:req.id,from:me.nick,to:targetNick,
         partner:me.nick,partnerId:me.id,direct:true,fromMalik:true});
-    if(target.rank!=='guest')notify(target.id,'talk','👑 المالك فتح معاك محادثة خاصة مباشرة، افتح الخاص ورد عليه');
+    if(target.rank!=='guest')notify(target.id,'talk','👑 المالك فتح معاك محادثة خاصة مباشرة، افتح الخاص ورد عليه',{fromId:me.id,fromNick:me.nick});
     return;
   }
   if(action==='request'){
@@ -7619,7 +7637,7 @@ function handleTalk(ws,me,m){
     save();
     // v3.10.38: حتى لو الطلب كان معلق قبل كده، نبعته تاني للمستقبل عشان يظهر عنده
     // بعدد فوق أيقونة التحدث فوق وإشعار واضح قبول/رفض، مش يفضل مختفي.
-    if(target.rank!=='guest')notify(target.id,'talk','💬 '+me.nick+' طالب التحدث معاك خاص، دوس أيقونة التحدث فوق واقبل أو ارفض');
+    if(target.rank!=='guest')notify(target.id,'talk','💬 '+me.nick+' طالب التحدث معاك خاص، دوس أيقونة التحدث فوق واقبل أو ارفض',{fromId:me.id,fromNick:me.nick});
     sendTalkTo(target.id,targetNick,{type:'talk',action:'incoming',id:req.id,from:me.nick,to:targetNick,fromId:me.id,toId:target.id,ts:req.ts});
     send(ws,{type:'talk',action:'sent',id:req.id,from:me.nick,to:targetNick,toId:target.id});
     return;
@@ -7633,7 +7651,7 @@ function handleTalk(ws,me,m){
     send(ws,{type:'talk',action:'accepted',id:req.id,from:req.from,to:req.to,partner:req.from,partnerId:req.fromId||''});
     sendTalkTo(req.fromId,req.from,{type:'talk',action:'accepted',id:req.id,from:req.from,to:req.to,partner:req.to,partnerId:me.id});
     const sender=findPerson(req.fromId,req.from);
-    if(sender&&sender.rank!=='guest')notify(sender.id,'talk','✅ '+me.nick+' قبل طلب التحدث، الخاص اتفتح بينكم');
+    if(sender&&sender.rank!=='guest')notify(sender.id,'talk','✅ '+me.nick+' قبل طلب التحدث، الخاص اتفتح بينكم',{fromId:me.id,fromNick:me.nick});
     return;
   }
   if(action==='reject'&&isTo){
@@ -8559,7 +8577,7 @@ wss.on('connection', (ws, req) => {
         if(db.privates.length>2000)db.privates=db.privates.slice(-2000);
         save();send(ws,payload);
         for(const c of personSessions(person.id,person.nick))if(c!==ws)send(c,payload);
-        if(tUser)notify(tUser.id,'private',me.nick+' بعتلك إفيه 🎭 في الخاص');
+        if(tUser)notify(tUser.id,'private',me.nick+' بعتلك إفيه 🎭 في الخاص',{fromId:me.id,fromNick:me.nick});
         return;
       }
       const curRoomObj=db.rooms.find(r=>r.id===ws.room);
@@ -8617,7 +8635,7 @@ wss.on('connection', (ws, req) => {
         if(db.privates.length>2000)db.privates=db.privates.slice(-2000);
         save();send(ws,payload);
         for(const c of personSessions(person.id,person.nick))if(c!==ws)send(c,payload);
-        if(tUser)notify(tUser.id,'private',me.nick+' بعتلك كومكس 🗯️ في الخاص');
+        if(tUser)notify(tUser.id,'private',me.nick+' بعتلك كومكس 🗯️ في الخاص',{fromId:me.id,fromNick:me.nick});
         return;
       }
       const curRoomObj=db.rooms.find(r=>r.id===ws.room);
@@ -8753,7 +8771,7 @@ wss.on('connection', (ws, req) => {
           const mentioned = text.includes('@' + u.nick) ||
             new RegExp('(^|\\s)' + u.nick.replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + '(\\s|$|[!؟?.,،:])').test(text);
           if (mentioned) {
-            notify(u.id, 'mention', me.nick + ' منشنك في الغرفة: ' + text.slice(0,80));
+            notify(u.id, 'mention', me.nick + ' منشنك في الغرفة: ' + text.slice(0,80), {fromId:me.id,fromNick:me.nick,room:ws.room||''});
             for (const c of clients) if (c.user && c.user.id === u.id)
               send(c, { type:'mention', from: me.nick, room: ws.room, text: text.slice(0,200), ts: now });
           }
@@ -8862,7 +8880,7 @@ wss.on('connection', (ws, req) => {
       save();
       send(ws, payload);
       for (const t of targets) if (t !== ws) send(t, payload);
-      if (m.type === 'private' && tUser) notify(tUser.id, 'private', isMalik(me) ? '👑 المالك '+me.nick+' بعتلك رسالة خاصة مباشرة، افتح الخاص ورد عليه' : me.nick + ' بعتلك رسالة خاصة');
+      if (m.type === 'private' && tUser) notify(tUser.id, 'private', isMalik(me) ? '👑 المالك '+me.nick+' بعتلك رسالة خاصة مباشرة، افتح الخاص ورد عليه' : me.nick + ' بعتلك رسالة خاصة', {fromId:me.id,fromNick:me.nick});
     }
   });
 
@@ -8912,5 +8930,5 @@ function normalizeDb(){
 }
 loadDb().then(() => { normalizeDb(); pruneDb(); save();
   setInterval(()=>{ try{ pruneDb(); }catch(e){ console.error('prune',e.message); } }, 30*60*1000).unref();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.10.53 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.10.54 شغال على بورت ' + PORT));
 });
