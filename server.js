@@ -1,4 +1,4 @@
-// فلاشوو شات v3.10.54 — شريط ذكر ذهبي أعلى الشات كل 30 دقيقة بتحكم المالك · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.10.55 — SEO: ميتا وبيانات منظمة وخريطة موقع وفافيكون مميز للبحث · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -2509,7 +2509,7 @@ function adminActionLabel(a){
   setImageSettings:'حفظ إعدادات الصور',setMemberImage:'تغيير صورة عضو',removeMemberImage:'شيل صورة عضو',setSite:'حفظ اسم وشعار الموقع',
   setMaintenance:'حفظ وضع الصيانة',emergencyClearAll:'مسح رسائل كل الغرف',emergencyClearBans:'فك كل الحظر',emergencyLockdown:'قفل طارئ للموقع',
   emergencyUnlockAll:'فتح الموقع من القفل الطارئ',setPerksSettings:'حفظ مميزات VIP',setFunSettings:'حفظ إعدادات المرح والأسعار',
-  setNameStyleSettings:'حفظ تشكيل النيم والنيون',setWelcomeVideo:'حفظ فيديو الترحيب',setDhikrSettings:'حفظ شريط الذكر الذهبي',setBoardGameSettings:'حفظ أسعار الألعاب',
+  setNameStyleSettings:'حفظ تشكيل النيم والنيون',setWelcomeVideo:'حفظ فيديو الترحيب',setDhikrSettings:'حفظ شريط الذكر الذهبي',setSeoSettings:'حفظ أكواد تحقق محركات البحث',indexNowPing:'تنبيه محركات البحث IndexNow',setBoardGameSettings:'حفظ أسعار الألعاب',
   setAiSettings:'حفظ إعدادات ميلو',setQuizSettings:'حفظ إعدادات المسابقات',setSettings:'حفظ إعدادات الموقع',restoreBackup:'استعادة نسخة احتياطية',
   deleteMsg:'حذف رسالة',grantGold:'منح دهب',grantGems:'منح جواهر',grantVip:'منح VIP',revokeVip:'سحب VIP',grantPoints:'منح نقاط',
   setRank:'تغيير رتبة',mute:'كتم',unmute:'فك كتم',kick:'طرد',ban:'حظر',unban:'فك حظر',muteGuest:'كتم زائر',kickGuest:'طرد زائر',
@@ -2658,6 +2658,45 @@ function dhikrSettings(){
   return st.dhikr;
 }
 // v3.8.0 مركز تحكم المالك: المالك فوق كل قفل، والأقفال على باقي الأعضاء
+
+// 🔎 v3.10.55 SEO: إعدادات تحقق محركات البحث + IndexNow (الأكواد دي علنية مش أسرار)
+function seoSettings(){
+  db.settings=db.settings||{}; const st=db.settings;
+  st.seo=Object.assign({googleVerification:'',bingVerification:'',indexNowKey:''},st.seo||{});
+  const cleanCode=v=>String(v||'').trim().replace(/[^A-Za-z0-9._\-=]/g,'').slice(0,120);
+  st.seo.googleVerification=cleanCode(st.seo.googleVerification);
+  st.seo.bingVerification=cleanCode(st.seo.bingVerification);
+  if(!/^[A-Za-z0-9-]{8,128}$/.test(st.seo.indexNowKey||''))
+    st.seo.indexNowKey=crypto.randomBytes(16).toString('hex');
+  return st.seo;
+}
+function siteOrigin(req){
+  const env=String(process.env.SITE_URL||'').trim().replace(/\/+$/,'');
+  if(/^https?:\/\/[^\s/]+$/i.test(env))return env;
+  const host=String((req&&req.headers&&(req.headers['x-forwarded-host']||req.headers.host))||'').split(',')[0].trim();
+  if(host&&/^[A-Za-z0-9.\-:]+$/.test(host)){
+    const proto=String((req.headers['x-forwarded-proto']||'')).split(',')[0].trim();
+    const local=/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host);
+    return ((proto==='http'||(!proto&&local))?'http':'https')+'://'+host;
+  }
+  return 'https://flashoo-chat.onrender.com';
+}
+const SEO_PAGES={
+  '/':{title:'فلاشوو شات | شات عربي — غرف دردشة كتابية وصوتية',
+    desc:'فلاشوو شات: شات عربي وغرف دردشة كتابية وصوتية لكل الدول والاهتمامات. ادخل كضيف أو بعضوية من الجوال أو الكمبيوتر.'},
+  '/rooms':{title:'غرف دردشة عربية | فلاشوو شات',
+    desc:'غرف دردشة عربية كتابية وصوتية لكل الدول والاهتمامات في فلاشوو شات، ادخل كضيف أو بعضوية.'},
+  '/about':{title:'عن فلاشوو شات | شات عربي كتابي وصوتي',
+    desc:'فلاشوو شات من تطوير احمد فلاشووو: غرف عامة وخاص وهمس وبث صوتي ومرئي ومكالمات وألعاب ومسابقات.'},
+  '/faq':{title:'أسئلة شائعة | فلاشوو شات',
+    desc:'إزاي تدخل فلاشوو شات كضيف أو بعضوية، والغرف الصوتية، وتطبيق الأندرويد، وكل الأسئلة الشائعة.'},
+  '/download':{title:'تحميل تطبيق فلاشوو شات للأندرويد',
+    desc:'نزّل تطبيق فلاشوو شات للأندرويد أو استخدم الشات العربي من المتصفح على طول بدون تحميل.'},
+  '/privacy':{title:'سياسة الخصوصية | فلاشوو شات',
+    desc:'سياسة خصوصية فلاشوو شات: إيه البيانات اللي بتتجمع وإزاي بتتحمي.'},
+  '/terms':{title:'شروط الاستخدام | فلاشوو شات',
+    desc:'شروط استخدام فلاشوو شات وقواعد الغرف والأعضاء.'}
+};
 function ownerSettings(){
   db.settings=db.settings||{};
   const st=db.settings;
@@ -2698,7 +2737,7 @@ function adminStats(){
   const now=Date.now(), day=86400000, byRank={};
   db.users.forEach(u=>byRank[u.rank]=(byRank[u.rank]||0)+1);
   const online=[...clients].filter(c=>c.user);
-  return {version:'v3.10.54',uptimeSec:Math.floor(process.uptime()),
+  return {version:'v3.10.55',uptimeSec:Math.floor(process.uptime()),
     users:db.users.length,byRank,online:online.length,
     onlineGuests:online.filter(c=>c.user.rank==='guest').length,
     rooms:db.rooms.length,messages:(db.messages||[]).length,privates:(db.privates||[]).length,
@@ -2860,19 +2899,46 @@ app.use((req,res,next)=>{
 // 🪶 خفيف على النت الضعيف: ضغط gzip للصفحة وردود JSON + كاش وETag (304 من غير تحميل)
 const _indexFile=path.join(__dirname,'public','index.html');
 let _indexCache={mtime:0,raw:null,gz:null,etag:''};
-function indexHtml(){
+function indexHtml(req,pagePath){
   const st=fs.statSync(_indexFile);
-  if(_indexCache.mtime!==st.mtimeMs){
-    const raw=fs.readFileSync(_indexFile);
-    _indexCache={mtime:st.mtimeMs,raw,gz:zlib.gzipSync(raw,{level:9}),
+  const seo=seoSettings(), origin=siteOrigin(req);
+  const page=SEO_PAGES[pagePath]||SEO_PAGES['/'];
+  const sig=st.mtimeMs+'|'+origin+'|'+pagePath+'|'+seo.googleVerification+'|'+seo.bingVerification;
+  if(_indexCache.sig!==sig){
+    let html=fs.readFileSync(_indexFile,'utf8');
+    if(origin!=='https://flashoo-chat.onrender.com')
+      html=html.split('https://flashoo-chat.onrender.com').join(origin);
+    const escA=s=>String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+    const canon=origin+(pagePath==='/'?'/':pagePath);
+    html=html.replace(/<title>[^<]*<\/title>/,'<title>'+escA(page.title)+'</title>');
+    html=html.replace(/<meta name="description" content="[^"]*">/,
+      '<meta name="description" content="'+escA(page.desc)+'">');
+    html=html.replace(/<link rel="canonical" href="[^"]*">/,
+      '<link rel="canonical" href="'+escA(canon)+'">');
+    html=html.replace(/<meta property="og:title" content="[^"]*">/,
+      '<meta property="og:title" content="'+escA(page.title)+'">');
+    html=html.replace(/<meta property="og:description" content="[^"]*">/,
+      '<meta property="og:description" content="'+escA(page.desc)+'">');
+    html=html.replace(/<meta property="og:url" content="[^"]*">/,
+      '<meta property="og:url" content="'+escA(canon)+'">');
+    html=html.replace(/<meta name="twitter:title" content="[^"]*">/,
+      '<meta name="twitter:title" content="'+escA(page.title)+'">');
+    html=html.replace(/<meta name="twitter:description" content="[^"]*">/,
+      '<meta name="twitter:description" content="'+escA(page.desc)+'">');
+    let verify='';
+    if(seo.googleVerification)verify+='<meta name="google-site-verification" content="'+escA(seo.googleVerification)+'">\n';
+    if(seo.bingVerification)verify+='<meta name="msvalidate.01" content="'+escA(seo.bingVerification)+'">\n';
+    if(verify)html=html.replace('</head>',verify+'</head>');
+    const raw=Buffer.from(html,'utf8');
+    _indexCache={sig,mtime:st.mtimeMs,raw,gz:zlib.gzipSync(raw,{level:9}),
       etag:'"'+crypto.createHash('sha1').update(raw).digest('hex').slice(0,20)+'"'};
   }
   return _indexCache;
 }
 app.use((req,res,next)=>{
-  if(req.method==='GET'&&(req.path==='/'||req.path==='/index.html')){
+  if(req.method==='GET'&&(req.path==='/'||req.path==='/index.html'||SEO_PAGES[req.path])){
     try{
-      const c=indexHtml();
+      const c=indexHtml(req,req.path==='/index.html'?'/':req.path);
       res.set('Content-Type','text/html; charset=utf-8');
       res.set('Cache-Control','no-cache');
       res.set('ETag',c.etag); res.set('Vary','Accept-Encoding');
@@ -2926,12 +2992,58 @@ app.get('/download/flashoo-chat.apk',(req,res)=>{
   res.set('Content-Disposition','attachment; filename="flashoo-chat.apk"');
   res.set('Content-Length',String(info.size));
   res.set('Cache-Control','no-cache, must-revalidate');
+  res.set('X-Robots-Tag','noindex');
   if(info.sha256)res.set('ETag','"'+info.sha256.slice(0,32)+'"');
   if(req.headers['if-none-match']===res.get('ETag'))return res.status(304).end();
   fs.createReadStream(file).pipe(res);
 });
 
-app.use(express.static(path.join(__dirname, 'public'),{maxAge:'1d',etag:true}));
+
+// 🔎 v3.10.55 ملفات محركات البحث
+app.use((req,res,next)=>{ if(req.path.startsWith('/api/'))res.set('X-Robots-Tag','noindex'); next(); });
+app.get('/robots.txt',(req,res)=>{
+  const o=siteOrigin(req);
+  res.set('Content-Type','text/plain; charset=utf-8');
+  res.set('Cache-Control','public, max-age=3600');
+  res.send(['User-agent: *','Allow: /','Disallow: /api/','Disallow: /download/flashoo-chat.apk','',
+    'Sitemap: '+o+'/sitemap.xml',''].join('\n'));
+});
+app.get('/sitemap.xml',(req,res)=>{
+  const o=siteOrigin(req), today=new Date().toISOString().slice(0,10);
+  const urls=Object.keys(SEO_PAGES).map(p=>
+    '  <url><loc>'+o+(p==='/'?'/':p)+'</loc><lastmod>'+today+'</lastmod>'+
+    '<changefreq>'+(p==='/'?'daily':'weekly')+'</changefreq>'+
+    '<priority>'+(p==='/'?'1.0':p==='/rooms'?'0.9':'0.7')+'</priority></url>').join('\n');
+  res.set('Content-Type','application/xml; charset=utf-8');
+  res.set('Cache-Control','public, max-age=3600');
+  res.send('<?xml version="1.0" encoding="UTF-8"?>\n'+
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+urls+'\n</urlset>\n');
+});
+app.get('/manifest.webmanifest',(req,res)=>{
+  res.set('Content-Type','application/manifest+json; charset=utf-8');
+  res.set('Cache-Control','public, max-age=3600');
+  res.json({name:'فلاشوو شات',short_name:'فلاشوو شات',lang:'ar',dir:'rtl',
+    description:'شات عربي وغرف دردشة كتابية وصوتية لكل الدول والاهتمامات',
+    start_url:'/',scope:'/',display:'standalone',
+    background_color:'#0b1026',theme_color:'#0b1026',
+    icons:[
+      {src:'/icon-192.png',sizes:'192x192',type:'image/png',purpose:'any'},
+      {src:'/icon-512.png',sizes:'512x512',type:'image/png',purpose:'any'},
+      {src:'/icon.svg',sizes:'any',type:'image/svg+xml',purpose:'any'}]});
+});
+app.get(/^\/([A-Za-z0-9-]{8,128})\.txt$/,(req,res,next)=>{
+  const seo=seoSettings();
+  if(req.params[0]!==seo.indexNowKey)return next();
+  res.set('Content-Type','text/plain; charset=utf-8');
+  res.set('Cache-Control','public, max-age=3600');
+  res.send(seo.indexNowKey);
+});
+
+app.use(express.static(path.join(__dirname, 'public'),{maxAge:'1d',etag:true,
+  setHeaders:(res,filePath)=>{
+    if(/\.(?:png|ico|svg)$/i.test(filePath))
+      res.set('Cache-Control','public, max-age=604800, immutable');
+  }}));
 
 app.get('/api/prayer-times',async(req,res)=>{
   try{const data=await prayerTimesFor({city:req.query.city,countryCode:req.query.countryCode,
@@ -2942,11 +3054,11 @@ app.get('/api/prayer-times',async(req,res)=>{
 app.get('/api/bootstrap', (req, res) => {
   if(req.query.lite){ // تحديث خفيف لصفحة الدخول: غرف واسم الموقع بس
     const st=ownerSettings();
-    return res.json({lite:true,version:'v3.10.54',rooms:publicRooms(),
+    return res.json({lite:true,version:'v3.10.55',rooms:publicRooms(),
       site:st.site,maintenance:st.maintenance,allowRegistration:st.allowRegistration,app:appInfo()});
   }
   res.json({ ownerExists: db.users.some(u => u.rank === 'malik'), ownerNick: OWNER_NICK,
-    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.54',
+    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.55',
     ...publicSettings(), app:appInfo(), welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null, voiceRooms:voiceList() });
 });
 
@@ -5411,7 +5523,7 @@ app.post('/api/owner-log', (req, res) => {
 });
 
 // لوحة الإدارة
-app.post('/api/admin', (req, res) => {
+app.post('/api/admin', async (req, res) => {
   const me = auth(req, res); if (!me) return;
   const myPower = RANKS[me.rank].power;
   if (myPower < 80) return res.status(403).json({ error: 'دي صلاحية إدارة بس' });
@@ -5439,7 +5551,7 @@ app.post('/api/admin', (req, res) => {
       imageQueue: me.rank==='malik'?(db.imageQueue||[]).filter(x=>x.status==='pending').slice().reverse().slice(0,100)
         .map(x=>({id:x.id,kind:x.kind,kindLabel:IMAGE_KIND_LABEL[x.kind]||x.kind,nick:x.nick,userId:x.userId,image:x.image,
           kb:imageDataInfo(x.image).kb||0,text:(x.payload&&x.payload.text)||'',ts:x.ts})):[] ,
-      dhikrSettings: dhikrSettings(), entranceSettings: entranceSettings(), funSettings: funSettings(), perksSettings: perksSettings(), nameStyleSettings: nameStyleSettings(), profileBgSettings: profileBgSettings(), quizSettings: quizSettings(), quizBoard: quizBoardTop(10), quizBankSize: QUIZ_BANK.length,
+      dhikrSettings: dhikrSettings(), seoSettings: me.rank==='malik'?seoSettings():null, entranceSettings: entranceSettings(), funSettings: funSettings(), perksSettings: perksSettings(), nameStyleSettings: nameStyleSettings(), profileBgSettings: profileBgSettings(), quizSettings: quizSettings(), quizBoard: quizBoardTop(10), quizBankSize: QUIZ_BANK.length,
       rooms: publicRooms(),
       onlineGuests: [...guests.values()].filter(g=>[...clients].some(c=>c.user&&c.user.id===g.id))
         .map(g=>({id:g.id,nick:g.nick,rank:'guest',muted:(g.mutedUntil||0)>Date.now(),
@@ -5941,6 +6053,34 @@ app.post('/api/admin', (req, res) => {
     else room.slowMode=Math.min(60,Math.max(0,Number(req.body.seconds)||0));
     modLog(me,action,room.name);save();broadcastAll({type:'rooms',rooms:publicRooms()});
     return res.json({ok:true,rooms:publicRooms()});
+  }
+
+  if (action === 'setSeoSettings') {
+    if (me.rank!=='malik') return res.status(403).json({error:'إعدادات محركات البحث للمالك بس 👑'});
+    const seo=seoSettings();
+    if(req.body.googleVerification!==undefined)seo.googleVerification=String(req.body.googleVerification||'').trim();
+    if(req.body.bingVerification!==undefined)seo.bingVerification=String(req.body.bingVerification||'').trim();
+    if(req.body.rotateIndexNowKey)seo.indexNowKey=crypto.randomBytes(16).toString('hex');
+    const clean=seoSettings();
+    modLog(me,'setSeoSettings','جوجل '+(clean.googleVerification?'محطوط':'فاضي')+' · بينج '+(clean.bingVerification?'محطوط':'فاضي'));
+    save();
+    return res.json({ok:true,seoSettings:clean});
+  }
+  if (action === 'indexNowPing') {
+    if (me.rank!=='malik') return res.status(403).json({error:'تنبيه محركات البحث للمالك بس 👑'});
+    const seo=seoSettings(), origin=siteOrigin(req);
+    let host=''; try{host=new URL(origin).host}catch(e){}
+    if(!host)return res.status(400).json({error:'عنوان الموقع مش معروف'});
+    try{
+      const r=await fetch('https://api.indexnow.org/indexnow',{method:'POST',
+        headers:{'Content-Type':'application/json; charset=utf-8'},
+        body:JSON.stringify({host,key:seo.indexNowKey,
+          keyLocation:origin+'/'+seo.indexNowKey+'.txt',
+          urlList:Object.keys(SEO_PAGES).map(p=>origin+(p==='/'?'/':p))}),
+        signal:AbortSignal.timeout(10000)});
+      modLog(me,'indexNowPing','IndexNow رد '+r.status); save();
+      return res.json({ok:r.status>=200&&r.status<300,status:r.status});
+    }catch(e){ return res.json({ok:false,error:'ما وصلناش لخدمة IndexNow دلوقتي'}); }
   }
   if (action === 'setDhikrSettings') {
     if (me.rank!=='malik') return res.status(403).json({error:'شريط الذكر الذهبي للمالك بس 👑'});
@@ -8930,5 +9070,5 @@ function normalizeDb(){
 }
 loadDb().then(() => { normalizeDb(); pruneDb(); save();
   setInterval(()=>{ try{ pruneDb(); }catch(e){ console.error('prune',e.message); } }, 30*60*1000).unref();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.10.54 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.10.55 شغال على بورت ' + PORT));
 });
