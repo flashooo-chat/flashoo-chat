@@ -498,7 +498,7 @@ body.light .holoScene .scan{opacity:.25}
  .holoScene .sceneParticles,.holoScene .ghost,.holoScene .scanBar{display:none}
  .holoScene .nameReveal .bigName,.holoScene .nameReveal .rankPlate{opacity:1;transform:none;filter:none}}
 
-/* v3.10.58 مشاهد هولوغرام سينمائية كفيلم: أصول مولدة مفصلة + Canvas/فيديو التنين */
+/* v3.10.60 مشاهد هولوغرام سينمائية كفيلم: فيديو متحرك بصوت حقيقي لكل دخولية + Canvas بديل */
 .holoScene{animation-duration:var(--dur,3.9s)}
 .holoScene .nameReveal .bigName,.holoScene .nameReveal .rankPlate,
 .holoScene.reveal-fire .bigName,.holoScene.reveal-sky .bigName,.holoScene.reveal-blast .bigName,.holoScene.reveal-moon .bigName{animation-duration:var(--dur,3.9s)}
@@ -508,11 +508,11 @@ body.light .holoScene .scan{opacity:.25}
  background:linear-gradient(180deg,transparent,#01040acc 24%,#01040ae8 55%,#01040acc 82%,transparent);
  backdrop-filter:blur(16px) brightness(.32);-webkit-backdrop-filter:blur(16px) brightness(.32);
  -webkit-mask-image:linear-gradient(180deg,transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(180deg,transparent,#000 22%,#000 78%,transparent)}
-.holoScene.scene-dragon .nameReveal{bottom:34dvh}.holoScene.scene-dragon .bigName{animation-delay:.9s}.holoScene.scene-dragon .rankPlate{animation-delay:.9s}
+.holoScene .nameReveal{bottom:17dvh}
 .holoScene.scene-dragon .bigName{background:linear-gradient(180deg,#fff7d6 5%,#ffd54f 42%,#ff6d00 82%,#ff1744);
  -webkit-background-clip:text;background-clip:text;color:transparent}
 @media(min-aspect-ratio:1/1){.holoScene .filmVideo{object-fit:contain}.holoScene .bakedCover{top:50%;height:17%}
- .holoScene.scene-dragon .nameReveal{bottom:31dvh}}
+}
 body.light .holoScene .filmVideo{filter:saturate(.92) brightness(.96)}
 @media(prefers-reduced-motion:reduce){.holoScene .filmVideo{display:none}}
 
@@ -7467,11 +7467,13 @@ function entranceSound(style,volumePct){
   if(navigator.vibrate)navigator.vibrate(style==='malik'?[70,40,70,40,130]:[55,35,75]);
 }
 
-/* v3.10.58 محرك مشهد فيلم هولوغرام: أصول سينمائية مولدة مفصلة تُحمّل عند الطلب وتتحرك بـ Canvas
-   (تجسيد من قاعدة الإسقاط، حركة كاميرا، طبقات شبحية، جسيمات، فعل كل دخولية، تفكك) — والتنين فيديو سينمائي مضغوط */
+/* v3.10.60 كل دخولية فيديو هولوغرام سينمائي متحرك بصوت حقيقي متزامن (زئير/محرك/انفجار) يُحمّل عند الطلب فقط،
+   والاسم/الصورة/الرتبة طبقة ديناميكية فوقه — وCanvas بالأصل الثابت بديل لو الفيديو فشل أو وضع خفيف/تقليل حركة */
 const ENTRANCE_ASSET={malik:'malik',royal:'royal',fire:'fire',neon:'neon',diamond:'diamond',lion:'lion',tank:'tank',tiger:'tiger',plane:'plane',wolf:'wolf',eagle:'eagle',horse:'horse',rocket:'rocket',dragon:'dragon',car:'car'};
 const _entranceImgCache={};
-function entranceAssetUrl(style){return '/entrances/'+(ENTRANCE_ASSET[style]||'royal')+'.webp?v=59'}
+function entranceAssetUrl(style){return '/entrances/'+(ENTRANCE_ASSET[style]||'royal')+'.webp?v=60'}
+function entranceVideoUrl(style){return '/entrances/'+(ENTRANCE_ASSET[style]||'royal')+'.mp4?v=60'}
+const ENTRANCE_VIDEO=new Set(['car','diamond','fire','neon','tank','lion','dragon','tiger','wolf','eagle','horse','plane','rocket','royal','malik']); // v3.10.60 فيديوهات الـ15 كلها
 function loadEntranceImage(style){
   if(_entranceImgCache[style])return _entranceImgCache[style];
   const p=new Promise(res=>{const im=new Image();im.decoding='async';
@@ -7616,10 +7618,12 @@ function nextVipEntrance(){
   const particles=count?`<span class="sceneParticles" aria-hidden="true">${Array.from({length:count},(_,i)=>{
     const left=2+((i*37)%96),dx=((i*61)%161)-80,delay=((i*29)%220)/100;
     return `<i style="left:${left}%;--dx:${dx}px;animation-delay:${delay}s"></i>`}).join('')}</span>`:'';
-  const dur=style==='dragon'?5000:(style==='malik'?4700:4200);
-  const useVideo=style==='dragon'&&holo&&!light&&!reduced;
+  const dur=5000;
+  const useVideo=holo&&!light&&!reduced&&ENTRANCE_VIDEO.has(style);
+  const soundOn=m.sound!==false&&(!me||(me.sounds!==false&&me.entranceSound!==false));
+  const volPct=m.volume!==undefined?m.volume:cfg.volume;
   const film=useVideo
-    ?`<video class="filmVideo" autoplay muted playsinline preload="auto" poster="${entranceAssetUrl('dragon')}"><source src="/entrances/dragon.mp4?v=59" type="video/mp4"></video><span class="bakedCover" aria-hidden="true"></span><canvas class="filmCanvas" data-film="dragon" aria-hidden="true"></canvas>`
+    ?`<video class="filmVideo" autoplay playsinline preload="auto" poster="${entranceAssetUrl(style)}"><source src="${entranceVideoUrl(style)}" type="video/mp4"></video><canvas class="filmCanvas" data-film="${style}" aria-hidden="true"></canvas>`
     :`<canvas class="filmCanvas" data-film="${style}" role="img" aria-label="${esc(ENTRANCE_LABEL[style])}"></canvas>`;
   box.className='full';
   box.innerHTML=`<div class="holoScene scene-${style} motion-${ENTRANCE_MOTION[style]||'rise'} reveal-${ENTRANCE_REVEAL[style]||'shock'}" style="--dur:${dur}ms" role="status" aria-label="${esc(m.nick)} ${esc(m.label||ENTRANCE_LABEL[style])}">
@@ -7634,9 +7638,22 @@ function nextVipEntrance(){
   const cv=box.querySelector('.filmCanvas');
   if(cv)startFilmEntrance(cv,style,dur,light,reduced,!!useVideo);
   const vid=box.querySelector('.filmVideo');
-  if(vid){vid.play&&vid.play().catch(()=>{});
-    vid.addEventListener('error',()=>{vid.remove();const c=box.querySelector('.bakedCover');if(c)c.remove();},{once:true});}
-  if(m.sound!==false)entranceSound(style,m.volume!==undefined?m.volume:cfg.volume);
+  if(vid){
+    // صوت الفيديو الحقيقي المتزامن هو الأساس؛ الكتم/مستوى الصوت من إعدادات العضو والمالك
+    vid.muted=!soundOn; vid.volume=Math.max(0,Math.min(1,(Number(volPct)||80)/100));
+    let fellBack=false;
+    const fallback=()=>{if(fellBack)return;fellBack=true;vid.remove();
+      if(cv)startFilmEntrance(cv,style,dur,light,reduced,false);
+      if(soundOn)entranceSound(style,volPct);};
+    vid.addEventListener('error',fallback,{once:true});
+    const srcEl=vid.querySelector('source'); if(srcEl)srcEl.addEventListener('error',fallback,{once:true});
+    const pr=vid.play&&vid.play();
+    if(pr&&pr.catch)pr.catch(()=>{ // المتصفح منع الصوت قبل أول لمسة: شغل صامت + الصوت المولد بديل
+      vid.muted=true; const pr2=vid.play&&vid.play(); if(pr2&&pr2.catch)pr2.catch(fallback);
+      if(soundOn)entranceSound(style,volPct);});
+    else if(soundOn&&navigator.vibrate)navigator.vibrate(style==='malik'?[70,40,70,40,130]:[55,35,75]);
+    else if(soundOn&&navigator.vibrate)navigator.vibrate(style==='malik'?[70,40,70,40,130]:[55,35,75]);
+  } else if(soundOn)entranceSound(style,volPct);
   clearTimeout(window._vipT);
   window._vipT=setTimeout(nextVipEntrance,dur);
 }
