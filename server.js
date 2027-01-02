@@ -1,4 +1,4 @@
-// فلاشوو شات v3.10.72 — حفظ قاعدة البيانات بإعادة محاولة ومهلات وفحص صحة · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.10.73 — فحص شامل لكل الأوامر والأزرار · حفظ قاعدة البيانات بإعادة محاولة ومهلات وفحص صحة · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -7,8 +7,8 @@ const crypto = require('crypto');
 const zlib = require('zlib');
 const { WebSocketServer } = require('ws');
 
-const SITE_VERSION='v3.10.72';
-const ASSET_VERSION='72';
+const SITE_VERSION='v3.10.73';
+const ASSET_VERSION='73';
 const PORT = process.env.PORT || 3000;
 const OWNER_NICK = process.env.OWNER_NICKNAME || 'فلاشوو';
 const DB_FILE = path.join(__dirname, 'data.json');
@@ -3274,7 +3274,7 @@ app.use((req,res,next)=>{
 });
 
 // ⬇️ v3.10.49 تحميل تطبيق الأندرويد من الشات نفسه — نفس ملف APK الحالي دايمًا
-const APP_INFO={name:'فلاشوو شات',developer:'احمد فلاشووو',developerNick:'فلاشووو',version:'2.6',versionCode:17,
+const APP_INFO={name:'فلاشوو شات',developer:'احمد فلاشووو',developerNick:'فلاشووو',version:'2.7',versionCode:18,
   description:'تطبيق دردشة عربية كتابية وصوتية: غرف لكل الدول والاهتمامات، خاص وهمس، بث صوتي ومرئي، مكالمات، إيموشنات وإفيهات وكومكس، قصص وألعاب ومسابقات مع ميلو.',
   downloadPath:'/download/flashoo-chat.apk'};
 function appApkFile(){return path.join(__dirname,'public','download','flashoo-chat.apk')}
@@ -7768,7 +7768,8 @@ function parseTypedCommand(text){
   const norm=normAnswer(raw);
   if(['مسح','امسح','مسح العام','امسح العام','مسح الغرفه','امسح الغرفه','مسح الكلام','تنظيف','نظف العام','clear'].includes(norm))
     return {action:'clear'};
-  if(['اوامر','اوامر المالك','اوامر الاداره'].includes(norm))return {action:'help'};
+  if(['اوامر','اوامر المالك','اوامر الاداره','مساعده','مساعدة'].includes(norm))return {action:'help'};
+  if(['المكتومين','المكتومون','قائمه المكتومين','قائمة المكتومين'].includes(norm))return {action:'mutedList'};
   if(['المحظورين','المحظورون','قائمه المحظورين','قائمة المحظورين'].includes(norm))return {action:'bannedList'};
   const tokens=raw.split(' ');
   const ntokens=tokens.map(t=>normAnswer(t));
@@ -7818,7 +7819,7 @@ function executeTypedCommand(ws,me,text){
   const roomName=room?room.name:'الغرفة';
   if(cmd.action==='help'){
     send(ws,{type:'system',room:ws.room,ts:Date.now(),
-      text:'👑 أوامر مكتوبة في العام: «اسم العضو كتم» (وممكن مدة: محمد كتم 30) · «اسم العضو فك كتم» · «اسم العضو حظر» · «حظر اسم العضو 1» لحظر دقيقة · «فك حظر اسم العضو» · «المحظورين» لعرض قائمة المحظورين · «اسم العضو طرد» · «مسح» لمسح كلام الغرفة. الاسم لازم يكون بالظبط زي ما هو مكتوب.'});
+      text:'👑 أوامر مكتوبة في العام: «اسم العضو كتم» (وممكن مدة: محمد كتم 30) · «اسم العضو فك كتم» · «اسم العضو حظر» · «حظر اسم العضو 1» لحظر دقيقة · «فك حظر اسم العضو» · «المحظورين» و«المكتومين» لعرض القوائم · «اسم العضو طرد» · «مسح» لمسح كلام الغرفة. الاسم لازم يكون بالظبط زي ما هو مكتوب.'});
     return true;
   }
   if(cmd.action==='clear'){
@@ -7831,6 +7832,14 @@ function executeTypedCommand(ws,me,text){
     broadcastRoom(ws.room,{type:'clearRoom',room:ws.room,
       text:'🧹 '+me.nick+' مسح كلام '+roomName+' ('+count+' رسالة)'});
     broadcastAll({type:'rooms',rooms:publicRooms()});
+    return true;
+  }
+  if(cmd.action==='mutedList'){
+    const now=Date.now();
+    const rows=db.users.filter(u=>u.mutedUntil&&u.mutedUntil>now)
+      .map(u=>u.nick+' (باقي '+Math.max(1,Math.ceil((u.mutedUntil-now)/60000))+' دقيقة)');
+    send(ws,{type:'system',room:ws.room,ts:Date.now(),
+      text:rows.length?('🔇 المكتومين دلوقتي ('+rows.length+'): '+rows.join(' · ')+' — لفك الكتم اكتب: فك كتم الاسم'):'✅ مافيش حد مكتوم دلوقتي'});
     return true;
   }
   if(cmd.action==='bannedList'){
@@ -9674,5 +9683,5 @@ function normalizeDb(){
 loadDb().then(() => { normalizeDb(); pruneDb(); expireTimedBans(); expireTimedMutes(); save();
   setInterval(()=>{try{expireTimedBans();expireTimedMutes()}catch(e){console.error('ban/mute expiry',e.message)}},5000).unref();
   setInterval(()=>{ try{ pruneDb(); }catch(e){ console.error('prune',e.message); } }, 30*60*1000).unref();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.10.72 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.10.73 شغال على بورت ' + PORT));
 });
