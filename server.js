@@ -1,4 +1,4 @@
-// فلاشوو شات v3.10.71 — حفظ قاعدة البيانات بإعادة محاولة ومهلات وفحص صحة · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.10.72 — حفظ قاعدة البيانات بإعادة محاولة ومهلات وفحص صحة · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -7,8 +7,8 @@ const crypto = require('crypto');
 const zlib = require('zlib');
 const { WebSocketServer } = require('ws');
 
-const SITE_VERSION='v3.10.71';
-const ASSET_VERSION='71';
+const SITE_VERSION='v3.10.72';
+const ASSET_VERSION='72';
 const PORT = process.env.PORT || 3000;
 const OWNER_NICK = process.env.OWNER_NICKNAME || 'فلاشوو';
 const DB_FILE = path.join(__dirname, 'data.json');
@@ -64,7 +64,7 @@ let pgPool = null;
 function createPgPool() {
   const { Pool } = require('pg');
   const pool = new Pool({ connectionString: process.env.DATABASE_URL,
-    // v3.10.71: Neon/Render — مهلات صريحة عشان حفظ معلّق ما يقفلش
+    // v3.10.72: Neon/Render — مهلات صريحة عشان حفظ معلّق ما يقفلش
     // طابور الحفظ ولا يعلّق الشات، وkeepAlive ضد قطع الخمول
     max: 3, idleTimeoutMillis: 30000, connectionTimeoutMillis: 10000,
     query_timeout: 20000, statement_timeout: 20000, keepAlive: true,
@@ -121,7 +121,7 @@ async function loadDb() {
   } catch (e) { console.error('data.json load error', e.message); }
 }
 let saveTimer = null, saveInFlight = false, saveAgain = false, lastDbBytes = 0, saveDirtySince = 0;
-// v3.10.71: صحة الحفظ — فشل الحفظ ما يضيعش التغييرات: الطابور يفضل «متسخ»
+// v3.10.72: صحة الحفظ — فشل الحفظ ما يضيعش التغييرات: الطابور يفضل «متسخ»
 // ويعيد المحاولة بتراجع أسي مع اهتزاز، وآخر حالة ظاهرة في /api/health
 const saveHealth = { mode: process.env.DATABASE_URL ? 'postgres' : 'file',
   configured: !!process.env.DATABASE_URL, pending: false, inFlight: false,
@@ -3274,7 +3274,7 @@ app.use((req,res,next)=>{
 });
 
 // ⬇️ v3.10.49 تحميل تطبيق الأندرويد من الشات نفسه — نفس ملف APK الحالي دايمًا
-const APP_INFO={name:'فلاشوو شات',developer:'احمد فلاشووو',developerNick:'فلاشووو',version:'2.5',versionCode:16,
+const APP_INFO={name:'فلاشوو شات',developer:'احمد فلاشووو',developerNick:'فلاشووو',version:'2.6',versionCode:17,
   description:'تطبيق دردشة عربية كتابية وصوتية: غرف لكل الدول والاهتمامات، خاص وهمس، بث صوتي ومرئي، مكالمات، إيموشنات وإفيهات وكومكس، قصص وألعاب ومسابقات مع ميلو.',
   downloadPath:'/download/flashoo-chat.apk'};
 function appApkFile(){return path.join(__dirname,'public','download','flashoo-chat.apk')}
@@ -9674,5 +9674,5 @@ function normalizeDb(){
 loadDb().then(() => { normalizeDb(); pruneDb(); expireTimedBans(); expireTimedMutes(); save();
   setInterval(()=>{try{expireTimedBans();expireTimedMutes()}catch(e){console.error('ban/mute expiry',e.message)}},5000).unref();
   setInterval(()=>{ try{ pruneDb(); }catch(e){ console.error('prune',e.message); } }, 30*60*1000).unref();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.10.71 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.10.72 شغال على بورت ' + PORT));
 });
