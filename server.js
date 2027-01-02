@@ -1,4 +1,4 @@
-// فلاشوو شات v3.10.70 — زرار التحديث ظاهر فوق الشات للكل + تحديث المالك عند الكل · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.10.71 — حفظ قاعدة البيانات بإعادة محاولة ومهلات وفحص صحة · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -7,8 +7,8 @@ const crypto = require('crypto');
 const zlib = require('zlib');
 const { WebSocketServer } = require('ws');
 
-const SITE_VERSION='v3.10.70';
-const ASSET_VERSION='70';
+const SITE_VERSION='v3.10.71';
+const ASSET_VERSION='71';
 const PORT = process.env.PORT || 3000;
 const OWNER_NICK = process.env.OWNER_NICKNAME || 'فلاشوو';
 const DB_FILE = path.join(__dirname, 'data.json');
@@ -61,12 +61,33 @@ function freshDb() {
 }
 let db = freshDb();
 let pgPool = null;
+function createPgPool() {
+  const { Pool } = require('pg');
+  const pool = new Pool({ connectionString: process.env.DATABASE_URL,
+    // v3.10.71: Neon/Render — مهلات صريحة عشان حفظ معلّق ما يقفلش
+    // طابور الحفظ ولا يعلّق الشات، وkeepAlive ضد قطع الخمول
+    max: 3, idleTimeoutMillis: 30000, connectionTimeoutMillis: 10000,
+    query_timeout: 20000, statement_timeout: 20000, keepAlive: true,
+    ssl: /localhost|127\.0\.0\.1/.test(process.env.DATABASE_URL) ? false : { rejectUnauthorized: false } });
+  // خطأ عميل خامل (Neon قفل الاتصال) ما يوقعش العملية كلها
+  pool.on('error', e => { try { saveHealth.lastPoolError = String(e && e.message || e).slice(0,300);
+    saveHealth.lastPoolErrorAt = Date.now(); } catch (_) {}
+    console.error('pg pool error (recovered):', e && e.message || e); });
+  return pool;
+}
+async function ensurePgPool() {
+  if (pgPool || !process.env.DATABASE_URL) return pgPool;
+  pgPool = createPgPool();
+  try {
+    await pgPool.query('CREATE TABLE IF NOT EXISTS app_state (id INT PRIMARY KEY, data JSONB NOT NULL)');
+  } catch (e) { try { await pgPool.end(); } catch (_) {} pgPool = null; throw e; }
+  console.log('قاعدة البيانات الخارجية PostgreSQL رجعت');
+  return pgPool;
+}
 async function loadDb() {
   if (process.env.DATABASE_URL) {
     try {
-      const { Pool } = require('pg');
-      pgPool = new Pool({ connectionString: process.env.DATABASE_URL,
-        ssl: /localhost|127\.0\.0\.1/.test(process.env.DATABASE_URL) ? false : { rejectUnauthorized: false } });
+      pgPool = createPgPool();
       await pgPool.query('CREATE TABLE IF NOT EXISTS app_state (id INT PRIMARY KEY, data JSONB NOT NULL)');
       // v3.10.9: لو قاعدة البيانات كبرت من نسخ الصور المكررة، نضفها جوه PostgreSQL
       // قبل ما توصل للسيرفر عشان التحميل نفسه ما يوقعش الذاكرة
@@ -93,38 +114,110 @@ async function loadDb() {
       }
       console.log('قاعدة البيانات الخارجية PostgreSQL متصلة');
       return;
-    } catch (e) { console.error('DATABASE_URL error, falling back to data.json:', e.message); pgPool = null; }
+    } catch (e) { console.error('DATABASE_URL error, serving from data.json until DB recovers:', e.message); pgPool = null; saveHealth.consecutiveFailures++; saveHealth.lastFailureAt=Date.now(); saveHealth.lastError=String(e.message||e).slice(0,300); saveHealth.pending=true; }
   }
   try {
     if (fs.existsSync(DB_FILE)) db = Object.assign(freshDb(), JSON.parse(fs.readFileSync(DB_FILE, 'utf8')));
   } catch (e) { console.error('data.json load error', e.message); }
 }
 let saveTimer = null, saveInFlight = false, saveAgain = false, lastDbBytes = 0, saveDirtySince = 0;
+// v3.10.71: صحة الحفظ — فشل الحفظ ما يضيعش التغييرات: الطابور يفضل «متسخ»
+// ويعيد المحاولة بتراجع أسي مع اهتزاز، وآخر حالة ظاهرة في /api/health
+const saveHealth = { mode: process.env.DATABASE_URL ? 'postgres' : 'file',
+  configured: !!process.env.DATABASE_URL, pending: false, inFlight: false,
+  attempts: 0, consecutiveFailures: 0, lastAttemptAt: 0, lastSuccessAt: 0,
+  lastFailureAt: 0, lastError: '', lastDurationMs: 0, lastBytes: 0,
+  nextRetryAt: 0, generation: 0, savedGeneration: 0,
+  lastPoolError: '', lastPoolErrorAt: 0 };
+function saveRetryDelayMs(failures) {
+  const base = Math.min(60000, 1000 * Math.pow(2, Math.min(6, Math.max(0, failures - 1))));
+  return Math.round(base * (0.8 + Math.random() * 0.4));
+}
+function scheduleSave(delayMs) {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(runSave, Math.max(25, delayMs));
+  if (saveTimer.unref) saveTimer.unref();
+}
 // v3.10.41 ضغط عالي: تجميع الحفظ — تحت الزحمة ما نكتبش القاعدة كل رسالة،
 // نستنى هدوء 1.5 ثانية وبحد أقصى 5 ثواني من أول تغيير عشان البيانات ما تتأخرش
 function save() {
   const now = Date.now();
+  saveHealth.generation++; saveHealth.pending = true;
   if (!saveDirtySince) saveDirtySince = now;
-  clearTimeout(saveTimer);
-  saveTimer = setTimeout(runSave, Math.max(50, Math.min(1500, saveDirtySince + 5000 - now)));
+  if (saveInFlight) { saveAgain = true; return; }
+  // لو في إعادة محاولة مجدولة بعد فشل، ما نقدمهاش كل رسالة ونخنق القاعدة
+  if (saveHealth.nextRetryAt > now) return;
+  scheduleSave(Math.max(50, Math.min(1500, saveDirtySince + 5000 - now)));
 }
 async function runSave() {
   if (saveInFlight) { saveAgain = true; return; }
-  saveInFlight = true; saveDirtySince = 0;
+  saveInFlight = true; saveHealth.inFlight = true; saveHealth.nextRetryAt = 0;
+  const generation = saveHealth.generation;
+  const started = Date.now();
+  saveHealth.attempts++; saveHealth.lastAttemptAt = started;
   try {
-    const payload = JSON.stringify(db);
-    lastDbBytes = payload.length;
+    let payload = JSON.stringify(db);
+    // حمولة ضخمة (صور مدمجة مكررة) هي أشهر سبب بطء/فشل حفظ الصف الواحد:
+    // نضّف واقصّ قبل الإرسال بدل ما نبعت عشرات الميجا كل مرة
+    if (payload.length > 8 * 1024 * 1024) {
+      try { pruneDb(); } catch (e) { console.error('prune before save skipped:', e.message); }
+      payload = JSON.stringify(db);
+    }
+    lastDbBytes = payload.length; saveHealth.lastBytes = payload.length;
+    if (saveHealth.configured) await ensurePgPool();
     if (pgPool) {
       await pgPool.query(
-        'INSERT INTO app_state(id,data) VALUES(1,$1) ON CONFLICT(id) DO UPDATE SET data=$1',
+        'INSERT INTO app_state(id,data) VALUES(1,$1::jsonb) ON CONFLICT(id) DO UPDATE SET data=EXCLUDED.data',
         [payload]);
+    } else if (saveHealth.configured) {
+      // DATABASE_URL مضبوطة بس الاتصال وقع وقت الإقلاع: ما نكتبش فوق data.json
+      // القديمة ونعتبرها نجاح — نفضل معلّقين ونعيد المحاولة ونبين في الصحة
+      throw new Error('postgres configured but pool unavailable');
     } else {
       await fs.promises.writeFile(DB_FILE + '.tmp', payload);
       await fs.promises.rename(DB_FILE + '.tmp', DB_FILE);
     }
-  } catch (e) { console.error('save error', e.message); }
-  saveInFlight = false;
-  if (saveAgain) { saveAgain = false; save(); }
+    saveHealth.savedGeneration = Math.max(saveHealth.savedGeneration, generation);
+    saveHealth.lastSuccessAt = Date.now(); saveHealth.lastError = '';
+    saveHealth.consecutiveFailures = 0;
+    if (saveHealth.generation === generation) { saveHealth.pending = false; saveDirtySince = 0; }
+  } catch (e) {
+    saveHealth.consecutiveFailures++; saveHealth.lastFailureAt = Date.now();
+    saveHealth.lastError = String(e && e.message || e).slice(0, 300);
+    saveHealth.pending = true;
+    const delay = saveRetryDelayMs(saveHealth.consecutiveFailures);
+    saveHealth.nextRetryAt = Date.now() + delay;
+    console.error('DB save failed (attempt ' + saveHealth.consecutiveFailures +
+      ', retry in ' + Math.round(delay / 1000) + 's):', saveHealth.lastError);
+    scheduleSave(delay);
+  } finally {
+    saveHealth.lastDurationMs = Date.now() - started;
+    saveInFlight = false; saveHealth.inFlight = false;
+  }
+  if (saveAgain || saveHealth.generation > generation) {
+    saveAgain = false;
+    if (!saveHealth.nextRetryAt) scheduleSave(250);
+  }
+}
+function dbHealth() {
+  const degraded = saveHealth.consecutiveFailures > 0 || saveHealth.pending;
+  return { ok: !degraded, status: degraded ? 'degraded' : 'ok',
+    version: SITE_VERSION, uptimeSec: Math.floor(process.uptime()),
+    db: { mode: saveHealth.mode, configured: saveHealth.configured,
+      pool: pgPool ? { total: pgPool.totalCount, idle: pgPool.idleCount,
+        waiting: pgPool.waitingCount } : null,
+      pending: saveHealth.pending, inFlight: saveHealth.inFlight,
+      attempts: saveHealth.attempts,
+      consecutiveFailures: saveHealth.consecutiveFailures,
+      lastAttemptAt: saveHealth.lastAttemptAt || null,
+      lastSuccessAt: saveHealth.lastSuccessAt || null,
+      lastFailureAt: saveHealth.lastFailureAt || null,
+      lastError: saveHealth.lastError || null,
+      lastDurationMs: saveHealth.lastDurationMs, lastBytes: saveHealth.lastBytes,
+      nextRetryAt: saveHealth.nextRetryAt || null,
+      generation: saveHealth.generation, savedGeneration: saveHealth.savedGeneration,
+      lastPoolError: saveHealth.lastPoolError || null,
+      lastPoolErrorAt: saveHealth.lastPoolErrorAt || null } };
 }
 
 
@@ -3192,6 +3285,7 @@ function appInfo(){
   return {...APP_INFO,size,sha256};
 }
 app.get('/api/version',(req,res)=>{res.set('Cache-Control','no-store, no-cache, must-revalidate, max-age=0');res.set('Pragma','no-cache');res.set('Expires','0');res.set('X-Flashoo-Version',SITE_VERSION);res.json({version:SITE_VERSION,assetVersion:ASSET_VERSION,serverTime:Date.now()})});
+app.get(['/api/health','/healthz'],(req,res)=>{res.set('Cache-Control','no-store, no-cache, must-revalidate, max-age=0');res.set('X-Flashoo-Version',SITE_VERSION);res.json(dbHealth())});
 app.get('/api/app-info',(req,res)=>{res.set('Cache-Control','no-store, no-cache, must-revalidate, max-age=0');res.set('X-Flashoo-Version',SITE_VERSION);res.json(appInfo())});
 // 🔄 v3.10.70 المالك يحدّث الشات عند كل المتصلين (كل عميل يرجع لنفس مكانه)
 let _lastRefreshAll=0;
@@ -9580,5 +9674,5 @@ function normalizeDb(){
 loadDb().then(() => { normalizeDb(); pruneDb(); expireTimedBans(); expireTimedMutes(); save();
   setInterval(()=>{try{expireTimedBans();expireTimedMutes()}catch(e){console.error('ban/mute expiry',e.message)}},5000).unref();
   setInterval(()=>{ try{ pruneDb(); }catch(e){ console.error('prune',e.message); } }, 30*60*1000).unref();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.10.70 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.10.71 شغال على بورت ' + PORT));
 });
