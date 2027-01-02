@@ -1,4 +1,4 @@
-// فلاشوو شات v3.10.55 — SEO: ميتا وبيانات منظمة وخريطة موقع وفافيكون مميز للبحث · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.10.56 — دخوليات هولوغرام بأصوات واقعية مولدة أصلية · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -43,7 +43,7 @@ const DEFAULT_ROOMS = Object.keys(ROOM_DESCS)
 function freshDb() {
   return { users: [], rooms: DEFAULT_ROOMS.map(r=>({...r,closed:false})), messages: [], privates: [], announcement: '',
     friends: [], blocks: [], forcedIgnores: [], thiefLog: [], talkRequests: [], reports: [], saraha: [], sarahaBlocks: [], bannedWords: [], notifications: [], songs: [], modLog: [],
-    sessions: [], guestBans: [], vpnBans: [], vpnLog: [], detection: [], security:{banTypes:null,bans:[],alerts:[],risks:{},whitelist:[]}, geoCache: {}, imageQueue: [], gameLog: [], stories: [], newsPosts: [], reels: [], tiktoks: [], tiktokLives: [], socialStreams: [], bridges: [], bridgeLog: [], wallPosts: [], giftLog: [], recentJoiners: [], pinned: {}, quizBoard: {}, miloMemory: {}, settings: { allowGuests: true, allowRegistration: true, miloEnabled: true, site:{name:'شات فلاشووو',logo:'💬',color:'#d4a017',tagline:'غرفتك.. ناسك.. حكايتك 👑'}, maintenance:{enabled:false,message:'الشات في صيانة قصيرة دلوقتي، ارجع بعد شوية يا بطل 🛠️'}, antiSpam:{enabled:true,maxPer5s:6,slowSec:0,blockDuplicates:true,blockLinks:false}, features:{live:true,calls:true,games:true,shop:true,tiktok:true,tiktokLive:true,facebookLive:true,instagramLive:true,youtubeSocial:true,ludo:true,xo:true}, boardGames:{xoGold:20,ludoGold:100,xoComputerGold:5,ludoComputerGold:25},diceGame:{enabled:true,minBet:10,maxBet:500,cooldownSec:5,payoutMultiplier:5,pointsWin:10},uploads:{enabled:true,maxKb:5120,maxFiles:5}, nameStyles:{enabled:true,priceGold:300,priceGems:25,freeForVip:true,allowFonts:true,allowGradient:true,allowGlow:true,allowBold:true,allowDecorations:true,neonEnabled:true,neonAllowAnimated:true,neonFree:["neon-pink", "neon-cyan", "neon-lime", "neon-yellow", "neon-purple", "neon-orange", "neon-red", "neon-blue"],neonPrices:{"neon-mint": 120, "neon-magenta": 120, "neon-violet": 150, "neon-teal": 150, "neon-gold": 200, "neon-rose": 200, "neon-sky": 200, "neon-green": 200, "neon-sunset": 350, "neon-ocean": 350, "neon-candy": 400, "neon-fire": 400, "neon-galaxy": 450, "neon-rainbow": 500, "neon-royal": 600, "neon-ice": 450, "neon-lava": 500, "neon-aurora": 550, "neon-diamond": 700, "neon-flashoo": 1000}}, perks:{enabled:true,priceGold:500,priceGems:40,durationDays:30,quizBonusPct:50,dailyBoostGold:25,items:{vipBadge:true,nameGlow:true,exclusiveStickers:true,pinMessage:true,noSlowMode:true,songPriority:true,quizBonus:true,dailyBoost:true,vipEntrance:true}}, entrance:{enabled:true,sound:true,cooldownSec:90,prices:{royal:800,fire:600,neon:500,diamond:1000,lion:300,tank:400,tiger:300,plane:350,wolf:250,eagle:350,horse:250,rocket:500,dragon:700,car:400}}, fun:{battles:true,reactions:true,voiceCard:true,dailyTitles:true,radioPoints:true,roast:true,art:true,summary:true,exchange:true,secretGifts:true,groupGifts:true,soundboard:true,efehat:true,efehatCooldownSec:8,efehatPriceGold:0,comics:true,comicsCooldownSec:5,comicsPriceGold:0,giftPrices:{rose:5,balloon:20,cake:30,heart:10,crown:50,diamond:100,car:200,rocket:300,palace:500},groupGiftMultiplier:3,soundboardCooldownSec:10,soundboardPriceGold:0,invisiblePriceGold:400,battlePoints:50,radioRequestPoints:10,radioListenPoints:2,exchangePointsPerGold:10,exchangePointsPerGem:100,exchangeDailyCap:500}, ai: {enabled:true,instructions:''}, quiz: {enabled:true,auto:true,intervalSec:45,questionSec:30,gold:50,gems:2,points:20,category:'الكل',difficulty:'الكل'}, welcomeVideo: {enabled:false,id:'',title:'',text:'أهلا بيكم في فلاشوو شات',everyEntry:false}, detection:{enabled:true,minPower:90,geoIp:true,retentionDays:180}, vpn:{enabled:true,blockHosting:true,dalouaaExempt:true,dalouaaUserId:''}, thief:{enabled:true,min:10,max:500,fee:5,success:45,shieldPrice:100,shieldHours:24,cooldownSec:60}, security:{enabled:true,preset:'maximum',warnAt:20,muteAt:40,tempBanAt:60,permBanAt:85,muteMin:30,tempBanMin:10080,loginFailLimit:5,authLimit:20,apiLimit:300,messageLimit:24}, flags:{public:false,list:true}, images:{maxKb:650,moderation:false}, profileBackgrounds:{enabled:true,uploadEnabled:true,uploadPriceGold:500,uploadFreeForVip:true,free:["bg-royal","bg-night","bg-ocean","bg-rose","bg-forest","bg-sunset"],disabled:[],prices:{"bg-neon":250,"bg-galaxy":350,"bg-fire":350,"bg-diamond":500,"bg-candy":300,"bg-ice":300,"bg-lava":450,"bg-aurora":450,"bg-rainbow":600,"bg-flashoo":1000}}, system:{features:{},catalogs:{stickers:[],gifts:[],sounds:[],efehat:[],comics:[],backgrounds:[],neon:[],shop:[]},removed:{stickers:[],gifts:[],sounds:[],efehat:[],comics:[],backgrounds:[],neon:[],shop:[]},disabled:{stickers:[],gifts:[],sounds:[],efehat:[],comics:[],backgrounds:[],neon:[],shop:[]},prices:{shop:{}}} } };
+    sessions: [], guestBans: [], vpnBans: [], vpnLog: [], detection: [], security:{banTypes:null,bans:[],alerts:[],risks:{},whitelist:[]}, geoCache: {}, imageQueue: [], gameLog: [], stories: [], newsPosts: [], reels: [], tiktoks: [], tiktokLives: [], socialStreams: [], bridges: [], bridgeLog: [], wallPosts: [], giftLog: [], recentJoiners: [], pinned: {}, quizBoard: {}, miloMemory: {}, settings: { allowGuests: true, allowRegistration: true, miloEnabled: true, site:{name:'شات فلاشووو',logo:'💬',color:'#d4a017',tagline:'غرفتك.. ناسك.. حكايتك 👑'}, maintenance:{enabled:false,message:'الشات في صيانة قصيرة دلوقتي، ارجع بعد شوية يا بطل 🛠️'}, antiSpam:{enabled:true,maxPer5s:6,slowSec:0,blockDuplicates:true,blockLinks:false}, features:{live:true,calls:true,games:true,shop:true,tiktok:true,tiktokLive:true,facebookLive:true,instagramLive:true,youtubeSocial:true,ludo:true,xo:true}, boardGames:{xoGold:20,ludoGold:100,xoComputerGold:5,ludoComputerGold:25},diceGame:{enabled:true,minBet:10,maxBet:500,cooldownSec:5,payoutMultiplier:5,pointsWin:10},uploads:{enabled:true,maxKb:5120,maxFiles:5}, nameStyles:{enabled:true,priceGold:300,priceGems:25,freeForVip:true,allowFonts:true,allowGradient:true,allowGlow:true,allowBold:true,allowDecorations:true,neonEnabled:true,neonAllowAnimated:true,neonFree:["neon-pink", "neon-cyan", "neon-lime", "neon-yellow", "neon-purple", "neon-orange", "neon-red", "neon-blue"],neonPrices:{"neon-mint": 120, "neon-magenta": 120, "neon-violet": 150, "neon-teal": 150, "neon-gold": 200, "neon-rose": 200, "neon-sky": 200, "neon-green": 200, "neon-sunset": 350, "neon-ocean": 350, "neon-candy": 400, "neon-fire": 400, "neon-galaxy": 450, "neon-rainbow": 500, "neon-royal": 600, "neon-ice": 450, "neon-lava": 500, "neon-aurora": 550, "neon-diamond": 700, "neon-flashoo": 1000}}, perks:{enabled:true,priceGold:500,priceGems:40,durationDays:30,quizBonusPct:50,dailyBoostGold:25,items:{vipBadge:true,nameGlow:true,exclusiveStickers:true,pinMessage:true,noSlowMode:true,songPriority:true,quizBonus:true,dailyBoost:true,vipEntrance:true}}, entrance:{enabled:true,sound:true,hologram:true,volume:80,cooldownSec:90,prices:{royal:800,fire:600,neon:500,diamond:1000,lion:300,tank:400,tiger:300,plane:350,wolf:250,eagle:350,horse:250,rocket:500,dragon:700,car:400}}, fun:{battles:true,reactions:true,voiceCard:true,dailyTitles:true,radioPoints:true,roast:true,art:true,summary:true,exchange:true,secretGifts:true,groupGifts:true,soundboard:true,efehat:true,efehatCooldownSec:8,efehatPriceGold:0,comics:true,comicsCooldownSec:5,comicsPriceGold:0,giftPrices:{rose:5,balloon:20,cake:30,heart:10,crown:50,diamond:100,car:200,rocket:300,palace:500},groupGiftMultiplier:3,soundboardCooldownSec:10,soundboardPriceGold:0,invisiblePriceGold:400,battlePoints:50,radioRequestPoints:10,radioListenPoints:2,exchangePointsPerGold:10,exchangePointsPerGem:100,exchangeDailyCap:500}, ai: {enabled:true,instructions:''}, quiz: {enabled:true,auto:true,intervalSec:45,questionSec:30,gold:50,gems:2,points:20,category:'الكل',difficulty:'الكل'}, welcomeVideo: {enabled:false,id:'',title:'',text:'أهلا بيكم في فلاشوو شات',everyEntry:false}, detection:{enabled:true,minPower:90,geoIp:true,retentionDays:180}, vpn:{enabled:true,blockHosting:true,dalouaaExempt:true,dalouaaUserId:''}, thief:{enabled:true,min:10,max:500,fee:5,success:45,shieldPrice:100,shieldHours:24,cooldownSec:60}, security:{enabled:true,preset:'maximum',warnAt:20,muteAt:40,tempBanAt:60,permBanAt:85,muteMin:30,tempBanMin:10080,loginFailLimit:5,authLimit:20,apiLimit:300,messageLimit:24}, flags:{public:false,list:true}, images:{maxKb:650,moderation:false}, profileBackgrounds:{enabled:true,uploadEnabled:true,uploadPriceGold:500,uploadFreeForVip:true,free:["bg-royal","bg-night","bg-ocean","bg-rose","bg-forest","bg-sunset"],disabled:[],prices:{"bg-neon":250,"bg-galaxy":350,"bg-fire":350,"bg-diamond":500,"bg-candy":300,"bg-ice":300,"bg-lava":450,"bg-aurora":450,"bg-rainbow":600,"bg-flashoo":1000}}, system:{features:{},catalogs:{stickers:[],gifts:[],sounds:[],efehat:[],comics:[],backgrounds:[],neon:[],shop:[]},removed:{stickers:[],gifts:[],sounds:[],efehat:[],comics:[],backgrounds:[],neon:[],shop:[]},disabled:{stickers:[],gifts:[],sounds:[],efehat:[],comics:[],backgrounds:[],neon:[],shop:[]},prices:{shop:{}}} } };
 }
 let db = freshDb();
 let pgPool = null;
@@ -199,8 +199,10 @@ function perkOn(u,item){return isMalik(u)||(isVip(u)&&perksSettings().items[item
 const ENTRANCE_STYLES=['royal','fire','neon','diamond','lion','tank','tiger','plane','wolf','eagle','horse','rocket','dragon','car'];
 const ENTRANCE_META={malik:{icon:'👑',label:'👑 مالك الموقع وصل 👑'},royal:{icon:'👑',label:'👑 دخول ملكي'},fire:{icon:'🔥',label:'🔥 دخول ناري'},neon:{icon:'💜',label:'💜 دخول نيون'},diamond:{icon:'💎',label:'💎 دخول ماسي'},lion:{icon:'🦁',label:'🦁 دخول الأسد'},tank:{icon:'🛡️',label:'🛡️ دخول الدبابة'},tiger:{icon:'🐯',label:'🐯 دخول النمر'},plane:{icon:'✈️',label:'✈️ دخول الطيارة'},wolf:{icon:'🐺',label:'🐺 دخول الديب'},eagle:{icon:'🦅',label:'🦅 دخول الصقر'},horse:{icon:'🐴',label:'🐴 دخول الحصان'},rocket:{icon:'🚀',label:'🚀 دخول الصاروخ'},dragon:{icon:'🐉',label:'🐉 دخول التنين'},car:{icon:'🏎️',label:'🏎️ دخول العربية'}};
 function entranceSettings(){const st=ownerSettings();
-  st.entrance=Object.assign({enabled:true,sound:true,cooldownSec:90,prices:{royal:800,fire:600,neon:500,diamond:1000,lion:300,tank:400,tiger:300,plane:350,wolf:250,eagle:350,horse:250,rocket:500,dragon:700,car:400}},st.entrance||{});
+  st.entrance=Object.assign({enabled:true,sound:true,hologram:true,volume:80,cooldownSec:90,prices:{royal:800,fire:600,neon:500,diamond:1000,lion:300,tank:400,tiger:300,plane:350,wolf:250,eagle:350,horse:250,rocket:500,dragon:700,car:400}},st.entrance||{});
   st.entrance.prices=Object.assign({royal:800,fire:600,neon:500,diamond:1000},st.entrance.prices||{});
+  st.entrance.hologram=st.entrance.hologram!==false;
+  st.entrance.volume=Math.min(100,Math.max(0,Math.floor(Number(st.entrance.volume??80)||0)));
   return st.entrance;}
 function entranceStyleFor(u){
   if(!u||u.rank==='guest'||u.entranceOn===false)return '';
@@ -2719,7 +2721,7 @@ function ownerSettings(){
   st.uploads.maxFiles=Math.min(10,Math.max(1,Math.floor(Number(st.uploads.maxFiles)||5)));
   st.perks=Object.assign({enabled:true,priceGold:500,priceGems:40,durationDays:30,quizBonusPct:50,dailyBoostGold:25},st.perks||{});
   st.perks.items=Object.assign({vipBadge:true,nameGlow:true,exclusiveStickers:true,pinMessage:true,noSlowMode:true,songPriority:true,quizBonus:true,dailyBoost:true,vipEntrance:true},st.perks.items||{});
-  st.entrance=Object.assign({enabled:true,sound:true,cooldownSec:90,prices:{royal:800,fire:600,neon:500,diamond:1000,lion:300,tank:400,tiger:300,plane:350,wolf:250,eagle:350,horse:250,rocket:500,dragon:700,car:400}},st.entrance||{});
+  st.entrance=Object.assign({enabled:true,sound:true,hologram:true,volume:80,cooldownSec:90,prices:{royal:800,fire:600,neon:500,diamond:1000,lion:300,tank:400,tiger:300,plane:350,wolf:250,eagle:350,horse:250,rocket:500,dragon:700,car:400}},st.entrance||{});
   st.entrance.prices=Object.assign({royal:800,fire:600,neon:500,diamond:1000},st.entrance.prices||{});
   st.fun=Object.assign({battles:true,reactions:true,voiceCard:true,dailyTitles:true,radioPoints:true,roast:true,art:true,summary:true,exchange:true,secretGifts:true,groupGifts:true,soundboard:true,efehat:true,efehatCooldownSec:8,efehatPriceGold:0,comics:true,comicsCooldownSec:5,comicsPriceGold:0,groupGiftMultiplier:3,soundboardCooldownSec:10,soundboardPriceGold:0,invisiblePriceGold:400,battlePoints:50,radioRequestPoints:10,radioListenPoints:2,exchangePointsPerGold:10,exchangePointsPerGem:100,exchangeDailyCap:500},st.fun||{});
   st.vpn=Object.assign({enabled:true,blockHosting:true,dalouaaExempt:true,dalouaaUserId:''},st.vpn||{});
@@ -2737,7 +2739,7 @@ function adminStats(){
   const now=Date.now(), day=86400000, byRank={};
   db.users.forEach(u=>byRank[u.rank]=(byRank[u.rank]||0)+1);
   const online=[...clients].filter(c=>c.user);
-  return {version:'v3.10.55',uptimeSec:Math.floor(process.uptime()),
+  return {version:'v3.10.56',uptimeSec:Math.floor(process.uptime()),
     users:db.users.length,byRank,online:online.length,
     onlineGuests:online.filter(c=>c.user.rank==='guest').length,
     rooms:db.rooms.length,messages:(db.messages||[]).length,privates:(db.privates||[]).length,
@@ -3054,11 +3056,11 @@ app.get('/api/prayer-times',async(req,res)=>{
 app.get('/api/bootstrap', (req, res) => {
   if(req.query.lite){ // تحديث خفيف لصفحة الدخول: غرف واسم الموقع بس
     const st=ownerSettings();
-    return res.json({lite:true,version:'v3.10.55',rooms:publicRooms(),
+    return res.json({lite:true,version:'v3.10.56',rooms:publicRooms(),
       site:st.site,maintenance:st.maintenance,allowRegistration:st.allowRegistration,app:appInfo()});
   }
   res.json({ ownerExists: db.users.some(u => u.rank === 'malik'), ownerNick: OWNER_NICK,
-    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.55',
+    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.56',
     ...publicSettings(), app:appInfo(), welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null, voiceRooms:voiceList() });
 });
 
@@ -5942,6 +5944,8 @@ app.post('/api/admin', async (req, res) => {
     const en=entranceSettings();
     if(req.body.enabled!==undefined)en.enabled=!!req.body.enabled;
     if(req.body.sound!==undefined)en.sound=!!req.body.sound;
+    if(req.body.hologram!==undefined)en.hologram=!!req.body.hologram;
+    if(req.body.volume!==undefined)en.volume=Math.min(100,Math.max(0,Math.floor(Number(req.body.volume)||0)));
     if(req.body.cooldownSec!==undefined)en.cooldownSec=Math.min(3600,Math.max(0,Math.floor(Number(req.body.cooldownSec)||0)));
     if(req.body.prices&&typeof req.body.prices==='object')
       for(const k of ENTRANCE_STYLES)if(req.body.prices[k]!==undefined)
@@ -6710,7 +6714,7 @@ function announceEntrance(ws,u,roomId){
   const meta=ENTRANCE_META[style]||ENTRANCE_META.royal;
   const payload={type:'vipEntrance',room:roomId,nick:u.nick,avatar:imgUrl(u,'avatar'),avatarPos:cleanImgPos(u.avatarPos,35),
     badge:rankOf(u).badge,rank:u.rank,rankDisplay:rankDisplay(u),title:u.title||'',
-    style,icon:meta.icon,label:meta.label,allChat:isMalik(u),sound:en.sound!==false,ts:now};
+    style,icon:meta.icon,label:meta.label,allChat:isMalik(u),sound:en.sound!==false,hologram:en.hologram!==false,volume:en.volume??80,ts:now};
   if(isMalik(u))broadcastAll(payload);else broadcastRoom(roomId,payload);
   return true;
 }
@@ -9070,5 +9074,5 @@ function normalizeDb(){
 }
 loadDb().then(() => { normalizeDb(); pruneDb(); save();
   setInterval(()=>{ try{ pruneDb(); }catch(e){ console.error('prune',e.message); } }, 30*60*1000).unref();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.10.55 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.10.56 شغال على بورت ' + PORT));
 });
