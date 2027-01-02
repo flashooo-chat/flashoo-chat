@@ -200,7 +200,20 @@ body.dark input,body.dark select{background:#2a2a2a;color:#eee;border-color:#444
 @media(max-width:640px){#vipEntrance{top:56px}.vipBanner{padding:9px 16px 9px 10px;gap:9px}
  .vipBanner .vipAva{width:46px;height:46px}.vipBanner .vipName{font-size:18px}
  .vip-malik .vipAva{width:56px;height:56px}.vip-malik .vipName{font-size:21px}}
-@media(prefers-reduced-motion:reduce){.vipBanner,.vipBanner .vipAva,.vipBanner .vipSpark{animation:none}}
+.vip-lion{background:linear-gradient(90deg,#1a0d00,#7a3b00,#e65100,#ffb300,#7a3b00);border:2px solid #ffb300}
+.vip-tank{background:linear-gradient(90deg,#0d1408,#2e4a1f,#5a7d3a,#9ccc65,#2e4a1f);border:2px solid #9ccc65}
+.vip-tiger{background:linear-gradient(90deg,#160a00,#8d3b00,#ff6d00,#ffd180,#8d3b00);border:2px solid #ff9100}
+.vip-plane{background:linear-gradient(90deg,#02141f,#01579b,#29b6f6,#e1f5fe,#01579b);border:2px solid #81d4fa}
+.vip-wolf{background:linear-gradient(90deg,#0a0a14,#263238,#546e7a,#b0bec5,#263238);border:2px solid #90a4ae}
+.vip-eagle{background:linear-gradient(90deg,#140a00,#5d4037,#a1887f,#ffe082,#5d4037);border:2px solid #ffca28}
+.vip-horse{background:linear-gradient(90deg,#160a04,#6d3b1a,#a05a2c,#ffcc80,#6d3b1a);border:2px solid #ffab91}
+.vip-rocket{background:linear-gradient(90deg,#0d0221,#4a148c,#e040fb,#ffea00,#4a148c);border:2px solid #ea80fc}
+.vip-dragon{background:linear-gradient(90deg,#1a0000,#6a0000,#c62828,#ff9800,#2e7d32);border:2px solid #ff5252}
+.vip-car{background:linear-gradient(90deg,#050505,#263238,#d50000,#ffea00,#263238);border:2px solid #ff5252}
+.vipBanner .vipIcon{font-size:44px;line-height:1;flex:none;filter:drop-shadow(0 4px 10px #000a);animation:vipIconMove 1.1s ease-in-out infinite alternate}
+@keyframes vipIconMove{from{transform:translateX(10px) rotate(-4deg) scale(1)}to{transform:translateX(-10px) rotate(4deg) scale(1.14)}}
+@media(max-width:640px){.vipBanner .vipIcon{font-size:34px}}
+@media(prefers-reduced-motion:reduce){.vipBanner,.vipBanner .vipAva,.vipBanner .vipSpark,.vipBanner .vipIcon{animation:none}}
 .dailyTitle{display:inline-block;background:linear-gradient(90deg,#b8860b,#ffd54f);color:#3a2600;border-radius:99px;
  padding:1px 8px;font-size:11px;font-weight:900;vertical-align:middle;animation:framePulse 1.8s ease-in-out infinite}
 .reactChips{display:flex;gap:4px;flex-wrap:wrap;margin-top:3px}
@@ -2749,6 +2762,7 @@ function handle(m){
   if(m.type==='rooms'){rooms=m.rooms;renderRooms();renderRoomHead()}
   if(m.type==='history'&&m.room===curRoom){$('msgs').innerHTML='';m.messages.forEach(addMsg);scrollDown()}
   if(m.type==='msg'&&m.room===curRoom){addMsg(m);if(m.efehat)playEfehat(m.efehat);scrollDown()}
+  if(m.type==='msgs'&&m.room===curRoom){(m.messages||[]).forEach(x=>{addMsg(x);if(x.efehat)playEfehat(x.efehat)});scrollDown()}
   if(m.type==='system'&&m.room===curRoom){addSys(m.text);scrollDown()}
   if(m.type==='missedSummary')showMissedSummary(m);
   if(m.type==='whisper'){addMsg({...m,cls:'whisper',prefix:'🤫 همس '});scrollDown()}
@@ -2764,6 +2778,9 @@ function handle(m){
   if(m.type==='gift'&&m.room===curRoom){addGift(m);if(m.big)showGiftFx(m);scrollDown();
     if(liveState.roomId){liveState.score[m.to]=(liveState.score[m.to]||0)+m.price;renderScores()}}
   if(m.type==='presence'){members=m.members;renderMembers();renderRooms();rooms.forEach(r=>r.online=members.filter(x=>x.room===r.id).length);renderLandingRooms()}
+  if(m.type==='presenceDelta'){const rm=new Set(m.remove||[]);const map=new Map(members.filter(x=>!rm.has(x.id)).map(x=>[x.id,x]));
+    (m.upsert||[]).forEach(x=>map.set(x.id,x));members=[...map.values()];
+    renderMembers();renderRooms();rooms.forEach(r=>r.online=members.filter(x=>x.room===r.id).length);renderLandingRooms()}
   if(m.type==='typing'&&m.nick!==me.nick){$('typing').textContent=m.nick+' يكتب الآن...';
     clearTimeout(window._tt);window._tt=setTimeout(()=>$('typing').textContent='',1800)}
   if(m.type==='announcement')showAnnounce(m.text);
@@ -4208,10 +4225,10 @@ async function openAccount(tab){
       <button class="btn2" onclick="previewEntrance()">معاينة دخولي 👑</button>`)+
     row('✨','تأثير دخولي أنا',`<label class="chk"><input type="checkbox" id="setEntranceOn" ${me.entranceOn!==false?'checked':''}><span></span></label>
       <select id="setEntranceStyle"><option value="auto">تلقائي حسب رتبتي/VIP</option>
-      ${[['royal','👑 ملكي دهبي'],['fire','🔥 ناري'],['neon','💜 نيون'],['diamond','💎 ماسي']]
+      ${[['royal','👑 ملكي دهبي'],['fire','🔥 ناري'],['neon','💜 نيون'],['diamond','💎 ماسي'],['lion','🦁 الأسد'],['tank','🛡️ الدبابة'],['tiger','🐯 النمر'],['plane','✈️ الطيارة'],['wolf','🐺 الديب'],['eagle','🦅 الصقر'],['horse','🐴 الحصان'],['rocket','🚀 الصاروخ'],['dragon','🐉 التنين'],['car','🏎️ العربية']]
         .filter(x=>me.rank==='malik'||(me.inventory||[]).includes('entrance-'+x[0]))
         .map(x=>`<option value="${x[0]}" ${me.equipped&&me.equipped.entrance==='entrance-'+x[0]?'selected':''}>${x[1]}</option>`).join('')}
-      </select><small class="meta">الستايلات المشتراة من المتجر بتظهر هنا، والرتب العالية وVIP ليهم دخول تلقائي</small>`)+
+      </select><small class="meta">اختار دخوليتك: أسد 🦁 دبابة 🛡️ نمر 🐯 طيارة ✈️ وغيرهم من المتجر، والرتب العالية وVIP ليهم دخول تلقائي حسب الرتبة</small>`)+
     row('🔔','الإشعارات',chk('setNotif',me.notifEnabled!==false))+
     `<button class="btn" style="width:100%;margin-top:14px" onclick="saveProfile()">حفظ الإعدادات ✅</button>`;
   }else if(acctTab==='saraha'){
@@ -5148,7 +5165,7 @@ async function openAdmin(){
       </div>
       <div class="welcomeAdmin" style="border-color:#ffd54f">
         <h4>👑 تأثيرات الدخول الملكية VIP Entrance</h4>
-        <p style="color:#666">المالك دخوله الأفخم دايما، والرتب العالية وVIP ليهم بنر متحرك تلقائي، وباقي الأعضاء يشتروا ستايلهم من المتجر بالدهب أو تمنحه لهم من جدول الأعضاء تحت. إعادة الاتصال السريعة ما بتكررش البنر.</p>
+        <p style="color:#666">المالك دخوله الأفخم وبيظهر في الشات كله، وكل رتبة ليها دخوليتها، والعضو يختار دخوليته (أسد 🦁 دبابة 🛡️ نمر 🐯 طيارة ✈️ ديب 🐺 صقر 🦅 حصان 🐴 صاروخ 🚀 تنين 🐉 عربية 🏎️) من المتجر بالدهب أو تمنحها له من جدول الأعضاء، وكل دخولية ليها حركتها وصوتها المولّد. السعر صفر يعني مجانا. إعادة الاتصال السريعة ما بتكررش البنر.</p>
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
           <label><input type="checkbox" id="enOn" ${!d.entranceSettings||d.entranceSettings.enabled!==false?'checked':''}> التأثيرات شغالة</label>
           <label><input type="checkbox" id="enSound" ${!d.entranceSettings||d.entranceSettings.sound!==false?'checked':''}> صوت خفيف</label>
@@ -5157,6 +5174,10 @@ async function openAdmin(){
           <label>🔥 ناري دهب <input type="number" id="enFire" value="${d.entranceSettings?d.entranceSettings.prices.fire:600}" style="width:90px"></label>
           <label>💜 نيون دهب <input type="number" id="enNeon" value="${d.entranceSettings?d.entranceSettings.prices.neon:500}" style="width:90px"></label>
           <label>💎 ماسي دهب <input type="number" id="enDiamond" value="${d.entranceSettings?d.entranceSettings.prices.diamond:1000}" style="width:90px"></label>
+          ${[['lion','🦁 أسد',300],['tank','🛡️ دبابة',400],['tiger','🐯 نمر',300],['plane','✈️ طيارة',350],['wolf','🐺 ديب',250],['eagle','🦅 صقر',350],['horse','🐴 حصان',250],['rocket','🚀 صاروخ',500],['dragon','🐉 تنين',700],['car','🏎️ عربية',400]].map(x=>`<label>${x[1]} دهب <input type="number" id="en_${x[0]}" value="${d.entranceSettings&&d.entranceSettings.prices[x[0]]!==undefined?d.entranceSettings.prices[x[0]]:x[2]}" style="width:80px"></label>`).join('')}
+          <button class="btn2" onclick="previewEntrance('lion')">معاينة الأسد 🦁</button>
+          <button class="btn2" onclick="previewEntrance('tank')">معاينة الدبابة 🛡️</button>
+          <button class="btn2" onclick="previewEntrance('plane')">معاينة الطيارة ✈️</button>
           <button class="btn" onclick="saveEntranceSettings()">حفظ تأثيرات الدخول وأسعارها 👑</button>
           <button class="btn2" onclick="previewEntrance('malik')">معاينة دخول المالك 👑</button>
         </div>
@@ -5346,7 +5367,7 @@ async function openAdmin(){
         ${((u.profileBgOwned||[]).length||u.profileBgUploadUnlocked||u.profileBg)?`<button style="color:#c62828" onclick="if(confirm('سحب خلفيات البروفايل من ${esc(u.nick)}؟'))adminAct('revokeProfileBg','${u.id}')">سحب خلفيات</button>`:''}
         <select onchange="if(this.value)adminAct('grantEntrance','${u.id}',this.value)">
           <option value="">👑 منح دخول ملكي..</option><option value="royal">👑 ملكي دهبي</option>
-          <option value="fire">🔥 ناري</option><option value="neon">💜 نيون</option><option value="diamond">💎 ماسي</option></select>
+          <option value="fire">🔥 ناري</option><option value="neon">💜 نيون</option><option value="diamond">💎 ماسي</option><option value="lion">🦁 الأسد</option><option value="tank">🛡️ الدبابة</option><option value="tiger">🐯 النمر</option><option value="plane">✈️ الطيارة</option><option value="wolf">🐺 الديب</option><option value="eagle">🦅 الصقر</option><option value="horse">🐴 الحصان</option><option value="rocket">🚀 الصاروخ</option><option value="dragon">🐉 التنين</option><option value="car">🏎️ العربية</option></select>
         ${(u.inventory||[]).some(x=>String(x).startsWith('entrance-'))?`<button style="color:#c62828" onclick="if(confirm('سحب تأثيرات الدخول من ${esc(u.nick)}؟'))adminAct('revokeEntrance','${u.id}')">سحب دخول ملكي</button>`:''}
         ${u.nameStyleUnlocked?`<button style="color:#c62828" onclick="if(confirm('سحب تشكيل النيم من ${esc(u.nick)}؟'))adminAct('revokeNameStyle','${u.id}')">سحب تشكيل</button>`:''}
         ${u.avatar?`<button onclick="viewMemberImage('${esc(u.nick)}','الصورة الشخصية','${u.avatar}')">👁️ صورة</button>`:''}
@@ -5403,7 +5424,7 @@ async function saveFunSettings(){try{
 async function saveEntranceSettings(){try{
   await api('/api/admin',{action:'setEntranceSettings',enabled:$('enOn').checked,sound:$('enSound').checked,
     cooldownSec:Number($('enCool').value),prices:{royal:Number($('enRoyal').value),fire:Number($('enFire').value),
-    neon:Number($('enNeon').value),diamond:Number($('enDiamond').value)}});
+    neon:Number($('enNeon').value),diamond:Number($('enDiamond').value),lion:Number($('en_lion').value),tank:Number($('en_tank').value),tiger:Number($('en_tiger').value),plane:Number($('en_plane').value),wolf:Number($('en_wolf').value),eagle:Number($('en_eagle').value),horse:Number($('en_horse').value),rocket:Number($('en_rocket').value),dragon:Number($('en_dragon').value),car:Number($('en_car').value)}});
   alert('اتحفظت تأثيرات الدخول الملكية وأسعارها 👑');openAdmin()}catch(e){alert(e.message)}}
 async function saveNameStyles(){try{
   await api('/api/admin',{action:'setNameStyleSettings',enabled:$('nsOn').checked,
@@ -5890,14 +5911,38 @@ function showJoinFx(m){
   fx.style.display='flex';clearTimeout(window._jfx);window._jfx=setTimeout(()=>fx.style.display='none',3500);
 }
 /* v3.9.1 بنر الدخول الملكي: صورة واسم وستايل نار/نيون/دهبي/ماسي، وصوت خفيف بعد أول لمسة */
-const ENTRANCE_LABEL={malik:'👑 مالك الموقع وصل 👑',royal:'👑 دخول ملكي',fire:'🔥 دخول ناري',neon:'💜 دخول نيون',diamond:'💎 دخول ماسي'};
-const ENTRANCE_SPARK={malik:'✨👑🔥💎✨👑🔥💎✨',royal:'✨👑✨⭐✨👑✨',fire:'🔥✨🔥✨🔥✨🔥',neon:'💜✨💙✨💜✨💙',diamond:'💎✨💎✨💎✨💎'};
+const ENTRANCE_LABEL={malik:'👑 مالك الموقع وصل 👑',royal:'👑 دخول ملكي',fire:'🔥 دخول ناري',neon:'💜 دخول نيون',diamond:'💎 دخول ماسي',lion:'🦁 دخول الأسد',tank:'🛡️ دخول الدبابة',tiger:'🐯 دخول النمر',plane:'✈️ دخول الطيارة',wolf:'🐺 دخول الديب',eagle:'🦅 دخول الصقر',horse:'🐴 دخول الحصان',rocket:'🚀 دخول الصاروخ',dragon:'🐉 دخول التنين',car:'🏎️ دخول العربية'};
+const ENTRANCE_ICON={malik:'👑',royal:'👑',fire:'🔥',neon:'💜',diamond:'💎',lion:'🦁',tank:'🛡️',tiger:'🐯',plane:'✈️',wolf:'🐺',eagle:'🦅',horse:'🐴',rocket:'🚀',dragon:'🐉',car:'🏎️'};
+const ENTRANCE_SPARK={malik:'✨👑🔥💎✨👑🔥💎✨',royal:'✨👑✨⭐✨👑✨',fire:'🔥✨🔥✨🔥✨🔥',neon:'💜✨💙✨💜✨💙',diamond:'💎✨💎✨💎✨💎',lion:'🦁✨👑✨🦁✨',tank:'💥🛡️💥🛡️💥',tiger:'🐯✨🐾✨🐯✨',plane:'✈️☁️✈️☁️✈️',wolf:'🐺🌕🐺🌕🐺',eagle:'🦅✨🦅✨🦅',horse:'🐴✨🐎✨🐴',rocket:'🚀✨🌟✨🚀',dragon:'🐉🔥🐉🔥🐉',car:'🏎️💨🏎️💨🏎️'};
 let vipQueue=[],vipShowing=false;
 function entranceSound(style){
   if(!me||me.sounds===false||me.entranceSound===false)return;
-  const notes={malik:[523,659,784,1047,1319],royal:[659,784,1047],fire:[392,523,659],neon:[880,1175,1568],diamond:[1047,1319,1568]}[style]||[659,784,1047];
-  playTones(notes,'triangle',0.12);
-  if(navigator.vibrate)navigator.vibrate(style==='malik'?[70,40,70,40,120]:[50]);
+  const ctx=unlockAudio(); if(!ctx)return;
+  const run=()=>{
+    const t0=ctx.currentTime+0.02;
+    const tone=(f1,f2,dur,type,vol,delay)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type=type||'sawtooth';
+      o.frequency.setValueAtTime(f1,t0+(delay||0));o.frequency.exponentialRampToValueAtTime(Math.max(20,f2),t0+(delay||0)+dur);
+      g.gain.setValueAtTime(0.0001,t0+(delay||0));g.gain.exponentialRampToValueAtTime(vol||0.16,t0+(delay||0)+0.06);
+      g.gain.exponentialRampToValueAtTime(0.0001,t0+(delay||0)+dur);o.connect(g);g.connect(ctx.destination);
+      o.start(t0+(delay||0));o.stop(t0+(delay||0)+dur+0.05);};
+    const noise=(dur,vol,freq,delay)=>{const len=Math.floor(ctx.sampleRate*dur),buf=ctx.createBuffer(1,len,ctx.sampleRate),d=buf.getChannelData(0);
+      for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
+      const src=ctx.createBufferSource();src.buffer=buf;const fl=ctx.createBiquadFilter();fl.type='lowpass';fl.frequency.value=freq||500;
+      const g=ctx.createGain();g.gain.setValueAtTime(vol||0.14,t0+(delay||0));g.gain.exponentialRampToValueAtTime(0.0001,t0+(delay||0)+dur);
+      src.connect(fl);fl.connect(g);g.connect(ctx.destination);src.start(t0+(delay||0));};
+    // أصوات مولّدة أصلية بـ WebAudio: زئير ورعد وهدير من غير أي مقطع جاهز
+    if(style==='lion'||style==='tiger'||style==='dragon'){tone(110,55,1.15,'sawtooth',0.22);tone(82,48,1.25,'square',0.14,0.05);noise(1.1,0.13,420);if(style==='dragon')noise(0.7,0.16,900,0.35);}
+    else if(style==='tank'){tone(55,40,1.3,'square',0.2);noise(1.25,0.16,260);tone(180,70,0.28,'square',0.12,0.75);noise(0.3,0.18,700,0.75);}
+    else if(style==='plane'||style==='rocket'){noise(1.4,0.13,1400);tone(220,880,1.25,'sine',0.07);}
+    else if(style==='wolf'){tone(520,880,0.55,'sine',0.16);tone(880,640,0.8,'sine',0.16,0.5);}
+    else if(style==='eagle'){tone(1600,900,0.32,'sawtooth',0.1);tone(1800,1000,0.4,'sawtooth',0.1,0.36);}
+    else if(style==='horse'){[0,0.18,0.36,0.54].forEach((d,i)=>noise(0.09,0.16,600,d));tone(700,1100,0.5,'triangle',0.12,0.65);}
+    else if(style==='car'){tone(90,320,1.0,'sawtooth',0.16);noise(0.9,0.07,900);tone(440,440,0.22,'square',0.1,1.0);}
+    else{const notes={malik:[523,659,784,1047,1319],royal:[659,784,1047],fire:[392,523,659],neon:[880,1175,1568],diamond:[1047,1319,1568]}[style]||[659,784,1047];
+      playTones(notes,'triangle',0.12);}
+  };
+  if(ctx.state==='suspended')ctx.resume().then(run).catch(()=>{});else run();
+  if(navigator.vibrate)navigator.vibrate(style==='malik'?[70,40,70,40,120]:[60,40,80]);
 }
 function showVipEntrance(m){
   if(me&&me.entranceFx===false&&m.nick!==me.nick)return;
@@ -5908,12 +5953,12 @@ function nextVipEntrance(){
   const m=vipQueue.shift(); const box=$('vipEntrance');
   if(!m){vipShowing=false;box.style.display='none';box.innerHTML='';return}
   vipShowing=true;
-  const style=['malik','royal','fire','neon','diamond'].includes(m.style)?m.style:'royal';
+  const style=Object.keys(ENTRANCE_LABEL).includes(m.style)?m.style:'royal';
   const ava=m.avatar?`<img loading="lazy" decoding="async" src="${esc(m.avatar)}" alt="" style="${imgPosStyle(m.avatarPos,35)}">`:esc((m.nick||'؟').trim()[0]||'؟');
   box.innerHTML=`<div class="vipBanner vip-${style}"><span class="vipSpark">${ENTRANCE_SPARK[style]}</span>
-    <span class="vipAva">${ava}</span>
+    <span class="vipIcon">${esc(m.icon||ENTRANCE_ICON[style]||'👑')}</span><span class="vipAva">${ava}</span>
     <span><div class="vipName">${esc(m.badge||'')} ${esc(m.nick)}${m.title?' '+esc(m.title):''}</div>
-    <div class="vipSub">${ENTRANCE_LABEL[style]} · ${esc(m.rankDisplay||'')} دخل الغرفة</div></span></div>`;
+    <div class="vipSub">${esc(m.label||ENTRANCE_LABEL[style])} · ${esc(m.rankDisplay||'')} ${m.allChat?'دخل الشات كله 👑':'دخل الغرفة'}</div></span></div>`;
   box.style.display='flex';
   if(m.sound!==false)entranceSound(style);
   clearTimeout(window._vipT);
