@@ -1,4 +1,4 @@
-// فلاشوو شات v3.10.49 — غرفة الصوت: أيقونات ظاهرة وتحدي ودعم وقلوب تحت كل عضو في البث · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.10.50 — إصلاح تضمين فيسبوك والسوشيال: أيقونات ظاهرة وتحدي ودعم وقلوب تحت كل عضو في البث · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -2432,7 +2432,7 @@ function adminStats(){
   const now=Date.now(), day=86400000, byRank={};
   db.users.forEach(u=>byRank[u.rank]=(byRank[u.rank]||0)+1);
   const online=[...clients].filter(c=>c.user);
-  return {version:'v3.10.49',uptimeSec:Math.floor(process.uptime()),
+  return {version:'v3.10.50',uptimeSec:Math.floor(process.uptime()),
     users:db.users.length,byRank,online:online.length,
     onlineGuests:online.filter(c=>c.user.rank==='guest').length,
     rooms:db.rooms.length,messages:(db.messages||[]).length,privates:(db.privates||[]).length,
@@ -2670,11 +2670,11 @@ app.use(express.static(path.join(__dirname, 'public'),{maxAge:'1d',etag:true}));
 app.get('/api/bootstrap', (req, res) => {
   if(req.query.lite){ // تحديث خفيف لصفحة الدخول: غرف واسم الموقع بس
     const st=ownerSettings();
-    return res.json({lite:true,version:'v3.10.49',rooms:publicRooms(),
+    return res.json({lite:true,version:'v3.10.50',rooms:publicRooms(),
       site:st.site,maintenance:st.maintenance,allowRegistration:st.allowRegistration,app:appInfo()});
   }
   res.json({ ownerExists: db.users.some(u => u.rank === 'malik'), ownerNick: OWNER_NICK,
-    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.49',
+    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.50',
     ...publicSettings(), app:appInfo(), welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null, voiceRooms:voiceList() });
 });
 
@@ -3909,13 +3909,14 @@ function parseTikTokUrl(raw){
   const host=u.hostname.toLowerCase().replace(/^www\./,'');
   if(!['tiktok.com','m.tiktok.com','vm.tiktok.com','vt.tiktok.com'].includes(host))return null;
   const path=decodeURIComponent(u.pathname||'');
-  let m=path.match(/^\/@([A-Za-z0-9_.-]{1,40})\/(video|photo)\/(\d{8,30})\/?$/);
-  if(m)return {videoId:m[3],author:'@'+m[1],url:'https://www.tiktok.com/@'+m[1]+'/video/'+m[3]};
+  if(/^\/@[A-Za-z0-9_.-]{1,40}\/photo\//.test(path))return null;
+  let m=path.match(/^\/@([A-Za-z0-9_.-]{1,40})\/video\/(\d{8,30})\/?$/);
+  if(m)return {videoId:m[2],author:'@'+m[1],url:'https://www.tiktok.com/@'+m[1]+'/video/'+m[2]};
   m=path.match(/^\/(?:embed\/v2|v)\/(\d{8,30})(?:\.html)?\/?$/);
   if(m)return {videoId:m[1],author:'',url:'https://www.tiktok.com/video/'+m[1]};
   m=path.match(/^\/video\/(\d{8,30})\/?$/);
   if(m)return {videoId:m[1],author:'',url:'https://www.tiktok.com/video/'+m[1]};
-  if(host==='vm.tiktok.com'||host==='vt.tiktok.com')
+  if(host==='vm.tiktok.com'||host==='vt.tiktok.com'||/^\/t\/[A-Za-z0-9_-]+\/?$/.test(path))
     return {shortUrl:'https://'+host+path};
   return null;
 }
@@ -4011,15 +4012,17 @@ function parseTikTokLive(raw){
   if(!/^https?:\/\//i.test(t))t='https://'+t;
   let u;try{u=new URL(t)}catch(e){return null}
   const host=u.hostname.toLowerCase().replace(/^www\./,'');
-  if(!['tiktok.com','m.tiktok.com'].includes(host))return null;
+  if(!['tiktok.com','m.tiktok.com','vm.tiktok.com','vt.tiktok.com'].includes(host))return null;
   const path=decodeURIComponent(u.pathname||'');
+  if(host==='vm.tiktok.com'||host==='vt.tiktok.com'||/^\/t\/[A-Za-z0-9_-]+\/?$/.test(path))
+    return {needsResolve:true,url:'https://'+host+path};
   let m=path.match(/^\/@([A-Za-z0-9_.-]{2,40})(?:\/live)?\/?$/);
   if(!m)m=path.match(/^\/embed\/@([A-Za-z0-9_.-]{2,40})\/live\/?$/);
   if(!m)return null;
   return {username:m[1],url:'https://www.tiktok.com/@'+m[1]+'/live',
     embedUrl:'https://www.tiktok.com/embed/@'+m[1]+'/live'};
 }
-app.post('/api/tiktok-live',(req,res)=>{
+app.post('/api/tiktok-live',async(req,res)=>{
   const me=auth(req,res);if(!me)return;
   if(!featureOn('tiktokLive',me))return res.status(403).json({error:'🔴 بث تيك توك المباشر مقفول من المالك دلوقتي'});
   db.tiktokLives=db.tiktokLives||[];
@@ -4029,7 +4032,8 @@ app.post('/api/tiktok-live',(req,res)=>{
   if(action==='list')return res.json({lives:list()});
   if(me.rank==='guest')return res.status(403).json({error:'إضافة بث تيك توك والتفاعل للعضو المسجل بس، وانت تقدر تتفرج وتسمع من الشات'});
   if(action==='add'){
-    const parsed=parseTikTokLive(req.body.url||req.body.username);
+    let parsed=parseTikTokLive(req.body.url||req.body.username);
+    if(parsed&&parsed.needsResolve)parsed=await resolvePlatformRedirect(parsed.url,TT_HOSTS,parseTikTokLive);
     if(!parsed)return res.status(400).json({error:'حط اسم مستخدم تيك توك أو رابط لايف رسمي صح، زي @username أو tiktok.com/@username/live'});
     const title=String(req.body.title||'').trim().slice(0,140);
     if(bannedHit(title))return res.status(400).json({error:'في كلمة محظورة في عنوان البث'});
@@ -4088,54 +4092,174 @@ app.post('/api/tiktok-live',(req,res)=>{
 
 
 // ===== بث وسوشيال 📺: فيسبوك وإنستجرام ويوتيوب بتضمين رسمي جوه الشات =====
-function parseSocialLink(platform,raw){
-  let t=String(raw||'').trim().slice(0,800);
-  if(!t)return null;
-  if(platform==='instagram'&&/^@?[A-Za-z0-9_.]{2,40}$/.test(t)){
+// v3.10.50: روابط المشاركة القصيرة (fb.watch و/share/v و/share/r) كانت بتتحول
+// لعنوان غلط على facebook.com فالمشغل يقول «الفيديو غير متوفر». دلوقتي بنتبع
+// التحويلات على نطاقات المنصة بس لحد الرابط الرسمي، وبعدين ننضف التتبع ونبني
+// href رسمي للمشغل. الفيديو الخاص/المقيد بالدولة أو السن/اللي محتاج دخول ممكن
+// فيسبوك نفسه يمنع تضمينه، وساعتها بنوضح السبب ونسيب فتح التطبيق حل أخير.
+function socialInputUrl(raw){
+  let t=String(raw||'').trim().slice(0,2000);
+  const found=t.match(/https?:\/\/[^\s<>"']+/i)||t.match(/(?:www\.|m\.|web\.|mbasic\.|business\.)?(?:facebook\.com|fb\.watch|instagram\.com|instagr\.am|tiktok\.com|vm\.tiktok\.com|vt\.tiktok\.com|youtube\.com|youtu\.be)\/[^\s<>"']+/i);
+  if(found)t=found[0].replace(/[),.;،]+$/,'');
+  if(t&&!/^https?:\/\//i.test(t)&&t.includes('.'))t='https://'+t;
+  return t;
+}
+function urlParts(raw){
+  const t=socialInputUrl(raw);if(!t)return null;
+  let u;try{u=new URL(t)}catch(e){return null}
+  if(!['http:','https:'].includes(u.protocol)||u.username||u.password)return null;
+  let path='/';try{path=decodeURIComponent(u.pathname||'/')}catch(e){path=u.pathname||'/'}
+  return {u,host:u.hostname.toLowerCase(),path};
+}
+const FB_HOSTS=new Set(['facebook.com','www.facebook.com','m.facebook.com','web.facebook.com','mbasic.facebook.com','business.facebook.com','touch.facebook.com','fb.watch','www.fb.watch','fb.com','www.fb.com','l.facebook.com','lm.facebook.com']);
+const IG_HOSTS=new Set(['instagram.com','www.instagram.com','m.instagram.com','instagr.am','www.instagr.am','l.instagram.com']);
+const TT_HOSTS=new Set(['tiktok.com','www.tiktok.com','m.tiktok.com','vm.tiktok.com','vt.tiktok.com']);
+function facebookEmbed(canonical,kind){
+  const vertical=kind==='reel';
+  return 'https://www.facebook.com/plugins/video.php?height='+(vertical?720:500)+
+    '&href='+encodeURIComponent(canonical)+'&show_text=false&width=500&t=0&autoplay=false';
+}
+function parseFacebookLink(raw){
+  const x=urlParts(raw);if(!x||!FB_HOSTS.has(x.host))return null;
+  const {u,path}=x;
+  if(x.host==='l.facebook.com'||x.host==='lm.facebook.com'){
+    const target=u.searchParams.get('u')||'';
+    return target?parseFacebookLink(target):null;
+  }
+  if(/^\/(?:login\.php|checkpoint\/?)$/.test(path)){
+    const next=u.searchParams.get('next')||'';
+    return next?parseFacebookLink(next.startsWith('http')?next:'https://www.facebook.com'+next):null;
+  }
+  if(x.host.endsWith('fb.watch')||x.host.endsWith('fb.com')||/^\/share\/[vr]\/[A-Za-z0-9_-]+\/?$/.test(path))
+    return {needsResolve:true,url:'https://'+x.host+path};
+  let id='',page='',kind='video';
+  let m=path.match(/^\/([A-Za-z0-9_.-]{1,80})\/videos\/(?:vb\.\d+\/|vl\.\d+\/)?(\d{5,30})(?:\/|$)/);
+  if(m){page=m[1];id=m[2]}
+  if(!id){m=path.match(/^\/videos\/(\d{5,30})(?:\/|$)/);if(m)id=m[1]}
+  if(!id){m=path.match(/^\/(?:reel|reels)\/(\d{5,30})(?:\/|$)/);if(m){id=m[1];kind='reel'}}
+  if(!id){m=path.match(/^\/([A-Za-z0-9_.-]{1,80})\/(?:reel|reels)\/(\d{5,30})(?:\/|$)/);
+    if(m){page=m[1];id=m[2];kind='reel'}}
+  if(!id&&/^\/(?:watch|watch\/live|video\.php|live|videos)\/?$/.test(path)){
+    id=u.searchParams.get('v')||u.searchParams.get('video_id')||'';
+    if(/live/.test(path))kind='live';
+  }
+  if(!id){m=path.match(/^\/([A-Za-z0-9_.-]{1,80})\/live\/(\d{5,30})(?:\/|$)/);
+    if(m){page=m[1];id=m[2];kind='live'}}
+  if(!/^\d{5,30}$/.test(id))return null;
+  const canonical=kind==='reel'?'https://www.facebook.com/reel/'+id+'/'
+    :(page&&!['watch','videos','reel','reels','live','share'].includes(page.toLowerCase())
+      ?'https://www.facebook.com/'+encodeURIComponent(page)+'/videos/'+id+'/'
+      :'https://www.facebook.com/watch/?v='+id);
+  return {kind,author:page?'@'+page:'',videoId:id,url:canonical,embedUrl:facebookEmbed(canonical,kind),
+    embedNote:'لو ظهر «الفيديو غير متوفر» فغالبًا الفيديو مش عام، أو مقيد بدولة أو سن، أو فيسبوك طالب تسجيل دخول ومنع التضمين. دوس فتح التطبيق للمشاهدة هناك.'};
+}
+function parseInstagramLink(raw){
+  let t=String(raw||'').trim().slice(0,2000);
+  if(/^@?[A-Za-z0-9_.]{2,40}$/.test(t)){
     const user=t.replace(/^@/,'');
     return {kind:'live',author:'@'+user,url:'https://www.instagram.com/'+user+'/live/',
-      embedUrl:'https://www.instagram.com/'+user+'/live/embed/'};
+      embedUrl:'https://www.instagram.com/'+user+'/live/embed/',
+      embedNote:'لايف إنستجرام ممكن يطلب تسجيل دخول أو يمنع التضمين؛ لو ما ظهرش دوس فتح التطبيق.'};
   }
-  if(!/^https?:\/\//i.test(t))t='https://'+t;
-  let u;try{u=new URL(t)}catch(e){return null}
-  const host=u.hostname.toLowerCase().replace(/^www\./,'').replace(/^m\./,'');
-  const path=decodeURIComponent(u.pathname||'');
-  if(platform==='facebook'){
-    if(!['facebook.com','fb.watch'].includes(host))return null;
-    const url='https://www.facebook.com'+path+(u.search||'');
-    const kind=/live|videos|watch|reel/.test(path)?'video':'video';
-    return {kind,author:'',url,
-      embedUrl:'https://www.facebook.com/plugins/video.php?href='+encodeURIComponent(url)+
-        '&show_text=false&width=500&autoplay=true'};
+  const x=urlParts(t);if(!x||!IG_HOSTS.has(x.host))return null;
+  const {u,path}=x;
+  if(x.host==='l.instagram.com'){
+    const target=u.searchParams.get('u')||'';
+    return target?parseInstagramLink(target):null;
   }
-  if(platform==='instagram'){
-    if(host!=='instagram.com')return null;
-    let m=path.match(/^\/(p|reel|tv)\/([A-Za-z0-9_-]{5,30})\/?$/);
-    if(m)return {kind:m[1]==='reel'?'reel':'post',author:'',url:'https://www.instagram.com/'+m[1]+'/'+m[2]+'/',
-      embedUrl:'https://www.instagram.com/'+m[1]+'/'+m[2]+'/embed/'};
-    m=path.match(/^\/([A-Za-z0-9_.]{2,40})\/live\/?$/);
-    if(m)return {kind:'live',author:'@'+m[1],url:'https://www.instagram.com/'+m[1]+'/live/',
-      embedUrl:'https://www.instagram.com/'+m[1]+'/live/embed/'};
-    return null;
+  if(/^\/accounts\/login\/?$/.test(path)){
+    const next=u.searchParams.get('next')||'';
+    return next?parseInstagramLink(next.startsWith('http')?next:'https://www.instagram.com'+next):null;
   }
+  if(/^\/share\/(?:reel\/)?[A-Za-z0-9_-]{5,80}\/?$/.test(path))
+    return {needsResolve:true,url:'https://www.instagram.com'+path};
+  let m=path.match(/^\/(p|reel|reels|tv)\/([A-Za-z0-9_-]{5,40})(?:\/embed(?:\/captioned)?)?\/?$/);
+  if(!m){const um=path.match(/^\/([A-Za-z0-9_.]{2,40})\/(p|reel|reels|tv)\/([A-Za-z0-9_-]{5,40})(?:\/embed(?:\/captioned)?)?\/?$/);
+    if(um)m=[um[0],um[2],um[3],um[1]];}
+  if(m){
+    const type=m[1]==='p'?'p':'reel';
+    const canonical='https://www.instagram.com/'+type+'/'+m[2]+'/';
+    return {kind:type==='reel'?'reel':'post',author:m[3]?'@'+m[3]:'',url:canonical,
+      embedUrl:canonical+'embed/',
+      embedNote:'التضمين للبوستات والريلز العامة بس؛ الحساب الخاص أو تقييد الدولة والسن أو تسجيل الدخول ممكن يمنع الظهور، وساعتها دوس فتح التطبيق.'};
+  }
+  m=path.match(/^\/([A-Za-z0-9_.]{2,40})\/live\/?$/);
+  if(m)return {kind:'live',author:'@'+m[1],url:'https://www.instagram.com/'+m[1]+'/live/',
+    embedUrl:'https://www.instagram.com/'+m[1]+'/live/embed/',
+    embedNote:'لايف إنستجرام ممكن يطلب تسجيل دخول أو يمنع التضمين؛ لو ما ظهرش دوس فتح التطبيق.'};
+  return null;
+}
+function parseSocialLink(platform,raw){
+  if(platform==='facebook')return parseFacebookLink(raw);
+  if(platform==='instagram')return parseInstagramLink(raw);
   if(platform==='youtube'){
-    let id='';
+    const x=urlParts(raw);if(!x)return null;
+    const host=x.host.replace(/^www\.|^m\./,''),path=x.path;let id='';
     if(host==='youtu.be')id=path.slice(1).split('/')[0];
     else if(['youtube.com','youtube-nocookie.com'].includes(host)){
-      id=u.searchParams.get('v')||'';
-      const m=path.match(/^\/(?:live|embed|shorts)\/([A-Za-z0-9_-]{6,20})/);
+      id=x.u.searchParams.get('v')||'';
+      const m=path.match(/^\/(?:live|embed|shorts|v)\/([A-Za-z0-9_-]{6,20})/);
       if(m)id=m[1];
     }
     if(!/^[A-Za-z0-9_-]{6,20}$/.test(id))return null;
     return {kind:/\/live\//.test(path)?'live':'video',author:'',
       url:'https://www.youtube.com/watch?v='+id,
-      embedUrl:'https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1&rel=0'};
+      embedUrl:'https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1&rel=0',
+      embedNote:'لو يوتيوب منع التشغيل هنا بسبب الخصوصية أو الدولة، دوس فتح التطبيق.'};
   }
   return null;
 }
+async function resolvePlatformRedirect(startUrl,allowedHosts,parser){
+  let cur=startUrl;
+  for(let i=0;i<6;i++){
+    const x=urlParts(cur);
+    if(!x||!allowedHosts.has(x.host))return null;
+    const ctrl=new AbortController();const to=setTimeout(()=>ctrl.abort(),7000);
+    let r;
+    try{
+      r=await fetch(cur,{method:'GET',redirect:'manual',signal:ctrl.signal,
+        headers:{'User-Agent':'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36',
+          'Accept-Language':'ar,en;q=0.8'}});
+    }catch(e){return null}finally{clearTimeout(to)}
+    const loc=r.headers.get('location')||'';
+    try{if(r.body)await r.body.cancel()}catch(e){}
+    if(!loc)return null;
+    let next;try{next=new URL(loc,cur).toString()}catch(e){return null}
+    const parsed=parser(next);
+    if(parsed&&!parsed.needsResolve)return parsed;
+    const nx=urlParts(next);
+    if(!nx||!allowedHosts.has(nx.host))return null;
+    cur=next;
+  }
+  return null;
+}
+async function resolveSocialLink(platform,raw){
+  const parsed=parseSocialLink(platform,raw);
+  if(!parsed||!parsed.needsResolve)return parsed;
+  if(platform==='facebook')return resolvePlatformRedirect(parsed.url,FB_HOSTS,parseFacebookLink);
+  if(platform==='instagram')return resolvePlatformRedirect(parsed.url,IG_HOSTS,parseInstagramLink);
+  return null;
+}
+async function repairSocialItem(item){
+  if(!item||!item.url)return item;
+  let raw=item.url;
+  // إصلاح عناصر اتحفظت قبل v3.10.50: fb.watch/code اتحولت غلط لfacebook.com/code
+  if(item.platform==='facebook'){
+    const x=urlParts(raw);
+    if(x&&x.host==='www.facebook.com'&&/^\/[A-Za-z0-9_-]{6,40}\/?$/.test(x.path)&&
+      !/^\/(watch|videos|reel|reels|live|share|profile\.php)\/?$/.test(x.path))
+      raw='https://fb.watch'+x.path;
+  }
+  const parsed=await resolveSocialLink(item.platform,raw);
+  if(parsed&&parsed.embedUrl&&(parsed.url!==item.url||parsed.embedUrl!==item.embedUrl)){
+    item.url=parsed.url;item.embedUrl=parsed.embedUrl;item.kind=parsed.kind||item.kind;
+    item.author=parsed.author||item.author||'';item.embedNote=parsed.embedNote||item.embedNote||'';
+  }else if(parsed&&parsed.embedNote)item.embedNote=parsed.embedNote;
+  return item;
+}
 const SOCIAL_FEATURE={facebook:'facebookLive',instagram:'instagramLive',youtube:'youtubeSocial'};
 const SOCIAL_LABEL={facebook:'فيسبوك 📘',instagram:'إنستجرام 📸',youtube:'يوتيوب 📺'};
-app.post('/api/social',(req,res)=>{
+app.post('/api/social',async(req,res)=>{
   const me=auth(req,res);if(!me)return;
   db.socialStreams=db.socialStreams||[];
   const {action}=req.body||{};
@@ -4143,15 +4267,18 @@ app.post('/api/social',(req,res)=>{
   const list=()=>db.socialStreams.slice().sort((a,b)=>
     (b.featured?1:0)-(a.featured?1:0)||b.ts-a.ts).slice(0,80);
   if(action==='list'){
-    return res.json({items:list().filter(x=>featureOn(SOCIAL_FEATURE[x.platform],me)||me.rank==='malik')});
+    const items=list().filter(x=>featureOn(SOCIAL_FEATURE[x.platform],me)||me.rank==='malik');
+    await Promise.all(items.slice(0,20).map(x=>repairSocialItem(x).catch(()=>x)));
+    return res.json({items});
   }
   if(platform&&!featureOn(SOCIAL_FEATURE[platform],me))
     return res.status(403).json({error:SOCIAL_LABEL[platform]+' مقفول من المالك دلوقتي'});
   if(me.rank==='guest')return res.status(403).json({error:'إضافة روابط السوشيال والتفاعل للعضو المسجل بس، وانت تقدر تتفرج من الشات'});
   if(action==='add'){
     if(!platform)return res.status(400).json({error:'اختار المنصة الأول'});
-    const parsed=parseSocialLink(platform,req.body.url);
-    if(!parsed)return res.status(400).json({error:'حط رابط رسمي صح من '+SOCIAL_LABEL[platform]+
+    const parsed=await resolveSocialLink(platform,req.body.url);
+    if(!parsed)return res.status(400).json({error:'الرابط ده ما وصلناش منه لفيديو رسمي من '+SOCIAL_LABEL[platform]+
+      '. انسخ رابط المشاركة من التطبيق نفسه، واتأكد إن الفيديو عام ومش محتاج تسجيل دخول'+
       (platform==='instagram'?'، أو @username للايف، أو رابط ريلز/بوست':'')});
     const title=String(req.body.title||'').trim().slice(0,140);
     if(bannedHit(title))return res.status(400).json({error:'في كلمة محظورة في العنوان'});
@@ -4159,7 +4286,7 @@ app.post('/api/social',(req,res)=>{
     if(item){item.title=title||item.title;item.ts=Date.now();}
     else{
       item={id:crypto.randomUUID(),platform,kind:parsed.kind,author:parsed.author||'',
-        url:parsed.url,embedUrl:parsed.embedUrl,title:title||(SOCIAL_LABEL[platform]+' '+(parsed.author||'')),
+        url:parsed.url,embedUrl:parsed.embedUrl,embedNote:parsed.embedNote||'',title:title||(SOCIAL_LABEL[platform]+' '+(parsed.author||'')),
         from:msgFrom(me),status:'live',featured:false,hearts:[],heartCount:0,
         comments:[],shares:0,watchers:[],ts:Date.now()};
       db.socialStreams.push(item);if(db.socialStreams.length>150)db.socialStreams=db.socialStreams.slice(-150);
@@ -4174,6 +4301,7 @@ app.post('/api/social',(req,res)=>{
   item.hearts=item.hearts||[];item.comments=item.comments||[];item.watchers=item.watchers||[];
   const update=()=>{save();broadcastAll({type:'socialUpdate',item});};
   if(action==='watch'){
+    await repairSocialItem(item).catch(()=>item);
     if(!item.watchers.includes(me.id))item.watchers.push(me.id);
     update();return res.json({ok:true,item});
   }
@@ -8188,5 +8316,5 @@ function normalizeDb(){
 }
 loadDb().then(() => { normalizeDb(); pruneDb(); save();
   setInterval(()=>{ try{ pruneDb(); }catch(e){ console.error('prune',e.message); } }, 30*60*1000).unref();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.10.49 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.10.50 شغال على بورت ' + PORT));
 });
