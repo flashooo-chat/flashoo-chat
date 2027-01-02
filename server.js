@@ -1,4 +1,4 @@
-// فلاشوو شات v3.10.59 — إصلاح ظهور دخولية الهولوغرام عند تسجيل الدخول · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.10.60 — إصلاح ظهور دخولية الهولوغرام عند تسجيل الدخول · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -214,7 +214,7 @@ function entranceStyleFor(u){
   if(p>=100)return 'royal'; if(p>=99)return 'fire'; if(p>=80)return 'neon';
   if(p>=50)return 'diamond';
   if(perkOn(u,'vipEntrance')&&isVip(u))return 'diamond';
-  return 'neon'; // v3.10.59: كل عضو مسجل له دخولية هولوغرام افتراضية (الزائر لا)
+  return 'neon'; // v3.10.60: كل عضو مسجل له دخولية هولوغرام افتراضية (الزائر لا)
 }
 function funSettings(){const st=ownerSettings();
   st.images=Object.assign({maxKb:650,moderation:false},st.images||{});
@@ -2739,7 +2739,7 @@ function adminStats(){
   const now=Date.now(), day=86400000, byRank={};
   db.users.forEach(u=>byRank[u.rank]=(byRank[u.rank]||0)+1);
   const online=[...clients].filter(c=>c.user);
-  return {version:'v3.10.59',uptimeSec:Math.floor(process.uptime()),
+  return {version:'v3.10.60',uptimeSec:Math.floor(process.uptime()),
     users:db.users.length,byRank,online:online.length,
     onlineGuests:online.filter(c=>c.user.rank==='guest').length,
     rooms:db.rooms.length,messages:(db.messages||[]).length,privates:(db.privates||[]).length,
@@ -3056,11 +3056,11 @@ app.get('/api/prayer-times',async(req,res)=>{
 app.get('/api/bootstrap', (req, res) => {
   if(req.query.lite){ // تحديث خفيف لصفحة الدخول: غرف واسم الموقع بس
     const st=ownerSettings();
-    return res.json({lite:true,version:'v3.10.59',rooms:publicRooms(),
+    return res.json({lite:true,version:'v3.10.60',rooms:publicRooms(),
       site:st.site,maintenance:st.maintenance,allowRegistration:st.allowRegistration,app:appInfo()});
   }
   res.json({ ownerExists: db.users.some(u => u.rank === 'malik'), ownerNick: OWNER_NICK,
-    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.59',
+    rooms: publicRooms(), announcement: db.announcement || '', version: 'v3.10.60',
     ...publicSettings(), app:appInfo(), welcomeVideo:(db.settings&&db.settings.welcomeVideo)||null, voiceRooms:voiceList() });
 });
 
@@ -6706,7 +6706,7 @@ function announceEntrance(ws,u,roomId,opts){
   const en=entranceSettings();
   if(!en.enabled&&!isMalik(u))return false;
   const fresh=!!(opts&&opts.fresh);
-  // v3.10.59: تسجيل دخول فعلي جديد يتجاوز منع التكرار والسوكيت القديم اللي لسه ما اتقفلش بعد الخروج
+  // v3.10.60: تسجيل دخول فعلي جديد يتجاوز منع التكرار والسوكيت القديم اللي لسه ما اتقفلش بعد الخروج
   const already=[...clients].some(c=>c!==ws&&c.user&&c.user.id===u.id&&c.room===roomId&&c.readyState===1);
   if(already&&!fresh)return true;
   const now=Date.now(), last=lastEntrance.get(u.id);
@@ -9076,5 +9076,5 @@ function normalizeDb(){
 }
 loadDb().then(() => { normalizeDb(); pruneDb(); save();
   setInterval(()=>{ try{ pruneDb(); }catch(e){ console.error('prune',e.message); } }, 30*60*1000).unref();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.10.59 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.10.60 شغال على بورت ' + PORT));
 });
