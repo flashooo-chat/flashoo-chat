@@ -1,4 +1,4 @@
-// فلاشوو شات v3.10.62 — إصلاح ظهور دخولية الهولوغرام عند تسجيل الدخول · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
+// فلاشوو شات v3.10.63 — هدايا هولوغرام كفيلم سينمائي ملء الشاشة · مشروع المجتمع الذكي (نسخة مستقلة تعمل على أي استضافة Node.js)
 const express = require('express');
 const http = require('http');
 const fs = require('fs');
@@ -7,8 +7,8 @@ const crypto = require('crypto');
 const zlib = require('zlib');
 const { WebSocketServer } = require('ws');
 
-const SITE_VERSION='v3.10.62';
-const ASSET_VERSION='62';
+const SITE_VERSION='v3.10.63';
+const ASSET_VERSION='63';
 const PORT = process.env.PORT || 3000;
 const OWNER_NICK = process.env.OWNER_NICKNAME || 'فلاشوو';
 const DB_FILE = path.join(__dirname, 'data.json');
@@ -217,13 +217,13 @@ function entranceStyleFor(u){
   if(p>=100)return 'royal'; if(p>=99)return 'fire'; if(p>=80)return 'neon';
   if(p>=50)return 'diamond';
   if(perkOn(u,'vipEntrance')&&isVip(u))return 'diamond';
-  return 'neon'; // v3.10.62: كل عضو مسجل له دخولية هولوغرام افتراضية (الزائر لا)
+  return 'neon'; // v3.10.63: كل عضو مسجل له دخولية هولوغرام افتراضية (الزائر لا)
 }
 function funSettings(){const st=ownerSettings();
   st.images=Object.assign({maxKb:650,moderation:false},st.images||{});
   st.images.maxKb=Math.min(10240,Math.max(50,Math.floor(Number(st.images.maxKb)||650)));
   st.images.moderation=!!st.images.moderation;
-  st.fun=Object.assign({battles:true,reactions:true,voiceCard:true,dailyTitles:true,radioPoints:true,roast:true,art:true,summary:true,exchange:true,secretGifts:true,groupGifts:true,soundboard:true,efehat:true,efehatCooldownSec:8,efehatPriceGold:0,comics:true,comicsCooldownSec:5,comicsPriceGold:0,groupGiftMultiplier:3,soundboardCooldownSec:10,soundboardPriceGold:0,invisiblePriceGold:400,battlePoints:50,radioRequestPoints:10,radioListenPoints:2,exchangePointsPerGold:10,exchangePointsPerGem:100,exchangeDailyCap:500,liveSupport:true,liveHearts:true,liveHeartCooldownSec:2},st.fun||{});
+  st.fun=Object.assign({battles:true,reactions:true,voiceCard:true,dailyTitles:true,radioPoints:true,roast:true,art:true,summary:true,exchange:true,secretGifts:true,groupGifts:true,soundboard:true,efehat:true,efehatCooldownSec:8,efehatPriceGold:0,comics:true,comicsCooldownSec:5,comicsPriceGold:0,groupGiftMultiplier:3,soundboardCooldownSec:10,soundboardPriceGold:0,invisiblePriceGold:400,battlePoints:50,radioRequestPoints:10,radioListenPoints:2,exchangePointsPerGold:10,exchangePointsPerGem:100,exchangeDailyCap:500,liveSupport:true,liveHearts:true,liveHeartCooldownSec:2,giftHologram:true,giftHologramSound:true,giftHologramCooldownSec:3},st.fun||{});
   const f=st.fun;
   f.giftPrices=Object.assign({rose:5,balloon:20,cake:30,heart:10,crown:50,diamond:100,car:200,rocket:300,palace:500},f.giftPrices||{});
   for(const k of Object.keys(f.giftPrices))f.giftPrices[k]=Math.min(1000000,Math.max(0,Math.floor(Number(f.giftPrices[k])||0)));
@@ -235,6 +235,8 @@ function funSettings(){const st=ownerSettings();
   f.comicsCooldownSec=Math.min(3600,Math.max(0,Math.floor(Number(f.comicsCooldownSec??5)||0)));
   f.comicsPriceGold=Math.min(1000000,Math.max(0,Math.floor(Number(f.comicsPriceGold)||0)));
   f.liveHeartCooldownSec=Math.min(3600,Math.max(0,Math.floor(Number(f.liveHeartCooldownSec??2)||0)));
+  f.giftHologram=f.giftHologram!==false;f.giftHologramSound=f.giftHologramSound!==false;
+  f.giftHologramCooldownSec=Math.min(3600,Math.max(0,Math.floor(Number(f.giftHologramCooldownSec??3)||0)));
   f.liveSupportPrices=Object.assign({rose:1,heart:5,cake:30,crown:100,diamond:300,car:500,plane:800,lion:1000,palace:1000,rocket:500,universe:10000},f.liveSupportPrices||{});
   for(const k of Object.keys(f.liveSupportPrices))f.liveSupportPrices[k]=Math.min(1000000,Math.max(0,Math.floor(Number(f.liveSupportPrices[k])||0)));
   return st.fun;}
@@ -2979,7 +2981,7 @@ app.use((req,res,next)=>{
 });
 
 // ⬇️ v3.10.49 تحميل تطبيق الأندرويد من الشات نفسه — نفس ملف APK الحالي دايمًا
-const APP_INFO={name:'فلاشوو شات',developer:'احمد فلاشووو',developerNick:'فلاشووو',version:'1.7',versionCode:8,
+const APP_INFO={name:'فلاشوو شات',developer:'احمد فلاشووو',developerNick:'فلاشووو',version:'1.8',versionCode:9,
   description:'تطبيق دردشة عربية كتابية وصوتية: غرف لكل الدول والاهتمامات، خاص وهمس، بث صوتي ومرئي، مكالمات، إيموشنات وإفيهات وكومكس، قصص وألعاب ومسابقات مع ميلو.',
   downloadPath:'/download/flashoo-chat.apk'};
 function appApkFile(){return path.join(__dirname,'public','download','flashoo-chat.apk')}
@@ -3031,12 +3033,12 @@ app.get('/manifest.webmanifest',(req,res)=>{
   res.set('Cache-Control','no-store, no-cache, must-revalidate, max-age=0');
   res.json({name:'فلاشوو شات',short_name:'فلاشوو شات',lang:'ar',dir:'rtl',
     description:'شات عربي وغرف دردشة كتابية وصوتية لكل الدول والاهتمامات',
-    start_url:'/?v=62',scope:'/',display:'standalone',
+    start_url:'/?v=63',scope:'/',display:'standalone',
     background_color:'#0b1026',theme_color:'#0b1026',
     icons:[
-      {src:'/icon-192.png?v=62',sizes:'192x192',type:'image/png',purpose:'any'},
-      {src:'/icon-512.png?v=62',sizes:'512x512',type:'image/png',purpose:'any'},
-      {src:'/icon.svg?v=62',sizes:'any',type:'image/svg+xml',purpose:'any'}]});
+      {src:'/icon-192.png?v=63',sizes:'192x192',type:'image/png',purpose:'any'},
+      {src:'/icon-512.png?v=63',sizes:'512x512',type:'image/png',purpose:'any'},
+      {src:'/icon.svg?v=63',sizes:'any',type:'image/svg+xml',purpose:'any'}]});
 });
 app.get(/^\/([A-Za-z0-9-]{8,128})\.txt$/,(req,res,next)=>{
   const seo=seoSettings();
@@ -5971,9 +5973,9 @@ app.post('/api/admin', async (req, res) => {
   if (action === 'setFunSettings') {
     if (me.rank!=='malik') return res.status(403).json({error:'إعدادات المرح والأسعار للمالك بس 👑'});
     const f=funSettings();
-    for(const k of ['battles','reactions','voiceCard','dailyTitles','radioPoints','roast','art','summary','exchange','secretGifts','groupGifts','soundboard','efehat','comics','liveSupport','liveHearts'])
+    for(const k of ['battles','reactions','voiceCard','dailyTitles','radioPoints','roast','art','summary','exchange','secretGifts','groupGifts','soundboard','efehat','comics','liveSupport','liveHearts','giftHologram','giftHologramSound'])
       if(req.body[k]!==undefined)f[k]=!!req.body[k];
-    for(const k of ['invisiblePriceGold','battlePoints','radioRequestPoints','radioListenPoints','exchangePointsPerGold','exchangePointsPerGem','exchangeDailyCap','soundboardCooldownSec','soundboardPriceGold','efehatCooldownSec','efehatPriceGold','comicsCooldownSec','comicsPriceGold','liveHeartCooldownSec'])
+    for(const k of ['invisiblePriceGold','battlePoints','radioRequestPoints','radioListenPoints','exchangePointsPerGold','exchangePointsPerGem','exchangeDailyCap','soundboardCooldownSec','soundboardPriceGold','efehatCooldownSec','efehatPriceGold','comicsCooldownSec','comicsPriceGold','liveHeartCooldownSec','giftHologramCooldownSec'])
       if(req.body[k]!==undefined)f[k]=Math.min(1000000,Math.max(0,Math.floor(Number(req.body[k])||0)));
     if(req.body.groupGiftMultiplier!==undefined)f.groupGiftMultiplier=Math.min(100,Math.max(1,Number(req.body.groupGiftMultiplier)||3));
     if(req.body.giftPrices&&typeof req.body.giftPrices==='object')
@@ -6720,7 +6722,7 @@ function announceEntrance(ws,u,roomId,opts){
   const en=entranceSettings();
   if(!en.enabled&&!isMalik(u))return false;
   const fresh=!!(opts&&opts.fresh);
-  // v3.10.62: تسجيل دخول فعلي جديد يتجاوز منع التكرار والسوكيت القديم اللي لسه ما اتقفلش بعد الخروج
+  // v3.10.63: تسجيل دخول فعلي جديد يتجاوز منع التكرار والسوكيت القديم اللي لسه ما اتقفلش بعد الخروج
   const already=[...clients].some(c=>c!==ws&&c.user&&c.user.id===u.id&&c.room===roomId&&c.readyState===1);
   if(already&&!fresh)return true;
   const now=Date.now(), last=lastEntrance.get(u.id);
@@ -6999,7 +7001,9 @@ function endContest(winner) {
       quizSay('🎉 صح يا ' + u.nick + '! الإجابة: ' + c.answerText + ' وكسبت ' + goldPrize +
         ' دهب 🪙 و' + s.gems + ' جوهرة 💎 و' + s.points + ' نقطة 🏆');
       const r = quizRoom();
-      if (r) broadcastRoom(r.id, { type:'gift', room:r.id, from:QUIZ_BOT, to:u.nick, icon:'🏆',
+      if (r) broadcastRoom(r.id, { type:'gift', giftId:crypto.randomUUID(), gift:'trophy', scope:'room',
+        holo:funSettings().giftHologram===false?null:'royal', room:r.id, from:QUIZ_BOT, to:u.nick, toId:u.id,
+        toAvatar:imgUrl(u,'avatar'), toAvatarPos:cleanImgPos(u.avatarPos,35), icon:'🏆',
         name:'جائزة المسابقة ' + goldPrize + ' دهب', price:goldPrize, big:true, ts:Date.now() });
       broadcastPresence();
     } else {
@@ -7846,6 +7850,17 @@ const voiceHeartLast=new Map();
 function liveSupportPrice(id){const f=funSettings();const g=LIVE_SUPPORT_GIFTS[id];
  return (f.liveSupportPrices&&f.liveSupportPrices[id]!==undefined)?f.liveSupportPrices[id]:(g?g.price:0);}
 function giftPrice(id){const f=funSettings();const g=giftById(id);return (f.giftPrices&&f.giftPrices[id]!==undefined)?f.giftPrices[id]:(g?g.price:0);}
+// v3.10.63 هدايا الهولوغرام كفيلم: كل هدية ليها مشهد سينمائي من فيديوهات الدخوليات بصوت حقيقي
+const GIFT_HOLO={rose:'neon',balloon:'neon',heart:'fire',cake:'royal',crown:'royal',diamond:'diamond',
+ car:'car',rocket:'rocket',plane:'plane',lion:'lion',palace:'malik',castle:'malik',universe:'neon',trophy:'royal'};
+function giftHoloStyle(id,price){return GIFT_HOLO[String(id||'')]||(Number(price)>=500?'malik':Number(price)>=200?'royal':'neon');}
+const giftHoloLast=new Map(); // userId -> ts آخر فيلم هدية (ضد الإزعاج)
+function giftHoloFor(me,id,price){const f=funSettings();
+  if(f.giftHologram===false)return null;
+  const cd=(f.giftHologramCooldownSec??3)*1000,now=Date.now();
+  if(cd&&!isMalik(me)&&now-(giftHoloLast.get(me.id)||0)<cd)return null; // الهدية توصل، الفيلم بس يتهدّى
+  giftHoloLast.set(me.id,now);
+  return giftHoloStyle(id,price);}
 // مؤثرات صوتية مولّدة بالكامل في المتصفح (WebAudio) — مافيش أي مقطع من فيلم أو تسجيل محمي
 const SOUNDBOARD = { clap:{icon:'👏',name:'تصفيق'}, shock:{icon:'😱',name:'صدمة'}, laugh:{icon:'😂',name:'ضحكة'},
   tabla:{icon:'🥁',name:'طبلة بلدي'}, zaghrouta:{icon:'🎉',name:'زغروطة'}, whistle:{icon:'🎵',name:'صفارة إعجاب'},
@@ -8504,14 +8519,17 @@ wss.on('connection', (ws, req) => {
           notify(tUser.id,'gift',me.nick+' دعمك في البث بـ '+g.name+' '+g.icon+' ('+price+' دهب) 🎁');}
         v.supporters[me.nick]=(v.supporters[me.nick]||0)+price;
         v.supportTotal[target]=(v.supportTotal[target]||0)+price;
-        const giftId=crypto.randomUUID();
+        const giftId=crypto.randomUUID();const giftHolo=giftHoloFor(me,String(m.gift),price);
         db.giftLog=db.giftLog||[];db.giftLog.push({id:giftId,from:me.nick,fromId:me.id,to:target,
           toId:tUser?tUser.id:'',icon:g.icon,name:'دعم بث: '+g.name,price,group:false,room:v.chatRoom,
           secretMessage:'',opened:false,ts:Date.now()});
         if(db.giftLog.length>1000)db.giftLog=db.giftLog.slice(-1000);
         save();
         for(const c of clients)if(c.user&&v.participants.has(c.user.nick))
-          send(c,{type:'voiceFx',kind:'support',roomId,from:me.nick,to:target,gift:String(m.gift),
+          send(c,{type:'voiceFx',kind:'support',roomId,giftId,from:me.nick,fromId:me.id,to:target,
+            toId:tUser?tUser.id:'',gift:String(m.gift),scope:'voice',holo:giftHolo,
+            fromAvatar:imgUrl(me,'avatar'),fromAvatarPos:cleanImgPos(me.avatarPos,35),
+            toAvatar:tUser?imgUrl(tUser,'avatar'):'',toAvatarPos:tUser?cleanImgPos(tUser.avatarPos,35):35,
             icon:g.icon,name:g.name,price,points,big:price>=500,ts:Date.now()});
         send(ws,{type:'me',user:privateUser(me)});
         sendVoiceState(v);broadcastPresence();return;
@@ -9009,9 +9027,17 @@ wss.on('connection', (ws, req) => {
         if(db.giftLog.length>1000)db.giftLog=db.giftLog.slice(-1000);
         save();
         // الرسالة المخفية ما بتتبعتش في البث أبدا — بتتفتح بس لما صاحبها يضغط
-        broadcastRoom(ws.room, { type: 'gift', giftId, room: ws.room, from: msgFrom(me), to: toNick,
-          toId:group?'':(person?person.id:''), icon: g.icon, name: g.name, price, group,
-          hasSecret:!!secret, big:group||price>=200, ts: now });
+        const giftScope=group?'group':(m.scope==='private'?'private':'room');
+        const giftPayload={ type: 'gift', giftId, gift:String(m.gift), scope:giftScope,
+          holo:giftHoloFor(me,String(m.gift),price), room: ws.room, from: msgFrom(me), fromId:me.id, to: toNick,
+          toId:group?'':(person?person.id:''),
+          toAvatar:(!group&&person)?imgUrl(person,'avatar'):'', toAvatarPos:person?cleanImgPos(person.avatarPos,35):35,
+          icon: g.icon, name: g.name, price, group,
+          hasSecret:!!secret, big:group||price>=200, ts: now };
+        if(giftScope==='private'){ // هدية خاصة: الفيلم والسطر للمرسل والمستلم بس، مش للغرفة
+          send(ws,giftPayload);
+          for(const c of targets)if(c!==ws)send(c,giftPayload);
+        } else broadcastRoom(ws.room, giftPayload);
         send(ws, { type: 'me', user: privateUser(me) });
         return;
       }
@@ -9090,5 +9116,5 @@ function normalizeDb(){
 }
 loadDb().then(() => { normalizeDb(); pruneDb(); save();
   setInterval(()=>{ try{ pruneDb(); }catch(e){ console.error('prune',e.message); } }, 30*60*1000).unref();
-  server.listen(PORT, () => console.log('فلاشوو شات v3.10.62 شغال على بورت ' + PORT));
+  server.listen(PORT, () => console.log('فلاشوو شات v3.10.63 شغال على بورت ' + PORT));
 });
