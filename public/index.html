@@ -1163,10 +1163,42 @@ body.dark #stickerSheet,body.dark .stkHead,body.dark .stkTools,body.dark #sticke
 #voiceMini.open{display:inline-flex}
 #voiceMini .vpDot{width:11px;height:11px}
 @media(max-width:430px){
-  .vpHead{padding:11px 10px;gap:6px}.vpTitle{font-size:16px}.vpBtn{width:40px;height:40px;border-radius:10px}
-  .vpCount{min-width:50px;height:40px;padding:0 7px}.vpBody{min-height:270px;padding:18px 12px 10px}
+  #liveModal.voicePopupMode{padding:6px}
+  #liveBox.voiceBox{width:calc(100vw - 12px)}
+  .vpHead{padding:9px 8px;gap:5px;flex-wrap:nowrap;overflow:visible}
+  .vpTitle{font-size:14px;gap:4px;flex:0 1 auto;min-width:0}
+  .vpDot{width:11px;height:11px}
+  .vpControls{gap:4px;flex:none}
+  .vpBtn{width:36px;height:40px;min-width:36px;border-radius:10px;font-size:16px;padding:0}
+  .vpCount{min-width:44px;height:40px;padding:0 5px;font-size:14px}
+  .vpBody{min-height:270px;padding:18px 12px 10px}
   .vpBigMic{width:96px;height:96px;font-size:44px}.vpEmptyTitle{font-size:19px}
 }
+@media(max-width:340px){.vpTitle span:last-child{display:none}.vpBtn{width:34px;min-width:34px}}
+/* v3.10.46 أزرار تحت كل عضو على مسرح البث + دعم زي التيك توك */
+#liveBox.voiceBox .stage{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
+#liveBox.voiceBox .speaker{width:128px}
+.vpStageBtns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;margin-top:6px;width:128px}
+.vpStageBtns button{min-height:40px;border-radius:10px;border:1px solid #ffffff33;background:#ffffff14;color:#e8f6ff;font-weight:900;font-size:12px;padding:4px 2px}
+#liveBox.voiceBox.light .vpStageBtns button{background:#fff;color:#12324f;border-color:#bcd9ea}
+.vpStageBtns .vpHeartsBtn{color:#fb7185}
+.vpHeartCount{font-size:12px;color:#fb7185;font-weight:900}
+.vpSupporters{width:100%;margin-top:10px;background:#ffffff10;border:1px solid #ffd54f55;border-radius:14px;padding:10px;text-align:right}
+.vpSupporters b{color:#ffd54f}
+.vpSupportSheet{position:sticky;bottom:0;width:100%;background:linear-gradient(180deg,#1b1035,#0d1026);border-top:2px solid #ffd54f88;border-radius:18px 18px 0 0;padding:12px;z-index:4}
+#liveBox.voiceBox.light .vpSupportSheet{background:#fff}
+.vpSupportGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.vpSupportGrid button{min-height:78px;border-radius:14px;border:1px solid #ffffff2e;background:#ffffff10;color:inherit;font-weight:900}
+.vpSupportGrid .vpSupIcon{font-size:34px;display:block;line-height:1.2}
+.vpSupportGrid small{color:#ffd54f}
+.vpFxLayer{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:5}
+.vpFxHeart{position:absolute;bottom:18%;font-size:28px;animation:vpHeartUp 2.2s ease-out forwards}
+@keyframes vpHeartUp{to{transform:translateY(-260px) scale(1.5) rotate(14deg);opacity:0}}
+.vpFxBig{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+  background:#0006;color:#fff;font-weight:900;animation:vpFxPop .45s ease-out}
+.vpFxBig .vpFxIcon{font-size:110px;line-height:1;filter:drop-shadow(0 0 26px #ffd54f)}
+@keyframes vpFxPop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+#liveBox.voiceBox{position:relative}
 
 /* v3.10.14 أوامر النظام في لوحة التحكم */
 .sysPanel{border:3px solid #111;background:#fffdf4}
@@ -2886,6 +2918,7 @@ function handle(m){
   if(m.type==='kicked'){window._leaving=true;LS.del('flashoo_token');LS.del('flashoo_kind');alert(m.reason);location.reload()}
   if(m.type==='voiceRooms'){voiceRooms=m.rooms||[];renderVoiceRoomsList()}
   if(m.type==='voiceState')handleVoiceState(m.room);
+  if(m.type==='voiceFx')handleVoiceFx(m);
   if(m.type==='voiceSignal')handleVoiceSignal(m);
   if(m.type==='voiceEnded')handleVoiceEnded(m);
   if(m.type==='msgDelete'){const el=document.querySelector(`#msgs [data-mid="${m.msgId}"]`);if(el)el.remove();msgStore.delete(m.msgId)}
@@ -5235,7 +5268,7 @@ async function openAdmin(){
         <h4>🎉 المرح والمعارك والأسعار — انت المتحكم</h4>
         <p style="color:#666">معارك 1 ضد 1، تفاعلات نار وضحك وقصف وتاج، بطاقة صوت البروفايل، ألقاب يومية، نقاط الراديو، القصف الخفيف، الملصق الفوري، ملخص اللي فاتك، استبدال النقاط، هدايا برسالة مخفية وجماعية، ومؤثرات صوتية مولّدة.</p>
         <div style="display:flex;gap:12px;flex-wrap:wrap;margin:8px 0">
-          ${[['battles','⚔️ المعارك'],['reactions','🔥 التفاعلات'],['voiceCard','🎙️ بطاقة الصوت'],['dailyTitles','🏷️ الألقاب اليومية'],['radioPoints','📻 نقاط الراديو'],['roast','💥 القصف الخفيف'],['art','🎨 الملصق الفوري'],['summary','⏰ اللي فاتني'],['exchange','🔁 استبدال النقاط'],['secretGifts','🔒 رسالة الهدية المخفية'],['groupGifts','🎉 الهدايا الجماعية'],['soundboard','🎛️ المؤثرات الصوتية'],['efehat','🎭 الإفيهات'],['comics','🗯️ الكومكس المصري']]
+          ${[['battles','⚔️ المعارك'],['reactions','🔥 التفاعلات'],['voiceCard','🎙️ بطاقة الصوت'],['dailyTitles','🏷️ الألقاب اليومية'],['radioPoints','📻 نقاط الراديو'],['roast','💥 القصف الخفيف'],['art','🎨 الملصق الفوري'],['summary','⏰ اللي فاتني'],['exchange','🔁 استبدال النقاط'],['secretGifts','🔒 رسالة الهدية المخفية'],['groupGifts','🎉 الهدايا الجماعية'],['soundboard','🎛️ المؤثرات الصوتية'],['efehat','🎭 الإفيهات'],['comics','🗯️ الكومكس المصري'],['liveSupport','🎁 دعم البث'],['liveHearts','❤️ قلوب البث']]
             .map(x=>`<label><input type="checkbox" id="fun_${x[0]}" ${!d.funSettings||d.funSettings[x[0]]!==false?'checked':''}> ${x[1]}</label>`).join('')}
         </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
@@ -5257,6 +5290,11 @@ async function openAdmin(){
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0">
           <b>🎁 أسعار الهدايا بالدهب:</b>
           ${GIFT_CATALOG.map(g=>`<label>${g[1]} ${g[2]} <input type="number" id="giftPrice_${g[0]}" value="${(d.funSettings&&d.funSettings.giftPrices&&d.funSettings.giftPrices[g[0]]!==undefined)?d.funSettings.giftPrices[g[0]]:g[3]}" style="width:75px"></label>`).join('')}
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0">
+          <b>🎙️ أسعار دعم البث بالدهب:</b>
+          ${LIVE_SUPPORT_CATALOG.map(g=>`<label>${g[1]} ${g[2]} <input type="number" id="liveSupPrice_${g[0]}" value="${(d.funSettings&&d.funSettings.liveSupportPrices&&d.funSettings.liveSupportPrices[g[0]]!==undefined)?d.funSettings.liveSupportPrices[g[0]]:g[3]}" style="width:80px"></label>`).join('')}
+          <label>❤️ تهدئة القلوب بالثانية <input type="number" id="funHeartCd" value="${d.funSettings?(d.funSettings.liveHeartCooldownSec??2):2}" style="width:70px"></label>
           <button class="btn" onclick="saveFunSettings()">حفظ المرح والأسعار 🎉</button>
         </div>
       </div>
@@ -5513,8 +5551,10 @@ async function saveFunSettings(){try{
     exchangePointsPerGem:Number($('funExGem').value),exchangeDailyCap:Number($('funExCap').value),
     groupGiftMultiplier:Number($('funGroupMult').value),soundboardCooldownSec:Number($('funSndCd').value),
     soundboardPriceGold:Number($('funSndPrice').value),efehatCooldownSec:Number($('funEfCd').value),efehatPriceGold:Number($('funEfPrice').value),comicsCooldownSec:Number($('funCmCd').value),comicsPriceGold:Number($('funCmPrice').value),
-    giftPrices:Object.fromEntries(GIFT_CATALOG.map(g=>[g[0],Number($('giftPrice_'+g[0]).value)||0]))};
-  ['battles','reactions','voiceCard','dailyTitles','radioPoints','roast','art','summary','exchange','secretGifts','groupGifts','soundboard','efehat','comics']
+    giftPrices:Object.fromEntries(GIFT_CATALOG.map(g=>[g[0],Number($('giftPrice_'+g[0]).value)||0])),
+    liveSupportPrices:Object.fromEntries(LIVE_SUPPORT_CATALOG.map(g=>[g[0],Number($('liveSupPrice_'+g[0]).value)||0])),
+    liveHeartCooldownSec:Number($('funHeartCd').value)};
+  ['battles','reactions','voiceCard','dailyTitles','radioPoints','roast','art','summary','exchange','secretGifts','groupGifts','soundboard','efehat','comics','liveSupport','liveHearts']
     .forEach(k=>body[k]=$('fun_'+k).checked);
   await api('/api/admin',body);
   showSaved('اتحفظت إعدادات المرح والأسعار 🎉');openAdmin()}catch(e){alert(friendlyError(e))}}
@@ -5622,7 +5662,7 @@ function jitsiUrl(room,voice,muted){
   return 'https://meet.jit.si/'+encodeURIComponent(room)+cfg;
 }
 let voiceRooms=[];
-let voice={roomId:'',host:'',title:'',participants:[],speakers:[],hands:[],stream:null,pcs:{},audios:{},joined:false};
+let voice={roomId:'',host:'',title:'',participants:[],speakers:[],hands:[],hearts:{},supporters:[],supportTotal:{},supportFor:'',stream:null,pcs:{},audios:{},joined:false};
 /* غرفة الصوت زي الاسكرين: نافذة داكنة في النص، وكل أزرارها شغالة */
 Object.assign(voice,{outputMuted:false,micMuted:false,theme:LS.get('flashoo_voice_theme')||'dark',error:''});
 function voiceListenersCount(){
@@ -5760,7 +5800,7 @@ async function startLive(){
     leaveVoiceClient(true);
     voice.roomId='flashoo-voice-'+me.nick.replace(/\s+/g,'-')+'-'+Date.now().toString(36);
     voice.host=me.nick;voice.title=title;voice.joined=true;
-    voice.participants=[me.nick];voice.speakers=[me.nick];voice.hands=[];
+    voice.participants=[me.nick];voice.speakers=[me.nick];voice.hands=[];voice.hearts={};voice.supporters=[];voice.supportTotal={};voice.supportFor='';
     liveState.roomId=voice.roomId;liveState.host=me.nick;liveState.isHost=true;
     ws.send(JSON.stringify({type:'voice',action:'start',roomId:voice.roomId,title}));
     renderVoicePopup();return;
@@ -5774,7 +5814,7 @@ async function joinVoice(roomId){
   const v=voiceRooms.find(x=>x.roomId===roomId);
   leaveVoiceClient(true);
   voice.roomId=roomId;voice.host=v?v.host:'';voice.title=v?v.title:'بث صوتي';voice.joined=true;
-  voice.participants=v?v.participants.slice():[];voice.speakers=v?v.speakers.slice():[];voice.hands=v?v.hands.slice():[];
+  voice.participants=v?v.participants.slice():[];voice.speakers=v?v.speakers.slice():[];voice.hands=v?v.hands.slice():[];voice.hearts=v?(v.hearts||{}):{};voice.supporters=v?(v.supporters||[]):[];voice.supportTotal=v?(v.supportTotal||{}):{};voice.supportFor='';
   liveState.roomId=roomId;liveState.isHost=false;
   ws.send(JSON.stringify({type:'voice',action:'join',roomId}));
   renderVoicePopup();
@@ -5802,6 +5842,8 @@ function renderVoiceRoom(){
     <div class="vpLiveTitle">🎙️ ${esc(voice.title)}</div>
     <div class="vpLiveSub">المذيع ${esc(voice.host)} ${isHost?'👑 انت المذيع':''} · 👥 ${voice.participants.length} موجود</div>
     <div class="stage" id="stage"></div>
+    <div id="vpSupporters"></div>
+    <div id="vpSupportSheet"></div>
     <div id="voiceAudios"></div>
     <div class="vpHands" id="handsBox"></div>
     <p class="vpNote">لو مش سامع: ارفع صوت الجوال، واتأكد إن زرار الكتم الأحمر فوق مش شغال.
@@ -5816,7 +5858,7 @@ function renderVoiceRoom(){
     <div class="vpStartLbl">${amSpeaker?(voice.micMuted?'مايكك مكتوم 🔇':'مايكك مفتوح وبيتسمع 🎙️'):'انت مستمع 👂 ارفع إيدك لو عايز تتكلم'}</div>`;
   const audioBox=$('voiceAudios');
   Object.values(voice.audios).forEach(a=>{a.muted=voice.outputMuted;if(audioBox)audioBox.appendChild(a)});
-  renderStage();renderHands();syncVoicePeers();
+  renderStage();renderHands();renderVoiceSupporters();renderVoiceSupportSheet();syncVoicePeers();
 }
 function toggleMyMic(){
   if(!voice.stream){getMic().then(()=>toggleMyMic()).catch(e=>alert('المايك مش شغال دلوقتي، اتأكد من إذن المايك وحاول تاني 🎙️'));return;}
@@ -5832,12 +5874,73 @@ function renderStage(){
   s.innerHTML=ordered.map(n=>`<div class="speaker ${n===voice.host?'host':''}" data-nick="${esc(n)}">
       <span class="avatar">${esc(n[0]||'؟')}</span>
       <small>${esc(n)} ${n===voice.host?'👑 مذيع':'🎤 متحدث'}${n===me.nick&&voice.micMuted?' 🔇':''}</small>
+      <span class="vpHeartCount">❤️ ${(voice.hearts||{})[n]||0}${(voice.supportTotal||{})[n]?' · 🎁 '+voice.supportTotal[n]+' دهب':''}</span>
+      ${n!==me.nick?`<div class="vpStageBtns">
+        <button data-nick="${esc(n)}" onclick="voiceChallenge(this.dataset.nick)" title="تحدي">⚔️ تحدي</button>
+        <button data-nick="${esc(n)}" onclick="openVoiceSupport(this.dataset.nick)" title="دعم">🎁 دعم</button>
+        <button class="vpHeartsBtn" data-nick="${esc(n)}" onclick="sendVoiceHearts(this.dataset.nick)" title="قلوب">❤️ قلوب</button>
+      </div>`:''}
       ${voice.host===me.nick&&n!==me.nick?`<button style="color:#ffcc80" data-nick="${esc(n)}" onclick="voiceAct('demote',this.dataset.nick)">إنزال من المسرح</button>`:''}
     </div>`).join('')+
     (listeners.length?`<div class="vpSection">👂 المستمعين (${listeners.length})</div>
       <div class="vpListeners">${listeners.map(n=>`<span class="vpListener" data-nick="${esc(n)}">${esc(n)}${voice.hands.includes(n)?' ✋':''}</span>`).join('')}</div>`:'');
 }
 
+const LIVE_SUPPORT_CATALOG=[['rose','🌹','وردة',1],['heart','❤️','قلب',5],['cake','🎂','تورتة',30],
+ ['crown','👑','تاج',100],['diamond','💎','ألماسة',300],['car','🚗','سيارة',500],
+ ['rocket','🚀','صاروخ',500],['plane','✈️','طيارة',800],['lion','🦁','أسد',1000],
+ ['palace','🏰','قصر',1000],['universe','🌌','يونيفرس',10000]];
+function liveSupportPriceClient(id){const f=(siteSettings&&siteSettings.fun)||{};
+  return (f.liveSupportPrices&&f.liveSupportPrices[id]!==undefined)?f.liveSupportPrices[id]
+    :(LIVE_SUPPORT_CATALOG.find(g=>g[0]===id)||[])[3]||0}
+function voiceChallenge(nick){battleInviteMenu(nick)}
+function sendVoiceHearts(nick){
+  ws.send(JSON.stringify({type:'voice',action:'hearts',roomId:voice.roomId,target:nick}));}
+function openVoiceSupport(nick){voice.supportFor=nick;renderVoiceSupportSheet();
+  const el=$('vpSupportSheet');if(el)el.scrollIntoView({behavior:'smooth',block:'nearest'});}
+function closeVoiceSupport(){voice.supportFor='';renderVoiceSupportSheet()}
+function sendVoiceSupport(gift){
+  if(!voice.supportFor)return;
+  ws.send(JSON.stringify({type:'voice',action:'support',roomId:voice.roomId,target:voice.supportFor,gift}));
+  closeVoiceSupport();}
+function renderVoiceSupportSheet(){
+  const el=$('vpSupportSheet');if(!el)return;
+  if(!voice.supportFor){el.innerHTML='';return;}
+  el.innerHTML=`<div class="vpSupportSheet">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+      <b style="flex:1;text-align:right">🎁 دعم ${esc(voice.supportFor)} · دهبك 🪙 ${goldTxt(me)}</b>
+      <button class="vpBtn" onclick="closeVoiceSupport()" aria-label="إغلاق الدعم">✕</button></div>
+    <div class="vpSupportGrid">${LIVE_SUPPORT_CATALOG.map(g=>
+      `<button onclick="sendVoiceSupport('${g[0]}')"><span class="vpSupIcon">${g[1]}</span>${g[2]}<br><small>🪙 ${liveSupportPriceClient(g[0])}</small></button>`).join('')}
+    </div></div>`;}
+function renderVoiceSupporters(){
+  const el=$('vpSupporters');if(!el)return;
+  const list=voice.supporters||[];
+  el.innerHTML=list.length?`<div class="vpSupporters"><b>🏆 أكبر الداعمين في البث</b><br>`+
+    list.map((x,i)=>`${['🥇','🥈','🥉'][i]||'⭐'} ${esc(x.nick)} · 🪙 ${x.gold}`).join(' &nbsp; ')+'</div>':'';
+}
+function handleVoiceFx(m){
+  if(!voice.joined||m.roomId!==voice.roomId)return;
+  const box=$('liveBox');if(!box)return;
+  let layer=box.querySelector('.vpFxLayer');
+  if(!layer){layer=document.createElement('div');layer.className='vpFxLayer';box.appendChild(layer);}
+  if(m.kind==='hearts'){
+    for(let i=0;i<10;i++){const sp=document.createElement('span');sp.className='vpFxHeart';
+      sp.textContent=['❤️','💖','💗','💓'][i%4];
+      sp.style.insetInlineStart=(8+Math.random()*84)+'%';
+      sp.style.animationDelay=(i*0.09)+'s';layer.appendChild(sp);
+      setTimeout(()=>sp.remove(),2800);}
+    showToast('❤️ '+m.from+' بعت قلوب لـ '+m.to+' ('+m.count+')',2500);
+    if(!lightModeOn())playSoundFx('heartbeat');
+  }else if(m.kind==='support'){
+    const big=document.createElement('div');big.className='vpFxBig';
+    big.innerHTML=`<span class="vpFxIcon">${esc(m.icon)}</span>
+      <div style="font-size:22px">${esc(m.from)} دعم ${esc(m.to)} بـ ${esc(m.name)} ${esc(m.icon)}</div>
+      <div style="color:#ffd54f">🪙 ${m.price} دهب · ⭐ +${m.points} نقطة</div>`;
+    layer.appendChild(big);setTimeout(()=>big.remove(),m.big?4200:3000);
+    if(!lightModeOn())playSoundFx(m.big?'fanfare':'yaSalam');
+  }
+}
 function renderHands(){
   const b=$('handsBox');if(!b)return;
   b.innerHTML=voice.hands.length?'<b>✋ طالبين المايك:</b> '+voice.hands.map(n=>
@@ -5941,7 +6044,7 @@ function handleVoiceState(v){
   if(!v)return;
   const wasSpeaker=voice.speakers.includes(me.nick);
   voice.roomId=v.roomId;voice.host=v.host;voice.title=v.title;
-  voice.participants=v.participants;voice.speakers=v.speakers;voice.hands=v.hands;voice.joined=true;
+  voice.participants=v.participants;voice.speakers=v.speakers;voice.hands=v.hands;voice.hearts=v.hearts||{};voice.supporters=v.supporters||[];voice.supportTotal=v.supportTotal||{};voice.joined=true;
   liveState.roomId=v.roomId;liveState.isHost=v.host===me.nick;liveState.host=v.host;
   liveState.speakers=v.speakers;liveState.hands=v.hands;
   if(!wasSpeaker&&v.speakers.includes(me.nick))alert('المذيع قبلك متحدث 🎤 مايكك هيتفتح واتكلم');
